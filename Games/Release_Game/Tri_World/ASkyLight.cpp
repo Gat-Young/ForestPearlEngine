@@ -25,12 +25,8 @@ void ASkyLight::Tick()
 	__super::Tick();
 }
 
-std::string ASkyLight::ToggleEnvironmentMap()
+//조명용 환경맵 교체. "CubeMap": false로 로드한 SphereMap(2:1) 텍스처 이름을 넘겨야 함
+void ASkyLight::SetEnvironmentMap(std::string TextureName)
 {
-	bUseAlternateEnvironmentMap = !bUseAlternateEnvironmentMap;
-
-	std::string EnvironmentMap = bUseAlternateEnvironmentMap ? "uffizi_cross_Mark_dds" : "DefaultSphereMap";
-	SkyLightComponent->SetCubeMap(EnvironmentMap);
-
-	return EnvironmentMap;
+	SkyLightComponent->SetCubeMap(TextureName);
 }

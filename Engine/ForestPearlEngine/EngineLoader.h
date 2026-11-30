@@ -50,7 +50,6 @@ void LoadEngineAssets()
 	AssetLoader->LoadTexture("Default_Texture512.json", AssetOwner::Engine);
 	AssetLoader->LoadTexture("Checker_bmp.json", AssetOwner::Engine);
 	AssetLoader->LoadTexture("Checker_dds.json", AssetOwner::Engine);
-	AssetLoader->LoadTexture("rustig_koppie_puresky_2k.json", AssetOwner::Engine);
 	AssetLoader->LoadTexture("DefaultSphereMap.json", AssetOwner::Engine);
 
 	//Material Load

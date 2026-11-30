@@ -163,7 +163,6 @@ void LoadAssets()
 
 	//CubeMap Texture
 	AssetLoader->LoadTexture("CubeMap/uffizi_cross_dds.json", AssetOwner::User);
-	AssetLoader->LoadTexture("CubeMap/uffizi_cross_Mark_dds.json", AssetOwner::User);
 
 
 	//Material Load

@@ -43,6 +43,7 @@ FPStaticMeshComponent* CannonFireFX::MakeQuad(const char* MaterialName)
 	else std::cout << "[CannonFireFX] MakeMaterial failed : " << MaterialName << "\n";
 
 	Mesh->SetActive(false);
+	Mesh->SetCastShadow(false);		//FX는 그림자 계산에서 제외
 	return Mesh;
 }
 

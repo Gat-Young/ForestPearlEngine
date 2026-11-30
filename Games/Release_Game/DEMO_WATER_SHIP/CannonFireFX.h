@@ -59,7 +59,7 @@ class CannonFireFX : public FPActor
 
 		Light Lights[LIGHT_MAX];
 
-		FPStaticMeshComponent* MakeQuad(const char* MaterialName, int Priority);
+		FPStaticMeshComponent* MakeQuad(const char* MaterialName);
 		Puff* EmitSmoke(const FPVector3& Pos);
 		void UpdateSmoke(float dTime);
 		void UpdateMuzzle(float dTime);

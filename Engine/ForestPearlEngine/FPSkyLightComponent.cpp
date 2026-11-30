@@ -13,7 +13,7 @@ FPSkyLightComponent::~FPSkyLightComponent()
 void FPSkyLightComponent::RegistSkyLightRenderList()
 {
 	//SkyLight Render List¿¡ µî·Ï
-	FPSkyLightRenderList* SkyLightRenderList = static_cast<FPSkyLightRenderList*>(FPGameInstance::Get().GetSkyLightRenderList());
+	FPSkyLightRenderProxyList* SkyLightRenderList = static_cast<FPSkyLightRenderProxyList*>(FPGameInstance::Get().GetSkyLightRenderList());
 	RenderItem = SkyLightRenderList->RegistRenderList();
 
 	if (RenderItem == nullptr) { return; }

@@ -25,9 +25,6 @@
     <Filter Include="Define">
       <UniqueIdentifier>{991501bb-33ae-4662-af0f-36f1b227f64b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Utility">
-      <UniqueIdentifier>{484c2692-9984-4b3a-8718-4fdd4e7cce48}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderers\Shader">
       <UniqueIdentifier>{c5323eed-f528-466b-bd17-032f5bfda515}</UniqueIdentifier>
     </Filter>
@@ -69,15 +66,6 @@
     </Filter>
     <Filter Include="Component\Light">
       <UniqueIdentifier>{e3ec462d-966a-4937-aedf-981294353844}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FPGameInstance\RenderList">
-      <UniqueIdentifier>{cdc845c4-251c-4198-bdf5-4d90fb98e8a0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FPGameInstance\RenderList\Header">
-      <UniqueIdentifier>{635832ac-e45d-405c-9f93-1717de74beb1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="FPGameInstance\RenderList\Source">
-      <UniqueIdentifier>{2bf95da7-78c5-41cd-b824-8eed22857f23}</UniqueIdentifier>
     </Filter>
     <Filter Include="Assets\Texture">
       <UniqueIdentifier>{4dfb6818-38eb-4819-910d-9d130b63ed0b}</UniqueIdentifier>
@@ -129,6 +117,18 @@
     </Filter>
     <Filter Include="Assets\ShaderResource\Common\Shadow">
       <UniqueIdentifier>{8ab40d71-c7c9-42be-bba5-e629344cc211}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FPGameInstance\RenderProxyList">
+      <UniqueIdentifier>{cdc845c4-251c-4198-bdf5-4d90fb98e8a0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FPGameInstance\RenderProxyList\Header">
+      <UniqueIdentifier>{635832ac-e45d-405c-9f93-1717de74beb1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FPGameInstance\RenderProxyList\Source">
+      <UniqueIdentifier>{2bf95da7-78c5-41cd-b824-8eed22857f23}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="RenderAsset\Utility">
+      <UniqueIdentifier>{484c2692-9984-4b3a-8718-4fdd4e7cce48}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -184,7 +184,7 @@
       <Filter>Component</Filter>
     </ClInclude>
     <ClInclude Include="Utility\FPGameplayStatics.h">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
     <ClInclude Include="Renderers\Renderer.h">
       <Filter>Renderers</Filter>
@@ -214,10 +214,10 @@
       <Filter>Component</Filter>
     </ClInclude>
     <ClInclude Include="Utility\FPPathManager.h">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
     <ClInclude Include="Utility\FPSystemTimer.h">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
     <ClInclude Include="EngineLoader.h">
       <Filter>Header Files</Filter>
@@ -315,29 +315,29 @@
     <ClInclude Include="FPSpotLightComponent.h">
       <Filter>Component\Light</Filter>
     </ClInclude>
-    <ClInclude Include="FPGizmoRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPGizmoRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
-    <ClInclude Include="FPLightRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPLightRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
-    <ClInclude Include="FPCascadeShadowRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPCascadeShadowRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
-    <ClInclude Include="FPSkyLightRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPSkyLightRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
-    <ClInclude Include="FPMeshRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPMeshRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
-    <ClInclude Include="FPTextRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPTextRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
     <ClInclude Include="FPViewPortClient.h">
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="FPMeshNormalRenderList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPMeshNormalRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
     <ClInclude Include="FPTexture.h">
       <Filter>RenderAsset</Filter>
@@ -360,14 +360,14 @@
     <ClInclude Include="FPPlanarReflectionComponent.h">
       <Filter>Component\SceneCapture</Filter>
     </ClInclude>
-    <ClInclude Include="FPPlanarReflectionList.h">
+    <ClInclude Include="FPPlanarReflectionRenderProxyList.h">
       <Filter>Component\SceneCapture</Filter>
     </ClInclude>
-    <ClInclude Include="FPCameraList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPCameraRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
-    <ClInclude Include="FPSceneCaptureList.h">
-      <Filter>FPGameInstance\RenderList\Header</Filter>
+    <ClInclude Include="FPSceneCaptureRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -405,7 +405,7 @@
       <Filter>Object</Filter>
     </ClCompile>
     <ClCompile Include="Utility\FPGameplayStatics.cpp">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="Renderers\Renderer.cpp">
       <Filter>Renderers</Filter>
@@ -426,10 +426,10 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Utility\FPPathManager.cpp">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="Utility\FPSystemTimer.cpp">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetLoader.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
@@ -497,26 +497,26 @@
     <ClCompile Include="FPDirectionalLightComponent.cpp">
       <Filter>Component\Light</Filter>
     </ClCompile>
-    <ClCompile Include="FPGizmoRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPGizmoRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPLightRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPLightRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPCascadeShadowRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPCascadeShadowRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPSkyLightRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPSkyLightRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPMeshRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPMeshRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPTextRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPTextRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPMeshNormalRenderList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPMeshNormalRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
     <ClCompile Include="Renderers\FPRenderingCommon.cpp">
       <Filter>Renderers</Filter>
@@ -536,11 +536,11 @@
     <ClCompile Include="Renderers\FPConstantBufferCommon.cpp">
       <Filter>Renderers</Filter>
     </ClCompile>
-    <ClCompile Include="FPCameraList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPCameraRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
-    <ClCompile Include="FPSceneCaptureList.cpp">
-      <Filter>FPGameInstance\RenderList\Source</Filter>
+    <ClCompile Include="FPSceneCaptureRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
     <ClCompile Include="FPSceneCaptureComponent.cpp">
       <Filter>Component\SceneCapture</Filter>
@@ -554,7 +554,7 @@
     <ClCompile Include="FPPlanarReflectionComponent.cpp">
       <Filter>Component\SceneCapture</Filter>
     </ClCompile>
-    <ClCompile Include="FPPlanarReflectionList.cpp">
+    <ClCompile Include="FPPlanarReflectionRenderProxyList.cpp">
       <Filter>Component\SceneCapture</Filter>
     </ClCompile>
     <ClCompile Include="FPSkyLightComponent.cpp">

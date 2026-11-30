@@ -4,19 +4,19 @@
 #include "FPGameProjectClassRegistry.h"
 #include "Systems/InputSystem.h"
 #include "FPAssetManager.h"
-#include "FPMeshRenderList.h"
-#include "FPTextRenderList.h"
-#include "FPCameraList.h"
+#include "FPMeshRenderProxyList.h"
+#include "FPTextRenderProxyList.h"
+#include "FPCameraRenderProxyList.h"
 #include "FPAssetLoader.h"
 #include "FPGameProjectSetting.h"
 #include "FPViewPortClient.h"
-#include "FPGizmoRenderList.h"
-#include "FPLightRenderList.h"
-#include "FPSkyLightRenderList.h"
-#include "FPMeshNormalRenderList.h"
-#include "FPSceneCaptureList.h"
-#include "FPPlanarReflectionList.h"
-#include "FPCascadeShadowRenderList.h"
+#include "FPGizmoRenderProxyList.h"
+#include "FPLightRenderProxyList.h"
+#include "FPSkyLightRenderProxyList.h"
+#include "FPMeshNormalRenderProxyList.h"
+#include "FPSceneCaptureRenderProxyList.h"
+#include "FPPlanarReflectionRenderProxyList.h"
+#include "FPCascadeShadowRenderProxyList.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
 
@@ -27,18 +27,18 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::InputSystem)] = new FPInputSystem();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AssetManager)] = new FPAssetManager();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AssetLoader)] = new FPAssetLoader();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::MeshRenderList)] = new FPMeshRenderList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::TextRenderList)] = new FPTextRenderList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::GizmoRenderList)] = new FPGizmoRenderList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::LightRenderList)] = new FPLightRenderList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::SkyLightRenderList)] = new FPSkyLightRenderList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::NormalRenderList)] = new FPMeshNormalRenderList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CameraList)] = new FPCameraList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::MeshRenderList)] = new FPMeshRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::TextRenderList)] = new FPTextRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::GizmoRenderList)] = new FPGizmoRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::LightRenderList)] = new FPLightRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::SkyLightRenderList)] = new FPSkyLightRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::NormalRenderList)] = new FPMeshNormalRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CameraList)] = new FPCameraRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::GameProjectSetting)] = new FPGameProjectSetting();
 	//GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::ViewPortClient)] = new FPViewPortClient();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::SceneCaptureList)] = new FPSceneCaptureList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionList();
-	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::SceneCaptureList)] = new FPSceneCaptureRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
 
 }
 

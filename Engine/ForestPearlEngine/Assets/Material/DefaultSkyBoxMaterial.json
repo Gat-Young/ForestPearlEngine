@@ -13,15 +13,15 @@
             {
                 "Type": "PS",
                 "Parameter": "EnvTex",
-                "Asset": "rustig_koppie_puresky_2k",
-                "TextureType": "CubeMap"
+                "Asset": "DefaultSphereMap",
+                "TextureType": "Texture2D"
             }
         ],
         "Samplers": [
             {
                 "Type": "PS",
                 "Parameter": "EnvSampler",
-                "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
+                "SamplerType": "Filter_Tri_Linear_Sampler_SphereMap"
             }
         ]
     }

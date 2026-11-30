@@ -26,16 +26,13 @@ namespace
 	const int   SMOKE_BURST = 12;			//한 번 쏠 때 연기 수
 	const float SMOKE_ALPHA = 0.6f;		//연기 진하기
 
-	const int   PRIO_SMOKE = 100;			//불투명 물체(0) 다 그린 뒤
-	const int   PRIO_FLASH = 110;			//연기 위에 더하기
-
 	const float LIGHT_FORWARD = 1.0f;		//빛 자리 : 총구에서 쏘는 방향으로 이만큼 앞 (선체 · 포신 안에 묻히지 않게)
 
 	float Rand(float a, float b) { return a + (b - a) * (rand() / (float)RAND_MAX); }
 }
 
 //판 1장 : Plane 메쉬 + 이펙트 머티리얼 (판마다 새 머티리얼 = 색 · 크기를 따로 바꿀 수 있게)
-FPStaticMeshComponent* CannonFireFX::MakeQuad(const char* MaterialName, int Priority)
+FPStaticMeshComponent* CannonFireFX::MakeQuad(const char* MaterialName)
 {
 	FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, "Plane_StaticMesh");
 	Mesh->SetupAttachment(Root);
@@ -45,8 +42,8 @@ FPStaticMeshComponent* CannonFireFX::MakeQuad(const char* MaterialName, int Prio
 	if (Material != nullptr) Mesh->SetMaterial(Material);
 	else std::cout << "[CannonFireFX] MakeMaterial failed : " << MaterialName << "\n";
 
-	Mesh->SetPriority(Priority);
 	Mesh->SetActive(false);
+	Mesh->SetCastShadow(false);		//FX는 그림자 계산에서 제외
 	return Mesh;
 }
 
@@ -55,11 +52,11 @@ void CannonFireFX::Initialize()
 	Root = new FPSceneComponent(this);
 	SetRootComponent(Root);
 
-	for (Puff& p : Smoke) p.Mesh = MakeQuad("FX_Smoke_Material", PRIO_SMOKE);
+	for (Puff& p : Smoke) p.Mesh = MakeQuad("FX_Smoke_Material");
 	for (Flash& f : Flashes)
 	{
-		f.Front = MakeQuad("FX_MuzzleFront_Material", PRIO_FLASH);
-		f.Side = MakeQuad("FX_MuzzleSide_Material", PRIO_FLASH);
+		f.Front = MakeQuad("FX_MuzzleFront_Material");
+		f.Side = MakeQuad("FX_MuzzleSide_Material");
 	}
 
 	//섬광 빛 : 평소 꺼짐 (횃불과 같은 감쇠 1 / (0.1d + 0.1d²))
@@ -136,8 +133,7 @@ CannonFireFX::Puff* CannonFireFX::EmitSmoke(const FPVector3& Pos)
 	return nullptr;
 }
 
-// ponytail: 연기끼리 먼 것부터 정렬 안 함 (우선순위 고정) → 겹친 퍼프 순서가 가끔 뒤바뀌어 보임.
-//           티 나면 카메라 거리로 SetPriority 를 매 프레임 다시 주면 됨
+// ponytail: 연기끼리 먼 것부터 정렬 안 함 → 겹친 퍼프 순서가 가끔 뒤바뀌어 보임.
 void CannonFireFX::UpdateSmoke(float dTime)
 {
 	float drag = (std::max)(1 - 1.5f * dTime, 0.0f);		//v ← v × (1 − 1.5·dt) : 1초에 약 e⁻¹·⁵ ≈ 22% 로

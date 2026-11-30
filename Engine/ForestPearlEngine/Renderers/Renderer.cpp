@@ -11,16 +11,16 @@
 #include "../FPGameProjectSetting.h"
 
 #include "FPRenderingCommon.h"
-#include "../FPTextRenderList.h"
-#include "../FPMeshRenderList.h"
-#include "../FPCameraList.h"
-#include "../FPGizmoRenderList.h"
-#include "../FPLightRenderList.h"
-#include "../FPSkyLightRenderList.h"
-#include "../FPMeshNormalRenderList.h"
-#include "../FPSceneCaptureList.h"
-#include "../FPPlanarReflectionList.h"
-#include "../FPCascadeShadowRenderList.h"
+#include "../FPTextRenderProxyList.h"
+#include "../FPMeshRenderProxyList.h"
+#include "../FPCameraRenderProxyList.h"
+#include "../FPGizmoRenderProxyList.h"
+#include "../FPLightRenderProxyList.h"
+#include "../FPSkyLightRenderProxyList.h"
+#include "../FPMeshNormalRenderProxyList.h"
+#include "../FPSceneCaptureRenderProxyList.h"
+#include "../FPPlanarReflectionRenderProxyList.h"
+#include "../FPCascadeShadowRenderProxyList.h"
 
 //맘에 안들기는 하는 데 우선..
 #include "../Object/Actor.h"
@@ -187,11 +187,13 @@ void Renderer::CreateCamList()
 	CameraList.clear();
 
 	//Camera List
-	FPCameraList* CameraList = static_cast<FPCameraList*>(FPGameInstance::Get().GetCameraList());
-	std::vector<CameraItem> CamList = CameraList->GetRenderList();
+	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	auto& CamList = CameraList->GetRenderList();
 
-	for (CameraItem& CamItem : CamList)
+	for (const auto& CamItemPtr : CamList)
 	{
+		CameraProxy& CamItem = *CamItemPtr;
+
 		//Cam이 활성 상태가 아니라면 넘어감
 		if (!(*(CamItem.Active))) continue;
 
@@ -229,11 +231,13 @@ void Renderer::CreateMeshRenderList()
 	PlanarReflectionmTranslucentRenderList.clear();
 
 	//Mesh Render List
-	FPMeshRenderList* MeshRenderList = static_cast<FPMeshRenderList*>(FPGameInstance::Get().GetMeshRenderList());
-	std::vector<RenderItem> RenderList = MeshRenderList->GetRenderList();
+	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
+	auto& RenderList = MeshRenderList->GetRenderList();
 
-	for (RenderItem RenderItemData : RenderList)
+	for (const auto& RenderItemDataPtr : RenderList)
 	{
+		const RenderProxy& RenderItemData = *RenderItemDataPtr;
+
 		//활성화된 객체가 아니라면 넘어감
 		if (!(*(RenderItemData.Active)))
 		{
@@ -241,7 +245,7 @@ void Renderer::CreateMeshRenderList()
 		}
 
 		RenderingData::MeshRenderItem MeshRenderData;
-		MeshRenderData.Priority = *(RenderItemData.Priority);
+		MeshRenderData.Bounds = *(RenderItemData.Bounds);
 		MeshRenderData.ActorName = static_cast<FPActor*>(RenderItemData.OwnActor)->GetName();		//살짝 맘에 들지는 않네...
 		MeshRenderData.MeshPath = *(RenderItemData.MeshPath);
 		MeshRenderData.NodeName = *(RenderItemData.NodeName);
@@ -410,14 +414,6 @@ void Renderer::CreateMeshRenderList()
 		}
 	}
 
-	std::sort(this->OpaqueRenderList.begin(), this->OpaqueRenderList.end(), RenderingData::MeshRenderItemCompare{});
-	std::sort(this->MaskedRenderList.begin(), this->MaskedRenderList.end(), RenderingData::MeshRenderItemCompare{});
-	std::sort(this->TranslucentRenderList.begin(), this->TranslucentRenderList.end(), RenderingData::MeshRenderItemCompare{});
-	std::sort(this->SkyBoxRenderList.begin(), this->SkyBoxRenderList.end(), RenderingData::MeshRenderItemCompare{});
-	std::sort(this->PlanarReflectionOpaqueRenderList.begin(), this->PlanarReflectionOpaqueRenderList.end(), RenderingData::MeshRenderItemCompare{});
-	std::sort(this->PlanarReflectionMaskedRenderList.begin(), this->PlanarReflectionMaskedRenderList.end(), RenderingData::MeshRenderItemCompare{});
-	std::sort(this->PlanarReflectionmTranslucentRenderList.begin(), this->PlanarReflectionmTranslucentRenderList.end(), RenderingData::MeshRenderItemCompare{});
-
 }
 
 void Renderer::CreateGizmoRenderList()
@@ -426,11 +422,13 @@ void Renderer::CreateGizmoRenderList()
 	GizmoRenderList.clear();
 
 	//Gizmo Render List
-	FPGizmoRenderList* GizmoRenderList = static_cast<FPGizmoRenderList*>(FPGameInstance::Get().GetGizmoRenderList());
-	std::vector<GizmoRenderItem> RenderList = GizmoRenderList->GetRenderList();
+	FPGizmoRenderProxyList* GizmoRenderList = static_cast<FPGizmoRenderProxyList*>(FPGameInstance::Get().GetGizmoRenderList());
+	auto& RenderList = GizmoRenderList->GetRenderList();
 
-	for (GizmoRenderItem RenderItemData : RenderList)
+	for (const auto& RenderItemDataPtr : RenderList)
 	{
+		const GizmoRenderProxy& RenderItemData = *RenderItemDataPtr;
+
 		//활성화된 객체가 아니라면 넘어감
 		if (!(*(RenderItemData.Active)))
 		{
@@ -462,11 +460,13 @@ void Renderer::CreateUIRenderList()
 	UIRenderList.clear();
 
 	//Text Render List
-	FPTextRenderList* TextRenderList = static_cast<FPTextRenderList*>(FPGameInstance::Get().GetTextRenderList());
-	std::vector<UIContextItem> RenderList = TextRenderList->GetRenderList();
+	FPTextRenderProxyList* TextRenderList = static_cast<FPTextRenderProxyList*>(FPGameInstance::Get().GetTextRenderList());
+	auto& RenderList = TextRenderList->GetRenderList();
 
-	for (UIContextItem UIItem : RenderList)
+	for (const auto& UIItemPtr : RenderList)
 	{
+		const UIContextProxy& UIItem = *UIItemPtr;
+
 		//활성 상태가 아니라면 넘어감
 		if (!(*(*(UIItem.active))))
 		{
@@ -483,19 +483,19 @@ void Renderer::CreateUIRenderList()
 
 		UIRenderList.push_back(UIRenderingData);
 	}
-
-	std::sort(UIRenderList.begin(), UIRenderList.end(), RenderingData::UIRenderItemCompare{});
 }
 
 void Renderer::CreateLightRenderList()
 {
 	LightRenderList.clear();
 
-	FPLightRenderList* LightRenderList = static_cast<FPLightRenderList*>(FPGameInstance::Get().GetLightRenderList());
-	std::vector<FPLightRenderItem> RenderList = LightRenderList->GetRenderList();
+	FPLightRenderProxyList* LightRenderList = static_cast<FPLightRenderProxyList*>(FPGameInstance::Get().GetLightRenderList());
+	auto& RenderList = LightRenderList->GetRenderList();
 
-	for (FPLightRenderItem LightItem : RenderList)
+	for (const auto& LightItemPtr : RenderList)
 	{
+		const FPLightRenderProxy& LightItem = *LightItemPtr;
+
 		//활성 상태가 아니라면 넘어감
 		if (!*(LightItem.Active))
 		{
@@ -525,11 +525,13 @@ void Renderer::CreateSkyLightRenderList()
 {
 	FPSkyLightList.clear();
 
-	FPSkyLightRenderList* SkyLightRenderList = static_cast<FPSkyLightRenderList*>(FPGameInstance::Get().GetSkyLightRenderList());
-	std::vector<FPSkyLightRenderItem> RenderList = SkyLightRenderList->GetRenderList();
+	FPSkyLightRenderProxyList* SkyLightRenderList = static_cast<FPSkyLightRenderProxyList*>(FPGameInstance::Get().GetSkyLightRenderList());
+	auto& RenderList = SkyLightRenderList->GetRenderList();
 
-	for (FPSkyLightRenderItem SkyLightItem : RenderList)
+	for (const auto& SkyLightItemPtr : RenderList)
 	{
+		const FPSkyLightRenderProxy& SkyLightItem = *SkyLightItemPtr;
+
 		//활성 상태가 아니라면 넘어감
 		if (!*(SkyLightItem.Active))
 		{
@@ -549,11 +551,13 @@ void Renderer::CreateCascadeShadowRenderList()
 {
 	CascadeShadowList.clear();
 
-	FPCascadeShadowRenderList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
-	std::vector<FPCascadeShadowRenderItem> RenderList = CascadeShadowRenderList->GetRenderList();
+	FPCascadeShadowRenderProxyList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderProxyList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
+	auto& RenderList = CascadeShadowRenderList->GetRenderList();
 
-	for (FPCascadeShadowRenderItem CascadeShadowItem : RenderList)
+	for (const auto& CascadeShadowItemPtr : RenderList)
 	{
+		const FPCascadeShadowRenderProxy& CascadeShadowItem = *CascadeShadowItemPtr;
+
 		//그림자를 그리지 않는다면 넘어감
 		if (!*(CascadeShadowItem.CastShadow))
 		{
@@ -680,7 +684,7 @@ std::vector<RenderingData::FPCascadeFrustum> Renderer::CalculateFrustumCascade(c
 }
 
 //하나의 Cascade에 대한 Light View/Projection(LightVP) 계산. Bounding Sphere 기준 고정 크기 직교 투영, Near 확장과 Texel Snapping으로 CSM을 안정화
-FPMatrix Renderer::CalculateCascadeLightViewProj(const RenderingData::FPCascadeNearFar& CascadeNearFar, const RenderingData::FPCascadeFrustum& CascadeFrustum, const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, float& OutLightDepthRange)
+FPMatrix Renderer::CalculateCascadeLightViewProj(const RenderingData::FPCascadeNearFar& CascadeNearFar, const RenderingData::FPCascadeFrustum& CascadeFrustum, const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, float& OutLightDepthRange, FPVector3& OutLightPosition)
 {
 	FPVector3 Center = CascadeFrustum.Center;
 
@@ -699,6 +703,7 @@ FPMatrix Renderer::CalculateCascadeLightViewProj(const RenderingData::FPCascadeN
 	FPVector3 UpVector = (std::abs(Dot(LightDirection, FPVector3(0.0f, 1.0f, 0.0f))) > 0.99f) ? FPVector3(0.0f, 0.0f, 1.0f) : FPVector3(0.0f, 1.0f, 0.0f);
 
 	FPVector3 LightPosition = Center - (LightDirection * Distance);
+	OutLightPosition = LightPosition;
 
 	FPMatrix LightView = MatrixLookToLH(LightPosition, LightDirection, UpVector);
 
@@ -733,7 +738,7 @@ FPMatrix Renderer::CalculateCascadeLightViewProj(const RenderingData::FPCascadeN
 }
 
 //Cascade Shadow Map(DepthStencilArray)의 CascadeIndex 슬라이스에 Depth-only로 그림자 캐스터를 렌더링
-void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, unsigned int CascadeIndex, const FPMatrix& LightVP)
+void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, unsigned int CascadeIndex, const FPMatrix& LightVP, const FPVector3& LightPosition)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -754,6 +759,7 @@ void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRe
 	//Light View/Projection(LightVP)을 CameraItem.View에 그대로 전달 (Projection은 Identity로 두어 WVP = World * LightVP가 되도록 함)
 	RenderingData::CameraItem ShadowCamItem;
 	ShadowCamItem.View = LightVP;
+	ShadowCamItem.Location = MatrtixTranslation(LightPosition);
 
 	CascadeShadowMapMeshRenderPass(ShadowCamItem, AssetManager);
 }
@@ -763,12 +769,75 @@ void Renderer::CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& S
 {
 	for (const std::vector<RenderingData::MeshRenderItem>* RenderList : { &OpaqueRenderList, &MaskedRenderList, &TranslucentRenderList })
 	{
-		for (const RenderingData::MeshRenderItem& RenderItem : *RenderList)
+		//Shadow : 광원 기준 가시성(bCastShadow) 및 렌더링 상태
+		std::vector<size_t> SortedIndex = SortMeshIndexForShadow(*RenderList, ShadowCamItem);
+		for (size_t Index : SortedIndex)
 		{
-			if (!RenderItem.bCastShadow) continue;
-			DrawMeshRenderItem(RenderItem, ShadowCamItem, AssetManager, "DS_DEPTH_ON", 0, true);
+			DrawMeshRenderItem((*RenderList)[Index], ShadowCamItem, AssetManager, "DS_DEPTH_ON", 0, true);
 		}
 	}
+}
+
+//RenderItem의 Bounding Sphere 중심과 CamItem의 월드 위치 사이의 거리 계산
+float Renderer::CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem)
+{
+	FPMatrix WorldMatrix = (RenderItem.Scale) * (RenderItem.Rotation) * (RenderItem.Location);
+	FPVector3 WorldBoundsOrigin = TransformCoord(RenderItem.Bounds.Origin, WorldMatrix);
+
+	DirectX::XMVECTOR CamPositionVec = CamItem.Location.Matrix.r[3];
+	FPVector3 CamPosition = CamPositionVec;
+
+	return (WorldBoundsOrigin - CamPosition).Length();
+}
+
+//PreDepth(Front to Back) / Translucent(Back to Front) : CamItem 기준 깊이로 정렬한 Index 배열
+std::vector<size_t> Renderer::SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, bool bFrontToBack)
+{
+	std::vector<size_t> SortedIndex(RenderList.size());
+	for (size_t i = 0; i < SortedIndex.size(); ++i) SortedIndex[i] = i;
+
+	std::sort(SortedIndex.begin(), SortedIndex.end(), [this, &RenderList, &CamItem, bFrontToBack](size_t Left, size_t Right)
+	{
+		float LeftDepth = CalculateDistanceFromCamera(RenderList[Left], CamItem);
+		float RightDepth = CalculateDistanceFromCamera(RenderList[Right], CamItem);
+
+		return bFrontToBack ? (LeftDepth < RightDepth) : (LeftDepth > RightDepth);
+	});
+
+	return SortedIndex;
+}
+
+//Shadow : 광원 위치를 Cam으로 하여 가시성(bCastShadow)인 항목만 남기고 깊이(Bounding Sphere 중심)로 정렬한 Index 배열
+std::vector<size_t> Renderer::SortMeshIndexForShadow(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem)
+{
+	std::vector<size_t> SortedIndex;
+	SortedIndex.reserve(RenderList.size());
+
+	for (size_t i = 0; i < RenderList.size(); ++i)
+	{
+		if (RenderList[i].bCastShadow) SortedIndex.push_back(i);
+	}
+
+	std::sort(SortedIndex.begin(), SortedIndex.end(), [this, &RenderList, &CamItem](size_t Left, size_t Right)
+	{
+		return CalculateDistanceFromCamera(RenderList[Left], CamItem) < CalculateDistanceFromCamera(RenderList[Right], CamItem);
+	});
+
+	return SortedIndex;
+}
+
+//UI : 지정된 Priority로 정렬한 Index 배열
+std::vector<size_t> Renderer::SortUIIndexByPriority(const std::vector<RenderingData::UIContextItem>& RenderList)
+{
+	std::vector<size_t> SortedIndex(RenderList.size());
+	for (size_t i = 0; i < SortedIndex.size(); ++i) SortedIndex[i] = i;
+
+	std::sort(SortedIndex.begin(), SortedIndex.end(), [&RenderList](size_t Left, size_t Right)
+	{
+		return RenderList[Left].Priority < RenderList[Right].Priority;
+	});
+
+	return SortedIndex;
 }
 
 //카메라(또는 그에 대응하는 시점) 사용 시 Cascade별 LightVP를 계산해 CascadeShadowMapRenderPass()로 ShadowMap만 그리고, 계산된 CascadeShadowConstBuffer를 Light별로 반환
@@ -799,9 +868,10 @@ std::vector<RenderingData::CascadeShadowConstBuffer> Renderer::UpdateCascadeShad
 		for (size_t CascadeIndex = 0; CascadeIndex < CascadeFrustumList.size() && CascadeIndex < RenderingData::Cascade_MAX; ++CascadeIndex)
 		{
 			float LightDepthRange = 0.0f;
-			FPMatrix LightVP = CalculateCascadeLightViewProj(CascadeNearFarList[CascadeIndex], CascadeFrustumList[CascadeIndex], CascadeShadowItem, LightDepthRange);
+			FPVector3 LightPosition;
+			FPMatrix LightVP = CalculateCascadeLightViewProj(CascadeNearFarList[CascadeIndex], CascadeFrustumList[CascadeIndex], CascadeShadowItem, LightDepthRange, LightPosition);
 
-			CascadeShadowMapRenderPass(CascadeShadowItem, static_cast<unsigned int>(CascadeIndex), LightVP);
+			CascadeShadowMapRenderPass(CascadeShadowItem, static_cast<unsigned int>(CascadeIndex), LightVP, LightPosition);
 
 			CascadeShadowCB.mLightViewProj[CascadeIndex] = LightVP;
 			CascadeShadowCB.CascadeNear[CascadeIndex].x = CascadeNearFarList[CascadeIndex].Near;
@@ -843,11 +913,13 @@ void Renderer::CreateNormalRenderList()
 	NormalRenderList.clear();
 
 	//Gizmo Render List
-	FPMeshNormalRenderList* NormalRenderList = static_cast<FPMeshNormalRenderList*>(FPGameInstance::Get().GetNormalRenderList());
-	std::vector<NormalRenderItem> RenderList = NormalRenderList->GetRenderList();
+	FPMeshNormalRenderProxyList* NormalRenderList = static_cast<FPMeshNormalRenderProxyList*>(FPGameInstance::Get().GetNormalRenderList());
+	auto& RenderList = NormalRenderList->GetRenderList();
 
-	for (NormalRenderItem RenderItemData : RenderList)
+	for (const auto& RenderItemDataPtr : RenderList)
 	{
+		const NormalRenderProxy& RenderItemData = *RenderItemDataPtr;
+
 		//활성화된 객체가 아니라면 넘어감
 		if (!(*(RenderItemData.Active)))
 		{
@@ -898,11 +970,13 @@ void Renderer::CreateSceneCaptureList()
 	SceneCaptureList.clear();
 
 	//Camera List
-	FPSceneCaptureList* SceneCaptureList = static_cast<FPSceneCaptureList*>(FPGameInstance::Get().GetSceneCaptureList());
-	std::vector<SceneCaptureItem> SceneCapList = SceneCaptureList->GetRenderList();
+	FPSceneCaptureRenderProxyList* SceneCaptureList = static_cast<FPSceneCaptureRenderProxyList*>(FPGameInstance::Get().GetSceneCaptureList());
+	auto& SceneCapList = SceneCaptureList->GetRenderList();
 
-	for (SceneCaptureItem& SceneCaptureItem : SceneCapList)
+	for (const auto& SceneCaptureItemPtr : SceneCapList)
 	{
+		SceneCaptureProxy& SceneCaptureItem = *SceneCaptureItemPtr;
+
 		//CaptureComponent가 활성 상태가 아니라면 넘어감
 		if (!(*(SceneCaptureItem.Active))) continue;
 
@@ -947,11 +1021,13 @@ void Renderer::CreatePlanarReflectionList()
 {
 	PlanarReflectionList.clear();
 
-	FPPlanarReflectionList* PlanarReflectionRenderList = static_cast<FPPlanarReflectionList*>(FPGameInstance::Get().GetPlanarReflectionList());
-	std::vector<PlanarReflectionItem> PlanarReflectionItemList = PlanarReflectionRenderList->GetRenderList();
+	FPPlanarReflectionRenderProxyList* PlanarReflectionRenderList = static_cast<FPPlanarReflectionRenderProxyList*>(FPGameInstance::Get().GetPlanarReflectionList());
+	auto& PlanarReflectionItemList = PlanarReflectionRenderList->GetRenderList();
 
-	for (PlanarReflectionItem& PlanarReflectionItem : PlanarReflectionItemList)
+	for (const auto& PlanarReflectionItemPtr : PlanarReflectionItemList)
 	{
+		PlanarReflectionProxy& PlanarReflectionItem = *PlanarReflectionItemPtr;
+
 		if (!(*(PlanarReflectionItem.Active))) continue;
 
 		bool CaptureEveryFrame = *(PlanarReflectionItem.CaptureEveryFrame);
@@ -1047,25 +1123,33 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 			DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, true, PlanarReflectionItem.Plane);
 		}
 
+		//ReflectedCamera 기준 Opaque/Masked : Front to Back, Translucent : Back to Front
+		std::vector<size_t> OpaqueSortedIndex = SortMeshIndexByDepth(OpaqueRenderList, ReflectedCamera, true);
+		std::vector<size_t> MaskedSortedIndex = SortMeshIndexByDepth(MaskedRenderList, ReflectedCamera, true);
+		std::vector<size_t> TranslucentSortedIndex = SortMeshIndexByDepth(TranslucentRenderList, ReflectedCamera, false);
+
 		//Shadow List 개수만큼 Pass를 반복 수행 (Cascade Shadow를 지는 Light 수만큼 Mesh를 다시 그림)
 		for (size_t ShadowIndex = 0; ShadowIndex < ShadowList.size(); ++ShadowIndex)
 		{
 			const RenderingData::CascadeShadowConstBuffer& ShadowItem = ShadowList[ShadowIndex];
 
-			for (const RenderingData::MeshRenderItem& RenderItem : OpaqueRenderList)
+			for (size_t Index : OpaqueSortedIndex)
 			{
+				const RenderingData::MeshRenderItem& RenderItem = OpaqueRenderList[Index];
 				if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
 				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_ON", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), ShadowItem, (unsigned int)ShadowIndex);
 			}
 
-			for (const RenderingData::MeshRenderItem& RenderItem : MaskedRenderList)
+			for (size_t Index : MaskedSortedIndex)
 			{
+				const RenderingData::MeshRenderItem& RenderItem = MaskedRenderList[Index];
 				if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
 				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_ON", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), ShadowItem, (unsigned int)ShadowIndex);
 			}
 
-			for (const RenderingData::MeshRenderItem& RenderItem : TranslucentRenderList)
+			for (size_t Index : TranslucentSortedIndex)
 			{
+				const RenderingData::MeshRenderItem& RenderItem = TranslucentRenderList[Index];
 				if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
 				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), ShadowItem, (unsigned int)ShadowIndex);
 			}
@@ -1221,7 +1305,7 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].CubeMap).ShaderResourceView;
 	}
 	Device.PSSetShaderResources(127, 1, EnvTextureData);
-	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_CLAMP").SamplerStateData);
+	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
 
 	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t126, ShadowSampler : s14)
 	//Material의 Resources/Samplers 리플렉션 목록에는 CascadeShadowMap/ShadowSampler도 선언돼 있지만 AssetName이 비어 있어,
@@ -1361,21 +1445,33 @@ void Renderer::SceneCaptureRenderPass()
 		}
 
 		PlanarReflectionOpaqueSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
-		for (const RenderingData::MeshRenderItem& RenderItem : OpaqueRenderList)
+		//SceneCapture Opaque : Front to Back
 		{
-			DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON");
+			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(OpaqueRenderList, CaptureCamItem, true);
+			for (size_t Index : SortedIndex)
+			{
+				DrawSceneCaptureMeshItem(OpaqueRenderList[Index], CaptureItem, AssetManager, "DS_DEPTH_ON");
+			}
 		}
 
 		PlanarReflectionMaskedSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
-		for (const RenderingData::MeshRenderItem& RenderItem : MaskedRenderList)
+		//SceneCapture Masked : Front to Back
 		{
-			DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON");
+			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, CaptureCamItem, true);
+			for (size_t Index : SortedIndex)
+			{
+				DrawSceneCaptureMeshItem(MaskedRenderList[Index], CaptureItem, AssetManager, "DS_DEPTH_ON");
+			}
 		}
 
 		PlanarReflectionmTranslucentSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
-		for (const RenderingData::MeshRenderItem& RenderItem : TranslucentRenderList)
+		//SceneCapture Translucent : Back to Front
 		{
-			DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_WRITE_OFF");
+			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, CaptureCamItem, false);
+			for (size_t Index : SortedIndex)
+			{
+				DrawSceneCaptureMeshItem(TranslucentRenderList[Index], CaptureItem, AssetManager, "DS_DEPTH_WRITE_OFF");
+			}
 		}
 
 		//모두 그렸다면 Resolve <- 반드시..MSAA Texture를 일반 Texture로 변환
@@ -1504,7 +1600,7 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].CubeMap).ShaderResourceView;
 	}
 	Device.PSSetShaderResources(127, 1, EnvTextureData);
-	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_CLAMP").SamplerStateData);
+	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
 
 	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t126, ShadowSampler : s14)
 	void* CSMTextureData = nullptr;
@@ -1608,9 +1704,11 @@ void Renderer::PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPA
 	FPDepthStencilData& CustomDepthStencilData = AssetManager->GetDepthStencilData("BackBufferDepthStencil");
 	Device.OMSetRenderTargets(0, nullptr, CustomDepthStencilData.DepthStencilView);
 
-	for (const RenderingData::MeshRenderItem& RenderItem : OpaqueRenderList)
+	//PreDepth : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(OpaqueRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
-		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, true);
+		DrawMeshRenderItem(OpaqueRenderList[Index], CamItem, AssetManager, "DS_DEPTH_ON", 0, true);
 	}
 
 	/* Masked에 대한 처리는 나중에
@@ -1652,8 +1750,12 @@ void Renderer::SkyBoxRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : OpaqueRenderList)
+	//Opaque : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(OpaqueRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = OpaqueRenderList[Index];
+
 		if (RenderItem.bCustomDepthStencil)
 		{
 			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON_STENCIL_ON", (UINT)RenderItem.StencilRefValue, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
@@ -1667,17 +1769,21 @@ void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : MaskedRenderList)
+	//Masked : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
-		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
+		DrawMeshRenderItem(MaskedRenderList[Index], CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
 	}
 }
 
 void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : TranslucentRenderList)
+	//Translucent : Back to Front
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, CamItem, false);
+	for (size_t Index : SortedIndex)
 	{
-		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
+		DrawMeshRenderItem(TranslucentRenderList[Index], CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
 	}
 }
 
@@ -1709,8 +1815,11 @@ FPMatrix Renderer::ComputePlanarReflectionViewProj(const RenderingData::MeshRend
 
 void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : PlanarReflectionOpaqueRenderList)
+	//PlanarReflection Opaque : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionOpaqueRenderList[Index];
 		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
 
 		if (RenderItem.bCustomDepthStencil)
@@ -1726,8 +1835,11 @@ void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem&
 
 void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : PlanarReflectionMaskedRenderList)
+	//PlanarReflection Masked : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionMaskedRenderList[Index];
 		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
 		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), ReflectionViewProj, ShadowItem, ShadowIndex);
 	}
@@ -1735,8 +1847,11 @@ void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem&
 
 void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : PlanarReflectionmTranslucentRenderList)
+	//PlanarReflection Translucent : Back to Front
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, CamItem, false);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionmTranslucentRenderList[Index];
 		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
 		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), ReflectionViewProj, ShadowItem, ShadowIndex);
 	}
@@ -1744,8 +1859,11 @@ void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::Camer
 
 void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : PlanarReflectionOpaqueRenderList)
+	//PlanarReflection Opaque(SceneCapture) : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionOpaqueRenderList[Index];
 		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
 		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON", ReflectionViewProj);
 	}
@@ -1753,8 +1871,11 @@ void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData:
 
 void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : PlanarReflectionMaskedRenderList)
+	//PlanarReflection Masked(SceneCapture) : Front to Back
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, CamItem, true);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionMaskedRenderList[Index];
 		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
 		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON", ReflectionViewProj);
 	}
@@ -1762,8 +1883,11 @@ void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData:
 
 void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
-	for (const RenderingData::MeshRenderItem& RenderItem : PlanarReflectionmTranslucentRenderList)
+	//PlanarReflection Translucent(SceneCapture) : Back to Front
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, CamItem, false);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionmTranslucentRenderList[Index];
 		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
 		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_WRITE_OFF", ReflectionViewProj);
 	}
@@ -2121,8 +2245,12 @@ void Renderer::UIRenderPass()
 
 	Device.SetViewPort(0.0f, 0.0f, (float)BackBufferDepthStencilInfo.SizeX, (float)BackBufferDepthStencilInfo.SizeY, 0.0f, 1.0f);
 
-	for (const RenderingData::UIContextItem& UIData : UIRenderList)
+	//UI : 지정된 Priority
+	std::vector<size_t> SortedIndex = SortUIIndexByPriority(UIRenderList);
+	for (size_t Index : SortedIndex)
 	{
+		const RenderingData::UIContextItem& UIData = UIRenderList[Index];
+
 		FontBatch->Begin();
 
 		XMFLOAT4 Color = { (UIData.color.x), (UIData.color.y), (UIData.color.z), (UIData.color.w) };
@@ -2271,11 +2399,13 @@ void Renderer::CreatePostProcessList()
 {
 	PostProcessList.clear();
 
-	FPCameraList* CameraRenderList = static_cast<FPCameraList*>(FPGameInstance::Get().GetCameraList());
-	std::vector<CameraItem> CamList = CameraRenderList->GetRenderList();
+	FPCameraRenderProxyList* CameraRenderList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	auto& CamList = CameraRenderList->GetRenderList();
 
-	for (CameraItem& CamItem : CamList)
+	for (const auto& CamItemPtr : CamList)
 	{
+		CameraProxy& CamItem = *CamItemPtr;
+
 		if (!(*(CamItem.Active))) continue;
 		if (CamItem.PostProcessMaterial == nullptr) continue;
 		if (*(CamItem.PostProcessMaterial) == nullptr) continue;

@@ -18,7 +18,7 @@ class FPDirectionalLightComponent : public FPLightComponent
        
         std::string CascadeShadowMapName = "";
 
-        FPCascadeShadowRenderItem* CascadeShadowRenderItem = nullptr;
+        FPCascadeShadowRenderProxy* CascadeShadowRenderItem = nullptr;
 
         void RegistCascadeShadowRenderList();
 

@@ -1,6 +1,6 @@
 #pragma once
 #include "FPSceneCaptureComponent.h"
-#include "FPPlanarReflectionList.h"
+#include "FPPlanarReflectionRenderProxyList.h"
 
 class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 {
@@ -8,7 +8,7 @@ class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 		FPVector4 Plane;
 		FPMatrix ReflectionMatrix;
 
-		PlanarReflectionItem* PlanarReflectionItem = nullptr;
+		PlanarReflectionProxy* PlanarReflectionItem = nullptr;
 
 		bool Active = true;
 

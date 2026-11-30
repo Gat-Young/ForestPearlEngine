@@ -6,7 +6,7 @@
         "TwoSided": true,
         "BlendState": "BS_FX_ADD",
         "DepthStencilState": "DS_DEPTH_WRITE_OFF",
-        "Details": "Masked",
+        "Details": "Translucent",
         "Parameters": [
             {
                 "Type": "VS",

@@ -11,8 +11,19 @@ FPMeshComponent::FPMeshComponent(FPActor* Owner, std::string MeshName) : FPPrimi
 
 void FPMeshComponent::RegistMeshRenderList()
 {
-	FPMeshRenderList* MeshRenderList = static_cast<FPMeshRenderList*>(FPGameInstance::Get().GetMeshRenderList());
+	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
+
+	//이미 등록된 RenderItem이 있다면(SetStaticMesh로 재등록되는 경우) 중복 등록을 막기 위해 먼저 해제
+	if (RenderItem != nullptr)
+	{
+		MeshRenderList->UnregistRenderList(RenderItem);
+	}
+
 	RenderItem = MeshRenderList->RegistRenderList();
+
+	//Bounds를 깊이 정렬용으로 연결
+	LocalBounds = CalculateBounds();
+	RenderItem->Bounds = &LocalBounds;
 
 	SetRenderItemData();
 }
@@ -30,6 +41,6 @@ FPMaterialInterface& FPMeshComponent::GetMaterial()
 
 FPMeshComponent::~FPMeshComponent()
 {
-	FPMeshRenderList* MeshRenderList = static_cast<FPMeshRenderList*>(FPGameInstance::Get().GetMeshRenderList());
+	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
 	MeshRenderList->UnregistRenderList(RenderItem);
 }

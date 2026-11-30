@@ -50,7 +50,7 @@ void LoadEngineAssets()
 	AssetLoader->LoadTexture("Default_Texture512.json", AssetOwner::Engine);
 	AssetLoader->LoadTexture("Checker_bmp.json", AssetOwner::Engine);
 	AssetLoader->LoadTexture("Checker_dds.json", AssetOwner::Engine);
-	AssetLoader->LoadTexture("rustig_koppie_puresky_2k.json", AssetOwner::Engine);
+	AssetLoader->LoadTexture("DefaultSphereMap.json", AssetOwner::Engine);
 
 	//Material Load
 	AssetLoader->LoadMaterial("DefaultMaterial.json", AssetOwner::Engine);
@@ -112,6 +112,7 @@ void LoadEngineAssets()
 
 	//Tri-Linear (Mip-Map On)
 	AssetLoader->LoadSamplerState("Filter_Tri_Linear_Sampler_CLAMP.json", AssetOwner::Engine);
+	AssetLoader->LoadSamplerState("Filter_Tri_Linear_Sampler_SphereMap.json", AssetOwner::Engine);
 	AssetLoader->LoadSamplerState("Filter_Tri_Linear_Sampler_Wrap.json", AssetOwner::Engine);
 	AssetLoader->LoadSamplerState("Filter_Tri_Linear_Sampler_Mirror.json", AssetOwner::Engine);
 	AssetLoader->LoadSamplerState("Filter_Tri_Linear_Sampler_Mirror_Once.json", AssetOwner::Engine);

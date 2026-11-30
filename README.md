@@ -48,11 +48,11 @@
 | 🎨 | **DX11 렌더러** | `Renderer`(프레임 흐름) + `RenderingDevice`(D3D11 래퍼) 2계층, **Render List → Render Pass(Mesh / Gizmo / Normal / UI)** 구조, 슬롯 규약이 있는 **상수 버퍼 바인딩**, `GameSetting.json` 기반 MSAA(스왑체인·깊이버퍼 SampleDesc), Priority 정렬, **Material `Details`(Opaque · Masked · Translucent) · `bIsSky`로 Mesh Pass를 Sky → Opaque → Masked → Translucent 4개 [서브 패스](#mesh-서브-패스)로 분리**, **Built-In RenderTarget에 그린 뒤 `Quad2DRenderPass`로 백버퍼에 합성(Letterbox)** |
 | 💡 | **통합 Light (Directional · Point, Per-Pixel)** | `FPLightComponentBase` 계열이 Light Render List에 등록 → 메시마다 **최대 64개**를 하나의 `LIGHT` 상수 버퍼(`b2`, 9232 byte)로 묶어 **픽셀 셰이더** `PixelLight.hlsli`에 전달. VS는 노멀 · 위치를 View 공간으로 변환해 보간만 하고, Directional · Point 모두 PS에서 Lambert Diffuse + **Blinn-Phong Specular**(`SpecularBlinPhong.hlsli`) + Ambient를 픽셀 단위로 계산(거리 감쇠, Range Fade). `CalculateLight`가 `Diffuse` · `Specular` · `Emissive`를 **각각 `out` 매개변수로 반환**해 PS마다 직접 합성(`col = col × Diffuse × tex + Specular + Emissive`) — Specular를 **텍스처(Specular Map)로 변조**하는 `DwarfPixelShader`(`TexSpec`, `t1`)도 추가됨. 과거 정점 단위 계산 코드는 `VertexLight.hlsli`로 남아 있지만 비활성 상태. 라이트 색(`LightColor`) 지원. 토치 예제 `ATorchLight` |
 | 🧵 | **Bump Mapping (Normal Map) · Tangent 생성** | FBX 로딩 시 `FPAssetManager::GenerateTangents`가 코너별 UV 면 탄젠트를 구해 **인접 삼각형끼리 각도 가중 평균 + Gram-Schmidt 직교화**로 부드럽게 섞은 뒤 5번째 정점 스트림(`TANGENT_VERTEX`, Input Slot 4)으로 추가. VS가 View 공간 Tangent/Normal(`T`/`N`)을 만들어 넘기면 `BumpMapping.hlsli::CalculateBumpNormal`이 TBN 행렬로 노멀 맵(`TexBumpMap`)을 View 공간 노멀로 바꿔 `CalculateLight`에 그대로 사용. `DwarfPixelShader` · 신규 `ToonLinkPixelShader`가 적용 |
-| 🌐 | **Environment Mapping (Sky Light · Cube Map)** | `FPSkyLightComponent`가 지정한 **큐브맵 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`TextureCube`** t127 · `EnvSampler` s15, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌려 큐브맵을 샘플하고 `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌 (이전의 Sphere Map/MatCap 방식은 주석으로만 남음). 큐브맵은 Texture JSON의 `"CubeMap": true`로 로드하며(DDS 큐브맵 6종 제공), 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`rustig_koppie_puresky_2k`, <kbd>F9</kbd>로 `uffizi_cross_Mark_dds`와 토글) |
-| 🌌 | **[SkyBox](#skybox)** | 배경에 **큐브맵을 화면 전체로** 그리는 엔진 기본 에셋(`SkyBoxQuad_StaticMesh` · `DefaultSkyBoxMaterial` · `DefaultSkyBoxQuadVertex/PixelShader` · `rustig_koppie_puresky_2k`, `LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드). 전용 컴포넌트 없이 **일반 StaticMesh**로 `MeshRenderPass`의 **Sky 서브 패스**에서 가장 먼저 그려지며, VS가 클립 공간 Quad를 변환 없이 출력하면서 `mInverseProj` · `mInverseView`로 **픽셀별 월드 방향**을 만들고 PS가 `TextureCube`를 샘플. Material은 `"bIsSky": true` · `BS_DEFAULT`(`bIsSky`가 `SkyBoxRenderList`로 분류하는 기준). 환경맵은 `SetNamedTexture(PS, "EnvTex", 이름, CubeMap)`으로 교체. 데모: `ASkyBox`(Tri_World) |
+| 🌐 | **[Environment Mapping (Sky Light · Sphere Map)](#environment-mapping-sky-light--sphere-map)** | `FPSkyLightComponent`가 지정한 **SphereMap(Equirectangular, 가로:세로 2:1 위경도) 2D 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`Texture2D`** t127 · `EnvSampler` s15 = `Filter_Tri_Linear_Sampler_SphereMap`, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌린 뒤 `atan2` · `acos`로 **위경도 UV**로 바꿔 `SampleLevel`로 읽고, `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌. 커밋 `669a7bc`에서 **큐브맵(`TextureCube`) → SphereMap(`Texture2D`)** 으로 바뀌었고 예전 MatCap 주석 블록은 삭제됨. 기본 환경맵은 엔진 에셋 **`DefaultSphereMap`**(8192×4096 JPG, WIC 로드 시 Mip 자동 생성)이며, 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`DefaultSphereMap`). 실행 중 교체는 `ASkyLight::SetEnvironmentMap(이름)`(Tri_World). 예전 <kbd>F9</kbd> 환경맵 토글과 엔진 기본 큐브맵 `rustig_koppie_puresky_2k`는 **삭제됨** |
+| 🌌 | **[SkyBox](#skybox)** | 배경에 **SphereMap(Equirectangular) 환경맵을 화면 전체로** 그리는 엔진 기본 에셋(`SkyBoxQuad_StaticMesh` · `DefaultSkyBoxMaterial` · `DefaultSkyBoxQuadVertex/PixelShader` · `DefaultSphereMap`, `LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드). 전용 컴포넌트 없이 **일반 StaticMesh**로 `MeshRenderPass`의 **Sky 서브 패스**에서 가장 먼저 그려지며, VS가 클립 공간 Quad를 변환 없이 출력하면서 `mInverseProj` · `mInverseView`로 **픽셀별 월드 방향**을 만들고 PS가 그 방향을 위경도 UV로 바꿔 `Texture2D`를 샘플. Material은 `"bIsSky": true` · `BS_DEFAULT`(`bIsSky`가 `SkyBoxRenderList`로 분류하는 기준). 환경맵은 `GetMaterial().SetNamedTexture(PS, "EnvTex", 이름, Texture2D)`로 교체하며, Tri_World에서는 `ASkyBox::SetEnvironmentMap(이름)`이 이 호출을 감쌈(타입이 `CubeMap` → `Texture2D`로 고쳐짐). 데모: `ASkyBox`(Tri_World) |
 | 🪞 | **SceneCapture · RenderTarget (Mirror)** | `RenderTarget` · `DepthStencil` · `DepthStencilState`가 Material처럼 **JSON 에셋**이 됐습니다(예전엔 하드코딩이던 `DS_DEPTH_ON/OFF/WRITE_OFF`도 이제 JSON 3개이며, 스텐실용 6개가 더 추가돼 엔진 기본 9종. Mesh · SceneCapture Pass는 **서브 패스마다 정해진 State**를 쓰고 Material은 더 이상 `DepthStencilState`를 지정하지 않습니다. 스텐실 State 6종은 로드만 되고 아직 어떤 Pass도 쓰지 않습니다). `FPSceneCaptureComponent2D`가 매 프레임 **Mesh Pass보다 먼저** `SceneCaptureRenderPass`로 전체 씬을 자기 RenderTarget에 그린 뒤 `ResolveSubresource`로 샘플 가능한 텍스처로 만들어 두면, 같은 프레임의 `MeshRenderPass`가 `TextureType: "RenderTargetTexture2D"`로 그 텍스처를 **보통 `Texture2D`처럼** Material에서 그대로 샘플링. 거울 데모 `AMirror` |
 | 🖥️ | **RenderTarget 합성 (Quad2D) · Built-In 에셋** | `MeshRenderPass` · `GizmoRenderPass`가 백버퍼 대신 **Built-In RenderTarget**(`MeshRenderPass-RT-BuiltIn`, 크기 = GameSetting 해상도 × Scale)에 Letterbox 뷰포트로 그리고 MSAA Resolve 후, `Quad2DRenderPass`가 `Quad2D_Mesh` + `DefaultQuad2D` 셰이더로 전체 화면에 출력. 이를 위해 `Assets/BuiltIn/`(StaticMesh · Shader · RenderTarget · DepthStencil)과 `LoadBuiltIn*` 로더가 추가되고, **`FPViewPortClient`(뷰포트 · 3분할)와 카메라의 RenderTarget 지정 기능은 제거** |
-| 🖼️ | **Texture** | `LoadTexture`(JSON → WIC / DDS, **Mipmap 자동 생성**) → Material **텍스처 슬롯**(PS `t#`) + 필터(Point/Bi-Linear/Tri-Linear/Anisotropic) × 주소모드 **SamplerState JSON 에셋** 37종([SamplerState JSON 에셋](#samplerstate-json-에셋) — 이름은 예전 36개 열거형 이름 그대로 + 그림자용 비교 샘플러 1개). 기본 PS가 정점 색 × 텍스처를 출력. `Tool/DXTexViewer`로 DDS 변환. 슬롯마다 `FPTextureType`(`Texture2D` / `Texture2DArray` / `RenderTargetTexture2D` / `DepthStencilTexture2D` / `StencilTexture2D` / `CubeMap`)을 함께 지정. 큐브맵은 Texture JSON에 `"CubeMap": true`(DDS)를 적어 로드 |
+| 🖼️ | **Texture** | `LoadTexture`(JSON → WIC / DDS, **Mipmap 자동 생성**) → Material **텍스처 슬롯**(PS `t#`) + 필터(Point/Bi-Linear/Tri-Linear/Anisotropic) × 주소모드 **SamplerState JSON 에셋** 38종([SamplerState JSON 에셋](#samplerstate-json-에셋) — 이름은 예전 36개 열거형 이름 그대로 + 그림자용 비교 샘플러 1개 + SphereMap용 1개). 기본 PS가 정점 색 × 텍스처를 출력. `Tool/DXTexViewer`로 DDS 변환. 슬롯마다 `FPTextureType`(`Texture2D` / `Texture2DArray` / `RenderTargetTexture2D` / `DepthStencilTexture2D` / `StencilTexture2D` / `CubeMap`)을 함께 지정. 큐브맵은 Texture JSON에 `"CubeMap": true`(DDS)를 적어 로드 |
 | 🗂️ | **Texture2DArray** *(실험적)* | `LoadTexture2DArray`가 JSON(`Width/Height/ArraySize/SourceTextures[]`)을 읽어 이미 로드된 Texture2D들을 **`RenderingDevice::CheckTextureArrayData`로 포맷·해상도 검증 후 `CreateTextureArray2D`로 한 장의 `Texture2DArray` SRV로 합침**. `MeshRenderPass`는 Material 텍스처 슬롯의 `FPTextureType`에 따라 `GetTextureData`(Texture2D) 또는 `GetTextureArrayData`(Texture2DArray)에서 바인딩할 SRV를 고름. 아직 어떤 게임의 `LoadAssets()`에서도 호출되지 않는 템플릿 단계 |
 | ⚙️ | **GameSetting** | `Assets/GameSetting/GameSetting.json` → `FPAssetLoader::LoadGameSetting`이 읽어 `FPGameSettingData`로 저장 → `FPGameProjectSetting::ProjectSetting()`이 창 크기 · MSAA · AF · 전체화면 값을 반영, `RenderingDevice::SetMSAA/SetAF`로 렌더러에 전달 |
 | 🎭 | **데이터 기반 Material (Shader Reflection)** | Material JSON(`LoadMaterial`)이 셰이더의 **cbuffer 변수 · 텍스처 · 샘플러를 이름으로** 지정. `MakeMaterial`이 컴파일된 셰이더를 `D3DReflect`로 읽어 오프셋 · 슬롯(`b#` / `t#` / `s#`)을 자동 계산하고, 런타임에는 `SetParameter` / `SetNamedTexture` / `SetNamedSampler`로 이름을 통해 값을 바꿈. 재질 1개당 **기본 Material** + 메시마다 **Material Instance** 두 단계로 저장 (없으면 `DefaultMaterial` 사용). 계절 전환 예제(`Terrain`/`Tree`/`Windmill`/`ABox`, [F8](#계절-전환-season)) |
@@ -66,8 +66,10 @@
 | 🧱 | **[Rasterizer State JSON 에셋](#rasterizer-state-json-에셋)** | Rasterizer State가 **JSON 에셋**(`Assets/RasterizerState/`, 엔진 기본 12종)이 됐습니다. 하드코딩이던 `RenderingDevice::RasterStateCreate()` · `SetRasterizerState(bool, bool)` · `RS_*` / `RM_*` 열거형이 삭제되고, `Renderer::SetRasterizerState(AssetManager, bFillSolid, bCullBack, bFlipCull)`가 이름(`RS_SOLID` · `RS_CULLBACK` · `RS_WIREFRM` · `RS_WIRECULLBACK`, 뒤집힘이면 `_FCCW` 접미사)을 골라 `RSSetState`합니다 |
 | 🎞️ | **[PostProcess](#postprocess-camera-단위) · Stencil 텍스처 읽기** | `FPCameraComponent::SetPostProcessMaterial(이름)`으로 카메라에 PostProcess Material을 걸면, `MeshRenderPass` 바로 뒤 새 `PostProcessRenderPass()`가 Mesh RT를 그 Material의 Pixel Shader로 다시 그려 `PostProcessRenderPass-RT-BuiltIn`에 담고 `Quad2DRenderPass`로 합성합니다(`GizmoRenderPass`는 `SceneRenderTarget`을 따라 이어 그림). `BackBufferDepthStencil` · `CustomDepthStencil`이 `D24_S8_UINT` + `ShaderResource: true`로 바뀌어 **스텐실 채널만 읽는 SRV**가 생겼고, Material JSON `Textures[].TextureType`에 새 값 `"StencilTexture2D"`로 연결할 수 있습니다. `OpaqueRenderPass`도 이제 `bCustomDepthStencil` 메시를 `DS_DEPTH_ON_STENCIL_ON`으로 그려 **백버퍼 자신의 스텐실**에 값을 남기고(`DS_DEPTH_ON_STENCIL_ON`의 `DepthFunc`도 `LESS_EQUAL`), `StencilRefValue == 1`(Wall 전용)인 메시는 `CustomDepthStencilPass`에서 건너뜁니다. 데모: Tri_World `AWall` + `PostProcessMaterial`(ToonLink가 Wall에 가려지면 주황색으로 투과 표시) |
 | 📐 | **[투영 모드 전환 (Perspective ↔ Orthographic)](#투영-모드-perspective--orthographic)** | `FPCameraComponent` · `FPSceneCaptureComponent2D`가 `ProjectionMode`(`Perspective` / `Orthographic`)와 `OrthoWidth`를 가지며, `SetProjectionMode(Mode)`로 바꾸면 Projection 행렬을 **즉시 다시 계산**합니다(Tick에서도 매 프레임 다시 계산). Tri_World는 <kbd>]</kbd>로 메인 카메라, <kbd>[</kbd>로 거울(`AMirror`)의 캡처 카메라를 토글 |
-| 🌑 | **[Cascade Shadow Map (CSM)](#cascade-shadow-map-csm)** | `FPDirectionalLightComponent`가 생성 시 `CascadeShadowMap_N`(`D32F` **DepthStencil Array**, 기본 4장 × 2048²)을 만들고 새 SubSystem `FPCascadeShadowRenderList`에 그림자 설정을 등록합니다. Renderer는 **카메라 · 평면 반사 · SceneCapture마다** 시야 절두체를 Cascade로 나눠(Log/Uniform 보간) Cascade별 Light 직교 View/Projection을 계산하고(Bounding Sphere + Texel Snapping) `bCastShadow` 메시를 깊이만 그립니다. PS는 `CascadeShadow.hlsli::CalculateShadow`(`b13` · `t126` · `s14`, 3×3 PCF · Cascade Blending · 거리 Fade Out · Slope-Scaled Bias)로 Diffuse · Specular를 어둡게 합니다. 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`와 Tri_World PS 6종이 적용됨 |
-| 🎚️ | **[SamplerState JSON 에셋](#samplerstate-json-에셋)** | 하드코딩이던 `FPSamplerType` 열거형(36종)과 `RenderingDevice::CreateSamplers()`가 사라지고, Sampler가 **JSON 에셋**(`Assets/SamplerState/`, 엔진 기본 37종)이 됐습니다. Material JSON의 `SamplerType`은 이제 **SamplerState 에셋 이름**(문자열)이며, 기존 이름(`Filter_Tri_Linear_Sampler_Wrap` 등)은 같은 이름의 JSON이 있어 그대로 동작합니다 |
+| 🔢 | **[Mesh 정렬 (카메라 거리)](#mesh-정렬-카메라-거리)** | 메시의 `Priority` · `SetPriority()`가 **삭제**되고, 각 Pass가 그릴 때 **카메라 위치 ↔ 메시 Bounds 중심 거리**로 정렬합니다. Opaque · Masked · Pre-Depth는 **앞→뒤**(Early-Z 효율), Translucent는 **뒤→앞**(알파 블렌딩 순서), Shadow Map은 Light 위치 기준 앞→뒤. 기즈모 · UI는 계속 `Priority` |
+| 🧾 | **Render Proxy** | 컴포넌트 → 렌더러 포인터 묶음의 이름이 `RenderItem` 등에서 **`RenderProxy`** 등으로, 목록 SubSystem이 `FP…RenderProxyList`로 바뀌고 **`unique_ptr` 보관**으로 포인터가 안정해졌습니다 ([렌더러에 전달되는 데이터](#렌더러에-전달되는-데이터)) |
+| 🌑 | **[Cascade Shadow Map (CSM)](#cascade-shadow-map-csm)** | `FPDirectionalLightComponent`가 생성 시 `CascadeShadowMap_N`(`D32F` **DepthStencil Array**, 기본 4장 × 2048²)을 만들고 새 SubSystem `FPCascadeShadowRenderProxyList`에 그림자 설정을 등록합니다. Renderer는 **카메라 · 평면 반사 · SceneCapture마다** 시야 절두체를 Cascade로 나눠(Log/Uniform 보간) Cascade별 Light 직교 View/Projection을 계산하고(Bounding Sphere + Texel Snapping) `bCastShadow` 메시를 깊이만 그립니다. PS는 `CascadeShadow.hlsli::CalculateShadow`(`b13` · `t126` · `s14`, 3×3 PCF · Cascade Blending · 거리 Fade Out · Slope-Scaled Bias)로 Diffuse · Specular를 어둡게 합니다. 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`와 Tri_World PS 6종이 적용됨 |
+| 🎚️ | **[SamplerState JSON 에셋](#samplerstate-json-에셋)** | 하드코딩이던 `FPSamplerType` 열거형(36종)과 `RenderingDevice::CreateSamplers()`가 사라지고, Sampler가 **JSON 에셋**(`Assets/SamplerState/`, 엔진 기본 38종)이 됐습니다. Material JSON의 `SamplerType`은 이제 **SamplerState 에셋 이름**(문자열)이며, 기존 이름(`Filter_Tri_Linear_Sampler_Wrap` 등)은 같은 이름의 JSON이 있어 그대로 동작합니다 |
 | 📦 | **[Bounds (AABB · BoxSphereBounds)](#bounds-aabb--boxspherebounds)** | FBX 로딩 때 메시 정점으로 **AABB**를 계산해 `FPStaticMesh`에 넣고, `FPSceneComponent` · `FPActor` · `FPWorld`에 `GetBounds()`(호출 시 즉시 재계산한 월드 `FPBoxSphereBounds`)가 생겼습니다. 현재 엔진 안에서 이 값을 쓰는 곳(컬링 등)은 아직 없습니다 |
 | 🧭 | **Normal Line 디버그** | 별도 `NormalRenderPass`. 정점 1개를 인스턴스 1개로 `DrawInstanced`해 노멀 선(초록)을 그림 (`F6`) |
 | 🎮 | **Input 시스템** | Raw Input(키보드·마우스 버튼 · **휠 · 이동**) + XInput(게임패드) → Input Mapping Context → Input Action → 멤버 함수 바인딩 |
@@ -95,8 +97,8 @@ ForestPearlEngine/
 │   └── Runner/                    # 실행 파일 프로젝트 (main)
 ├── Games/
 │   └── Release_Game/              # 엔진 현재 버전과 연결되는 게임 프로젝트
-│       ├── Tri_World/             #   ★ 메인 Demo 프로젝트. 이전의 `Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle` 더미 프로젝트는 **삭제됨**
-│       └── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (이 브랜치의 솔루션이 현재 참조 중. 엔진 참조를 Tri_World로 되돌리는 방법은 "실행할 게임 바꾸기" 참고)
+│       ├── Tri_World/             #   ★ 메인 Demo 프로젝트 (솔루션에 포함, 엔진이 현재 참조 중 — 빌드하면 이 게임이 실행됨). 이전의 `Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle` 더미 프로젝트는 **삭제됨**
+│       └── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (폴더는 남아 있지만 **솔루션 · 엔진 참조에서 빠짐**. 빌드하려면 "실행할 게임 바꾸기" 참고)
 ├── Tool/
 │   ├── DXTexViewer/                # DxTex.exe — 이미지 → DDS 변환·확인 도구 (d3dx9 DLL 포함)
 │   └── FBXToStaticMeshJsonTranslator/  # FBX 폴더 → StaticMesh / Material / Texture JSON 일괄 변환 콘솔 툴 (ufbx + nlohmann json). EXE/ 폴더에 빌드된 실행 파일 포함
@@ -106,7 +108,7 @@ ForestPearlEngine/
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
-    └── Release/                   #   Tri_World.exe + Assets/ (이 브랜치에서는 DEMO_WATER_SHIP.exe — 아래 Release 패키징 참고)
+    └── Release/                   #   Tri_World.exe + Assets/
 ```
 
 ### Engine/ForestPearlEngine
@@ -127,14 +129,14 @@ Engine/ForestPearlEngine/
 ├── FPGameProjectSetting.h / .cpp     # [SubSystem] 윈도우/디스플레이/그래픽(MSAA·AF·전체화면) 설정, GameSetting.json 값으로 채워짐
 ├── FPAssetLoader.h / .cpp            # [SubSystem] GameSetting · FBX · JSON(Level/StaticMesh/Material/Texture) · Shader 설명 데이터 로딩
 ├── FPAssetManager.h / .cpp           # [SubSystem] 로딩된 에셋 보관소. `AllAssetDataCreate()`가 설명 데이터를 GPU 리소스로 일괄 생성, `MakeMaterial`로 Material JSON → `FPMaterial` 변환
-├── FPMeshRenderList.h / .cpp         # [SubSystem] 메시 RenderItem 목록
-├── FPGizmoRenderList.h / .cpp        # [SubSystem] 기즈모 GizmoRenderItem 목록
-├── FPMeshNormalRenderList.h / .cpp   # [SubSystem] Normal Line NormalRenderItem 목록
-├── FPLightRenderList.h / .cpp        # [SubSystem] 라이트 FPLightRenderItem 목록
-├── FPTextRenderList.h / .cpp         # [SubSystem] 텍스트 UIContextItem 목록
-├── FPCameraList.h / .cpp             # [SubSystem] CameraItem 목록
-├── FPSceneCaptureList.h / .cpp       # [SubSystem] SceneCaptureItem 목록 (RenderTarget에 비추는 가상 카메라)
-├── FPSkyLightRenderList.h / .cpp     # [SubSystem] FPSkyLightRenderItem 목록 (환경맵 라이트, 매 프레임 1개만 적용)
+├── FPMeshRenderProxyList.h / .cpp         # [SubSystem] 메시 RenderProxy 목록
+├── FPGizmoRenderProxyList.h / .cpp        # [SubSystem] 기즈모 GizmoRenderProxy 목록
+├── FPMeshNormalRenderProxyList.h / .cpp   # [SubSystem] Normal Line NormalRenderProxy 목록
+├── FPLightRenderProxyList.h / .cpp        # [SubSystem] 라이트 FPLightRenderProxy 목록
+├── FPTextRenderProxyList.h / .cpp         # [SubSystem] 텍스트 UIContextProxy 목록
+├── FPCameraRenderProxyList.h / .cpp             # [SubSystem] CameraProxy 목록
+├── FPSceneCaptureRenderProxyList.h / .cpp       # [SubSystem] SceneCaptureProxy 목록 (RenderTarget에 비추는 가상 카메라)
+├── FPSkyLightRenderProxyList.h / .cpp     # [SubSystem] FPSkyLightRenderProxy 목록 (환경맵 라이트, 매 프레임 1개만 적용)
 ├── FPViewPortClient.h / .cpp         # (더 이상 SubSystem으로 생성되지 않음 — Letterbox는 Renderer::CalculateViewPortSize가 대신함)
 │
 ├── FPWorld.h / .cpp                  # World: Level 로드, Actor 목록, GameMode
@@ -154,7 +156,7 @@ Engine/ForestPearlEngine/
 ├── FPSceneComponent.h / .cpp         # 트랜스폼 계층 / Socket
 ├── FTransform.h                      # Location / Rotation / Quaternion / Scale + 행렬
 ├── FPPrimitiveComponent.h            # 지오메트리 컴포넌트 베이스
-├── FPMeshComponent.h / .cpp          # 메시 공통 (Fill / Cull / Priority / Material)
+├── FPMeshComponent.h / .cpp          # 메시 공통 (Material · CastShadow · 정렬용 LocalBounds. Priority는 삭제됨)
 ├── FPStaticMeshComponent.h / .cpp    # StaticMesh 렌더 + Socket Transform
 ├── FPCameraComponent.h / .cpp        # View / Projection 계산 (Perspective ↔ Orthographic 전환 지원. RenderTarget 지정 · 3분할 기능은 제거됨 — 별도 RenderTarget은 FPSceneCaptureComponent 사용)
 ├── FPSpringArmComponent.h / .cpp     # 스프링 암 (EndPoint Socket)
@@ -162,19 +164,19 @@ Engine/ForestPearlEngine/
 ├── FPSceneCaptureComponent2D.h/.cpp  # 평면 RenderTarget으로 씬을 캡처 (구현체, 거울 데모가 사용)
 ├── FPSceneCaptureComponentCube.h/.cpp# 큐브맵 캡처용 (빈 스텁)
 ├── FPPlanarReflectionComponent.h/.cpp# 평면 반사 캡처 (`FPSceneCaptureComponent` 상속, **구현됨** — Plane · ReflectionMatrix 계산, [Planar Reflection](#planar-reflection-평면-반사))
-├── FPPlanarReflectionList.h / .cpp   # [SubSystem] `PlanarReflectionItem` 목록 (`GetPlanarReflectionList()`)
-├── FPCascadeShadowRenderList.h / .cpp # [SubSystem] `FPCascadeShadowRenderItem` 목록 (`GetCascadeShadowRenderList()`) — Directional Light의 그림자 설정 포인터
-├── FPGizmoComponent.h / .cpp         # 기즈모 베이스 (GizmoRenderItem 등록, Priority / Active)
+├── FPPlanarReflectionRenderProxyList.h / .cpp   # [SubSystem] `PlanarReflectionProxy` 목록 (`GetPlanarReflectionList()`)
+├── FPCascadeShadowRenderProxyList.h / .cpp # [SubSystem] `FPCascadeShadowRenderProxy` 목록 (`GetCascadeShadowRenderList()`) — Directional Light의 그림자 설정 포인터
+├── FPGizmoComponent.h / .cpp         # 기즈모 베이스 (GizmoRenderProxy 등록, Priority / Active)
 ├── FPGizmoGridComponent.h / .cpp     # Grid 라인 메시
 ├── FPGizmoAxisComponent.h / .cpp     # Axis 라인 메시
-├── FPGizmoNormalLineComponent.h/.cpp # StaticMesh의 Normal Line (NormalRenderItem 등록). StaticMeshComponent가 자동 생성
+├── FPGizmoNormalLineComponent.h/.cpp # StaticMesh의 Normal Line (NormalRenderProxy 등록). StaticMeshComponent가 자동 생성
 ├── FPLightComponentBase.h / .cpp     # 라이트 공통 조상. 빈 뼈대(생성자/소멸자뿐) — FPLightComponent와 FPSkyLightComponent가 여기서 갈라짐
-├── FPLightComponent.h / .cpp         # Directional/Point/Spot/Rect 공통 상수(FPLightConstantBuffer) · FPLightRenderItem 등록 · Set* 함수
+├── FPLightComponent.h / .cpp         # Directional/Point/Spot/Rect 공통 상수(FPLightConstantBuffer) · FPLightRenderProxy 등록 · Set* 함수
 ├── FPDirectionalLightComponent.h/.cpp# Directional Light (+ Cascade Shadow 설정 · `CascadeShadowMap_N` 생성)
 ├── FPLocalLightComponent.h / .cpp    # 위치가 있는 라이트의 베이스
 ├── FPPointLightComponent.h / .cpp    # Point Light (Range / Attenuation)
 ├── FP{Spot,Rect}LightComponent.h     # 선언만 있는 골격
-├── FPSkyLightComponent.h / .cpp      # 환경맵 라이트 — 실제로 동작(CubeMap · LightColor · LightIntensity). FPLightComponentBase를 직접 상속([Environment Mapping](#environment-mapping-sky-light--cube-map) 참고)
+├── FPSkyLightComponent.h / .cpp      # 환경맵 라이트 — 실제로 동작(CubeMap · LightColor · LightIntensity. 필드 이름은 `CubeMap`이지만 지금은 SphereMap 2D 텍스처 이름을 넣음). FPLightComponentBase를 직접 상속([Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고)
 ├── FPTextComponent.h / .cpp          # 2D 텍스트
 ├── FPMovementComponent.h / .cpp      # 이동 컴포넌트 (골격만 존재)
 ├── FPMovementCompoent.cpp            #   └ 빈 파일
@@ -199,7 +201,7 @@ Engine/ForestPearlEngine/
 ├── Renderers/
 │   ├── Renderer.h / .cpp             # Render List 생성 + Render Pass (SceneCapture / Mesh / Gizmo / Normal / UI) + Quad2DRenderPass + CalculateViewPortSize
 │   ├── RenderingDevice.h / .cpp      # D3D11 Device 래퍼
-│   ├── FPRenderingCommon.h           # RenderItem / GizmoRenderItem / CameraItem / UIContextItem + RenderingData 값 복사본
+│   ├── FPRenderingCommon.h           # RenderProxy / GizmoRenderProxy / CameraProxy / UIContextProxy + RenderingData 값 복사본
 │   ├── FPConstantBufferCommon.h/.cpp # 상수 버퍼 데이터 + AddConstantBuffer / UpdateConstantBuffer + GetConstantBufferOffset(리플렉션 변수 오프셋 계산)
 │   └── Legacy/                       # 이전 세대 렌더러 (솔루션 미포함)
 │       ├── Legacy_Renderer.h / .cpp  #   FPRHI 기반 렌더러
@@ -216,15 +218,15 @@ Engine/ForestPearlEngine/
 │   ├── Model/Primitive_Model/        # Cube / Sphere / Plane / SkyBoxQuad .fbx
 │   ├── StaticMesh/                   # Cube / Sphere / Plane / SkyBoxQuad _StaticMesh.json
 │   ├── Material/                     # DefaultMaterial.json (Material JSON 미지정 시 fallback) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용)
-│   ├── Texture/                      # 텍스처 JSON (Default_Texture512 · Checker_bmp · Checker_dds · rustig_koppie_puresky_2k(CubeMap))
+│   ├── Texture/                      # 텍스처 JSON (Default_Texture512 · Checker_bmp · Checker_dds · DefaultSphereMap(SphereMap, 기본 환경맵). 예전 기본 큐브맵 rustig_koppie_puresky_2k는 삭제됨)
 │   ├── Texture2DArray/               # Texture2DArray JSON (Texture2DArrayTemplate.json — 샘플 템플릿)
-│   ├── TextureResource/              # 이미지 원본 (*.dds · checker.bmp · rustig_koppie_puresky_2k.dds — 큐브맵, 헤더상 Mip 10단계)
+│   ├── TextureResource/              # 이미지 원본 (*.dds · checker.bmp · DefaultSphereMap.jpg — 8192×4096, 약 21MB)
 │   ├── RenderTarget/                 # RenderTarget JSON (EX)RenderTargetTexture2D.json 등 — Texture2D만 구현, Canvas2D·Cube·Texture2DArray·Volume은 "추후 지원" 템플릿)
 │   ├── DepthStencil/                 # DepthStencil JSON (EX)DepthStencil.json)
 │   ├── DepthStencilState/            # DepthStencilState JSON — DS_DEPTH_ON / DS_DEPTH_OFF / DS_DEPTH_WRITE_OFF + 스텐실 6종(DS_DEPTH_ON_STENCIL_ON · DS_DEPTH_OFF_STENCIL_ON · DS_DEPTH_WRITE_OFF_STENCIL_ON · DS_DEPTH_ON_STENCIL_EQUAL_KEEP · DS_DEPTH_ON_STENCIL_EQUAL_INCR · DS_DEPTH_ON_STENCIL_NOTEQUAL_KEEP) (엔진 기본, `LoadEngineAssets()`가 로드) + EX)DepthStencilState.json
 │   ├── BlendState/                   # BlendState JSON — BS_DEFAULT / BS_ADD (엔진 기본, `LoadEngineAssets()`가 로드) + EX)BlendState.json
 │   ├── RasterizerState/              # RasterizerState JSON — RS_SOLID · RS_WIREFRM · RS_CULLBACK · RS_CULLFRONT · RS_WIRECULLBACK · RS_WIRECULLFRONT + 각각의 `_FCCW` 12종 (엔진 기본, `LoadEngineAssets()`가 로드)
-│   ├── SamplerState/                 # SamplerState JSON 37종 — `Filter_<Point|Bi_Linear|Tri_Linear|Anistropy_Linear>_Sampler_<주소모드>` 36종 + `Filter_Shadow_Comparison_Sampler` (엔진 기본, `LoadEngineAssets()`가 로드)
+│   ├── SamplerState/                 # SamplerState JSON 38종 — `Filter_<Point|Bi_Linear|Tri_Linear|Anistropy_Linear>_Sampler_<주소모드>` 36종 + `Filter_Shadow_Comparison_Sampler` + `Filter_Tri_Linear_Sampler_SphereMap`(U `WRAP` · V `CLAMP`) (엔진 기본, `LoadEngineAssets()`가 로드)
 │   ├── DepthStencilArray/            # DepthStencil Array JSON 예시(EX)DepthStencilArray.json) — 현재 로드하는 코드 없음. CSM은 코드에서 생성
 │   ├── BuiltIn/                      # 엔진 소유 Built-In 에셋 (`LoadBuiltIn*`, 엔진 에셋 루트 고정)
 │   │   ├── StaticMesh/               #   Quad2D_Mesh.json (정점 배열이 JSON에 직접 들어 있음)
@@ -289,8 +291,8 @@ Games/Release_Game/Tri_World/
 ├── ADwaf.h / .cpp                 # Pawn (Dwarf 캐릭터 모델, Specular Map · Bump Mapping 데모)
 ├── AMirror.h / .cpp               # Pawn (거울 — Plane + SpringArm + SceneCaptureComponent2D, RenderTarget을 샘플링)
 ├── AUtaTeapot.h / .cpp            # Actor (장식용 티포트, Environment Mapping 데모)
-├── ASkyLight.h / .cpp             # Actor (FPSkyLightComponent만 가짐, 환경맵 텍스처 지정)
-├── ASkyBox.h / .cpp               # Actor (SkyBoxQuad_StaticMesh 하나, Priority -999, `SetEnvironmentMap`으로 배경 큐브맵 교체 — [SkyBox](#skybox))
+├── ASkyLight.h / .cpp             # Actor (FPSkyLightComponent만 가짐, 생성자에서 `DefaultSphereMap` 지정, `SetEnvironmentMap(이름)`으로 교체)
+├── ASkyBox.h / .cpp               # Actor (SkyBoxQuad_StaticMesh 하나, 엔진 기본 SphereMap 배경, `SetEnvironmentMap(이름)`으로 교체 — [SkyBox](#skybox))
 ├── ALake.h / .cpp                 # Actor (호수 — Plane + `Lake_Material` + `FPPlanarReflectionComponent`, [Planar Reflection](#planar-reflection-평면-반사) 데모)
 ├── UI.h / .cpp                    # Actor (텍스트 UI)
 └── Assets/
@@ -299,7 +301,7 @@ Games/Release_Game/Tri_World/
     ├── Model/           Box/ · Terrain/ · ToonLink/ · Tree/ · Windmill/ · UtaTeapot/   (*.fbx — Windmill은 Windmill.fbx 하나로 통합)
     ├── StaticMesh/      Box/ · Terrain/ · Tree/ · Windmill/ · ToonLink/ · UtaTeapot/   (*_StaticMesh.json, 60개. `AWall`은 공용 `Plane_StaticMesh`를 재사용해 새 파일 없음)
     ├── Material/        Box/ · Terrain/ · Tree/ · Windmill/ · ToonLink/ · Mirror/ · UtaTeapot/ · PostProcess/ · Lake/   (Mirror_Material.json — RenderTarget을 텍스처로 샘플링. PostProcessMaterial.json — [PostProcess](#postprocess-camera-단위))
-    ├── Texture/         Box/ · Dwaf/ · Terrain/ · Tree/ · Windmill/ · ToonLink/ · SphereMap/ · CubeMap/ · UtaTeapot/   (*.json, 58개 — `CubeMap/`에 `uffizi_cross_dds.json` · `uffizi_cross_Mark_dds.json`)
+    ├── Texture/         Box/ · Dwaf/ · Terrain/ · Tree/ · Windmill/ · ToonLink/ · SphereMap/ · CubeMap/ · UtaTeapot/   (*.json, 58개 — `CubeMap/`에 `uffizi_cross_dds.json` · `uffizi_cross_Mark_dds.json`. 둘 다 지금은 아무도 쓰지 않으며, `uffizi_cross_Mark_dds`는 로드도 하지 않음)
     ├── TextureResource/ Box/ · Dwaf/ · Terrain/ · Tree/ · Windmill/ · ToonLink/ · SphereMap/ · CubeMap/ · UtaTeapot/   (117개: png 50 · dds 36 · jpg 16 · bmp 12 · tga 3 — `CubeMap/`에 DDS 큐브맵 6종 · jpg 1)
     ├── RenderTarget/    Mirror_RenderTarget.json (512×512 RGBA8), Lake_RenderTarget.json (1024×1024 RGBA8, 호수 반사)
     ├── DepthStencil/    Mirror_DepthStencil.json (512×512 D24_S8_UINT), Lake_DepthStencil.json (1024×1024 D24_S8_UINT)
@@ -392,15 +394,15 @@ FPAssetLoader* AssetLoader =
 | `FPInputSystem` | `GetInputSystem()` | Raw Input / XInput 수집, 입력 큐 |
 | `FPAssetManager` | `GetAssetManager()` | Mesh · VertexBuffer(Position / Normal / Color / UV) · IndexBuffer · StaticMesh · **Texture** · **Material** · **GameSetting**(`FPGameSettingData`, 전역 1개) · Level · GameMode · Shader 저장소. `AllAssetDataCreate()`로 설명 데이터 → GPU 리소스 일괄 생성 |
 | `FPAssetLoader` | `GetAssetLoader()` | **GameSetting JSON** / FBX / Level JSON / StaticMesh JSON / Texture JSON / **Material JSON** / Shader 로딩 (실제 GPU 리소스 생성은 `AllAssetDataCreate()`가 나중에 수행) |
-| `FPMeshRenderList` | `GetMeshRenderList()` | 메시 `RenderItem` 등록/해제 |
-| `FPGizmoRenderList` | `GetGizmoRenderList()` | 기즈모 `GizmoRenderItem` 등록/해제 |
-| `FPMeshNormalRenderList` | `GetNormalRenderList()` | Normal Line `NormalRenderItem` 등록/해제 |
-| `FPLightRenderList` | `GetLightRenderList()` | 라이트 `FPLightRenderItem` 등록/해제 |
-| `FPTextRenderList` | `GetTextRenderList()` | 텍스트 `UIContextItem` 등록/해제 |
-| `FPCameraList` | `GetCameraList()` | `CameraItem` 등록/해제 |
-| `FPSceneCaptureList` | `GetSceneCaptureList()` | `SceneCaptureItem` 등록/해제. `FPSceneCaptureComponent2D` 등이 `RegistRenderList()`로 등록하며, `Renderer::CreateSceneCaptureList()`가 매 프레임 이 목록을 복사해 [SceneCapture 렌더 패스](#scenecapture--rendertarget-mirror-데모)를 돈다 |
-| `FPSkyLightRenderList` | `GetSkyLightRenderList()` | `FPSkyLightRenderItem` 등록/해제. `FPSkyLightComponent`가 등록하며, `Renderer::CreateSkyLightRenderList()`가 매 프레임 복사해 [Environment Mapping](#environment-mapping-sky-light--cube-map)에 쓴다. 여러 개가 등록돼도 매 프레임 첫 번째 항목만 실제로 적용됨 |
-| `FPCascadeShadowRenderList` | `GetCascadeShadowRenderList()` | `FPCascadeShadowRenderItem` 등록/해제. `FPDirectionalLightComponent`가 생성자에서 등록하며, `Renderer::CreateCascadeShadowRenderList()`가 매 프레임 `CastShadow`인 항목만 복사해 [Cascade Shadow Map](#cascade-shadow-map-csm)에 씀 |
+| `FPMeshRenderProxyList` | `GetMeshRenderList()` | 메시 `RenderProxy` 등록/해제 |
+| `FPGizmoRenderProxyList` | `GetGizmoRenderList()` | 기즈모 `GizmoRenderProxy` 등록/해제 |
+| `FPMeshNormalRenderProxyList` | `GetNormalRenderList()` | Normal Line `NormalRenderProxy` 등록/해제 |
+| `FPLightRenderProxyList` | `GetLightRenderList()` | 라이트 `FPLightRenderProxy` 등록/해제 |
+| `FPTextRenderProxyList` | `GetTextRenderList()` | 텍스트 `UIContextProxy` 등록/해제 |
+| `FPCameraRenderProxyList` | `GetCameraList()` | `CameraProxy` 등록/해제 |
+| `FPSceneCaptureRenderProxyList` | `GetSceneCaptureList()` | `SceneCaptureProxy` 등록/해제. `FPSceneCaptureComponent2D` 등이 `RegistRenderList()`로 등록하며, `Renderer::CreateSceneCaptureList()`가 매 프레임 이 목록을 복사해 [SceneCapture 렌더 패스](#scenecapture--rendertarget-mirror-데모)를 돈다 |
+| `FPSkyLightRenderProxyList` | `GetSkyLightRenderList()` | `FPSkyLightRenderProxy` 등록/해제. `FPSkyLightComponent`가 등록하며, `Renderer::CreateSkyLightRenderList()`가 매 프레임 복사해 [Environment Mapping](#environment-mapping-sky-light--sphere-map)에 쓴다. 여러 개가 등록돼도 매 프레임 첫 번째 항목만 실제로 적용됨 |
+| `FPCascadeShadowRenderProxyList` | `GetCascadeShadowRenderList()` | `FPCascadeShadowRenderProxy` 등록/해제. `FPDirectionalLightComponent`가 생성자에서 등록하며, `Renderer::CreateCascadeShadowRenderList()`가 매 프레임 `CastShadow`인 항목만 복사해 [Cascade Shadow Map](#cascade-shadow-map-csm)에 씀 |
 | `FPGameProjectSetting` | `GetGameProjectSetting()` | 윈도우 클래스/타이틀, 창 크기(기본 960×600), 클라이언트 영역 크기, Aspect, **MSAA / AF / FullScreen**(`GameSetting.json`에서 `ProjectSetting()`이 읽어 채움) |
 
 ### 엔진 구성 요소 전체 목록
@@ -482,7 +484,7 @@ sequenceDiagram
     Eng->>Game: RegistProjectName()
     Note over Eng: CreateFPEWindow()<br/>Raw Input 등록
     Eng->>Ren: InitializeRenderer(hwnd)
-    Note over Eng: LoadEngineAssets() - Default Shader / Texture / Material(SkyBox 포함) / DepthStencilState / BlendState / RasterizerState / SamplerState(37종) / Built-In(Quad2D · RenderTarget · BackBufferDepthStencil)
+    Note over Eng: LoadEngineAssets() - Default Shader / Texture / Material(SkyBox 포함) / DepthStencilState / BlendState / RasterizerState / SamplerState(38종) / Built-In(Quad2D · RenderTarget · BackBufferDepthStencil)
     Eng->>Game: LoadLevel()
     Eng->>Game: LoadClassRegist()
     Eng->>Game: LoadAssets()
@@ -606,12 +608,12 @@ flowchart LR
         TXT["FPTextComponent"]
     end
     subgraph LISTS["GameInstance SubSystem - 포인터 목록"]
-        ML["FPMeshRenderList<br/>RenderItem"]
-        GL["FPGizmoRenderList<br/>GizmoRenderItem"]
-        CL["FPCameraList<br/>CameraItem"]
-        TL["FPTextRenderList<br/>UIContextItem"]
-        NRL["FPMeshNormalRenderList<br/>NormalRenderItem"]
-        LRL["FPLightRenderList<br/>FPLightRenderItem"]
+        ML["FPMeshRenderProxyList<br/>RenderProxy"]
+        GL["FPGizmoRenderProxyList<br/>GizmoRenderProxy"]
+        CL["FPCameraRenderProxyList<br/>CameraProxy"]
+        TL["FPTextRenderProxyList<br/>UIContextProxy"]
+        NRL["FPMeshNormalRenderProxyList<br/>NormalRenderProxy"]
+        LRL["FPLightRenderProxyList<br/>FPLightRenderProxy"]
     end
     subgraph RENDER["렌더링 계층"]
         RD["Renderer<br/>Create*List / *RenderPass"]
@@ -636,7 +638,7 @@ flowchart LR
 ```
 
 - `ForestPearlEngine`이 `Renderer`와 `RenderingDevice`(싱글톤)를 소유하고, 매 프레임 **Render List 생성 → Render Pass → Present** 순서로 호출합니다.
-- **게임 코드는 D3D를 직접 호출하지 않습니다.** 컴포넌트가 생성될 때 자신의 데이터를 가리키는 **포인터 묶음**(`RenderItem` 등)을 목록에 등록하고, 소멸될 때 해제합니다.
+- **게임 코드는 D3D를 직접 호출하지 않습니다.** 컴포넌트가 생성될 때 자신의 데이터를 가리키는 **포인터 묶음**(`RenderProxy` 등)을 목록에 등록하고, 소멸될 때 해제합니다.
 - 등록된 항목은 컴포넌트 멤버의 **주소**를 담고 있으므로, 컴포넌트가 값을 바꾸면 별도 제출 과정 없이 다음 프레임에 반영됩니다.
 - `Renderer`는 프레임마다 이 포인터 목록을 읽어 **값 복사본(스냅샷)** 인 Render List를 만들고, Render Pass는 그 복사본만 사용합니다.
 - VertexBuffer, Shader, InputLayout 같은 GPU 리소스는 엔진 계층에서 `void*`로 다루고, `RenderingDevice` 내부에서만 D3D 타입으로 캐스팅합니다.
@@ -702,11 +704,11 @@ flowchart LR
 
 | Pass | 읽는 목록 | Topology | 반복 단위 | 상수 버퍼 | 정렬 |
 |---|---|---|---|---|---|
-| `PreDepthStencilRenderPass` | `OpaqueRenderList` | `TRIANGLELIST`(이 Pass가 직접 설정) | 카메라 → ① Pre-Depth(전체 Opaque) → ② CustomDepthStencil(`bCustomDepthStencil`인 것만) | VS 쪽 Object · Material 상수 버퍼 (**렌더 타깃 없음, PS 해제**, 시작 시 14개 슬롯 바인딩 + Letterbox 뷰포트 설정) | 목록의 `Priority` 오름차순. 자세한 내용은 [Depth Pre-Pass](#depth-pre-pass) |
+| `PreDepthStencilRenderPass` | `OpaqueRenderList` | `TRIANGLELIST`(이 Pass가 직접 설정) | 카메라 → ① Pre-Depth(전체 Opaque) → ② CustomDepthStencil(`bCustomDepthStencil`인 것만) | VS 쪽 Object · Material 상수 버퍼 (**렌더 타깃 없음, PS 해제**, 시작 시 14개 슬롯 바인딩 + Letterbox 뷰포트 설정) | 카메라 거리 **앞→뒤**([Mesh 정렬](#mesh-정렬-카메라-거리)). 자세한 내용은 [Depth Pre-Pass](#depth-pre-pass) |
 | `SceneCaptureRenderPass` | `SceneCaptureList` (스냅샷) × Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 캡처 항목 → 메시(전체, `HiddenActors`는 건너뜀) → 서브 메시 | Object(캡처의 View/Proj로 재계산) · Light · Material — `MeshRenderPass`와 동일한 바인딩 코드 재사용 | 없음. 각 캡처 항목을 순서대로 자신의 RenderTarget에 그리고 끝나면 바로 `Resolve` ([SceneCapture](#scenecapture--rendertarget-mirror-데모) 참고) |
-| `MeshRenderPass` | Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 카메라 → 메시 → 서브 메시 (RenderTarget **하나**에 그림, 카메라마다 Resolve) | Object · **Light · Material** (Renderer가 구성, [Light · Normal](#per-pixel-light--normal-line)) | **서브 패스 순서(Sky → Opaque → Masked → Translucent)** 안에서 `Priority` 오름차순 ([Mesh 서브 패스](#mesh-서브-패스)). Blend는 메시마다 Material의 [BlendState](#alpha-blend--blendstate), 끝에서 `BS_DEFAULT`로 복원. Rasterizer는 **메시마다** `SetRasterizerState(true, !TwoSided)` ([Two Sided](#two-sided-material)). 끝에서 `Quad2DRenderPass` 호출 ([RenderTarget 합성](#rendertarget-합성-quad2d--letterbox)) 카메라마다 `PlanarReflectionRenderPass` → **`UpdateCascadeShadowMaps`** 다음, Sky 뒤의 Opaque ~ Translucent를 **그림자를 지는 Directional Light 수만큼 반복**합니다([Cascade Shadow Map](#cascade-shadow-map-csm)) |
-| `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (목록마다 `Priority` 오름차순). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
-| `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → Cascade → 메시 (`CascadeShadowMap_N`의 Cascade 슬라이스 DSV에, 컬러 RT 없이 · PS 해제 · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²) | Object(`View = LightVP`, `Projection = 단위 행렬`) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움 |
+| `MeshRenderPass` | Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 카메라 → 메시 → 서브 메시 (RenderTarget **하나**에 그림, 카메라마다 Resolve) | Object · **Light · Material** (Renderer가 구성, [Light · Normal](#per-pixel-light--normal-line)) | **서브 패스 순서(Sky → Opaque → Masked → Translucent)** 안에서 **카메라 거리 정렬**(Opaque · Masked 앞→뒤, Translucent 뒤→앞, Sky는 정렬 없음 — [Mesh 정렬](#mesh-정렬-카메라-거리)). Blend는 메시마다 Material의 [BlendState](#alpha-blend--blendstate), 끝에서 `BS_DEFAULT`로 복원. Rasterizer는 **메시마다** `SetRasterizerState(true, !TwoSided)` ([Two Sided](#two-sided-material)). 끝에서 `Quad2DRenderPass` 호출 ([RenderTarget 합성](#rendertarget-합성-quad2d--letterbox)) 카메라마다 `PlanarReflectionRenderPass` → **`UpdateCascadeShadowMaps`** 다음, Sky 뒤의 Opaque ~ Translucent를 **그림자를 지는 Directional Light 수만큼 반복**합니다([Cascade Shadow Map](#cascade-shadow-map-csm)) |
+| `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (반사 카메라 기준 거리 정렬 — Opaque · Masked 앞→뒤, Translucent 뒤→앞). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
+| `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → Cascade → 메시 (`CascadeShadowMap_N`의 Cascade 슬라이스 DSV에, 컬러 RT 없이 · PS 해제 · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²) | Object(`View = LightVP`, `Projection = 단위 행렬`) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움 캐스터는 Light 위치 기준 앞→뒤로 정렬해 그림 |
 | `PostProcessRenderPass` | `PostProcessList` (PostProcess Material이 걸린 활성 카메라) | `TRIANGLESTRIP` | PostProcess 항목 → Quad 1개(Material의 PS로 Mesh RT를 다시 그림) | Object(Quad2D MVP, VS · PS `b0`) · Material의 VS/PS 상수 버퍼 | 없음. 목록이 비어 있으면 **즉시 return**(Quad2D 호출도 안 함). 끝에서 `Quad2DRenderPass` 호출 — 자세한 내용은 [PostProcess](#postprocess-camera-단위) |
 | `GizmoRenderPass` | `GizmoRenderList` | `LINELIST` | 카메라 → 기즈모 → 서브 메시 (`SceneRenderTarget`에 Clear 없이) | Object · Material | `Priority` 오름차순. 끝에서 `Quad2DRenderPass` 호출 |
 | `NormalRenderPass` | `NormalRenderList` | `LINELIST` (`DrawInstanced`) | 카메라 → 메시 → 서브 메시 (**백버퍼에 직접**, Letterbox 뷰포트) | Object · **Normal Matrix** | 없음 (`bNormal`이 `true`일 때만 실행) |
@@ -722,13 +724,13 @@ flowchart LR
 |---|---|
 | `CreateCamList` | `Active`인 카메라만 복사 (Location · Rotation · Scale · View · Projection). 이전의 ViewPort 첨부 · `TripleCam` 분기는 삭제됨 · Projection 설정(`Fov` · `Aspect` · `Zn` · `Zf` · `ProjectionMode` · `OrthoWidth`)도 복사 — CSM의 Cascade 절두체 계산용 |
 | `CreatePostProcessList` | 카메라 목록을 다시 순회해 `Active`이고 `PostProcessMaterial`(포인터)이 `nullptr`이 아닌 것만 `PostProcessItem{Material}`로 복사. `FPCameraComponent::SetPostProcessMaterial`을 부르지 않은 카메라는 대상에서 빠짐 |
-| `CreateMeshRenderList` | `Active`인 `RenderItem`을 값으로 복사(Transform · 셰이더 이름)하고, **활성 라이트 최대 64개를 `LightItem` 하나로 묶어** **Material의 VS · PS 상수 버퍼 데이터(리플렉션으로 만들어진 `MaterialConstBuffer` 등)와 텍스처 · 샘플러 목록(`Resources` / `Samplers`)을 값으로 복사**한 뒤 Light 블록을 슬롯 2(`b2`)에 추가 등록. Directional은 메시의 Local 방향으로 변환하고, Point는 월드 위치를 함께 전달. 각 항목을 `bIsSky`(→ `SkyBoxRenderList`) 또는 `Detail`(`Opaque` / `Masked` / `Translucent`)에 따라 **4개 목록 중 하나**에 넣고, **목록마다** `Priority` 오름차순 정렬 |
+| `CreateMeshRenderList` | `Active`인 `RenderProxy`을 값으로 복사(Transform · 셰이더 이름)하고, **활성 라이트 최대 64개를 `LightItem` 하나로 묶어** **Material의 VS · PS 상수 버퍼 데이터(리플렉션으로 만들어진 `MaterialConstBuffer` 등)와 텍스처 · 샘플러 목록(`Resources` / `Samplers`)을 값으로 복사**한 뒤 Light 블록을 슬롯 2(`b2`)에 추가 등록. Directional은 메시의 Local 방향으로 변환하고, Point는 월드 위치를 함께 전달. 각 항목을 `bIsSky`(→ `SkyBoxRenderList`) 또는 `Detail`(`Opaque` / `Masked` / `Translucent`)에 따라 **4개 목록 중 하나**에 넣고, **여기서는 정렬하지 않음**(`Priority` 삭제 — 각 Pass가 그릴 때 [카메라 거리로 정렬](#mesh-정렬-카메라-거리)). `RenderProxy::Bounds`(로컬 Bounds)도 값으로 복사 |
 | `CreateLightRenderList` | `Active`인 라이트를 값으로 복사 (LightType · Direction · Range · Diffuse · Ambient · Specular · Attenuation · LightColor · Transform) |
-| `CreateGizmoRenderList` | `GizmoRenderItem`에 대해 동일 |
-| `CreateNormalRenderList` | `Active`인 `NormalRenderItem`을 복사하고, 오브젝트마다 **Normal Matrix**(`transpose(inverse(World))`)와 `NormalLength`를 VS 상수 버퍼 슬롯 2(`b2`)로 등록. World 행렬식이 0이거나 비정상이면 해당 항목 제외 |
-| `CreateUIRenderList` | `active`인 텍스트만 복사하고 `Priority` 오름차순 정렬 |
-| `CreateSceneCaptureList` | `Active`이고 `CaptureThisFrame`인 `SceneCaptureItem`만 값으로 복사(Location · Rotation · Scale · View · Projection · RenderTarget · DepthStencil · HiddenActors). 복사한 뒤 `CaptureThisFrame`을 `CaptureEveryFrame` 값으로 되돌려, 1회성 `CaptureScene()` 호출은 그 프레임에만 캡처되게 함 Projection 설정(`Fov` · `Aspect` · `Zn` · `Zf` · `ProjectionMode` · `OrthoWidth`)도 함께 복사 |
-| `CreateCascadeShadowRenderList` | `FPCascadeShadowRenderList`를 순회해 **`CastShadow`가 `true`인 항목만** `RenderingData::FPCascadeShadowRenderItem`(Direction · CascadeCount · ShadowResolution · DynamicShadowDistance · CascadeSplitLambda · CascadeTransitionFraction · ShadowDistanceFadeoutFraction · ShadowBias · ShadowSlopeBias · DistanceMargin · CascadeShadowMapName)으로 복사 |
+| `CreateGizmoRenderList` | `GizmoRenderProxy`에 대해 동일 |
+| `CreateNormalRenderList` | `Active`인 `NormalRenderProxy`을 복사하고, 오브젝트마다 **Normal Matrix**(`transpose(inverse(World))`)와 `NormalLength`를 VS 상수 버퍼 슬롯 2(`b2`)로 등록. World 행렬식이 0이거나 비정상이면 해당 항목 제외 |
+| `CreateUIRenderList` | `active`인 텍스트만 복사. 정렬은 `UIRenderPass`가 `SortUIIndexByPriority`(인덱스 배열)로 수행 — `Priority` 오름차순이라 결과 순서는 이전과 같음 |
+| `CreateSceneCaptureList` | `Active`이고 `CaptureThisFrame`인 `SceneCaptureProxy`만 값으로 복사(Location · Rotation · Scale · View · Projection · RenderTarget · DepthStencil · HiddenActors). 복사한 뒤 `CaptureThisFrame`을 `CaptureEveryFrame` 값으로 되돌려, 1회성 `CaptureScene()` 호출은 그 프레임에만 캡처되게 함 Projection 설정(`Fov` · `Aspect` · `Zn` · `Zf` · `ProjectionMode` · `OrthoWidth`)도 함께 복사 |
+| `CreateCascadeShadowRenderList` | `FPCascadeShadowRenderProxyList`를 순회해 **`CastShadow`가 `true`인 항목만** `RenderingData::FPCascadeShadowRenderItem`(Direction · CascadeCount · ShadowResolution · DynamicShadowDistance · CascadeSplitLambda · CascadeTransitionFraction · ShadowDistanceFadeoutFraction · ShadowBias · ShadowSlopeBias · DistanceMargin · CascadeShadowMapName)으로 복사 |
 
 #### ⚠️ Render Pass 초기화가 불안정합니다
 
@@ -769,7 +771,7 @@ flowchart LR
 #### 새 Render Pass 추가 순서
 
 1. `Renderers/FPRenderingCommon.h`에 게임 쪽 포인터 Item, `RenderingData::` 값 Item, 정렬 비교자를 추가합니다.
-2. Item을 담을 목록 SubSystem을 추가합니다 (예: `FPGizmoRenderList`).
+2. Item을 담을 목록 SubSystem을 추가합니다 (예: `FPGizmoRenderProxyList`).
 3. `Renderer`에 `CreateXxxRenderList()`와 `XxxRenderPass()`를 추가합니다.
 4. `GameLoop()`에서 원하는 순서에 호출합니다. 먼저 호출된 Pass가 먼저 그려집니다.
 
@@ -805,7 +807,7 @@ flowchart TD
     BJ["BlendState/*.json<br/>Name · AlphaToCoverageEnable · IndependentBlendEnable · RenderTargets[]"] -->|"LoadBlendState"| BI["FPBlendStateInfo<br/>(AssetManager::LoadedBlendStateData)"]
     BI -->|"AllAssetDataCreate → MakeBlendState<br/>RenderingDevice::CreateBlendState"| BD["ID3D11BlendState<br/>(AssetManager::BlendStateData[이름])"]
     MJ["Material JSON<br/>&quot;BlendState&quot;<br/>(생략 시 BS_ADD)"] --> FM["FPMaterial::SetBlendState"]
-    FM --> RI["RenderItem::BlendState (std::string* 포인터)"]
+    FM --> RI["RenderProxy::BlendState (std::string* 포인터)"]
     RI --> MR["RenderingData::MeshRenderItem (문자열 값 복사)"]
     MR --> P["Mesh / SceneCapture 서브 패스 — 메시마다<br/>GetDepthStencilStateData(서브 패스가 정한 이름) → OMSetDepthStencilState<br/>GetBlendStateData(Material의 이름) → OMSetBlendState"]
     BD --> P
@@ -815,7 +817,7 @@ flowchart TD
 |---|---|
 | 로드 | `LoadEngineAssets()`(`EngineLoader.h`)가 `LoadBlendState("BS_DEFAULT.json", Engine)` · `LoadBlendState("BS_ADD.json", Engine)`을 호출합니다 (`DepthStencilState` 3종 바로 뒤). 사용자 에셋은 `LoadAssets()`에서 `LoadBlendState(file, AssetOwner::User)` |
 | 생성 | `AllAssetDataCreate()`가 `DepthStencilState` 생성 바로 뒤에 `MakeBlendState`로 **로드된 모든 BlendState**의 D3D 객체를 만듭니다. 생성 실패 시 `BlendState Create Fail!`만 출력 |
-| Material 연결 | Material JSON의 `"BlendState"` 문자열 → `FPMaterialData` → `FPMaterial::SetBlendState` → `FPStaticMeshComponent`가 `RenderItem`에 **포인터**(`GetBlendState()`)로 넘김 → `CreateMeshRenderList`가 값으로 복사. 키를 생략하면 **`"BS_ADD"`** (`LoadMaterial` · `LoadBuiltInMaterial` 모두 동일). **`"DepthStencilState"` 키는 이제 읽지 않습니다** — 있어도 무시되며(코드를 읽어 확인), 깊이 State는 [Mesh 서브 패스](#mesh-서브-패스)가 정합니다 |
+| Material 연결 | Material JSON의 `"BlendState"` 문자열 → `FPMaterialData` → `FPMaterial::SetBlendState` → `FPStaticMeshComponent`가 `RenderProxy`에 **포인터**(`GetBlendState()`)로 넘김 → `CreateMeshRenderList`가 값으로 복사. 키를 생략하면 **`"BS_ADD"`** (`LoadMaterial` · `LoadBuiltInMaterial` 모두 동일). **`"DepthStencilState"` 키는 이제 읽지 않습니다** — 있어도 무시되며(코드를 읽어 확인), 깊이 State는 [Mesh 서브 패스](#mesh-서브-패스)가 정합니다 |
 | 적용 | `MeshRenderPass` · `SceneCaptureRenderPass`의 서브 패스가 메시마다 호출하는 `DrawMeshRenderItem` / `DrawSceneCaptureMeshItem`이 **서브 메시를 그리기 전, 항목(메시)마다** `OMSetDepthStencilState(ZEnable ? 서브 패스가 넘긴 이름 : "DS_DEPTH_OFF")`와 `OMSetBlendState(Material의 BlendState)`를 호출합니다 (`BlendFactor = NULL`, `SampleMask = 0xFFFFFFFF`, **StencilRef는 항상 `0`**) |
 | 복원 | Pass 끝에서 `BS_DEFAULT`(Blend Off)로 되돌립니다 (예전 `BS_NULL_` = `nullptr`는 없어짐). `Quad2DRenderPass`도 `BS_DEFAULT` + `DS_DEPTH_OFF`를 직접 지정 |
 | 런타임 변경 | `Mesh->GetMaterial().SetBlendState("BS_DEFAULT")` · `SetDetail(FPMaterialDetail::Translucent)` · `SetIsSky(true)` (`FPMaterialInterface`에 `Set/GetBlendState` · `Set/GetDetail` · `Set/GetIsSky`가 있음. `Set/GetDepthStencilState`는 삭제됨) |
@@ -858,7 +860,7 @@ flowchart TD
 > [!WARNING]
 > - **Material이 `BlendState`를 적지 않으면 모든 메시가 `BS_ADD`로 그려집니다.** 알파 1인(완전 불투명) 메시도 블렌드 상태로 그려지므로, 불투명 메시를 Blend Off로 그리려면 Material에 `"BlendState": "BS_DEFAULT"`를 직접 적어야 합니다. FBX 변환 도구도 `"BS_ADD"` / `"Details": "Opaque"` / `"bIsSky": false`를 그대로 기록합니다.
 > - **이름이 틀려도 오류가 나지 않습니다.** `GetBlendStateData`는 `std::unordered_map::operator[]`로 조회하므로, 등록되지 않은 이름(오타 · 아직 로드하지 않은 에셋)은 **`nullptr` 항목이 새로 생겨** `OMSetBlendState(nullptr)`가 호출됩니다. 결과는 D3D 기본 블렌드 상태(블렌드 Off)이고 콘솔 메시지도 없습니다. *(코드를 읽고 정리한 동작이며 실행으로 확인하지는 않았습니다.)*
-> - **Z-Order(뒤→앞 정렬)가 없습니다.** `Translucent` 메시는 불투명 · Masked 메시를 모두 그린 뒤 따로 그려지지만, 그 목록 안의 순서는 `Priority` 오름차순일 뿐 카메라 거리 정렬이 아니므로 겹치는 반투명 메시의 전후 관계가 틀릴 수 있습니다.
+> - **Translucent는 이제 뒤→앞으로 정렬됩니다.** 다만 메시(컴포넌트) 단위로 **Bounds 중심까지의 거리**만 비교하므로, 크기가 크거나 서로 관통하는 반투명 메시, 한 메시 안의 삼각형끼리는 여전히 순서가 틀릴 수 있습니다([Mesh 정렬](#mesh-정렬-카메라-거리)).
 > - **`Details` 오타는 조용히 `Opaque`가 됩니다.** `StringToFPMaterialDetail`이 `Opaque` · `Masked` · `Translucent` 외의 문자열(대소문자 포함)을 **메시지 없이 `Opaque`로** 바꿉니다. 코드를 읽고 정리한 동작이며 실행으로 확인하지는 않았습니다.
 > - `BS_ADD`는 `AlphaToCoverageEnable = true`라 **멀티샘플(MSAA) 렌더 타깃을 전제로 한 설정**입니다. MSAA가 아닌 렌더 타깃에 그릴 때의 결과는 확인하지 않았습니다.
 > - Gizmo · Normal · UI Pass는 Blend State를 지정하지 않으므로 영향이 없습니다.
@@ -866,10 +868,10 @@ flowchart TD
 ### 렌더러에 전달되는 데이터
 
 ```cpp
-// Renderers/FPRenderingCommon.h  ── 게임 → 렌더러 (포인터 묶음)
-struct RenderItem            // Mesh용. Material의 상수 버퍼 · 리플렉션 정보를 포인터로 들고 있음
+// Renderers/FPRenderingCommon.h  ── 게임 → 렌더러 (포인터 묶음 = Render Proxy)
+struct RenderProxy            // Mesh용. Material의 상수 버퍼 · 리플렉션 정보를 포인터로 들고 있음
 {
-    int*  Priority;   bool* Active;
+    bool* Active;   FPBoxSphereBounds* Bounds;            // Bounds: 깊이 정렬용 로컬 Bounds (Priority는 삭제됨)
     std::string* MeshPath;                              // FBX 경로 (참고용)
     std::string* NodeName;                               // AssetManager의 VertexBuffer · IndexBuffer 키
     FPMatrix* Location; FPMatrix* Rotation; FPMatrix* Scale;
@@ -881,10 +883,10 @@ struct RenderItem            // Mesh용. Material의 상수 버퍼 · 리플렉�
     FPConstantBufferRenderData* PixelConstBuffer;
 };
 
-// GizmoRenderItem : RenderItem에서 TwoSided · Resources · Samplers가 빠진 구조. 상수 버퍼 데이터를 그대로 사용
-// NormalRenderItem: Active, MeshPath, NormalLength*, Location / Rotation / Scale, 셰이더 이름 (상수 버퍼는 렌더러가 생성)
+// GizmoRenderProxy : RenderProxy에서 TwoSided · Resources · Samplers가 빠진 구조. 상수 버퍼 데이터를 그대로 사용
+// NormalRenderProxy: Active, MeshPath, NormalLength*, Location / Rotation / Scale, 셰이더 이름 (상수 버퍼는 렌더러가 생성)
 
-struct FPLightRenderItem     // 라이트 1개 (Directional · Point 공용, LightType으로 구분)
+struct FPLightRenderProxy     // 라이트 1개 (Directional · Point 공용, LightType으로 구분)
 {
     bool* Active;          unsigned int* LightType;     // LightType_Direction / Point / Spot / Rect
     FPVector3* Direction;  float* Range;
@@ -893,7 +895,7 @@ struct FPLightRenderItem     // 라이트 1개 (Directional · Point 공용, Lig
     FPMatrix* Location; FPMatrix* Rotation; FPMatrix* Scale;
 };
 
-struct CameraItem            // 카메라 1개
+struct CameraProxy            // 카메라 1개
 {
     FPMatrix* Location; FPMatrix* Rotation; FPMatrix* Scale;
     FPMatrix* View;     FPMatrix* Projection;
@@ -902,12 +904,16 @@ struct CameraItem            // 카메라 1개
     FPMaterialInterface** PostProcessMaterial;   // nullptr = 없음. SetPostProcessMaterial이 채움 ([PostProcess](#postprocess-camera-단위))
 };
 
-struct UIContextItem         // 텍스트 1줄
+struct UIContextProxy         // 텍스트 1줄
 {
     int* Priority; bool** active; int* x; int* y; FPVector4* color;
     std::basic_string<TCHAR>* msg;
 };
 ```
+
+> [!NOTE]
+> **이름이 `*Item` → `*Proxy`로 바뀌었습니다.** 컴포넌트가 등록하는 포인터 묶음(`RenderProxy` · `GizmoRenderProxy` · `NormalRenderProxy` · `CameraProxy` · `SceneCaptureProxy` · `PlanarReflectionProxy` · `UIContextProxy` · `FPLightRenderProxy` · `FPSkyLightRenderProxy` · `FPCascadeShadowRenderProxy`)과 이를 담는 SubSystem(`FP…RenderProxyList`, 예: `FPMeshRenderList` → `FPMeshRenderProxyList`, `FPCameraList` → `FPCameraRenderProxyList`)이 대상입니다. **그대로인 것**: 렌더러가 매 프레임 만드는 값 복사본 `RenderingData::MeshRenderItem` · `CameraItem` · `SceneCaptureItem` · `GizmoRenderItem` 등, `FPGameInstance`의 Getter(`GetMeshRenderList()` · `GetCameraList()` …)와 `GameInstanceSubSystemName` 값, 컴포넌트의 멤버 변수 이름(`FPMeshComponent::RenderItem` · `FPCameraComponent::CamItem` · `FPSceneCaptureComponent2D::SceneCaptureItem` 등 — 타입만 `*Proxy*`).
+> 목록은 이제 **`std::vector<std::unique_ptr<…Proxy>>`**입니다. `RegistRenderList()`는 `make_unique`로 만든 객체의 주소를 돌려주므로, 다른 컴포넌트가 등록 · 해제돼 벡터가 재할당되거나 당겨져도 **이미 받은 포인터가 무효가 되지 않습니다**(이전에는 `&vector.back()`을 돌려줘 무효화될 수 있었음). `UnregistRenderList`는 `unique_ptr::get()`으로 비교해 지웁니다.
 
 `MeshRenderItem`은 값 복사본에 Material의 상수 버퍼 데이터와 `Resources` · `Samplers`(리플렉션된 텍스처 · 샘플러 목록)를 복사해 가집니다 ([Material JSON](#material-json), [Texture](#texture)).
 
@@ -956,7 +962,7 @@ namespace FPConstantBufferRenderDataUtil
 }
 ```
 
-- **Material**(`FPMaterial`)은 `VertexConstantBuffer` / `PixelConstantBuffer`를 멤버로 가지며, 메시 · 기즈모 컴포넌트가 이 주소를 `RenderItem`에 연결합니다.
+- **Material**(`FPMaterial`)은 `VertexConstantBuffer` / `PixelConstantBuffer`를 멤버로 가지며, 메시 · 기즈모 컴포넌트가 이 주소를 `RenderProxy`에 연결합니다.
 - 상수 버퍼는 구조체의 **바이트 복사본**을 보관합니다. `Add`는 등록 시점의 값을, `Update`는 호출 시점의 값을 복사합니다.
 
 #### 슬롯 규약
@@ -1009,7 +1015,7 @@ Material 값을 다루는 방법은 [커스텀 Material과 상수 버퍼](#8-커
 ```mermaid
 flowchart TD
     S["Pass 시작<br/>Built-In RenderTarget 바인딩(+ Mesh는 Clear)<br/>상수 버퍼 14개 · Topology (Gizmo는 + DepthStencil State)<br/>Letterbox 뷰포트"] --> C{"CameraList<br/>활성 카메라마다"}
-    C --> I{"RenderList<br/>Priority 오름차순<br/>(Mesh는 Sky → Opaque → Masked → Translucent 목록 순서대로)"}
+    C --> I{"RenderList<br/>Mesh: Pass마다 카메라 거리 정렬 · Gizmo: Priority 오름차순<br/>(Mesh는 Sky → Opaque → Masked → Translucent 목록 순서대로)"}
     I --> ST["(Mesh) 서브 패스 고정 DepthStencilState · Material의 BlendState 적용<br/>InputLayout · VS / PS 설정 · Material 상수 버퍼 갱신"]
     ST --> MVP["Object 상수 버퍼 b0 갱신 (VS · PS)"]
     MVP --> DR["서브 메시마다<br/>스트림별 IASetVertexBuffers<br/>+ IASetIndexBuffer → DrawIndexed"]
@@ -1019,7 +1025,7 @@ flowchart TD
 ```
 
 - **텍스처** — `MeshRenderPass`는 항목마다 Material 상수 버퍼 갱신 뒤 텍스처 슬롯을 `PSSetShaderResources(t#)`, 샘플러를 `PSSetSamplers(s#)`로 바인딩합니다 (Gizmo · Normal Pass는 해당 없음).
-- **정렬** — `Priority` **값이 작은 항목부터** 그려집니다 (`std::sort` 오름차순). 메시 · 기즈모 컴포넌트의 `SetPriority(int)`로 지정합니다.
+- **정렬** — 메시는 **카메라 거리**로 정렬합니다([Mesh 정렬](#mesh-정렬-카메라-거리)). `Priority`(값이 작은 항목부터)는 이제 **기즈모(`FPGizmoComponent::SetPriority`)와 UI 텍스트에만** 남아 있습니다.
 - **Fill / Cull** — `bFill`은 `ForestPearlEngine::SetbFill(bool)`로 바꾸는 전역 값입니다. **Cull은 Pass마다 다릅니다.** `MeshRenderPass`는 메시마다 `SetRasterizerState(true, !TwoSided)`를 호출하므로 `SetbFill`(Fill은 항상 Solid)과 `SetbCull`(<kbd>F4</kbd>) 모두의 영향을 받지 않고 Material의 `TwoSided`로 결정됩니다. `GizmoRenderPass` · `NormalRenderPass`는 여전히 `bFill` · `bCull` 전역 값으로 Pass 시작 시 한 번 지정합니다.
 - **Draw** — Mesh Pass는 Index Buffer로 `DrawIndexed(Index_Cnt, 0, 0)`을, Gizmo Pass는 인덱스 없이 `Draw(VB_Cnt, 0)`을, Normal Pass는 `DrawInstanced(2, VB_Cnt, 0, 0)`을 호출합니다. FBX 로딩 시 코너마다 만든 정점은 `ufbx_generate_indices`로 중복을 병합합니다 ([정점 스트림 분리와 Index Buffer](#정점-스트림-분리와-index-buffer)).
 - **깊이 테스트** — `ForestPearlEngine::SetZEnable(bool)`로 전역 On/Off. 꺼지면 Mesh · SceneCapture Pass도 서브 패스의 State를 무시하고 `DS_DEPTH_OFF`를 씁니다. 켜져 있으면 Mesh · SceneCapture는 **서브 패스마다 고정된 State**(Sky · Translucent `DS_DEPTH_WRITE_OFF`, Opaque · Masked `DS_DEPTH_ON`), Gizmo · Normal은 `DS_DEPTH_ON`을 씁니다. 다만 **Opaque 메시 중 `bCustomDepthStencil`인 것은 `DS_DEPTH_ON` 대신 `DS_DEPTH_ON_STENCIL_ON` + `StencilRef`**를 씁니다([Depth Pre-Pass](#depth-pre-pass)).
@@ -1054,7 +1060,7 @@ flowchart LR
 | ④ `TranslucentRenderPass` | `TranslucentRenderList` | `"Details": "Translucent"` | `DS_DEPTH_WRITE_OFF` | 반투명 메시 — 깊이는 비교만 하고 쓰지 않음 |
 
 - **한 메시를 그리는 코드는 하나**입니다. 네 서브 패스는 목록과 깊이 State 이름만 다르고 모두 `Renderer::DrawMeshRenderItem(RenderItem, CamItem, AssetManager, DepthStencilState)`를 호출합니다(`SceneCaptureRenderPass`는 같은 구조의 `DrawSceneCaptureMeshItem`). 이전에 `MeshRenderPass` 안에 있던 긴 그리기 루프가 이 두 함수로 옮겨졌습니다.
-- **정렬은 목록마다** `Priority` 오름차순입니다. 즉 `Priority`는 같은 서브 패스 안에서만 의미가 있습니다. SkyBox 액터가 아직 `SetPriority(-999)`를 호출하지만, `bIsSky`만으로 이미 가장 먼저 그려지므로 지금은 영향이 없습니다.
+- **정렬은 서브 패스마다** 카메라 거리 기준입니다([Mesh 정렬](#mesh-정렬-카메라-거리)). Sky 목록은 정렬하지 않으며, `bIsSky`만으로 이미 가장 먼저 그려집니다(예전 `SetPriority(-999)` 호출은 삭제됨).
 - **깊이 State는 Material이 고르지 않습니다.** 이전 버전의 Material `"DepthStencilState"` 키와 `SetDepthStencilState` / `GetDepthStencilState`는 삭제됐습니다. 예전에 `"DepthStencilState": "DS_DEPTH_WRITE_OFF"`로 반투명을 표현하던 Material은 `"Details": "Translucent"`로 바꿔야 합니다. `ZEnable`(<kbd>F5</kbd>)을 끄면 모든 서브 패스가 `DS_DEPTH_OFF`로 그립니다.
 - **BlendState는 여전히 Material이 고릅니다.** `Masked`나 `Opaque`여도 `BlendState` 기본값이 `BS_ADD`라서, `Details`를 바꿔도 블렌드 동작은 자동으로 바뀌지 않습니다([Alpha Blend · BlendState](#alpha-blend--blendstate)).
 - **`Masked`는 현재 `Opaque`와 State가 같습니다.** `MaskedRenderPass`가 쓰는 Depth State도 `DS_DEPTH_ON`이고, 마스킹(알파 컷아웃)은 엔진이 하지 않으며 셰이더와 `BlendState`가 결정합니다. 차이는 **그려지는 순서(Opaque 뒤)** 뿐입니다 (코드를 읽어 확인한 내용).
@@ -1082,6 +1088,37 @@ flowchart LR
 | 카메라 루프 안의 상태 복원 | `PlanarReflectionRenderPass`가 RT · 상수 버퍼 · Topology · 뷰포트를 바꾸므로, `MeshRenderPass`는 호출 직후 Mesh RT / 상수 버퍼 14개 / `TRIANGLELIST` / Letterbox 뷰포트를 **다시 설정**합니다. `SceneCaptureRenderPass`도 같은 이유로 상수 버퍼와 Topology를 복원합니다 |
 | Pre-Pass | `PreDepthStencilRenderPass`는 여전히 `OpaqueRenderList`만 그리므로, **PR Opaque 메시는 Pre-Pass에 포함되지 않습니다** (코드를 읽어 확인) |
 
+#### Mesh 정렬 (카메라 거리)
+
+메시 컴포넌트의 **`Priority` · `SetPriority()`가 삭제**됐습니다(`RenderProxy::Priority`, `RenderingData::MeshRenderItem::Priority`, `MeshRenderItemCompare` · `UIRenderItemCompare`도 삭제). 대신 각 Pass가 **그리기 직전에** 목록의 인덱스 배열을 카메라 거리로 정렬해 그 순서대로 그립니다. `CreateMeshRenderList`는 더 이상 정렬하지 않습니다.
+
+| 함수 (`Renderer`) | 동작 |
+|---|---|
+| `CalculateDistanceFromCamera(Item, CamItem)` | `Item.Bounds.Origin`(로컬 Bounds 중심)을 `Scale × Rotation × Location`으로 월드로 옮기고, `CamItem.Location`(이동 행렬)의 위치까지의 **유클리드 거리**를 반환 |
+| `SortMeshIndexByDepth(List, CamItem, bFrontToBack)` | `0 … N-1` 인덱스 배열을 거리로 `std::sort`. `true` = 가까운 것부터(앞→뒤), `false` = 먼 것부터(뒤→앞) |
+| `SortMeshIndexForShadow(List, CamItem)` | `bCastShadow`인 항목만 남기고 가까운 것부터 정렬 (예전 `continue` 검사를 대신함) |
+| `SortUIIndexByPriority(List)` | UI 텍스트를 `Priority` 오름차순으로 정렬한 인덱스 배열 |
+
+| Pass | 순서 | 기준 카메라 |
+|---|---|---|
+| Pre-Depth (`PreDepthStencilPass`) | 앞→뒤 | 카메라 |
+| Opaque · Masked · PlanarReflection Opaque/Masked | 앞→뒤 (Early-Z로 가려진 픽셀의 PS를 줄임) | 카메라 |
+| Translucent · PlanarReflection Translucent | **뒤→앞** (알파 블렌딩이 올바르게 겹치도록) | 카메라 |
+| Sky | 정렬 없음 | — |
+| `PlanarReflectionRenderPass` (반사 RT) | Opaque · Masked 앞→뒤, Translucent 뒤→앞 | `ReflectedCamera` — 단 `Location`은 **원래 카메라의 위치**를 그대로 씀 |
+| `SceneCaptureRenderPass` (+ 캡처의 PlanarReflection 목록) | 같은 규칙 | 캡처 카메라 |
+| Shadow Map (`CascadeShadowMapMeshRenderPass`) | 앞→뒤 | Light 위치(`CalculateCascadeLightViewProj`가 새로 `OutLightPosition`으로 돌려주고, `CascadeShadowMapRenderPass(…, LightVP, LightPosition)`이 `ShadowCamItem.Location`에 넣음) |
+| Gizmo | `Priority` 오름차순 (변경 없음) | — |
+| UI | `Priority` 오름차순 (`SortUIIndexByPriority`) | — |
+
+**정렬용 Bounds** — `FPMeshComponent::RegistMeshRenderList()`가 등록할 때 `CalculateBounds()`(StaticMesh면 FBX AABB에서 만든 로컬 Bounds, [Bounds](#bounds-aabb--boxspherebounds))를 멤버 `LocalBounds`에 저장하고 `RenderProxy::Bounds`에 그 주소를 연결합니다. `SetStaticMesh()`가 다시 등록할 때 함께 갱신되며, 이때 **이전 렌더 항목을 먼저 해제**합니다.
+
+> [!NOTE]
+> 코드를 읽어 정리한 것이며 성능은 측정하지 않았습니다.
+> - 정렬은 **Pass를 그릴 때마다** 다시 합니다. `MeshRenderPass`는 그림자를 지는 Light마다 Opaque ~ Translucent를 반복하므로([Cascade Shadow Map](#cascade-shadow-map-csm)) 같은 목록을 Light 수만큼, 평면 반사 · SceneCapture · Shadow Cascade마다 또 정렬합니다. 비교 함수가 호출될 때마다 월드 행렬 곱과 거리 계산을 다시 하므로(캐시 없음) 메시가 많으면 CPU 비용이 늘어납니다.
+> - 거리는 **Bounds 중심까지의 직선 거리**입니다(View 공간 Z 아님). 크거나 길쭉한 메시, 서로 관통하는 반투명 메시는 순서가 틀릴 수 있습니다.
+> - 평면 반사 RT를 그릴 때는 반사된 카메라가 아니라 **원래 카메라 위치**로 거리를 재므로, 반사 화면의 Translucent 순서가 실제 반사 시점과 다를 수 있습니다.
+
 #### Depth Pre-Pass
 
 `Renderer::PreDepthStencilRenderPass()`가 새로 생겼고, `ForestPearlEngine::GameLoop()`에서 `ClearDepthStencil()` **바로 뒤**, `SceneCaptureRenderPass()` **앞**에 호출됩니다. 활성 카메라마다 아래 두 단계를 차례로 실행합니다.
@@ -1107,7 +1144,7 @@ flowchart TD
 **메시별 값의 전달 경로** — `FPStaticMeshData`(`StencilRefValue`, `bCustomDepthStencil`) → `FPAssetManager::GetStaticMeshData`가 `FPStaticMesh::SetStencilRefValue` / `SetCustomDepthStencil`로 복사 → `FPStaticMeshComponent`가 생성자 · `SetStaticMesh`에서 `FPStaticMesh`의 값을 받아 보관 → `SetRenderItemData`가 `RenderItem`에 **포인터**로 넘김 → `CreateMeshRenderList`가 `MeshRenderItem`에 **값으로 복사**.
 
 > [!WARNING]
-> - **메시에 켜는 방법**: `FPStaticMeshComponent`의 Setter를 호출합니다. 값은 `RenderItem`이 **포인터**로 들고 있어 다음 프레임부터 바로 반영됩니다.
+> - **메시에 켜는 방법**: `FPStaticMeshComponent`의 Setter를 호출합니다. 값은 `RenderProxy`이 **포인터**로 들고 있어 다음 프레임부터 바로 반영됩니다.
 >   ```cpp
 >   FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, "Sphere_StaticMesh");
 >   Mesh->SetCustomDepthStencil(true);   // CustomDepthStencilPass 대상으로 등록 (Opaque 메시만)
@@ -1285,19 +1322,19 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DL["FPDirectionalLightComponent<br/>FPPointLightComponent"] -->|"등록"| LL["FPLightRenderList"]
+    DL["FPDirectionalLightComponent<br/>FPPointLightComponent"] -->|"등록"| LL["FPLightRenderProxyList"]
     LL --> CL["CreateLightRenderList<br/>Active 라이트 값 복사"]
     CL --> CM["CreateMeshRenderList<br/>메시마다 LightItem(최대 64개) 구성<br/>PS b0 Object, PS b2 Light, PS b3 Material"]
     CM --> MP["MeshRenderPass<br/>VS: 노멀 · posv를 View 공간으로 변환해 보간<br/>PS(DefaultPixelShader): CalculateLight 픽셀 계산"]
     SM["FPStaticMeshComponent"] -->|"자동 생성"| NL["FPGizmoNormalLineComponent"]
-    NL -->|"등록"| NR["FPMeshNormalRenderList"]
+    NL -->|"등록"| NR["FPMeshNormalRenderProxyList"]
     NR --> CN["CreateNormalRenderList<br/>Normal Matrix 계산"]
     CN --> NP["NormalRenderPass<br/>bNormal = true 일 때만"]
 ```
 
 #### Light (Directional · Point)
 
-Light는 **컴포넌트 → `FPLightRenderList` → `CreateLightRenderList`(값 복사) → `CreateMeshRenderList`(메시마다 `LIGHT` 상수 버퍼 하나로 묶음) → `DefaultPixelShader`의 `CalculateLight()`** 순서로 처리됩니다. VS(`DefaultVertexShader.vsh`)는 이제 라이팅을 계산하지 않고, 노멀을 View 공간으로 변환(`mInverseTranseposeWV`)하고 `posv`(View 공간 위치)를 구해 PS로 넘기기만 합니다. 실제 Diffuse · Specular · Ambient · Emissive 계산은 **픽셀 셰이더**(`PixelLight.hlsli`)에서 픽셀 단위로 이루어집니다(Per-Pixel Light).
+Light는 **컴포넌트 → `FPLightRenderProxyList` → `CreateLightRenderList`(값 복사) → `CreateMeshRenderList`(메시마다 `LIGHT` 상수 버퍼 하나로 묶음) → `DefaultPixelShader`의 `CalculateLight()`** 순서로 처리됩니다. VS(`DefaultVertexShader.vsh`)는 이제 라이팅을 계산하지 않고, 노멀을 View 공간으로 변환(`mInverseTranseposeWV`)하고 `posv`(View 공간 위치)를 구해 PS로 넘기기만 합니다. 실제 Diffuse · Specular · Ambient · Emissive 계산은 **픽셀 셰이더**(`PixelLight.hlsli`)에서 픽셀 단위로 이루어집니다(Per-Pixel Light).
 
 > [!NOTE]
 > 라이트 계산 코드는 `VertexLight.hlsli`(Per-Vertex) · `PixelLight.hlsli`(Per-Pixel) 두 파일에 거의 동일한 내용으로 중복돼 있습니다. 기존 `Light.hlsli`는 삭제되었습니다. `DefaultVertexShader.vsh`는 `#include "VertexLight.hlsli"`와 `CalculateLight` 호출을 모두 주석으로만 남겨 둬서, 주석을 풀면 Per-Vertex 경로로 되돌릴 수 있는 상태입니다. 현재 활성 경로는 PS 쪽(Per-Pixel)입니다.
@@ -1305,11 +1342,11 @@ Light는 **컴포넌트 → `FPLightRenderList` → `CreateLightRenderList`(값 
 | 클래스 | 설명 |
 |---|---|
 | `FPLightComponentBase` | `FPSceneComponent`를 상속만 하는 **빈 뼈대**(생성자/소멸자뿐). 예전엔 여기 있던 `FPLightConstantBuffer`·`RegistLightRenderList` 등이 모두 아래 `FPLightComponent`로 옮겨졌습니다 — Directional/Point류와 전혀 다른 데이터를 갖는 `FPSkyLightComponent`가 같은 조상을 공유하면서도 불필요한 필드를 물려받지 않도록 분리한 것입니다 |
-| `FPLightComponent` (`FPLightComponentBase` 상속) | Directional/Point/Spot/Rect 라이트의 공통 베이스. `FPLightConstantBuffer`(Direction · Range · Diffuse · Ambient · Specular · Attenuation · LightColor · LightType)를 들고 `FPLightRenderList`에 등록(`RegistLightRenderList`)합니다. `SetActive` · `SetDirection` · `SetRange` · `SetDiffuse` · `SetAmbient` · `SetSpecular` · `SetAttenuation` · `SetLightColor` |
-| `FPLightComponent` → `FPDirectionalLightComponent` | `LightType_Direction`. 생성자에서 기본값을 채우고 렌더 목록에 등록 생성자에서 `AssetManager->CreateCascadeShadowMap(CascadeCount, ShadowResolution)`으로 **Cascade Shadow Map을 만들고** `FPCascadeShadowRenderList`에도 등록합니다. 그림자 설정 Setter는 [Cascade Shadow Map](#cascade-shadow-map-csm) 참고 |
+| `FPLightComponent` (`FPLightComponentBase` 상속) | Directional/Point/Spot/Rect 라이트의 공통 베이스. `FPLightConstantBuffer`(Direction · Range · Diffuse · Ambient · Specular · Attenuation · LightColor · LightType)를 들고 `FPLightRenderProxyList`에 등록(`RegistLightRenderList`)합니다. `SetActive` · `SetDirection` · `SetRange` · `SetDiffuse` · `SetAmbient` · `SetSpecular` · `SetAttenuation` · `SetLightColor` |
+| `FPLightComponent` → `FPDirectionalLightComponent` | `LightType_Direction`. 생성자에서 기본값을 채우고 렌더 목록에 등록 생성자에서 `AssetManager->CreateCascadeShadowMap(CascadeCount, ShadowResolution)`으로 **Cascade Shadow Map을 만들고** `FPCascadeShadowRenderProxyList`에도 등록합니다. 그림자 설정 Setter는 [Cascade Shadow Map](#cascade-shadow-map-csm) 참고 |
 | `FPLightComponent` → `FPLocalLightComponent` → `FPPointLightComponent` | `LightType_Point`. 위치(컴포넌트의 월드 위치)와 `Range` · `Attenuation`을 사용 |
 | `FPSpotLightComponent` · `FPRectLightComponent` | 헤더만 있는 골격. `FPLightType`에는 `LightType_Spot` · `LightType_Rect`가 정의되어 있지만 셰이더는 아직 계산하지 않음(결과 0) |
-| `FPSkyLightComponent` (`FPLightComponentBase` 직접 상속, `FPLightComponent`는 거치지 않음) | **더 이상 골격이 아니라 실제로 동작합니다.** `FPLightRenderList`가 아니라 별도의 `FPSkyLightRenderList`에 등록됩니다 — 아래 [Environment Mapping](#environment-mapping-sky-light--cube-map) 참고 |
+| `FPSkyLightComponent` (`FPLightComponentBase` 직접 상속, `FPLightComponent`는 거치지 않음) | **더 이상 골격이 아니라 실제로 동작합니다.** `FPLightRenderProxyList`가 아니라 별도의 `FPSkyLightRenderProxyList`에 등록됩니다 — 아래 [Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고 |
 
 | 기본값 | Directional | Point |
 |---|---|---|
@@ -1346,7 +1383,7 @@ void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, 
 ```
 
 > [!NOTE]
-> `PixelLight.hlsli`에는 **3개 `out` 매개변수짜리 `CalculateLight` 전방 선언도 그대로 남아 있습니다**(실제 정의는 4개짜리). HLSL은 매개변수 개수가 다르면 오버로드로 취급해 컴파일은 되지만, 그 3개짜리 선언에 대응하는 정의가 없으므로 — 아무도 그 오버로드를 호출하지 않는 한 문제가 되지 않는 죽은 선언입니다. [Environment Mapping](#environment-mapping-sky-light--cube-map) 추가 당시 전방 선언을 같이 고치지 않은 흔적으로 보입니다.
+> `PixelLight.hlsli`에는 **3개 `out` 매개변수짜리 `CalculateLight` 전방 선언도 그대로 남아 있습니다**(실제 정의는 4개짜리). HLSL은 매개변수 개수가 다르면 오버로드로 취급해 컴파일은 되지만, 그 3개짜리 선언에 대응하는 정의가 없으므로 — 아무도 그 오버로드를 호출하지 않는 한 문제가 되지 않는 죽은 선언입니다. [Environment Mapping](#environment-mapping-sky-light--sphere-map) 추가 당시 전방 선언을 같이 고치지 않은 흔적으로 보입니다.
 
 > [!IMPORTANT]
 > 이전에는 라이트마다 슬롯을 하나씩 차지해 Material 슬롯이 라이트 수에 따라 밀렸지만, 지금은 **`b2` = Light 블록(항상 1개), `b3` = Material로 고정**입니다. 라이트가 0개여도(`LightCnt = 0`) 위치는 바뀌지 않습니다.
@@ -1364,7 +1401,7 @@ void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, 
 | Diffuse | Half-Lambert에서 **일반 Lambert로 변경**: `LambertLight()`가 `max(dot(N, L), 0) × LightDiffuse × MaterialDiffuse`를 반환(`saturate` 제거, `Ambient` 인자는 여전히 받지 않음). 결과에 `Material.BaseColor`를 곱한 뒤 `Ambient`와 합쳐 `(Diff + Amb) × LightColor`로 `OutDiffuse`에 누적 |
 | Specular | `SpecularBlinPhongLight()`(`SpecularBlinPhong.hlsli`) — Half Vector `H = normalize(L + V)`, `Shininess = lerp(128, 2, saturate(Material.Roughness.r))`, `pow(saturate(dot(N, H)), Shininess) × LightSpecular × MaterialSpecular`. 반환값의 `saturate`는 **제거됨**. `dot(N, L) ≤ 0`이거나 `L + V`가 0에 가까우면 0. `Spec × LightColor`를 `OutSpecular`에 누적 |
 | Ambient | `LightData.Ambient × Material.Ambient × Material.BaseColor`로 분리 계산해 `Diffuse` 쪽에 합산(별도 출력은 없음) |
-| Ambient(Env) *(신규)* | 라이트 반복문이 끝난 뒤 **조건 없이 매번** `EnvLight(posv, mInverseView, nrm, OutAmbient)`를 호출해 `OutAmbient`(4번째 `out`)를 채웁니다. 이름은 비슷하지만 바로 위 "Ambient"(라이트별 `LightData.Ambient`)와는 **무관한 별도 값**입니다 — [Environment Mapping](#environment-mapping-sky-light--cube-map) 참고 |
+| Ambient(Env) *(신규)* | 라이트 반복문이 끝난 뒤 **조건 없이 매번** `EnvLight(posv, mInverseView, nrm, OutAmbient)`를 호출해 `OutAmbient`(4번째 `out`)를 채웁니다. 이름은 비슷하지만 바로 위 "Ambient"(라이트별 `LightData.Ambient`)와는 **무관한 별도 값**입니다 — [Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고 |
 | 클램프 | **파이프라인 전체에서 `saturate`가 사라졌습니다**(`LambertLight` · `SpecularBlinPhongLight` 내부, 그리고 예전의 `saturate(Diff+Spec+Amb)` 모두). 값이 1을 넘어도 그대로 누적되므로 라이트가 겹치면 과다 노출처럼 보일 수 있습니다 |
 | 버그 수정 | `switch`는 **Directional · Point 모두 `DirLight`/`PointLight`를 호출해 `OutDiffuse`/`OutSpecular`에 누적** — `VertexLight.hlsli`(비활성 경로)에만 남아 있던 "Directional이 덮어써 Point 결과를 지우는" 버그는 여전히 고쳐진 상태 |
 | Spot · Rect | 타입 정의만 있고 실제 계산 호출은 주석 처리되어 있어 여전히 **기여하지 않음**(`OutDiffuse`/`OutSpecular`에 0을 더함) |
@@ -1415,33 +1452,36 @@ Dwarf 캐릭터용 `Assets/ShaderResource/DwarfPixelShader.psh`(Tri_World)는 `T
 > [!NOTE]
 > 셰이더 등록 JSON은 `Shader/ToonLinkPixelShader.json`(`"Path": "ToonLinkPixelShader.pso"`), HLSL 소스는 `ShaderResource/ToonLinkPixelShader.psh`이며 `GameProjectLoader::LoadAssets()`에 `LoadPixelShader("ToonLinkPixelShader.json", ...)` 호출이 추가됐습니다. `Tri_World.vcxproj`에도 FxCompile 항목이 추가됐고, 엔진의 `BumpMapping.hlsli`/`PixelLight.hlsli`를 참조하므로 추가 포함 디렉터리 설정도 함께 들어 있습니다.
 
-#### Environment Mapping (Sky Light · Cube Map)
+#### Environment Mapping (Sky Light · Sphere Map)
 
 `FPSkyLightComponent`가 실제로 동작하게 되면서(위 클래스 표 참고), **모든 메시가 공용 환경맵을 받아 비추는** 기능이 추가됐습니다. `Material.Specular`처럼 메시마다 다른 텍스처를 지정하는 Bump/Specular Map과 달리, 이건 **씬에 등록된 SkyLight 하나를 모든 Mesh Pass 그리기 호출에 전역으로 바인딩**하는 방식입니다 — 그래서 Material JSON에는 손댈 게 전혀 없고(아래 참고), 대신 **렌더러·`PixelLight.hlsli` 쪽 바인딩 코드가 바뀌었습니다.**
 
 ```mermaid
 flowchart TD
-    A["FPSkyLightComponent::SetCubeMap(텍스처 이름)<br/>SetLightColor · SetLightIntnesity"] --> B["FPSkyLightRenderList(새 15번째 SubSystem)에 등록"]
+    A["FPSkyLightComponent::SetCubeMap(텍스처 이름)<br/>SetLightColor · SetLightIntnesity"] --> B["FPSkyLightRenderProxyList(새 15번째 SubSystem)에 등록"]
     B --> C["Renderer::CreateSkyLightRenderList<br/>Active인 것만 복사, FPSkyLightList[0]만 사용"]
     C --> D["CreateMeshRenderList<br/>메시마다 PS b1에 LightColor·LightIntensity 추가"]
     C --> E["MeshRenderPass / SceneCaptureRenderPass<br/>메시마다 EnvTex(t127)·EnvSampler(s15) 고정 바인딩"]
-    D --> F["PixelLight.hlsli::EnvLight()<br/>View 공간 반사 벡터 → mInverseView로 월드 방향 → TextureCube 샘플"]
+    D --> F["PixelLight.hlsli::EnvLight()<br/>View 공간 반사 벡터 → mInverseView로 월드 방향<br/>→ atan2·acos로 위경도 UV → Texture2D SampleLevel"]
     E --> F
 ```
 
 | 단계 | 내용 |
 |---|---|
-| 컴포넌트 | `FPSkyLightComponent` — `CubeMap`(`std::string`, 텍스처 **에셋 이름**. `"CubeMap": true`로 로드한 **큐브맵 텍스처**의 이름. Tri_World는 `"rustig_koppie_puresky_2k"`(엔진 에셋). 이전에는 Sphere Map용 2D 텍스처를 넣었음), `LightColor`(기본 흰색), `LightIntensity`(기본 `1.0`), `RealTimeCapture`(bool, **저장만 하고 어디서도 읽지 않는 죽은 필드**). `SetActive` · `SetRealTimeCapture` · `SetLightIntnesity`(오타, 실제 이름) · `SetLightColor` · `SetCubeMap` |
-| 등록 | `RegistSkyLightRenderList()`가 새 15번째 `GameInstanceSubSystem`인 `FPSkyLightRenderList`(`GetSkyLightRenderList()`)에 `FPSkyLightRenderItem*`(필드 포인터 4개: `Active`·`LightIntensity`·`LightColor`·`CubeMap`)를 등록 — Light/Camera와 같은 "포인터 등록, 매 프레임 역참조" 패턴 |
+| 컴포넌트 | `FPSkyLightComponent` — `CubeMap`(`std::string`, 텍스처 **에셋 이름**. 이름과 달리 지금은 `"CubeMap": false`로 로드한 **SphereMap(Equirectangular) 2D 텍스처**의 이름이어야 함. Tri_World · DEMO_WATER_SHIP 모두 `"DefaultSphereMap"`(엔진 에셋). 커밋 `669a7bc` 전에는 엔진 큐브맵 `"rustig_koppie_puresky_2k"`였고, 이 에셋은 이후 삭제됨), `LightColor`(기본 흰색), `LightIntensity`(기본 `1.0`), `RealTimeCapture`(bool, **저장만 하고 어디서도 읽지 않는 죽은 필드**). `SetActive` · `SetRealTimeCapture` · `SetLightIntnesity`(오타, 실제 이름) · `SetLightColor` · `SetCubeMap` |
+| 등록 | `RegistSkyLightRenderList()`가 새 15번째 `GameInstanceSubSystem`인 `FPSkyLightRenderProxyList`(`GetSkyLightRenderList()`)에 `FPSkyLightRenderProxy*`(필드 포인터 4개: `Active`·`LightIntensity`·`LightColor`·`CubeMap`)를 등록 — Light/Camera와 같은 "포인터 등록, 매 프레임 역참조" 패턴 |
 | 프레임당 수집 | `ForestPearlEngine::GameLoop()`가 `CreateLightRenderList()`와 `CreateMeshRenderList()` 사이에 `Render->CreateSkyLightRenderList()`를 새로 호출. `Active`인 항목만 `Renderer::FPSkyLightList`(멤버)로 스냅샷 |
 | **여러 개를 등록해도 1개만 적용** | 매 프레임 `FPSkyLightList[0]`**만** 읽습니다. 두 번째 이상의 `FPSkyLightComponent`는 등록은 되지만 렌더링에는 전혀 반영되지 않습니다 |
 | PS 상수 버퍼 주입 | `CreateMeshRenderList()`가 Light 블록(`AddConstantBuffer(..., 2, LightBuffer)`)을 추가한 직후, **메시마다 조건 없이** `AddConstantBuffer(MeshRenderData.PixelConstBuffer, 1, SkyLightDataItem)`을 추가합니다(`SkyLightDataItem = {LightColor, LightIntensity}`, SkyLight가 하나도 없으면 전부 0으로 채운 기본값) |
-| 텍스처 바인딩 | `MeshRenderPass`·`SceneCaptureRenderPass` 둘 다, 메시 하나를 그릴 **때마다** `Device.PSSetShaderResources(127, 1, EnvTex)` / `Device.PSSetSamplers(15, 1, Filter_Tri_Linear_Sampler_CLAMP)`로 `FPSkyLightList[0].CubeMap`의 SRV를 **t127 · s15에 고정** 바인딩합니다. `AssetManager->GetTextureData(...).ShaderResourceView`를 그대로 쓰므로 Material JSON에 `"TextureType"`을 추가하거나 `Textures[]`에 등록할 필요가 없습니다. 다만 에셋은 **큐브맵 SRV**(`"CubeMap": true`)여야 하며, PS의 `EnvTex`도 `TextureCube`로 선언돼 있습니다 |
+| 텍스처 바인딩 | `MeshRenderPass`·`SceneCaptureRenderPass` 둘 다, 메시 하나를 그릴 **때마다** `Device.PSSetShaderResources(127, 1, EnvTex)` / `Device.PSSetSamplers(15, 1, Filter_Tri_Linear_Sampler_SphereMap)`로 `FPSkyLightList[0].CubeMap`의 SRV를 **t127 · s15에 고정** 바인딩합니다(샘플러는 커밋 `669a7bc`에서 `Filter_Tri_Linear_Sampler_CLAMP` → `…_SphereMap`). `AssetManager->GetTextureData(...).ShaderResourceView`를 그대로 쓰므로 Material JSON에 `"TextureType"`을 추가하거나 `Textures[]`에 등록할 필요가 없습니다. 다만 에셋은 **일반 2D SRV**(`"CubeMap": false`)여야 하며, PS의 `EnvTex`도 `Texture2D`로 선언돼 있습니다. 텍스처 종류는 검사하지 않으므로 큐브맵 이름을 넘기면 경고 없이 잘못된 SRV가 바인딩됩니다 |
+| 샘플러 `Filter_Tri_Linear_Sampler_SphereMap` *(신규)* | `Assets/SamplerState/Filter_Tri_Linear_Sampler_SphereMap.json` — `TriLinear`, **`AddressU: WRAP`**(경도 방향은 0과 1이 이어짐), `AddressV: CLAMP`(위도 방향은 극에서 멈춤), `MaxAnisotropy: 1`. `LoadEngineAssets()`가 로드하며 SkyLight `s15`와 `DefaultSkyBoxMaterial`이 씀 |
 
 ```hlsl
 // Assets/ShaderResource/PixelLight.hlsli
-TextureCube EnvTex : register(t127);
-SamplerState EnvSampler : register(s15);
+#define PI 3.14159265359f
+
+Texture2D EnvTex : register(t127);              // 커밋 669a7bc 전에는 TextureCube
+SamplerState EnvSampler : register(s15);        // Filter_Tri_Linear_Sampler_SphereMap
 
 cbuffer SkyLightConstantBuffer : register(b1)
 {
@@ -1455,24 +1495,30 @@ void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbi
     float3 L = normalize(posv.xyz);             // 눈 → 표면 방향 (View 공간)
     float3 R = reflect(L, N);                   // View 공간 반사 벡터
 
-    R = mul(mInverseView, float4(R, 0)).xyz;    // 월드 방향으로 되돌림 (큐브맵은 월드 방향으로 샘플)
+    R = mul(mInverseView, float4(R, 0)).xyz;    // 월드 방향으로 되돌림
 
-    float3 UVW = normalize(R);
+    float3 Dir = normalize(R);
     float Roughness = saturate(Material.Roughness.r);          // float4의 x(r)만 사용
     float ReflectionLOD = lerp(0.0f, 14.0f, Roughness);        // 거칠수록 낮은 Mip
 
-    OutAmbient = EnvTex.Sample(EnvSampler, UVW, ReflectionLOD) * LightColor * LightIntensity * Material.BaseColor;
+    // 월드 방향 → SphereMap(Equirectangular) UV
+    float2 UV;
+    UV.x = atan2(Dir.z, Dir.x) / (2.0f * PI) + 0.5f;           // 경도 (-π ~ π → 0 ~ 1)
+    UV.y = acos(clamp(Dir.y, -1.0f, 1.0f)) / PI;               // 위도 (+Y 위쪽 = 0, -Y 아래쪽 = 1)
+
+    OutAmbient = EnvTex.SampleLevel(EnvSampler, UV, ReflectionLOD) * LightColor * LightIntensity * Material.BaseColor;
 }
 
-// 이전 Sphere Map(MatCap) 버전은 PixelLight.hlsli 하단에 주석 블록으로만 남아 있고 사용되지 않음
+// 예전 MatCap 방식 주석 블록과 MatrixEnv 상수는 삭제됨
 ```
 
 > [!IMPORTANT]
-> **이제 실제 반사 기반 환경맵입니다.** 이전에는 이름(`CubeMap`)과 달리 View 공간 Normal의 xy를 `0.5·N + 0.5`로 `[0,1]` UV에 매핑하는 MatCap 방식이었지만(View 벡터를 쓰지 않고 카메라에 대한 노멀 방향만 반영), 지금은 `reflect(normalize(posv), N)`로 **시선 반사 벡터**를 구해 월드 방향으로 되돌린 뒤 `TextureCube`를 샘플합니다. 카메라 위치 · 방향이 바뀌면 반사 내용도 달라지고, `Material.Roughness`는 반사의 **흐림(Mip LOD)에만** 쓰이고 세기와는 섞이지 않는 **가산 텀**(`LightColor × LightIntensity × BaseColor`)입니다.
+> **이제 실제 반사 기반 환경맵입니다.** 이전에는 이름(`CubeMap`)과 달리 View 공간 Normal의 xy를 `0.5·N + 0.5`로 `[0,1]` UV에 매핑하는 MatCap 방식이었지만(View 벡터를 쓰지 않고 카메라에 대한 노멀 방향만 반영), 지금은 `reflect(normalize(posv), N)`로 **시선 반사 벡터**를 구해 월드 방향으로 되돌린 뒤, 그 방향을 **위경도 UV**로 바꿔 SphereMap(`Texture2D`)을 샘플합니다(커밋 `669a7bc` 전에는 같은 방향으로 `TextureCube`를 샘플했음). 이름이 같은 "Sphere Map"이지만 예전 MatCap과는 전혀 다른 방식입니다. 카메라 위치 · 방향이 바뀌면 반사 내용도 달라지고, `Material.Roughness`는 반사의 **흐림(Mip LOD)에만** 쓰이고 세기와는 섞이지 않는 **가산 텀**(`LightColor × LightIntensity × BaseColor`)입니다.
 
 > [!NOTE]
-> **Roughness로 환경맵 흐리게 하기 (Mip LOD).** `EnvLight`는 `saturate(Material.Roughness.r)`(**`float4`의 첫 값만** 사용)을 `lerp(0, 14, Roughness)`로 바꿔 `EnvTex.Sample(EnvSampler, UVW, ReflectionLOD)`의 **세 번째 인자**로 넘깁니다. HLSL `TextureCube.Sample(s, loc, Clamp)`의 세 번째 인자는 **최소 LOD 하한**이라 `SampleLevel`처럼 LOD를 직접 지정하는 것은 아니며, 거칠수록 해상도가 낮은 Mip을 읽어 반사가 흐려집니다. `14`는 고정 상수라 큐브맵의 Mip 단계 수보다 크면 마지막 Mip에서 멈춥니다(샘플러가 `Filter_Tri_Linear_Sampler_CLAMP`).
-> - **큐브맵에 Mip이 있어야 보이는 효과입니다.** `rustig_koppie_puresky_2k.dds`는 헤더상 Mip이 10단계 들어 있습니다. 반면 `uffizi_cross.dds` · `uffizi_cross_Mark.dds`는 헤더에 Mip 개수가 없습니다. 다만 `CreateDDSCubeTextureFromFile`이 `DeviceContext`를 넘겨 DirectXTK가 Mip을 자동 생성할 수 있어, 이 두 파일에서 흐림이 실제로 나오는지는 **확인하지 못했습니다**.
+> **Roughness로 환경맵 흐리게 하기 (Mip LOD).** `EnvLight`는 `saturate(Material.Roughness.r)`(**`float4`의 첫 값만** 사용)을 `lerp(0, 14, Roughness)`로 바꿔 `EnvTex.SampleLevel(EnvSampler, UV, ReflectionLOD)`의 **LOD**로 넘깁니다. 큐브맵 시절의 `Sample(s, loc, Clamp)`(세 번째 인자가 **최소 LOD 하한**)과 달리 `SampleLevel`은 **읽을 Mip을 직접 지정**합니다. 거칠수록 해상도가 낮은 Mip을 읽어 반사가 흐려집니다.
+> - `DefaultSphereMap`(8192×4096)은 WIC로 로드되며, `CreateWICTextureFromFileEx`에 `DeviceContext`를 넘기므로 DirectXTK가 Mip을 자동 생성합니다. 계산상 Mip은 14단계(0~13)라 `Roughness = 1`의 LOD `14`는 마지막 Mip(1×1)에서 멈춥니다.
+> - **`Roughness = 0`이면 항상 Mip 0(8192×4096 원본)을 읽습니다.** `SampleLevel`은 화면에서 축소되는 정도를 보지 않으므로, 작게 보이거나 곡률이 큰 표면에서는 반사가 자글거릴(에일리어싱) 수 있습니다. 예전 `Sample(…, Clamp)`는 하드웨어가 축소 정도에 맞춰 더 낮은 Mip을 고를 수 있었습니다. (코드를 읽어 추정한 내용이며 화면으로 확인하지 않았습니다.)
 > - 데모는 `default_UtaTeapot_Bottom_StaticMesh_MaterialInstance.json`의 `Material.Roughness` 첫 값을 Tri_World에서 `0.0`(선명한 반사)으로 두었습니다. (코드와 에셋을 읽어 확인한 내용이며 렌더링 결과를 본 것은 아닙니다.)
 
 > [!WARNING]
@@ -1496,21 +1542,21 @@ void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbi
 > `BumpMapping.hlsli::CalculateBumpNormal`의 바이탄젠트 계산이 `cross(NormalVS, T.xyz)`(직교화하지 않은 원본 Tangent)에서 `cross(NormalVS, Tangent)`(Gram-Schmidt로 이미 직교화한 지역 변수)로 바뀌었습니다. 환경맵과는 무관한, TBN 기저를 실제로 직교로 만드는 버그 수정입니다.
 
 > [!NOTE]
-> `ASkyLight`(Tri_World): 생성자에서 `SkyLightComponent = new FPSkyLightComponent(this); SkyLightComponent->SetCubeMap("rustig_koppie_puresky_2k"); SkyLightComponent->SetLightIntnesity(0.5f);`로 엔진 에셋 큐브맵을 지정합니다(이전에는 Tri_World가 `"uffizi_cross_dds"`). 게임 코드의 `ToggleEnvironmentMap()`은 `bUseAlternateEnvironmentMap`을 뒤집어 `rustig_koppie_puresky_2k` ↔ `uffizi_cross_Mark_dds`로 `SetCubeMap`을 다시 호출하고 새 이름을 돌려줍니다. `uffizi_cross_Mark_dds`는 `LoadAssets()`의 `LoadTexture("CubeMap/uffizi_cross_Mark_dds.json", AssetOwner::User)`로 로드합니다 (`TextureResource/CubeMap/`에는 `uffizi` · `galileo` · `grace` · `rnl` · `stpeters` `_cross.dds`와 `uffizi_cross_Mark.dds`, `lolloooksdeesmallvv9.jpg`가 들어 있음). <kbd>F9</kbd> 토글의 전체 흐름은 [SkyBox](#skybox)를 참고하세요.
+> `ASkyLight`(Tri_World): 생성자에서 `SkyLightComponent = new FPSkyLightComponent(this); SkyLightComponent->SetCubeMap("DefaultSphereMap"); SkyLightComponent->SetLightIntnesity(0.5f);`로 엔진 에셋 SphereMap을 지정합니다(커밋 `669a7bc` 전에는 큐브맵 `"rustig_koppie_puresky_2k"`, 그 전에는 `"uffizi_cross_dds"`). DEMO_WATER_SHIP의 `ASkyLight`도 같은 줄입니다. 실행 중에 바꾸려면 Tri_World의 새 함수 **`ASkyLight::SetEnvironmentMap(std::string TextureName)`** 을 부릅니다. 이 함수는 그대로 `SkyLightComponent->SetCubeMap(TextureName)`을 호출하므로, **`"CubeMap": false`로 로드한 2:1 이미지** 이름을 넘겨야 합니다. 예전 <kbd>F9</kbd> 토글(`ToggleEnvironmentMap()` · `bUseAlternateEnvironmentMap`)은 SphereMap 전환 뒤 큐브맵 `uffizi_cross_Mark_dds`와 타입이 맞지 않아 깨져 있었고, 지금은 이 Set 함수로 **대체됐습니다**(DEMO_WATER_SHIP의 `ASkyLight`에는 Set 함수가 없음). 렌더러가 텍스처 종류를 검사하지 않으므로 큐브맵 이름을 넘기면 경고 없이 반사가 깨집니다.
 
 > [!NOTE]
 > 환경맵 텀을 합성하는 방식도 PS마다 조금씩 바뀌었습니다. `DwarfPixelShader`는 `EnvColor = col * AmbientLit * SpecMap * DiffuseLit * 0.5`를 만들어 `col = BaseCol + SpecularCol + EmissiveLit + EnvColor`로 더하고(환경 반사를 Specular Map으로 변조), `ToonLinkPixelShader`의 환경 항은 `col * AmbientLit * DiffuseLit`(이전에는 `* DiffMap`)입니다.
 
 #### SkyBox
 
-`SkyBox`는 조명용 환경맵(`FPSkyLightComponent`)과 **별개로**, 배경에 큐브맵을 보여 주는 기능입니다. 새 렌더 패스나 전용 컴포넌트는 없고, **화면을 덮는 Quad 하나짜리 StaticMesh + 전용 셰이더 + Material**이 `MeshRenderPass`에서 평범한 메시처럼 그려집니다.
+`SkyBox`는 조명용 환경맵(`FPSkyLightComponent`)과 **별개로**, 배경에 SphereMap(Equirectangular) 환경맵을 보여 주는 기능입니다(커밋 `669a7bc` 전에는 큐브맵). 새 렌더 패스나 전용 컴포넌트는 없고, **화면을 덮는 Quad 하나짜리 StaticMesh + 전용 셰이더 + Material**이 `MeshRenderPass`에서 평범한 메시처럼 그려집니다.
 
 ```mermaid
 flowchart TD
-    A["ASkyBox::Initialize<br/>FPStaticMeshComponent(this, SkyBoxQuad_StaticMesh)<br/>SetPriority(-999)"] --> B["bIsSky=true → SkyBoxRenderList<br/>MeshRenderPass의 Sky 서브 패스에서 가장 먼저 그려짐"]
+    A["ASkyBox::Initialize<br/>FPStaticMeshComponent(this, SkyBoxQuad_StaticMesh)"] --> B["bIsSky=true → SkyBoxRenderList<br/>MeshRenderPass의 Sky 서브 패스에서 가장 먼저 그려짐"]
     B --> C["Material DefaultSkyBoxMaterial<br/>bIsSky true · BS_DEFAULT · TwoSided false<br/>(깊이 State는 서브 패스의 DS_DEPTH_WRITE_OFF)"]
     C --> D["VS: 정점을 변환 없이 SV_POSITION으로 출력<br/>mInverseProj → mInverseView로 픽셀별 월드 방향 uvw 계산"]
-    D --> E["PS: EnvTex.Sample(EnvSampler, uvw)<br/>큐브맵 색을 그대로 출력"]
+    D --> E["PS: uvw → atan2·acos로 위경도 UV<br/>EnvTex.Sample(EnvSampler, EnvUV) 색을 그대로 출력"]
 ```
 
 | 에셋 | 위치 (엔진 `Assets/`) | 내용 |
@@ -1518,9 +1564,10 @@ flowchart TD
 | StaticMesh `SkyBoxQuad_StaticMesh` | `StaticMesh/SkyBoxQuad_StaticMesh.json` · `Model/Primitive_Model/SkyBoxQuad.fbx` | Quad 1장. Material은 `DefaultSkyBoxMaterial` |
 | Vertex / Pixel Shader | `Shader/DefaultSkyBoxQuad{Vertex,Pixel}Shader.json` · `ShaderResource/*.vsh · *.psh` | VS InputLayout은 `Default`. 엔진 `vcxproj`에 FxCompile 항목 추가 |
 | Material `DefaultSkyBoxMaterial` | `Material/DefaultSkyBoxMaterial.json` | 아래 JSON. `"bIsSky": true`가 Sky 서브 패스로 보내는 키 |
-| Texture `rustig_koppie_puresky_2k` | `Texture/rustig_koppie_puresky_2k.json` · `TextureResource/rustig_koppie_puresky_2k.dds` | `"Type": "DDS"`, `"CubeMap": true`. SkyLight의 기본 환경맵과 같은 에셋 |
+| Texture `DefaultSphereMap` *(신규)* | `Texture/DefaultSphereMap.json` · `TextureResource/DefaultSphereMap.jpg` | `"Type": "WIC"`, `"CubeMap": false`. 8192×4096(2:1) Equirectangular JPG, 파일 약 21MB. SkyLight의 기본 환경맵과 같은 에셋 |
+| Sampler `Filter_Tri_Linear_Sampler_SphereMap` *(신규)* | `SamplerState/Filter_Tri_Linear_Sampler_SphereMap.json` | TriLinear, U `WRAP` · V `CLAMP` |
 
-로드는 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 처리합니다(VS · PS → `SkyBoxQuad_StaticMesh.json` → `rustig_koppie_puresky_2k.json` → `DefaultSkyBoxMaterial.json`).
+로드는 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 처리합니다(VS · PS → `SkyBoxQuad_StaticMesh.json` → `DefaultSphereMap.json` → `DefaultSkyBoxMaterial.json`, SamplerState는 그 뒤 `Filter_Tri_Linear_Sampler_SphereMap.json` 포함 38종).
 
 ```jsonc
 // Assets/Material/DefaultSkyBoxMaterial.json
@@ -1534,8 +1581,8 @@ flowchart TD
         "Details": "Translucent",   // bIsSky가 true라 무시됨
         "bIsSky": true,
         "Parameters": [ ],
-        "Textures": [ { "Type": "PS", "Parameter": "EnvTex", "Asset": "rustig_koppie_puresky_2k", "TextureType": "CubeMap" } ],
-        "Samplers": [ { "Type": "PS", "Parameter": "EnvSampler", "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP" } ]
+        "Textures": [ { "Type": "PS", "Parameter": "EnvTex", "Asset": "DefaultSphereMap", "TextureType": "Texture2D" } ],   // 예전: rustig_koppie_puresky_2k(삭제됨) / CubeMap
+        "Samplers": [ { "Type": "PS", "Parameter": "EnvSampler", "SamplerType": "Filter_Tri_Linear_Sampler_SphereMap" } ] // 예전: Filter_Tri_Linear_Sampler_CLAMP
     }
 }
 ```
@@ -1549,17 +1596,22 @@ o.pos = pos;                                                          // 변환 
 o.uvw = WorldDir;                                                     // TEXCOORD4로 PS에 전달
 
 // DefaultSkyBoxQuadPixelShader.psh
-TextureCube  EnvTex     : register(t0);
+#define PI 3.14159265359f
+Texture2D    EnvTex     : register(t0);    // 예전: TextureCube
 SamplerState EnvSampler : register(s0);
 ...
-col = EnvTex.Sample(EnvSampler, uvw);    // 보간된 월드 방향으로 샘플
+float3 Dir = normalize(uvw);               // 보간된 월드 방향
+float2 EnvUV;
+EnvUV.x = atan2(Dir.z, Dir.x) / (2.0f * PI) + 0.5f;
+EnvUV.y = acos(clamp(Dir.y, -1.0f, 1.0f)) / PI;
+col = EnvTex.Sample(EnvSampler, EnvUV);    // SkyLight와 같은 위경도 변환
 return col;
 ```
 
 | 항목 | 내용 |
 |---|---|
 | **Quad의 정점은 클립 공간 좌표** | VS가 `mWVP`를 쓰지 않고 입력 `pos`를 그대로 `SV_POSITION`에 씁니다. 그래서 **액터의 위치 · 회전 · 크기는 SkyBox에 영향을 주지 않습니다**(레벨 JSON의 `transform`은 의미 없음). 카메라가 움직이면 `mInverseView`가 바뀌어 보는 방향만 달라집니다 |
-| **그리는 순서 · 깊이** | Material의 `"bIsSky": true` 덕분에 `SkyBoxRenderList`로 분류되어 `MeshRenderPass`의 **Sky 서브 패스에서 불투명 메시보다 먼저** 그려집니다. 깊이 State는 Material이 아니라 서브 패스가 정하며 `DS_DEPTH_WRITE_OFF`(깊이 비교는 하고 쓰지는 않음)라서 뒤따르는 메시가 위에 덮어씁니다. `ASkyBox`의 `SetPriority(-999)`는 같은 목록 안의 순서에만 영향을 주며 현재는 영향이 없습니다. [서브 패스](#mesh-서브-패스) 참고 |
+| **그리는 순서 · 깊이** | Material의 `"bIsSky": true` 덕분에 `SkyBoxRenderList`로 분류되어 `MeshRenderPass`의 **Sky 서브 패스에서 불투명 메시보다 먼저** 그려집니다. 깊이 State는 Material이 아니라 서브 패스가 정하며 `DS_DEPTH_WRITE_OFF`(깊이 비교는 하고 쓰지는 않음)라서 뒤따르는 메시가 위에 덮어씁니다. Sky 목록은 정렬하지 않습니다(예전 `ASkyBox`의 `SetPriority(-999)` 호출은 삭제됨). [서브 패스](#mesh-서브-패스) 참고 |
 | **SkyLight와는 별개 에셋** | PS의 `EnvTex`(`t0`)는 Material이 직접 바인딩하는 **일반 텍스처 슬롯**이고, `PixelLight.hlsli`의 `EnvTex`(`t127`, SkyLight 전역 바인딩)와 **이름만 같을 뿐 다른 변수**입니다. SkyBox PS는 `PixelLight.hlsli`를 포함하지 않으며 라이팅도 하지 않습니다 |
 | **BlendState / TwoSided** | Material에서 `BS_DEFAULT`(블렌드 끔)와 `TwoSided: false`로 지정합니다. Material의 `BlendState` 기본값이 `BS_ADD`이므로, 직접 만든 SkyBox Material에서도 `BS_DEFAULT`를 명시하는 편이 안전합니다([Alpha Blend · BlendState](#alpha-blend--blendstate)) |
 | **BuiltIn → Engine 에셋 이동** | 커밋 `2733d3d`에서는 같은 에셋이 `Assets/BuiltIn/` 아래에 있고 `LoadBuiltInStaticMesh` · `LoadBuiltInVertexShader` · `LoadBuiltInPixelShader` · `LoadBuiltInMaterial`로 로드됐습니다. 커밋 `f4c5d92`("SkyBox")에서 `BuiltIn/`의 파일을 삭제하고 `Assets/` 일반 폴더로 옮겨 **`Load*`(`AssetOwner::Engine`)** 로 로드합니다. Built-In 에셋은 RenderTarget 크기를 따라가는 에셋이라는 성격이 있어 SkyBox와는 맞지 않기 때문으로 보입니다(추정) |
@@ -1572,22 +1624,37 @@ void ASkyBox::Initialize()
 {
     SkyBoxMesh = new FPStaticMeshComponent(this, "SkyBoxQuad_StaticMesh");
     SkyBoxMesh->SetupAttachment(RootComponent);
-    SkyBoxMesh->SetPriority(-999);                       // 가장 먼저 그림
 }
 
+//배경 환경맵 교체. SkyBox PS의 EnvTex가 Texture2D(SphereMap)이므로 "CubeMap": false로 로드한 2:1 이미지 이름을 넘겨야 함
 void ASkyBox::SetEnvironmentMap(std::string TextureName)
 {
-    SkyBoxMesh->GetMaterial().SetNamedTexture(FPShaderType::PS, "EnvTex", TextureName, FPTextureType::CubeMap, 0);
+    SkyBoxMesh->GetMaterial().SetNamedTexture(FPShaderType::PS, "EnvTex", TextureName, FPTextureType::Texture2D, 0);   // 예전: FPTextureType::CubeMap
 }
 ```
 
 사용하려면 ① 게임 `LoadClassRegist()`에 `ClassRegistry->Register<ASkyBox>("ASkyBox")`, ② 레벨 JSON에 `{ "class": "ASkyBox", "name": "SkyBox_1", "transform": { ... } }` 액터 1개를 추가하면 됩니다(Tri_World 레벨에 `SkyBox_1`이 들어 있음).
 
-**환경맵 토글 (<kbd>F9</kbd>)** — Tri_World의 `GameController`가 `IA_SetEnvironmentMap`(<kbd>F9</kbd>, `Down`)을 `SetEnvironmentMap(FInputValue)`에 묶습니다. 이 함수는 `FPGameplayStatics::GetAllActorsOfClass`로 ① 모든 `ASkyLight`에 `ToggleEnvironmentMap()`을 호출해 **조명용 환경맵**을 바꾸고(마지막으로 돌려받은 이름을 보관), ② 모든 `ASkyBox`에 같은 이름으로 `SetEnvironmentMap()`을 호출해 **배경**도 바꿉니다. 그래서 반사와 배경이 항상 같은 큐브맵을 가리킵니다. 두 큐브맵(`rustig_koppie_puresky_2k` ↔ `uffizi_cross_Mark_dds`)은 게임의 `LoadAssets()`가 **먼저 로드**해 둬야 합니다.
+**환경맵 바꾸기** — 기본 배경은 `DefaultSkyBoxMaterial`의 `EnvTex`(`DefaultSphereMap`)입니다. 실행 중에 바꾸려면 반사(SkyLight)와 배경(SkyBox)에 **같은 2:1 이미지 이름**을 각각 넘깁니다.
+
+```cpp
+// 예: 게임 LoadAssets()에서 "CubeMap": false로 미리 로드한 SphereMap 텍스처로 교체
+std::vector<FPActor*> ActorList;
+FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ASkyLight", ActorList);
+for (FPActor* Actor : ActorList) static_cast<ASkyLight*>(Actor)->SetEnvironmentMap("MySphereMap");
+ActorList.clear();
+
+FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ASkyBox", ActorList);
+for (FPActor* Actor : ActorList) static_cast<ASkyBox*>(Actor)->SetEnvironmentMap("MySphereMap");
+```
+
+예전에는 Tri_World의 <kbd>F9</kbd>(`IA_SetEnvironmentMap` → `GameController::SetEnvironmentMap`)가 위와 같은 일을 `DefaultSphereMap` ↔ `uffizi_cross_Mark_dds` 토글로 했습니다. 하지만 SphereMap 전환 뒤에는 토글 대상이 큐브맵이라 배경은 타입 검사에서 실패하고 반사는 깨졌기 때문에, **토글만 삭제했습니다**. 삭제한 것은 입력 매핑, 바인딩, `GameController::SetEnvironmentMap`, `ASkyLight::ToggleEnvironmentMap`, `uffizi_cross_Mark_dds` 로드입니다. 환경맵을 지정하는 `ASkyBox::SetEnvironmentMap` · `ASkyLight::SetEnvironmentMap`은 남아 있습니다.
 
 > [!WARNING]
-> - `SetNamedTexture`는 에셋이 로드됐는지 확인하지 않으므로, 로드하지 않은 이름으로 `ASkyBox::SetEnvironmentMap`을 부르면 그릴 때 빈 SRV가 바인딩됩니다([Texture 사용](#9-texture-사용)의 유의사항 참고). 큐브맵(`"CubeMap": true`)이 아닌 에셋 이름도 검사하지 않습니다.
-> - `SetEnvironmentMap`은 **그 메시의 Material**에 값을 저장하므로 `ASkyBox`가 여러 개면 각각 따로 바꿔야 합니다. 반대로 `ASkyLight`는 여러 개를 두어도 매 프레임 첫 번째만 적용됩니다([위 표](#environment-mapping-sky-light--cube-map) 참고).
+> - `SetNamedTexture`는 에셋이 로드됐는지 확인하지 않으므로, 로드하지 않은 이름으로 `ASkyBox::SetEnvironmentMap`을 부르면 그릴 때 빈 SRV가 바인딩됩니다([Texture 사용](#9-texture-사용)의 유의사항 참고). 텍스처 **타입**(`Texture2D` ↔ `CubeMap`)은 리플렉션 결과와 비교해 검사하지만, **에셋 자체가 큐브맵인지**는 검사하지 않습니다. `ASkyLight::SetEnvironmentMap`(→ `SetCubeMap`)은 타입 검사도 없어, 큐브맵 이름을 넘기면 경고 없이 반사가 깨집니다.
+> - **경도 이음매(seam)가 보일 수 있습니다.** SkyBox PS는 `SampleLevel`이 아닌 `Sample`(자동 Mip 선택)을 씁니다. `atan2`가 -π ↔ π로 넘어가는 지점(`Dir.z ≈ 0`, `Dir.x < 0` 방향)에서는 이웃 픽셀의 `EnvUV.x`가 1 → 0으로 뛰어 미분값이 커지므로, 그 줄에서만 아주 낮은 Mip이 선택돼 **가는 세로선**이 생길 수 있습니다. 극(위 · 아래)에서는 위경도 맵 특성상 텍스처가 한 점으로 모입니다. (코드를 읽어 추정한 내용이며 화면으로 확인하지 않았습니다.)
+> - `DefaultSphereMap`은 **8192×4096**이라 Mip까지 RGBA8로 올리면 VRAM을 대략 170MB 쓰고, 시작할 때 21MB JPG를 디코딩하므로 로드 시간도 늘어납니다(계산값, 측정하지 않음). 예전 기본 큐브맵 `rustig_koppie_puresky_2k`(DDS)는 쓰이지 않아 **삭제했습니다**(`LoadEngineAssets()`의 로드 줄 · JSON · DDS).
+> - `ASkyBox::SetEnvironmentMap`은 **그 메시의 Material**에 값을 저장하므로 `ASkyBox`가 여러 개면 각각 따로 바꿔야 합니다. 반대로 `ASkyLight`는 여러 개를 두어도 매 프레임 첫 번째만 적용됩니다([위 표](#environment-mapping-sky-light--sphere-map) 참고).
 > - 위 내용은 코드와 에셋을 읽어 정리한 것이며, SkyBox가 화면에 올바르게 그려지는지는 **실행해서 확인하지 못했습니다.**
 
 **Emissive (자체 발광)**
@@ -1631,7 +1698,6 @@ ATorchLight::ATorchLight()
     FPVector4 EmissiveColor = { 1, 1, 1, 1 };                      // 라이트와 무관하게 밝게
     LightProbe->GetMaterial().SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.Emissive", EmissiveColor);
     LightProbe->GetMaterial().SetTwoSided(true);
-    LightProbe->SetPriority(-1);                                   // 작은 값부터 그려짐 → 다른 메시보다 먼저
 }
 void ATorchLight::OnTorch() { isActive = !isActive; LightComponent->SetActive(isActive); LightProbe->SetActive(isActive); }
 ```
@@ -1644,7 +1710,7 @@ Level JSON에 `"class": "ADirectionalLight"`로 배치하며, 클래스는 `Load
 
 | 항목 | 내용 |
 |---|---|
-| 컴포넌트 | `FPGizmoNormalLineComponent`. **`FPStaticMeshComponent`가 생성자에서 자동으로 만들어** 같은 메시 · 같은 Transform으로 `FPMeshNormalRenderList`에 등록합니다. `SetActive`, `SetNormalLength(float)` |
+| 컴포넌트 | `FPGizmoNormalLineComponent`. **`FPStaticMeshComponent`가 생성자에서 자동으로 만들어** 같은 메시 · 같은 Transform으로 `FPMeshNormalRenderProxyList`에 등록합니다. `SetActive`, `SetNormalLength(float)` |
 | 토글 | `ForestPearlEngine::SetbNormal(bool)` → `Renderer::bNormal`. `false`이면 `NormalRenderPass`가 바로 반환합니다 (Tri_World: <kbd>F6</kbd>) |
 | Render Pass | `NormalRenderPass` — `MeshRenderPass` 다음, `GizmoRenderPass` 다음에 호출. Topology `LINELIST` |
 | 그리는 방식 | 메시의 **정점 1개 = 인스턴스 1개**. Input Layout의 `POSITION`(슬롯 0) · `NORMAL`(슬롯 1)을 `PER_INSTANCE_DATA`로 읽고 `DrawInstanced(2, 정점 수, 0, 0)`으로 선 1개(정점 2개)를 그립니다. 정점 수는 병합된 **고유 정점 수**(`VB_Cnt`)이며 Index Buffer는 사용하지 않습니다 |
@@ -1796,7 +1862,7 @@ Device.PSSetShaderResources(TextureItem.Slot, 1, TextureData);
 
 #### SceneCaptureComponent 계열
 
-`FPSceneCaptureComponent`(추상, `FPSceneComponent` 상속) → `FPSceneCaptureComponent2D`(구현) / `FPSceneCaptureComponentCube`(빈 스텁, `{}`). `FPPlanarReflectionComponent`는 이제 **실제로 구현**됐습니다([Planar Reflection](#planar-reflection-평면-반사)). 반면 `FPSceneCaptureComponentCube`는 여전히 빈 스텁이라, 기존 `FPSpotLightComponent`/`FPRectLightComponent`처럼 아직 인스턴스화할 수 없습니다(부모의 순수 가상 함수를 하나도 구현하지 않음). `FPSkyLightComponent`는 한때 같은 처지였지만 [Environment Mapping](#environment-mapping-sky-light--cube-map) 추가로 실제 구현체가 됐습니다.
+`FPSceneCaptureComponent`(추상, `FPSceneComponent` 상속) → `FPSceneCaptureComponent2D`(구현) / `FPSceneCaptureComponentCube`(빈 스텁, `{}`). `FPPlanarReflectionComponent`는 이제 **실제로 구현**됐습니다([Planar Reflection](#planar-reflection-평면-반사)). 반면 `FPSceneCaptureComponentCube`는 여전히 빈 스텁이라, 기존 `FPSpotLightComponent`/`FPRectLightComponent`처럼 아직 인스턴스화할 수 없습니다(부모의 순수 가상 함수를 하나도 구현하지 않음). `FPSkyLightComponent`는 한때 같은 처지였지만 [Environment Mapping](#environment-mapping-sky-light--sphere-map) 추가로 실제 구현체가 됐습니다.
 
 > [!NOTE]
 > `FPSceneCaptureComponent`(베이스)에 있던 `Fov` · `Aspect` · `Zn` · `Zf` · `ViewMatrix` · `ProjectionMatrix` · `SceneCaptureItem`과 순수 가상 함수 `SetFov` · `SetAspect` · `SetZn` · `SetZf`는 **`FPSceneCaptureComponent2D`로 옮겨졌습니다**(`SceneCaptureList` 해제도 `~FPSceneCaptureComponent2D()`가 맡음). 베이스는 `RenderTarget` · `DepthStencil` 이름 · `CaptureEveryFrame` · `HiddenActors`만 가져, 투영 파라미터가 필요 없는 `FPPlanarReflectionComponent`가 이를 상속합니다. 또 `FPSceneComponent`는 월드/로컬 Transform 계산 때마다 `Location/Rotation/Scale Matrix`를 갱신하는 `CalculateTransformMatrices()`를 갖게 되어, 행렬 갱신이 `Tick()`에서 분리됐습니다.
@@ -1804,7 +1870,7 @@ Device.PSSetShaderResources(TextureItem.Slot, 1, TextureData);
 | 항목 | 내용 |
 |---|---|
 | 기본값 | `Fov = 45°`, `Aspect = 960/600`, `Zn = 1`, `Zf = 300`(`FPCameraComponent`와 동일), `RenderTarget = "BackbufferRenderTarget"`(소문자 b — 실제로 이 이름의 에셋은 없어서, `SetRenderTarget`을 호출하지 않은 캡처는 매 프레임 "RenderTarget not loaded" 로그만 남김), `DepthStencil = "BackBufferDepthStencil"`, `CaptureEveryFrame = CaptureThisFrame = true` |
-| 등록 | `RegistSceneCaptureComponent()`가 `FPGameInstance::GetSceneCaptureList()`(새 14번째 SubSystem)에 `RegistRenderList()`로 등록하고, 자기 멤버 변수들의 **포인터**를 `SceneCaptureItem`에 꽂아 둠(Light·Camera와 같은 "포인터 등록, 매 프레임 역참조" 패턴) |
+| 등록 | `RegistSceneCaptureComponent()`가 `FPGameInstance::GetSceneCaptureList()`(새 14번째 SubSystem)에 `RegistRenderList()`로 등록하고, 자기 멤버 변수들의 **포인터**를 `SceneCaptureProxy`(멤버 이름은 `SceneCaptureItem`)에 꽂아 둠(Light·Camera와 같은 "포인터 등록, 매 프레임 역참조" 패턴) |
 | `Tick()` | `ViewMatrix = Translation(-Location) × Rotation.Transpose()`, `ProjectionMatrix`는 `RecalculateProjectionMatrix()`로 계산 — `ProjectionMode`가 `Perspective`면 `PerspectiveFovLH(Fov, Aspect, Zn, Zf)`, `Orthographic`이면 `OrthographicOffCenterLH`([투영 모드](#투영-모드-perspective--orthographic)). `FPCameraComponent::Tick()`과 같은 공식(공통 베이스로 추출되지는 않고 중복 구현) |
 | `AddHiddenActor` / `RemoveHiddenAcotr`<sup>(오타, 실제 이름)</sup> / `EmptyHiddenActor` | `FPActor*` → `Actor->GetName()` 문자열을 `HiddenActors`에 추가/제거/전체 삭제 |
 | 매 프레임 흐름 | `Renderer::CreateSceneCaptureList()`가 `Active && CaptureThisFrame`인 항목만 복사 → `SceneCaptureRenderPass()`가 캡처마다 **`MeshRenderList` 전체**를 그 캡처의 View/Projection으로 다시 그리고(`ActorName`이 `HiddenActors`에 있으면 `continue`) 끝나면 `ResolveRenderTarget` |
@@ -1879,7 +1945,7 @@ Capture->SetOrthoWidth(40.0f);
 
 > [!WARNING]
 > **코드를 읽어 정리한 것이며 실행으로 확인하지는 않았습니다.** 엔진의 셰이더 일부는 투영이 원근이라고 가정하고 있어, 직교 모드에서는 아래 결과가 달라질 것으로 **예상**됩니다.
-> - **SkyBox**: `DefaultSkyBoxQuadVertexShader`가 `mInverseProj`로 Clip 좌표를 View 방향으로 되돌려 큐브맵 `uvw`를 만듭니다. 직교에서는 이 값이 "방향"이 아니라 **View 공간 위치**라 배경이 달라 보일 것입니다.
+> - **SkyBox**: `DefaultSkyBoxQuadVertexShader`가 `mInverseProj`로 Clip 좌표를 View 방향으로 되돌려 환경맵 방향 `uvw`를 만듭니다. 직교에서는 이 값이 "방향"이 아니라 **View 공간 위치**라 배경이 달라 보일 것입니다.
 > - **시선 벡터**: `PixelLight.hlsli`의 `DirLight`는 `V = normalize(-posv)`, `EnvLight`는 `reflect(normalize(posv), N)`로 시선을 **카메라 위치에서 점으로 향하는 방향**으로 계산합니다. 직교의 시선은 모든 점에서 같은 방향(+Z)이어야 하므로 Specular · 환경맵 반사가 원근 때와 다르게(어긋나게) 보일 수 있습니다.
 > - **줌**: 마우스 휠은 SpringArm 길이(`TargetArmLength`)만 바꿉니다. 직교 투영은 거리와 무관하게 크기가 같으므로 **휠 줌으로는 화면 크기가 변하지 않고**, 크기를 바꾸려면 `OrthoWidth`를 바꿔야 합니다. 거리는 `Zn ~ Zf` 클리핑에만 영향을 줍니다.
 > - **Planar Reflection**과 직교 투영의 조합도 확인하지 않았습니다.
@@ -1890,7 +1956,7 @@ Directional Light가 **Cascade Shadow Map**으로 그림자를 만듭니다. 카
 
 ```mermaid
 flowchart TD
-    DL["FPDirectionalLightComponent 생성자<br/>CreateCascadeShadowMap(4, 2048) → CascadeShadowMap_N<br/>FPCascadeShadowRenderList에 설정 포인터 등록"] --> CL["Renderer::CreateCascadeShadowRenderList<br/>CastShadow인 Light만 복사"]
+    DL["FPDirectionalLightComponent 생성자<br/>CreateCascadeShadowMap(4, 2048) → CascadeShadowMap_N<br/>FPCascadeShadowRenderProxyList에 설정 포인터 등록"] --> CL["Renderer::CreateCascadeShadowRenderList<br/>CastShadow인 Light만 복사"]
     CL --> U["UpdateCascadeShadowMaps(CamItem)<br/>MeshRenderPass(카메라마다) · PlanarReflectionRenderPass(반사 항목마다) · SceneCaptureRenderPass(캡처마다)"]
     U --> NF["CalculateCascadeNearFar<br/>Log / Uniform Split을 CascadeSplitLambda로 보간"]
     NF --> FR["CalculateFrustumCascade<br/>Cascade별 절두체 8점 · 중심"]
@@ -1935,7 +2001,7 @@ flowchart TD
 | ① 구간 | `CalculateCascadeNearFar(Zn, Zf, Count, Distance, Lambda)` | `EffectiveFar = min(Zf, DynamicShadowDistance)`. `i`번째 경계 = `Lambda × (Zn × (Far/Zn)^(i/N)) + (1 − Lambda) × (Zn + (Far − Zn) × i/N)` |
 | ② 절두체 | `CalculateFrustumCascade(CamItem, NearFarList)` | 카메라의 `Fov` · `Aspect`(직교면 `OrthoWidth`)와 Cascade Near/Far로 투영을 다시 만들고, `View × CascadeProj`의 역행렬로 NDC 8점을 월드로 옮겨 중심을 구함. 그래서 `CameraItem` · `SceneCaptureItem`이 Projection 설정을 함께 들고 다니게 됐습니다 |
 | ③ Light 행렬 | `CalculateCascadeLightViewProj(...)` | 중심에서 가장 먼 꼭짓점까지를 반지름 `R`로 삼아 **크기가 고정된** 직교 투영 `[-R, R]²`, Near `0` · Far `R + DistanceMargin + R`. Light 위치 = 중심 − 방향 × (`R + DistanceMargin`), `MatrixLookToLH`(방향이 거의 수직이면 Up을 `+Z`로). **Texel Snapping**: Light View 공간의 중심을 텍셀 크기(`2R / ShadowResolution`) 단위로 내림해 카메라가 움직여도 그림자 가장자리가 떨리지 않게 함 |
-| ④ 그리기 | `CascadeShadowMapRenderPass(Light, Index, LightVP)` → `CascadeShadowMapMeshRenderPass` | PS `t126`을 먼저 비우고(같은 리소스 읽기/쓰기 충돌 방지) 슬라이스 DSV만 바인딩, 뷰포트 = `ShadowResolution`². Opaque · Masked · Translucent 목록의 `bCastShadow` 메시를 `DrawMeshRenderItem(..., "DS_DEPTH_ON", 0, bDisablePixelShader = true)`로 그림(`View = LightVP`, `Projection = 단위 행렬`) |
+| ④ 그리기 | `CascadeShadowMapRenderPass(Light, Index, LightVP, LightPosition)` → `CascadeShadowMapMeshRenderPass` | PS `t126`을 먼저 비우고(같은 리소스 읽기/쓰기 충돌 방지) 슬라이스 DSV만 바인딩, 뷰포트 = `ShadowResolution`². Opaque · Masked · Translucent 목록의 `bCastShadow` 메시를 `DrawMeshRenderItem(..., "DS_DEPTH_ON", 0, bDisablePixelShader = true)`로 그림(`View = LightVP`, `Projection = 단위 행렬`) 그리는 순서는 `SortMeshIndexForShadow`로 **Light 위치에서 가까운 것부터**([Mesh 정렬](#mesh-정렬-카메라-거리)) |
 | ⑤ 상수 | `UpdateCascadeShadowMaps(CamItem)`의 반환값 | Light마다 `CascadeShadowConstBuffer` 1개: Cascade별 `mLightViewProj` · `CascadeNear/Far` · `CascadeDepthRange`(= Light 투영 `Far − Near`) + Light 설정 + `LightDirectionView`(빛 방향을 카메라 View 공간으로 변환) |
 
 #### 셰이더 — `CascadeShadow.hlsli`
@@ -1965,11 +2031,8 @@ flowchart TD
 > - **Light가 2개 이상이면 메시를 Light 수만큼 다시 그립니다.** Opaque는 `LESS_EQUAL` 깊이로 덮어써 **마지막 Light의 그림자만** 남고, Translucent는 여러 번 블렌딩돼 진해집니다. Light 블록(`b2`)은 매번 모든 Light를 비추므로 조명 자체는 바뀌지 않습니다.
 > - **Shadow Map을 한 프레임에 여러 번 그립니다**: 카메라 · 평면 반사 항목 · SceneCapture(+ 그 캡처의 평면 반사)마다 `Cascade 수 × 그림자 캐스터 전체`를 다시 그립니다. Tri_World처럼 카메라 1 · 호수 반사 1 · 거울 캡처 1이면 Light 1개에 4번 × 4 Cascade입니다.
 > - 그림자 캐스터는 PS 없이 깊이만 쓰므로 **Masked 메시의 알파 테스트가 반영되지 않습니다**(잎사귀 등이 사각형 그림자로 나옴). Translucent 메시도 그림자를 드리웁니다.
-> - `FPDirectionalLightComponent`의 소멸자는 비어 있어 **`FPCascadeShadowRenderList` 등록을 해제하지 않고 Shadow Map도 남깁니다**([알려진 문제](#-알려진-문제--소멸-처리)). 목록이 `std::vector`라 Light를 더 만들면 이전 항목의 주소가 바뀔 수 있는 것도 다른 Render List와 같습니다.
+> - `FPDirectionalLightComponent`의 소멸자는 비어 있어 **`FPCascadeShadowRenderProxyList` 등록을 해제하지 않고 Shadow Map도 남깁니다**([알려진 문제](#-알려진-문제--소멸-처리)). 목록이 `std::vector`라 Light를 더 만들면 이전 항목의 주소가 바뀔 수 있는 것도 다른 Render List와 같습니다.
 > - `Renderer.h`의 `CalculateCascadeNearFar` 주석에는 *"현재는 호출하지 않음"*이 남아 있지만 실제로는 `UpdateCascadeShadowMaps`가 호출합니다.
-
-> [!NOTE]
-> 이번 변경에서 엔진 `DefaultPixelShader.psh`의 **한글 주석이 깨졌습니다**(UTF-8 한글 일부가 `?`로 바뀌어 저장됨, 예: 첫 줄 `//기본 Pixel ?…`). 주석만 깨졌고 코드 줄은 정상이지만, 원래 주석을 복구하려면 이전 커밋의 파일을 참고해야 합니다.
 
 ### Bounds (AABB · BoxSphereBounds)
 
@@ -1993,7 +2056,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    COMP["FPPlanarReflectionComponent<br/>Plane = PlaneFromPointNormal(위치, Forward)<br/>ReflectionMatrix = MatrixReflect(Plane)<br/>(Transform이 바뀔 때마다 갱신)"] --> LIST["FPPlanarReflectionList에 PlanarReflectionItem 등록<br/>(포인터 등록 · 매 프레임 역참조)"]
+    COMP["FPPlanarReflectionComponent<br/>Plane = PlaneFromPointNormal(위치, Forward)<br/>ReflectionMatrix = MatrixReflect(Plane)<br/>(Transform이 바뀔 때마다 갱신)"] --> LIST["FPPlanarReflectionRenderProxyList에 PlanarReflectionProxy 등록<br/>(포인터 등록 · 매 프레임 역참조)"]
     LIST --> CRL["Renderer::CreatePlanarReflectionList<br/>Active && CaptureThisFrame인 항목만 복사"]
     CRL --> PASS["PlanarReflectionRenderPass(CamItem)<br/>MeshRenderPass의 카메라마다 · SceneCapture의 캡처마다"]
     PASS --> CAM["반사 카메라 View = ReflectionMatrix × CamItem.View<br/>Projection._11 = _22 / (RT 가로 / RT 세로)"]
@@ -2208,7 +2271,7 @@ struct FPMeshData { std::string Name;
 flowchart LR
     J["Texture/*.json"] -->|"LoadTexture"| TI["FPAssetManager<br/>FPTextureInfo<br/>Name · Path · Type"]
     TI -->|"AllAssetDataCreate<br/>MakeTexture - WIC / DDS"| AM["FPAssetManager<br/>FPTextureData<br/>SRV + Texture2D Desc"]
-    MAT["FPMaterial.ReflectionData<br/>Resources - t# · 변수 이름 · AssetName<br/>Samplers - s# · SamplerType"] -->|"RenderItem.Resources / Samplers 포인터"| RI["RenderItem"]
+    MAT["FPMaterial.ReflectionData<br/>Resources - t# · 변수 이름 · AssetName<br/>Samplers - s# · SamplerType"] -->|"RenderProxy.Resources / Samplers 포인터"| RI["RenderProxy"]
     RI -->|"CreateMeshRenderList<br/>값 복사"| RL["MeshRenderItem<br/>Resources · Samplers"]
     RL -->|"MeshRenderPass"| PS["PSSetShaderResources t#<br/>PSSetSamplers s#"]
     AM -->|"GetTextureData 이름"| PS
@@ -2267,7 +2330,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    J["Assets/SamplerState/*.json<br/>(엔진 기본 37종)"] -->|"LoadEngineAssets → LoadSamplerState(file, Engine)"| I["FPSamplerStateInfo<br/>(AssetManager::LoadedSamplerStateData)"]
+    J["Assets/SamplerState/*.json<br/>(엔진 기본 38종)"] -->|"LoadEngineAssets → LoadSamplerState(file, Engine)"| I["FPSamplerStateInfo<br/>(AssetManager::LoadedSamplerStateData)"]
     I -->|"AllAssetDataCreate → MakeSamplerState"| D["RenderingDevice::CreateSamplerState<br/>→ FPSamplerStateData{ void* SamplerStateData }"]
     M["Material JSON Samplers[].SamplerType<br/>(= SamplerState 이름 문자열)"] --> R["FPReflectionSamplerInfo.SamplerType"]
     R -->|"그리기 때"| P["PSSetSamplers(Slot, 1,<br/>GetSamplerStateData(이름).SamplerStateData)"]
@@ -2276,18 +2339,18 @@ flowchart LR
 
 | 항목 | 내용 |
 |---|---|
-| 에셋 | 엔진 `Assets/SamplerState/` 37개. 예전 열거형 이름과 **같은 이름**의 36개(`Filter_<Point\|Bi_Linear\|Tri_Linear\|Anistropy_Linear>_Sampler_<CLAMP\|Wrap\|Mirror\|Mirror_Once\|Border\|BorderColor_RED\|BLUE\|GREEN\|MAGENTA>`) + 그림자용 `Filter_Shadow_Comparison_Sampler`. `LoadEngineAssets()`가 모두 로드 |
+| 에셋 | 엔진 `Assets/SamplerState/` 38개. 예전 열거형 이름과 **같은 이름**의 36개(`Filter_<Point\|Bi_Linear\|Tri_Linear\|Anistropy_Linear>_Sampler_<CLAMP\|Wrap\|Mirror\|Mirror_Once\|Border\|BorderColor_RED\|BLUE\|GREEN\|MAGENTA>`) + 그림자용 `Filter_Shadow_Comparison_Sampler` + SphereMap 환경맵용 `Filter_Tri_Linear_Sampler_SphereMap`(U `WRAP` · V `CLAMP`, 커밋 `669a7bc`). `LoadEngineAssets()`가 모두 로드 |
 | 로드 | `FPAssetLoader::LoadSamplerState(file, owner)` → `FPSamplerStateInfo`(Filter · AddressU/V/W · ComparisonFunc · BorderColor · MaxAnisotropy · MinLOD · MaxLOD · MipLODBias) 등록. 같은 이름이면 `Duplicate SamplerState name.` 출력 후 무시 |
 | 생성 | `AllAssetDataCreate()`가 `MakeSamplerState` → `RenderingDevice::CreateSamplerState(Info, &Data)` |
 | Material 연결 | `Samplers[].SamplerType`(JSON) · `FPSamplerParameterData::SamplerType` · `FPReflectionSamplerInfo::SamplerType` · `FPTexture::SamplerType`이 모두 **`std::string`**(SamplerState 에셋 이름)으로 바뀌었습니다. `SetNamedSampler(Type, HLSL이름, const std::string& SamplerType, ArrayIndex)`도 문자열을 받습니다 |
-| 바인딩 | Mesh · SceneCapture · PostProcess Pass가 `PSSetSamplers(Slot, 1, AssetManager->GetSamplerStateData(이름).SamplerStateData)`. `RenderingDevice::PSSetSamplers`는 이제 `void*`(샘플러 객체)를 받습니다. Quad2D와 환경맵 `s15`는 `"Filter_Tri_Linear_Sampler_CLAMP"`, 그림자 `s14`는 `"Filter_Shadow_Comparison_Sampler"`를 이름으로 꺼내 씁니다 |
+| 바인딩 | Mesh · SceneCapture · PostProcess Pass가 `PSSetSamplers(Slot, 1, AssetManager->GetSamplerStateData(이름).SamplerStateData)`. `RenderingDevice::PSSetSamplers`는 이제 `void*`(샘플러 객체)를 받습니다. Quad2D는 `"Filter_Tri_Linear_Sampler_CLAMP"`, 환경맵 `s15`는 `"Filter_Tri_Linear_Sampler_SphereMap"`(예전 `…_CLAMP`), 그림자 `s14`는 `"Filter_Shadow_Comparison_Sampler"`를 이름으로 꺼내 씁니다 |
 | 커스텀 샘플러 | 게임 `Assets/SamplerState/`에 JSON을 만들고 `LoadAssets()`에서 `LoadSamplerState("내샘플러.json", AssetOwner::User)`를 부르면 Material에서 그 `Name`을 쓸 수 있습니다 ([10. SamplerState JSON](#10-samplerstate-json)) |
 
 > [!WARNING]
 > **이름 검사가 약해졌습니다.** `SetNamedSampler`는 이제 `SamplerType`이 **빈 문자열인지만** 확인하고, 그리기 때 `GetSamplerStateData(이름)`은 `unordered_map::operator[]`라 **없는 이름이면 빈 항목(`nullptr`)을 만들어** 그대로 `PSSetSamplers`에 넘깁니다. 예전처럼 `Filter_Tri_Linear_Sampler_CLAMP`로 대체한다는 메시지도 없습니다. D3D11은 `nullptr` 샘플러를 기본 샘플러 상태(Linear · Clamp)로 처리하므로 화면이 깨지지는 않겠지만, **오타를 알아차리기 어렵습니다**(코드로만 확인, 실행해 보지 않음). 필터 이름의 철자 `Anistropy`(Anisotropy 아님)도 그대로입니다.
 
 > [!IMPORTANT]
-> **`GameSetting.json`의 `AnisotropicFiltering`은 더 이상 샘플러에 반영되지 않습니다.** `RenderingDevice::SetAF()`가 `dwAF`에 값을 저장하는 코드는 남아 있지만, `dwAF`를 읽던 `CreateSamplers()`가 사라져 **아무도 읽지 않습니다**. 이방성 샘플러 9종의 `MaxAnisotropy`는 각 JSON에 적힌 **`8`** 고정입니다(나머지 28종은 `1`). 값을 바꾸려면 SamplerState JSON을 고치세요.
+> **`GameSetting.json`의 `AnisotropicFiltering`은 더 이상 샘플러에 반영되지 않습니다.** `RenderingDevice::SetAF()`가 `dwAF`에 값을 저장하는 코드는 남아 있지만, `dwAF`를 읽던 `CreateSamplers()`가 사라져 **아무도 읽지 않습니다**. 이방성 샘플러 9종의 `MaxAnisotropy`는 각 JSON에 적힌 **`8`** 고정입니다(나머지 29종은 `1`). 값을 바꾸려면 SamplerState JSON을 고치세요.
 
 > [!NOTE]
 > **Mipmap** — `CreateWICTextureFromFile` / `CreateDDSTextureFromFile`은 이제 `ID3D11DeviceContext`를 함께 넘겨 `D3D11_RESOURCE_MISC_GENERATE_MIPS`로 로드하므로, 텍스처를 로드할 때 Mip 체인이 자동 생성됩니다. `Filter_Tri_Linear_*` / `Filter_Anistropy_Linear_*` 샘플러가 실제로 Mip 보간 효과를 받습니다.
@@ -2621,7 +2684,7 @@ cbuffer PulseConstBuffer : register(b4)
 
 ```mermaid
 flowchart LR
-    SM["FPStaticMeshComponent::SetRenderItemData"] -->|"포인터 연결"| RI["RenderItem<br/>VertexConstBuffer · PixelConstBuffer<br/>Resources · Samplers"]
+    SM["FPStaticMeshComponent::SetRenderItemData"] -->|"포인터 연결"| RI["RenderProxy<br/>VertexConstBuffer · PixelConstBuffer<br/>Resources · Samplers"]
     RI -->|"CreateMeshRenderList<br/>매 프레임 값 복사"| MI["MeshRenderItem<br/>(CPU 버퍼 사본 + 목록 사본)"]
     MI -->|"+ Light 블록 AddConstantBuffer(슬롯 2)"| P["MeshRenderPass"]
     P -->|"FPConstantBufferInfo.Slot = register(b#)<br/>Map/memcpy(Offset, Size)"| CB["VS/PS 상수 버퍼 b#"]
@@ -2972,7 +3035,7 @@ flowchart LR
 
 #### Two Sided Material
 
-Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` → `RenderItem::TwoSided`(포인터) → `RenderingData::MeshRenderItem::TwoSided`(값 복사)로 전달되어 `MeshRenderPass`에서 쓰입니다.
+Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` → `RenderProxy::TwoSided`(포인터) → `RenderingData::MeshRenderItem::TwoSided`(값 복사)로 전달되어 `MeshRenderPass`에서 쓰입니다.
 
 | 단계 | 내용 |
 |---|---|
@@ -3006,7 +3069,7 @@ Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` 
 | [DepthStencilState](#scenecapture--rendertarget-mirror-데모) | `DepthStencilState/` | `LoadDepthStencilState(file, owner)` | DepthStencilState 1개(엔진 기본 9종: `DS_DEPTH_ON`/`OFF`/`WRITE_OFF` + 스텐실 6종). Mesh · SceneCapture는 서브 패스가 이름을 정함 |
 | [BlendState](#8-blendstate-json) | `BlendState/` | `LoadBlendState(file, owner)` | BlendState 1개(엔진 기본 2종: `BS_DEFAULT` / `BS_ADD`) |
 | [RasterizerState](#9-rasterizerstate-json) | `RasterizerState/` | `LoadRasterizerState(file, owner)` | Rasterizer State 1개(엔진 기본 12종) |
-| [SamplerState](#10-samplerstate-json) | `SamplerState/` | `LoadSamplerState(file, owner)` | SamplerState 1개(엔진 기본 37종) |
+| [SamplerState](#10-samplerstate-json) | `SamplerState/` | `LoadSamplerState(file, owner)` | SamplerState 1개(엔진 기본 38종) |
 | [DepthStencilArray](#11-depthstencilarray-json) | `DepthStencilArray/` | `LoadDepthStencilArray(file, owner)` | DepthStencil Texture2DArray 1개 (**현재 호출하는 곳 없음**) |
 
 > [!NOTE]
@@ -3032,7 +3095,7 @@ void LoadAssets()
 }   // 이 뒤 PreInitialize 끝에서 AssetManager->AllAssetDataCreate()가 GPU 리소스를 한꺼번에 생성
 ```
 
-- `LoadGameSetting`은 `RegistProjectName()`에서, `LoadLevelData`는 `LoadLevel()`에서 호출합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`rustig_koppie_puresky_2k` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial`은 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 미리 로드합니다.
+- `LoadGameSetting`은 `RegistProjectName()`에서, `LoadLevelData`는 `LoadLevel()`에서 호출합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial`은 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 미리 로드합니다.
 - Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMeshData`) 만들어집니다.
 - 같은 이름을 두 번 등록하면 콘솔 메시지만 출력하고 **뒤의 것이 무시**되는 에셋은 Level · Texture2DArray · StaticMesh · BlendState입니다. Texture · Shader · Material은 **덮어씁니다** (Texture의 중복 검사는 이미 GPU 리소스가 만들어진 뒤에만 동작하므로 로드 단계에서는 덮어쓰기).
 
@@ -3145,7 +3208,7 @@ void LoadAssets()
 | `Name` | ✔ | 등록 이름 (Material JSON `Textures[].Asset`, Texture2DArray `SourceTextures[]`가 참조) |
 | `Path` | ✔ | `TextureResource/` 기준 이미지 경로 (하위 폴더 포함 가능) |
 | `Type` | ✔ | `"WIC"` — Windows Imaging Component가 읽는 형식(`png` · `jpg` · `bmp` · `tiff` · `gif` 등), 밉맵 자동 생성<br/>`"DDS"` — DDS 파일 (밉맵이 들어 있으면 그대로 사용) |
-| `CubeMap` | | `true` / `false`. 생략하면 `false`. `true`이면 큐브맵으로 로드되어 Material JSON에서는 `"TextureType": "CubeMap"`, SkyLight는 `SetCubeMap(이름)`으로 사용 |
+| `CubeMap` | | `true` / `false`. 생략하면 `false`. `true`이면 큐브맵으로 로드되어 Material JSON에서는 `"TextureType": "CubeMap"`으로 사용. **SkyLight(`SetCubeMap`)와 엔진 SkyBox는 이제 `false`로 로드한 2:1 SphereMap 이미지를 받습니다**(이름만 `CubeMap`, 커밋 `669a7bc`) |
 
 ```json
 // WIC (png / jpg / bmp / tga …)
@@ -3696,7 +3759,7 @@ Mat.SetIsSky(false);
 
 #### 10. SamplerState JSON
 
-`Assets/SamplerState/*.json` (`LoadSamplerState(file, owner)`, 엔진 기본 37종은 `LoadEngineAssets()`가 로드). 동작은 [SamplerState JSON 에셋](#samplerstate-json-에셋)을 참고하세요.
+`Assets/SamplerState/*.json` (`LoadSamplerState(file, owner)`, 엔진 기본 38종은 `LoadEngineAssets()`가 로드). 동작은 [SamplerState JSON 에셋](#samplerstate-json-에셋)을 참고하세요.
 
 ```json
 {
@@ -3977,7 +4040,7 @@ x64/Release/
 > `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, 현재 패키징은 이 파일이 아니라 엔진 프로젝트의 참조를 기준으로 동작합니다.
 
 > [!NOTE]
-> `Games/Release_Game`의 **메인 Demo 프로젝트는 `Tri_World`**이며, 현재 `DEMO_WATER_SHIP`(Water · Frigate/Cannon 데모)이 함께 있습니다. 다만 이 브랜치에서는 `ForestPearlEngine.sln`과 `Engine/ForestPearlEngine/ForestPearlEngine.vcxproj`의 **`ProjectReference`가 일시적으로 `DEMO_WATER_SHIP.vcxproj`를 가리키고 있어**(`Tri_World.vcxproj`는 솔루션·참조에서 빠졌지만 폴더·파일은 그대로 남아 있음), 지금 그대로 빌드하면 `Tri_World.exe`가 아니라 `DEMO_WATER_SHIP.exe`가 만들어집니다. `Tri_World`로 되돌리려면(또는 다른 게임을 실행하려면) 위 절차 1~2번대로 참조를 원하는 프로젝트로 바꿔야 하며, 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
+> `Games/Release_Game`에는 메인 Demo **`Tri_World`**와 `DEMO_WATER_SHIP`(Water · Frigate/Cannon 데모) 폴더가 있습니다. `ForestPearlEngine.sln`과 `Engine/ForestPearlEngine/ForestPearlEngine.vcxproj`의 **`ProjectReference`는 다시 `Tri_World.vcxproj` 하나**이고, `DEMO_WATER_SHIP.vcxproj`는 **솔루션에서 빠졌습니다**(폴더 · 파일은 그대로). 그대로 빌드하면 `Tri_World.exe`가 만들어집니다. `DEMO_WATER_SHIP`(또는 다른 게임)을 실행하려면 위 절차 1~2번대로 그 프로젝트를 솔루션에 **기존 프로젝트로 추가**하고 엔진의 참조를 바꿔야 하며, 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
 
 ---
 
@@ -4207,10 +4270,10 @@ auto* Body = new FPStaticMeshComponent(this, "Windmill_Body_StaticMesh");  // Lo
 | 함수 | 설명 |
 |---|---|
 | `SetActive(bool)` | 렌더링 On/Off. `false`면 Render List 생성 단계에서 제외됨 |
-| `SetPriority(int)` | 값이 **작은** 항목부터 그려짐 |
+| ~~`SetPriority(int)`~~ | **삭제됨.** 메시는 카메라 거리로 자동 정렬됩니다([Mesh 정렬](#mesh-정렬-카메라-거리)). 기존 게임 코드의 `SetPriority` 호출은 지워야 컴파일됩니다 |
 | `SetCastShadow(bool)` | Cascade Shadow Map에 그릴지 여부(`FPMeshComponent`, 기본 `true`). `false`여도 **그림자를 받는 것**은 PS가 결정하므로 계속 받습니다 ([Cascade Shadow Map](#cascade-shadow-map-csm)) |
 | `SetMaterial(FPMaterialInterface*)` | Material 교체 ([상수 버퍼 운용 시 유의사항](#8-커스텀-material과-상수-버퍼)) |
-| `SetStaticMesh(name)` | 메시 교체. 현재는 이전 메시의 렌더 항목이 남아 함께 그려짐 ([알려진 문제](#-알려진-문제--소멸-처리)) |
+| `SetStaticMesh(name)` | 메시 교체. `RegistMeshRenderList()`가 **이전 렌더 항목을 먼저 해제**하고 다시 등록하므로(정렬용 Bounds도 새 메시로 다시 계산) 두 메시가 함께 그려지지 않습니다. 이전 `FPStaticMesh` 객체는 여전히 해제하지 않음 ([알려진 문제](#-알려진-문제--소멸-처리)) |
 | `SetCustomDepthStencil(bool)` / `GetCustomDepthStencil()` | 이 메시를 `CustomDepthStencilPass`(Opaque만)에 그릴지 여부. 기본 `false` ([Depth Pre-Pass](#depth-pre-pass)) |
 | `SetStencilRefValue(int)` / `GetStencilRefValue()` | `CustomDepthStencil`에 쓸 스텐실 값(StencilRef). `0 ~ 255`로 잘림, 기본 `0`. **`1`은 Wall(가림막) 전용 값**으로 예약되어 있어 `CustomDepthStencilPass`에서는 건너뛰고 `OpaqueRenderPass`가 `BackBufferDepthStencil`에만 기록합니다 ([Depth Pre-Pass](#depth-pre-pass)) |
 | `GetSocketTransform(name)` | Socket의 월드 Transform |
@@ -4270,7 +4333,7 @@ AxisComponent = new FPGizmoAxisComponent(this, "Axis");        // X 빨강 / Y �
 SetRootComponent((FPSceneComponent*)AxisComponent);
 ```
 
-생성자가 기본값(`GIZMO_GRIDINFO` / `GIZMO_AXISINFO`)으로 라인 메시를 만들어 `FPGizmoRenderList`에 등록합니다.
+생성자가 기본값(`GIZMO_GRIDINFO` / `GIZMO_AXISINFO`)으로 라인 메시를 만들어 `FPGizmoRenderProxyList`에 등록합니다.
 기즈모는 `GizmoRenderPass`에서 `LINELIST`로 그려지며, 메시와 같은 Material · 상수 버퍼 규칙을 따릅니다. `SetActive`, `SetPriority`를 제공합니다.
 
 #### `FPTextComponent` — 화면 텍스트
@@ -4502,9 +4565,6 @@ SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 �
 | 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > [!NOTE]
-> 이 브랜치에서는 엔진의 `ProjectReference`가 일시적으로 [`DEMO_WATER_SHIP`](#-demo-프로젝트--demo_water_ship)을 가리키고 있어, 지금 그대로 빌드하면 `Tri_World.exe`가 아니라 `DEMO_WATER_SHIP.exe`가 만들어집니다. 이 데모를 빌드하려면 [실행할 게임 바꾸기](#실행할-게임-바꾸기) 절차대로 엔진의 `ProjectReference`를 `Tri_World.vcxproj`로 되돌려야 합니다.
-
-> [!NOTE]
 > `GameProjectLoader.cpp`의 `ReturnStartLevel()`은 다시 **`"TriWorld"`**를 반환합니다 (`//return "ToonLink";`은 주석 처리). ToonLink 캐릭터 단독 데모(`Assets/Level/ToonLink.json` — `Terrain` · `Axis` · `Grid` · `UI` · `ADirectionalLight` + `Link`)를 보려면 두 줄의 주석을 바꾸면 됩니다. `Player`는 `BodyAndHat` · `Hair` · `Face` · `Eye` · `EyeBrow` · `Mouth` · `Hand` · `Buckle` · `MasterSword_*`(4개) · `Shield_*`(2개) 등 StaticMeshComponent 15개로 구성되며, 각 서브메시는 [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 만든 StaticMesh + Material Instance + Texture JSON을 사용합니다 ([Material JSON](#material-json), [Alpha Blend](#alpha-blend--blendstate) 참고).
 
 ### 씬 구성 (`Assets/Level/TriWorld.json`, 액터 319개)
@@ -4526,8 +4586,8 @@ SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 �
 | `ADwaf` | 1 | `FPPawn` | StaticMesh × 6 (Head·Body·Beard·Armor·Pack·Sword1) | Dwarf 캐릭터. [Specular Map](#per-pixel-light--normal-line) · [Bump Mapping](#per-pixel-light--normal-line)(`DwarfPixelShader`, `TexSpec`+`TexBumpMap`) 데모 |
 | `AMirror` | 1 | `FPPawn` | StaticMesh(Plane) + SpringArm + `FPSceneCaptureComponent2D` | 거울. 자신의 RenderTarget(`Mirror_RenderTarget`, 512×512)에 씬을 매 프레임 캡처해 `Mirror_Material`(`MirrorPixelShader`)로 그대로 샘플링 ([SceneCapture · RenderTarget](#scenecapture--rendertarget-mirror-데모) 참고) `GetScreenCaptureComponent()`로 캡처 컴포넌트를 돌려줌(투영 토글에서 사용) |
 | `AUtaTeapot` | 1 | `FPActor` | StaticMesh × 2 (`UtaTeapot_Up`·`UtaTeapot_Bottom`) | 장식용 티포트. 입력·카메라 없음(Possess 불가) |
-| `ASkyLight` | 1 | `FPActor` | `FPSkyLightComponent` | `SetCubeMap("rustig_koppie_puresky_2k")` + `SetLightIntnesity(0.5f)`(<kbd>F9</kbd>로 `uffizi_cross_Mark_dds`와 토글) — 씬 전체 메시에 큐브맵 환경맵을 입힘 ([Environment Mapping](#environment-mapping-sky-light--cube-map) 참고) |
-| `ASkyBox` | 1 | `FPActor` | StaticMesh(`SkyBoxQuad_StaticMesh`) | 배경 큐브맵을 화면 전체에 그림. Material이 `bIsSky: true` · `BS_DEFAULT`라 Sky 서브 패스에서 가장 먼저 그려짐. <kbd>F9</kbd>로 `ASkyLight`와 같은 환경맵으로 교체 ([SkyBox](#skybox)) |
+| `ASkyLight` | 1 | `FPActor` | `FPSkyLightComponent` | `SetCubeMap("DefaultSphereMap")` + `SetLightIntnesity(0.5f)`. `SetEnvironmentMap(이름)`으로 교체 가능(예전 <kbd>F9</kbd> 토글은 삭제됨) — 씬 전체 메시에 SphereMap 환경맵을 입힘 ([Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고) |
+| `ASkyBox` | 1 | `FPActor` | StaticMesh(`SkyBoxQuad_StaticMesh`) | 배경 SphereMap(`DefaultSphereMap`)을 화면 전체에 그림. Material이 `bIsSky: true` · `BS_DEFAULT`라 Sky 서브 패스에서 가장 먼저 그려짐. `SetEnvironmentMap(이름)`으로 배경 교체 가능 ([SkyBox](#skybox)) |
 | `AWall` | 1 | `FPActor` | StaticMesh(Plane) | 가림막 역할의 벽. `SetStencilRefValue(1)` + `SetCustomDepthStencil(true)`로 **Wall 전용 스텐실 값**을 BackBuffer에 기록. `PlayerCamera`의 `PostProcessMaterial`이 이 값을 읽어 벽에 가려진 `Player`를 투과 표시 ([PostProcess](#postprocess-camera-단위) 참고) |
 | `ALake` | 1 | `FPActor` | StaticMesh(Plane) + `FPPlanarReflectionComponent` | 호수. `Lake_Material`(`bUsePlanarForwardReflections`)이 평면 반사 RT(`Lake_RenderTarget`)를 샘플링. 자신은 반사에서 제외(`AddHiddenActor(this)`) ([Planar Reflection](#planar-reflection-평면-반사)) |
 
@@ -4620,7 +4680,6 @@ flowchart LR
 | <kbd>F6</kbd> | Normal Line 표시 전환 | 전체 |
 | <kbd>F7</kbd> | Directional Light 색 순환 (4색) | `ADirectionalLight`, `UI` |
 | <kbd>F8</kbd> | [계절](#계절-전환-season) 순환 (봄/여름 → 가을 → 겨울) | `Terrain`, `Tree`, `ABox`, `Windmill`, `WindmillWing`, `TripleWingWindmill`, `TripleWindmillWing`, `UI` |
-| <kbd>F9</kbd> | 환경맵 교체 (`rustig_koppie_puresky_2k` ↔ `uffizi_cross_Mark_dds`) — 조명용 환경맵과 배경 모두 ([SkyBox](#skybox)) | `ASkyLight`, `ASkyBox` |
 | <kbd>]</kbd> | **메인 카메라** 투영 전환 (Perspective ↔ Orthographic) ([투영 모드](#투영-모드-perspective--orthographic)) | `Player`의 `PlayerCamera` |
 | <kbd>[</kbd> | **거울(`AMirror`) 캡처 카메라** 투영 전환 (Perspective ↔ Orthographic) | `AMirror`의 `FPSceneCaptureComponent2D` |
 | <kbd>1</kbd> | 손에 토치(Point Light) 생성 · 켜기 / 끄기 | Player, `UI` |
@@ -4668,7 +4727,6 @@ flowchart LR
 | `IA_SetNormalLine` | F6 | — | Down | `GameController::SetNormalLine` |
 | `IA_SetDirectionLightColor` | F7 | — | Down | `GameController::SetDirectionalLight` (`ADirectionalLight`와 `UI` 갱신) |
 | `IA_SetSeason` | F8 | — | Down | `GameController::ChangeSeason` (`Terrain`/`Tree`/`ABox`/`Windmill`/`WindmillWing`/`TripleWingWindmill`/`TripleWindmillWing`/`UI` 갱신) |
-| `IA_SetEnvironmentMap` | F9 | — | Down | `GameController::SetEnvironmentMap` (`ASkyLight::ToggleEnvironmentMap()` → `ASkyBox::SetEnvironmentMap(이름)`) |
 | `IA_ToggleMainCameraProjection` | ] | — | Down | `GameController::ToggleMainCameraProjection` (`Player::GetPlayerCamera()`의 `SetProjectionMode`) |
 | `IA_ToggleSceneCaptureProjection` | [ | — | Down | `GameController::ToggleSceneCaptureProjection` (`AMirror::GetScreenCaptureComponent()`의 `SetProjectionMode`) |
 | `IA_OnTorchLight` | 1 | — | Down | `GameController::OnTorch`, `Player::OnTorch` |
@@ -4680,7 +4738,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER_SHIP
 
-> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모이며, 이 브랜치에서는 솔루션이 이 프로젝트를 참조하고 있어 그대로 빌드하면 이 게임이 만들어집니다.
+> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **현재는 솔루션과 엔진 참조에서 빠져 있어**, 빌드하려면 [실행할 게임 바꾸기](#실행할-게임-바꾸기) 절차대로 `DEMO_WATER_SHIP.vcxproj`를 솔루션에 추가하고 엔진의 `ProjectReference`를 이 프로젝트로 바꿔야 합니다.
 
 [Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트(파티클 없이 StaticMesh 빌보드로 구현)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
 
@@ -4700,13 +4758,13 @@ flowchart LR
 | `Player` | 1 | `FPPawn` | StaticMesh(`Cube_StaticMesh`, 표식용) + SpringArm + Camera | 시작 시 Possess. WASD로 이동, IJKL/오른쪽 마우스로 카메라 회전, 마우스 휠로 줌(`TargetArmLength` 4~60 클램프) |
 | `AWater` | 1 | `FPActor` | StaticMesh(`Plane_StaticMesh`, Scale 250) + `FPPlanarReflectionComponent` | 흐르는 물 표면. [Water Material · Planar Reflection](#water-material--planar-reflection) 참고 |
 | `ADirectionalLight` | 1 | `FPActor` | DirectionalLight | Direction `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`로 CSM 그림자 Bias를 기본값보다 키움 ([Cascade Shadow Map](#cascade-shadow-map-csm) 참고) |
-| `ASkyLight` | 1 | `FPActor` | `FPSkyLightComponent` | 환경맵(큐브맵)을 씬 전체 메시에 입힘 ([Environment Mapping](#environment-mapping-sky-light--cube-map) 참고) |
-| `ASkyBox` | 1 | `FPActor` | StaticMesh(`SkyBoxQuad_StaticMesh`) | 배경 큐브맵. `SetPriority(-999)`로 Sky 서브 패스에서 가장 먼저 그려짐 ([SkyBox](#skybox)) |
+| `ASkyLight` | 1 | `FPActor` | `FPSkyLightComponent` | 환경맵(SphereMap `DefaultSphereMap`)을 씬 전체 메시에 입힘 ([Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고) |
+| `ASkyBox` | 1 | `FPActor` | StaticMesh(`SkyBoxQuad_StaticMesh`) | 배경 SphereMap(`DefaultSphereMap`). Material의 `bIsSky`로 Sky 서브 패스에서 가장 먼저 그려짐 (예전 `SetPriority(-999)`는 삭제됨, [SkyBox](#skybox)) |
 | `AColorBox` × 4 | 4 | `FPActor` | StaticMesh | `Box_Red` · `Box_Green` · `Box_Blue` · `Box_Orange`. 액터 이름에 포함된 색 문자열로 `ColorBox_<색>_StaticMesh`를 고르고, 물 평면 반사가 비추는 테스트용 오브젝트로 물 주위에 배치됨 |
 | `Frigate` | 1 | `FPActor` | StaticMesh × 41 (`Object_2`~`Object_42_StaticMesh`, `frigate.fbx`) | 범선 모델. [Frigate · Cannon · 발사 이펙트](#frigate--cannon--발사-이펙트) 참고 |
 | `Cannon` | 1 | `FPActor` | StaticMesh(`Canon_1_StaticMesh`, Scale 0.33) | 별도 대포(`Canon_T2.fbx`) 1정. 레벨의 `CannonSocket` 액터를 자기 총구로 붙여 씀 |
 | `CannonSocket` | 1 | `FPActor` | (메시 없음) | `Cannon01`의 총구 위치 · 방향(레벨 JSON의 월드 transform)만 제공하는 소켓 액터. 이름이 `"<Cannon 이름>_Muzzle"`이어야 짝이 맞음 |
-| `CannonFireFX` | 1 | `FPActor` | StaticMesh(Plane) 풀 | 연기 · 섬광 · 점광원 이펙트 풀. 레벨에 1개만 두고 모든 `Frigate` · `Cannon`이 공유 |
+| `CannonFireFX` | 1 | `FPActor` | StaticMesh(Plane) 풀 | 연기 · 섬광 · 점광원 이펙트 풀. 레벨에 1개만 두고 모든 `Frigate` · `Cannon`이 공유. 연기 · 섬광 판은 모두 `SetCastShadow(false)`(그림자 제외)이고, `FX_Smoke` · `FX_MuzzleFront` · `FX_MuzzleSide` Material은 `Details: "Translucent"`(이전 `Masked`)라 Translucent 서브 패스에서 **카메라 거리 뒤→앞**으로 그려짐. 예전의 `SetPriority`(연기 100 · 섬광 110)는 삭제됨 |
 | `CannonBall` | 1 | `FPActor` | StaticMesh(`Sphere_StaticMesh`) 풀 | 포탄(중력 낙하) 오브젝트 풀. `Frigate` · `Cannon`이 공유 |
 
 ### Water Material · Planar Reflection
@@ -4777,7 +4835,7 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 | `FPStaticMesh` | `Material`. 생성자에서 만든 `FPMaterial`이 곧바로 `SetMaterial()`로 덮어써져 즉시 누수 | 없음 |
 | `FPMaterial` | `VBLayout`(InputLayout). `SetVertexShader()`를 호출하면 이전 레이아웃도 해제되지 않음 | 없음 |
 | `FPGizmoComponent` | `Material`, 직접 만든 VertexBuffer | 렌더 목록 해제만 수행 |
-| `FPDirectionalLightComponent` | `FPCascadeShadowRenderList` 등록(`CascadeShadowRenderItem`)과 Cascade Shadow Map(`CascadeShadowMap_N` DepthStencilArray) | 비어 있음 — 등록 해제도 하지 않아, Light가 삭제되면 목록에 해제된 멤버를 가리키는 포인터가 남음 |
+| `FPDirectionalLightComponent` | `FPCascadeShadowRenderProxyList` 등록(`CascadeShadowRenderItem`)과 Cascade Shadow Map(`CascadeShadowMap_N` DepthStencilArray) | 비어 있음 — 등록 해제도 하지 않아, Light가 삭제되면 목록에 해제된 멤버를 가리키는 포인터가 남음 |
 | `FPAssetManager` | `void*`로 보관하는 VertexBuffer(스트림 5종: Position · Normal · Color · UV · Tangent) · IndexBuffer, Shader 객체, Shader 바이트코드, 텍스처 SRV와 `new`로 만든 `D3D11_TEXTURE2D_DESC`(`FPTextureData`) | `= default` |
 | `RenderingDevice` | 상수 버퍼 28개(VS 14 · PS 14)(SamplerState · RasterizerState는 이제 `FPAssetManager`가 JSON 에셋으로 만들어 소유 — SamplerState도 해제하는 코드 없음), 열거한 `IDXGIAdapter1`, `IDXGIAdapter4` | 없음 |
 | `ForestPearlEngine` | `Renderer` | `Finalize()`만 호출 |
@@ -4792,25 +4850,21 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 | `FPWorld::UnLoadData()` | 액터를 `delete`한 뒤 `GameActorList`를 비우지 않음. 이후 `Tick()`이 돌거나 다시 호출되면 해제된 메모리 접근 / 이중 `delete` |
 | `FPGameInstance::UnLoadData()` + `Finalize()` | `Finalize()`가 내부에서 `UnLoadData()`를 다시 호출하므로 둘 다 호출하면 같은 액터를 두 번 `delete` |
 | `FPActor::SetRootComponent()` | 기본 루트를 `delete`함. 이미 자식이 붙어 있거나 다른 컴포넌트에 Attach된 뒤라면 상대 쪽 포인터가 Dangling |
-| `FPStaticMeshComponent::SetStaticMesh()` | 이전 `FPStaticMesh`를 해제하지 않고 렌더 항목을 새로 등록함. 이전 항목이 목록에 남아 두 메시가 함께 그려짐 |
+| `FPStaticMeshComponent::SetStaticMesh()` | 이전 `FPStaticMesh`를 해제하지 않음 (렌더 항목은 이제 `RegistMeshRenderList()`가 먼저 해제하므로 두 메시가 함께 그려지지는 않음) |
 
 ### 3. 소멸자를 구현하기 전에 먼저 고쳐야 하는 구조
 
 소멸자를 채우기만 해서는 해결되지 않는 부분입니다.
 
-**렌더 목록이 내준 포인터가 무효화됨**
-`FPMeshRenderList` · `FPCameraList` · `FPTextRenderList`는 `std::vector`에 항목을 넣고 `&vector.back()`을 돌려줍니다.
-다음 등록에서 재할당이 일어나거나 `erase`로 항목이 당겨지면 컴포넌트가 들고 있는 포인터가 무효가 됩니다.
-
-- `FPMeshComponent` · `FPCameraComponent` · `FPTextComponent` · `FPGizmoComponent`의 소멸자는 주소 비교로 자기 항목을 찾기 때문에, 찾지 못하거나 다른 컴포넌트의 항목을 지울 수 있습니다.
-- `FPMeshComponent::SetMaterial()`은 이 포인터를 통해 값을 다시 쓰므로, 다른 컴포넌트가 등록된 뒤에 호출하면 무효한 메모리에 씁니다.
+**~~렌더 목록이 내준 포인터가 무효화됨~~ → 해결됨**
+모든 `FP…RenderProxyList`가 `std::vector<std::unique_ptr<…Proxy>>`로 바뀌어, 등록 · 해제로 벡터가 재할당되거나 당겨져도 컴포넌트가 받은 포인터는 그대로 유효합니다. 소멸자의 `UnregistRenderList`도 `unique_ptr::get()`과 주소를 비교하므로 다른 컴포넌트의 항목을 지우지 않습니다. 남은 문제는 아래 "렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함"(Proxy가 가리키는 대상의 수명)입니다.
 
 **`FPSceneComponent`에 소멸자가 없음**
 부모의 `ChildComponent`와 자식의 `ParentComponent`에서 자신을 제거하지 않습니다.
 다른 액터에 Attach된 경우(예: `WindmillWing` → `Windmill`) 삭제 순서에 따라 Dangling 포인터가 남습니다.
 
 **렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함**
-`RenderItem`, `CameraItem`, `UIContextItem`은 값이 아니라 주소를 담습니다.
+`RenderProxy`, `CameraProxy`, `UIContextProxy`은 값이 아니라 주소를 담습니다.
 특히 `FPTextComponent`의 `active`는 **액터 멤버 `bool`의 주소**라서, 액터만 삭제되고 텍스트 컴포넌트가 남으면 렌더러가 해제된 메모리를 읽습니다.
 
 **입력 바인딩을 해제할 수단이 없음**
@@ -4826,7 +4880,7 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 | `FPGameInstance::UnLoadData()`를 직접 호출하지 않는다 | 종료 시 엔진이 `Finalize()`를 호출하므로 이중 `delete` |
 | `GetActorOfClass` 계열은 `BeginPlay()`에서 한 번 호출해 멤버에 보관하는 편이 좋다 | 호출마다 월드의 액터 목록 전체를 순회합니다 (임시 인스턴스를 만들지 않으므로 이전의 누수는 없어졌습니다) |
 | `SetRootComponent()`는 `Initialize()`에서 다른 컴포넌트를 붙이기 전에 가장 먼저 호출한다 | 기본 루트가 `delete`됨 |
-| `SetMaterial()`은 메시 컴포넌트를 만든 직후에 호출한다 | 렌더 항목 포인터 무효화 |
+| `SetMaterial()`은 메시 컴포넌트를 만든 직후에 호출하는 편이 안전하다 | 렌더 목록 포인터 무효화는 `unique_ptr` 보관으로 해결됐지만, 이전 Material은 여전히 해제되지 않음 |
 | `SetStaticMesh()` · `SetVertexShader()`를 반복 호출하지 않는다 | 이전 리소스가 해제되지 않음 |
 
 ---

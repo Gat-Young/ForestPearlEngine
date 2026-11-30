@@ -36,9 +36,10 @@ cbuffer ObejctConstBuffer : register(b0)
     
 };
 
-//CubeMap 환경광
+//SphereMap(Equirectangular) 환경광
 //텍스처 객체 변수 : 엔진에서 공급됨, 레지스터 직접 지정. (기본값은 t0)
-TextureCube EnvTex : register(t0);
+#define PI 3.14159265359f
+Texture2D EnvTex : register(t0);
 
 //텍스처 셈플러 (직접지정)  기본값은 s0
 SamplerState EnvSampler : register(s0);
@@ -67,7 +68,13 @@ float4 PS_Main(
         N = -N;
     }
     
-    float4 tex = EnvTex.Sample(EnvSampler, uvw);
+    //월드 공간 방향을 SphereMap(Equirectangular) UV로 변환
+    float3 Dir = normalize(uvw);
+    float2 EnvUV;
+    EnvUV.x = atan2(Dir.z, Dir.x) / (2.0f * PI) + 0.5f;
+    EnvUV.y = acos(clamp(Dir.y, -1.0f, 1.0f)) / PI;
+
+    float4 tex = EnvTex.Sample(EnvSampler, EnvUV);
     
     col = tex;
 

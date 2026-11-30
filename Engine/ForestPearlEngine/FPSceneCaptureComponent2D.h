@@ -1,12 +1,12 @@
 #pragma once
 #include "FPSceneCaptureComponent.h"
-#include "FPSceneCaptureList.h"
+#include "FPSceneCaptureRenderProxyList.h"
 
 class FPSceneCaptureComponent2D : public FPSceneCaptureComponent
 {
 	protected:
 
-		SceneCaptureItem* SceneCaptureItem = nullptr;
+		SceneCaptureProxy* SceneCaptureItem = nullptr;
 
 		//기본 Camera 속성
 		

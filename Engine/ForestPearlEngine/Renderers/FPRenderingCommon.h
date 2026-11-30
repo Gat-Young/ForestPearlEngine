@@ -718,7 +718,7 @@ struct FPActorData
 	float Scale_x, Scale_y, Scale_Z;
 };
 
-struct RenderItem
+struct RenderProxy
 {
 	int* Priority = nullptr;
 	bool* Active = nullptr;
@@ -755,7 +755,7 @@ struct RenderItem
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 };
 
-struct GizmoRenderItem
+struct GizmoRenderProxy
 {
 	int* Priority = nullptr;
 	bool* Active = nullptr;
@@ -776,7 +776,7 @@ struct GizmoRenderItem
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 };
 
-struct NormalRenderItem
+struct NormalRenderProxy
 {
 	bool* Active = nullptr;
 	std::string* MeshPath = nullptr;
@@ -793,7 +793,7 @@ struct NormalRenderItem
 
 class FPMaterialInterface;
 
-struct CameraItem
+struct CameraProxy
 {
 	//카메라의 위치
 	FPMatrix* Location = nullptr;
@@ -818,7 +818,7 @@ struct CameraItem
 };
 
 //SceneCapture Component
-struct SceneCaptureItem
+struct SceneCaptureProxy
 {
 	//카메라의 위치
 	FPMatrix* Location = nullptr;
@@ -848,7 +848,7 @@ struct SceneCaptureItem
 };
 
 //Planar Reflection Component
-struct PlanarReflectionItem
+struct PlanarReflectionProxy
 {
 	//Capture Camera
 	FPMatrix* Location = nullptr;
@@ -870,7 +870,7 @@ struct PlanarReflectionItem
 	FPMatrix* ReflectionMatrix = nullptr;
 };
 
-struct UIContextItem
+struct UIContextProxy
 {
 	int* Priority;
 	bool** active;
@@ -903,7 +903,7 @@ enum FPLightType
 	LightType_None,
 };
 
-struct FPLightRenderItem
+struct FPLightRenderProxy
 {
 	bool* Active = nullptr;
 
@@ -921,7 +921,7 @@ struct FPLightRenderItem
 	FPMatrix* Scale = nullptr;
 };
 
-struct FPSkyLightRenderItem
+struct FPSkyLightRenderProxy
 {
 	bool* Active = nullptr;
 
@@ -931,7 +931,7 @@ struct FPSkyLightRenderItem
 	std::string* CubeMap = nullptr;
 };
 
-struct FPCascadeShadowRenderItem
+struct FPCascadeShadowRenderProxy
 {
 	bool* CastShadow = nullptr;
 

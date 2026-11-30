@@ -1,5 +1,5 @@
 #pragma once
-#include "FPTextRenderList.h"
+#include "FPTextRenderProxyList.h"
 
 class FPTextComponent
 {
@@ -10,7 +10,7 @@ class FPTextComponent
 		int y;
 		FPVector4 color;
 		std::basic_string<TCHAR> msg;
-		UIContextItem* RenderItem = nullptr;
+		UIContextProxy* RenderItem = nullptr;
 
 		void RegistTextRenderList();
 

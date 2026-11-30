@@ -17,14 +17,14 @@ FPPlanarReflectionComponent::FPPlanarReflectionComponent(FPActor* Owner) : FPSce
 
 FPPlanarReflectionComponent::~FPPlanarReflectionComponent()
 {
-	FPPlanarReflectionList* PlanarReflectionList = static_cast<FPPlanarReflectionList*>(FPGameInstance::Get().GetPlanarReflectionList());
+	FPPlanarReflectionRenderProxyList* PlanarReflectionList = static_cast<FPPlanarReflectionRenderProxyList*>(FPGameInstance::Get().GetPlanarReflectionList());
 	PlanarReflectionList->UnregistRenderList(PlanarReflectionItem);
 }
 
 //SceneCaptureComponent를 등록
 void FPPlanarReflectionComponent::RegistSceneCaptureComponent()
 {
-	FPPlanarReflectionList* PlanarReflectionList = static_cast<FPPlanarReflectionList*>(FPGameInstance::Get().GetPlanarReflectionList());
+	FPPlanarReflectionRenderProxyList* PlanarReflectionList = static_cast<FPPlanarReflectionRenderProxyList*>(FPGameInstance::Get().GetPlanarReflectionList());
 	PlanarReflectionItem = PlanarReflectionList->RegistRenderList();
 
 	PlanarReflectionItem->Location = &(this->WorldTransform.LocationMatrix);

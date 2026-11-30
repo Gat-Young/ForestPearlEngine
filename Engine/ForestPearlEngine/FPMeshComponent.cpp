@@ -11,7 +11,7 @@ FPMeshComponent::FPMeshComponent(FPActor* Owner, std::string MeshName) : FPPrimi
 
 void FPMeshComponent::RegistMeshRenderList()
 {
-	FPMeshRenderList* MeshRenderList = static_cast<FPMeshRenderList*>(FPGameInstance::Get().GetMeshRenderList());
+	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
 	RenderItem = MeshRenderList->RegistRenderList();
 
 	SetRenderItemData();
@@ -30,6 +30,6 @@ FPMaterialInterface& FPMeshComponent::GetMaterial()
 
 FPMeshComponent::~FPMeshComponent()
 {
-	FPMeshRenderList* MeshRenderList = static_cast<FPMeshRenderList*>(FPGameInstance::Get().GetMeshRenderList());
+	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
 	MeshRenderList->UnregistRenderList(RenderItem);
 }

@@ -8,7 +8,7 @@ FPTextComponent::FPTextComponent()
 
 void FPTextComponent::RegistTextRenderList()
 {
-	FPTextRenderList* TextRenderList = static_cast<FPTextRenderList*>(FPGameInstance::Get().GetTextRenderList());
+	FPTextRenderProxyList* TextRenderList = static_cast<FPTextRenderProxyList*>(FPGameInstance::Get().GetTextRenderList());
 	RenderItem = TextRenderList->RegistRenderList();
 
 	RenderItem->Priority = &(this->priority);
@@ -30,6 +30,6 @@ void FPTextComponent::SetTextData(bool* active, int x, int y, FPVector4 color, s
 
 FPTextComponent::~FPTextComponent()
 {
-	FPTextRenderList* TextRenderList = static_cast<FPTextRenderList*>(FPGameInstance::Get().GetTextRenderList());
+	FPTextRenderProxyList* TextRenderList = static_cast<FPTextRenderProxyList*>(FPGameInstance::Get().GetTextRenderList());
 	TextRenderList->UnregistRenderList(RenderItem);
 }

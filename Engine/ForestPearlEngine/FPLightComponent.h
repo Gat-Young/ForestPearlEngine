@@ -1,6 +1,6 @@
 #pragma once
 #include "FPLightComponentBase.h"
-#include "FPLightRenderList.h"
+#include "FPLightRenderProxyList.h"
 
 class FPLightComponent : public FPLightComponentBase
 {
@@ -21,7 +21,7 @@ class FPLightComponent : public FPLightComponentBase
 
 		FPLightConstantBuffer LightConstantBuffer;
 
-		FPLightRenderItem* RenderItem = nullptr;
+		FPLightRenderProxy* RenderItem = nullptr;
 
 		virtual void RegistLightRenderList();
 

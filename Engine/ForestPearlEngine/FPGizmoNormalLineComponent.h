@@ -13,7 +13,7 @@ class FPGizmoNormalLineComponent: public FPPrimitiveComponent
 		float NormalLength = 1.0f;
 		FPMaterialInterface* Material = nullptr;
 
-		NormalRenderItem* RenderItem = nullptr;
+		NormalRenderProxy* RenderItem = nullptr;
 
 		void RegistNormalRenderList();
 

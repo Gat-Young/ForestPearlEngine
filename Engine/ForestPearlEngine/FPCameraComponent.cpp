@@ -15,7 +15,7 @@ FPCameraComponent::FPCameraComponent(FPActor* Owner) : FPSceneComponent(Owner)
 
 FPCameraComponent::~FPCameraComponent()
 {
-	FPCameraList* CameraList = static_cast<FPCameraList*>(FPGameInstance::Get().GetCameraList());
+	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
 	CameraList->UnregistRenderList(CamItem);
 
 	//PostProcess Material «ÿ¡¶
@@ -25,7 +25,7 @@ FPCameraComponent::~FPCameraComponent()
 
 void FPCameraComponent::RegistCamera()
 {
-	FPCameraList* CameraList = static_cast<FPCameraList*>(FPGameInstance::Get().GetCameraList());
+	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
 	CamItem = CameraList->RegistRenderList();
 
 	CamItem->Location = &(this->WorldTransform.LocationMatrix);

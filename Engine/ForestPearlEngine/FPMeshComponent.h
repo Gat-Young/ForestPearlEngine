@@ -1,5 +1,5 @@
 #pragma once
-#include "FPMeshRenderList.h"
+#include "FPMeshRenderProxyList.h"
 #include "FPPrimitiveComponent.h"
 #include <string>
 
@@ -15,7 +15,7 @@ class FPMeshComponent : public FPPrimitiveComponent
 		bool bCastShadow = true;
 		FPMaterialInterface* Material = nullptr;
 
-		RenderItem* RenderItem = nullptr;
+		RenderProxy* RenderItem = nullptr;
 
 		void RegistMeshRenderList();
 		virtual void SetRenderItemData() = 0;

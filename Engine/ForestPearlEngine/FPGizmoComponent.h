@@ -1,5 +1,5 @@
 #pragma once
-#include "FPGizmoRenderList.h"
+#include "FPGizmoRenderProxyList.h"
 #include "FPPrimitiveComponent.h"
 #include "FPMaterial.h"
 #include <iostream>
@@ -21,7 +21,7 @@ class FPGizmoComponent : public FPPrimitiveComponent
 
 		FPMaterialInterface* Material = nullptr;
 
-		GizmoRenderItem* RenderItem = nullptr;
+		GizmoRenderProxy* RenderItem = nullptr;
 		
 		void MakeVertexBuffer(std::vector<FPGIZMO_VERTEX>& GizmoMesh, const std::string& GizmoMeshPath);
 		void RegistGizmoRenderList();

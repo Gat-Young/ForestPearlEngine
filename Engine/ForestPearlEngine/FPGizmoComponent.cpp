@@ -27,7 +27,7 @@ void FPGizmoComponent::MakeVertexBuffer(std::vector<FPGIZMO_VERTEX>& GizmoMesh, 
 
 void FPGizmoComponent::RegistGizmoRenderList()
 {
-	FPGizmoRenderList* GizmoRenderList = static_cast<FPGizmoRenderList*>(FPGameInstance::Get().GetGizmoRenderList());
+	FPGizmoRenderProxyList* GizmoRenderList = static_cast<FPGizmoRenderProxyList*>(FPGameInstance::Get().GetGizmoRenderList());
 	RenderItem = GizmoRenderList->RegistRenderList();
 
 	if (RenderItem == nullptr) { std::cout << "[GizmoComponent] : 등록 받은 렌더 아이템이 없습니다." << "\n"; return; }
@@ -59,6 +59,6 @@ FPGizmoComponent::FPGizmoComponent(FPActor* Owner, const std::string& GizmoMeshP
 
 FPGizmoComponent::~FPGizmoComponent()
 {
-	FPGizmoRenderList* GizemoRenderList = static_cast<FPGizmoRenderList*>(FPGameInstance::Get().GetGizmoRenderList());
+	FPGizmoRenderProxyList* GizemoRenderList = static_cast<FPGizmoRenderProxyList*>(FPGameInstance::Get().GetGizmoRenderList());
 	GizemoRenderList->UnregistRenderList(RenderItem);
 }

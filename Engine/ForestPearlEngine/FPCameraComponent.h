@@ -1,7 +1,7 @@
 #pragma once
 #include "FPSceneComponent.h"
 #include "../ForestPearlEngine/Define/FPMath.h"
-#include "FPCameraList.h"
+#include "FPCameraRenderProxyList.h"
 
 class FPMaterialInterface;
 
@@ -29,7 +29,7 @@ class FPCameraComponent : public FPSceneComponent
 		//PostProcess Material. nullptr이면 PostProcess를 사용하지 않음 (Camera가 소유)
 		FPMaterialInterface* PostProcessMaterial = nullptr;
 
-		CameraItem* CamItem = nullptr;
+		CameraProxy* CamItem = nullptr;
 
 	public:
 		FPCameraComponent(FPActor* Owner);

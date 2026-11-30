@@ -11,16 +11,16 @@
 #include "../FPGameProjectSetting.h"
 
 #include "FPRenderingCommon.h"
-#include "../FPTextRenderList.h"
-#include "../FPMeshRenderList.h"
-#include "../FPCameraList.h"
-#include "../FPGizmoRenderList.h"
-#include "../FPLightRenderList.h"
-#include "../FPSkyLightRenderList.h"
-#include "../FPMeshNormalRenderList.h"
-#include "../FPSceneCaptureList.h"
-#include "../FPPlanarReflectionList.h"
-#include "../FPCascadeShadowRenderList.h"
+#include "../FPTextRenderProxyList.h"
+#include "../FPMeshRenderProxyList.h"
+#include "../FPCameraRenderProxyList.h"
+#include "../FPGizmoRenderProxyList.h"
+#include "../FPLightRenderProxyList.h"
+#include "../FPSkyLightRenderProxyList.h"
+#include "../FPMeshNormalRenderProxyList.h"
+#include "../FPSceneCaptureRenderProxyList.h"
+#include "../FPPlanarReflectionRenderProxyList.h"
+#include "../FPCascadeShadowRenderProxyList.h"
 
 //맘에 안들기는 하는 데 우선..
 #include "../Object/Actor.h"
@@ -187,11 +187,13 @@ void Renderer::CreateCamList()
 	CameraList.clear();
 
 	//Camera List
-	FPCameraList* CameraList = static_cast<FPCameraList*>(FPGameInstance::Get().GetCameraList());
-	std::vector<CameraItem> CamList = CameraList->GetRenderList();
+	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	auto& CamList = CameraList->GetRenderList();
 
-	for (CameraItem& CamItem : CamList)
+	for (const auto& CamItemPtr : CamList)
 	{
+		CameraProxy& CamItem = *CamItemPtr;
+
 		//Cam이 활성 상태가 아니라면 넘어감
 		if (!(*(CamItem.Active))) continue;
 
@@ -229,11 +231,13 @@ void Renderer::CreateMeshRenderList()
 	PlanarReflectionmTranslucentRenderList.clear();
 
 	//Mesh Render List
-	FPMeshRenderList* MeshRenderList = static_cast<FPMeshRenderList*>(FPGameInstance::Get().GetMeshRenderList());
-	std::vector<RenderItem> RenderList = MeshRenderList->GetRenderList();
+	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
+	auto& RenderList = MeshRenderList->GetRenderList();
 
-	for (RenderItem RenderItemData : RenderList)
+	for (const auto& RenderItemDataPtr : RenderList)
 	{
+		const RenderProxy& RenderItemData = *RenderItemDataPtr;
+
 		//활성화된 객체가 아니라면 넘어감
 		if (!(*(RenderItemData.Active)))
 		{
@@ -426,11 +430,13 @@ void Renderer::CreateGizmoRenderList()
 	GizmoRenderList.clear();
 
 	//Gizmo Render List
-	FPGizmoRenderList* GizmoRenderList = static_cast<FPGizmoRenderList*>(FPGameInstance::Get().GetGizmoRenderList());
-	std::vector<GizmoRenderItem> RenderList = GizmoRenderList->GetRenderList();
+	FPGizmoRenderProxyList* GizmoRenderList = static_cast<FPGizmoRenderProxyList*>(FPGameInstance::Get().GetGizmoRenderList());
+	auto& RenderList = GizmoRenderList->GetRenderList();
 
-	for (GizmoRenderItem RenderItemData : RenderList)
+	for (const auto& RenderItemDataPtr : RenderList)
 	{
+		const GizmoRenderProxy& RenderItemData = *RenderItemDataPtr;
+
 		//활성화된 객체가 아니라면 넘어감
 		if (!(*(RenderItemData.Active)))
 		{
@@ -462,11 +468,13 @@ void Renderer::CreateUIRenderList()
 	UIRenderList.clear();
 
 	//Text Render List
-	FPTextRenderList* TextRenderList = static_cast<FPTextRenderList*>(FPGameInstance::Get().GetTextRenderList());
-	std::vector<UIContextItem> RenderList = TextRenderList->GetRenderList();
+	FPTextRenderProxyList* TextRenderList = static_cast<FPTextRenderProxyList*>(FPGameInstance::Get().GetTextRenderList());
+	auto& RenderList = TextRenderList->GetRenderList();
 
-	for (UIContextItem UIItem : RenderList)
+	for (const auto& UIItemPtr : RenderList)
 	{
+		const UIContextProxy& UIItem = *UIItemPtr;
+
 		//활성 상태가 아니라면 넘어감
 		if (!(*(*(UIItem.active))))
 		{
@@ -491,11 +499,13 @@ void Renderer::CreateLightRenderList()
 {
 	LightRenderList.clear();
 
-	FPLightRenderList* LightRenderList = static_cast<FPLightRenderList*>(FPGameInstance::Get().GetLightRenderList());
-	std::vector<FPLightRenderItem> RenderList = LightRenderList->GetRenderList();
+	FPLightRenderProxyList* LightRenderList = static_cast<FPLightRenderProxyList*>(FPGameInstance::Get().GetLightRenderList());
+	auto& RenderList = LightRenderList->GetRenderList();
 
-	for (FPLightRenderItem LightItem : RenderList)
+	for (const auto& LightItemPtr : RenderList)
 	{
+		const FPLightRenderProxy& LightItem = *LightItemPtr;
+
 		//활성 상태가 아니라면 넘어감
 		if (!*(LightItem.Active))
 		{
@@ -525,11 +535,13 @@ void Renderer::CreateSkyLightRenderList()
 {
 	FPSkyLightList.clear();
 
-	FPSkyLightRenderList* SkyLightRenderList = static_cast<FPSkyLightRenderList*>(FPGameInstance::Get().GetSkyLightRenderList());
-	std::vector<FPSkyLightRenderItem> RenderList = SkyLightRenderList->GetRenderList();
+	FPSkyLightRenderProxyList* SkyLightRenderList = static_cast<FPSkyLightRenderProxyList*>(FPGameInstance::Get().GetSkyLightRenderList());
+	auto& RenderList = SkyLightRenderList->GetRenderList();
 
-	for (FPSkyLightRenderItem SkyLightItem : RenderList)
+	for (const auto& SkyLightItemPtr : RenderList)
 	{
+		const FPSkyLightRenderProxy& SkyLightItem = *SkyLightItemPtr;
+
 		//활성 상태가 아니라면 넘어감
 		if (!*(SkyLightItem.Active))
 		{
@@ -549,11 +561,13 @@ void Renderer::CreateCascadeShadowRenderList()
 {
 	CascadeShadowList.clear();
 
-	FPCascadeShadowRenderList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
-	std::vector<FPCascadeShadowRenderItem> RenderList = CascadeShadowRenderList->GetRenderList();
+	FPCascadeShadowRenderProxyList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderProxyList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
+	auto& RenderList = CascadeShadowRenderList->GetRenderList();
 
-	for (FPCascadeShadowRenderItem CascadeShadowItem : RenderList)
+	for (const auto& CascadeShadowItemPtr : RenderList)
 	{
+		const FPCascadeShadowRenderProxy& CascadeShadowItem = *CascadeShadowItemPtr;
+
 		//그림자를 그리지 않는다면 넘어감
 		if (!*(CascadeShadowItem.CastShadow))
 		{
@@ -843,11 +857,13 @@ void Renderer::CreateNormalRenderList()
 	NormalRenderList.clear();
 
 	//Gizmo Render List
-	FPMeshNormalRenderList* NormalRenderList = static_cast<FPMeshNormalRenderList*>(FPGameInstance::Get().GetNormalRenderList());
-	std::vector<NormalRenderItem> RenderList = NormalRenderList->GetRenderList();
+	FPMeshNormalRenderProxyList* NormalRenderList = static_cast<FPMeshNormalRenderProxyList*>(FPGameInstance::Get().GetNormalRenderList());
+	auto& RenderList = NormalRenderList->GetRenderList();
 
-	for (NormalRenderItem RenderItemData : RenderList)
+	for (const auto& RenderItemDataPtr : RenderList)
 	{
+		const NormalRenderProxy& RenderItemData = *RenderItemDataPtr;
+
 		//활성화된 객체가 아니라면 넘어감
 		if (!(*(RenderItemData.Active)))
 		{
@@ -898,11 +914,13 @@ void Renderer::CreateSceneCaptureList()
 	SceneCaptureList.clear();
 
 	//Camera List
-	FPSceneCaptureList* SceneCaptureList = static_cast<FPSceneCaptureList*>(FPGameInstance::Get().GetSceneCaptureList());
-	std::vector<SceneCaptureItem> SceneCapList = SceneCaptureList->GetRenderList();
+	FPSceneCaptureRenderProxyList* SceneCaptureList = static_cast<FPSceneCaptureRenderProxyList*>(FPGameInstance::Get().GetSceneCaptureList());
+	auto& SceneCapList = SceneCaptureList->GetRenderList();
 
-	for (SceneCaptureItem& SceneCaptureItem : SceneCapList)
+	for (const auto& SceneCaptureItemPtr : SceneCapList)
 	{
+		SceneCaptureProxy& SceneCaptureItem = *SceneCaptureItemPtr;
+
 		//CaptureComponent가 활성 상태가 아니라면 넘어감
 		if (!(*(SceneCaptureItem.Active))) continue;
 
@@ -947,11 +965,13 @@ void Renderer::CreatePlanarReflectionList()
 {
 	PlanarReflectionList.clear();
 
-	FPPlanarReflectionList* PlanarReflectionRenderList = static_cast<FPPlanarReflectionList*>(FPGameInstance::Get().GetPlanarReflectionList());
-	std::vector<PlanarReflectionItem> PlanarReflectionItemList = PlanarReflectionRenderList->GetRenderList();
+	FPPlanarReflectionRenderProxyList* PlanarReflectionRenderList = static_cast<FPPlanarReflectionRenderProxyList*>(FPGameInstance::Get().GetPlanarReflectionList());
+	auto& PlanarReflectionItemList = PlanarReflectionRenderList->GetRenderList();
 
-	for (PlanarReflectionItem& PlanarReflectionItem : PlanarReflectionItemList)
+	for (const auto& PlanarReflectionItemPtr : PlanarReflectionItemList)
 	{
+		PlanarReflectionProxy& PlanarReflectionItem = *PlanarReflectionItemPtr;
+
 		if (!(*(PlanarReflectionItem.Active))) continue;
 
 		bool CaptureEveryFrame = *(PlanarReflectionItem.CaptureEveryFrame);
@@ -2271,11 +2291,13 @@ void Renderer::CreatePostProcessList()
 {
 	PostProcessList.clear();
 
-	FPCameraList* CameraRenderList = static_cast<FPCameraList*>(FPGameInstance::Get().GetCameraList());
-	std::vector<CameraItem> CamList = CameraRenderList->GetRenderList();
+	FPCameraRenderProxyList* CameraRenderList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	auto& CamList = CameraRenderList->GetRenderList();
 
-	for (CameraItem& CamItem : CamList)
+	for (const auto& CamItemPtr : CamList)
 	{
+		CameraProxy& CamItem = *CamItemPtr;
+
 		if (!(*(CamItem.Active))) continue;
 		if (CamItem.PostProcessMaterial == nullptr) continue;
 		if (*(CamItem.PostProcessMaterial) == nullptr) continue;

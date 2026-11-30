@@ -1,7 +1,7 @@
 #include "FPDirectionalLightComponent.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
-#include "FPCascadeShadowRenderList.h"
+#include "FPCascadeShadowRenderProxyList.h"
 
 #include <iostream>
 
@@ -30,7 +30,7 @@ FPDirectionalLightComponent::FPDirectionalLightComponent(FPActor* Owner) : FPLig
 void FPDirectionalLightComponent::RegistCascadeShadowRenderList()
 {
 	//Cascade Shadow Render List에 등록
-	FPCascadeShadowRenderList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
+	FPCascadeShadowRenderProxyList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderProxyList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
 	CascadeShadowRenderItem = CascadeShadowRenderList->RegistRenderList();
 
 	if (CascadeShadowRenderItem == nullptr) { std::cout << "[DirectionalLightComponent] : 등록 받은 Cascade Shadow 렌더 아이템이 없습니다." << "\n"; return; }

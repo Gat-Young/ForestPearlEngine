@@ -1,6 +1,6 @@
 #pragma once
 #include "FPLightComponentBase.h"
-#include "FPSkyLightRenderList.h"
+#include "FPSkyLightRenderProxyList.h"
 
 class FPSkyLightComponent : public FPLightComponentBase
 {
@@ -14,7 +14,7 @@ class FPSkyLightComponent : public FPLightComponentBase
 		FPVector4 LightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float LightIntensity = 1.0f;
 
-		FPSkyLightRenderItem* RenderItem = nullptr;
+		FPSkyLightRenderProxy* RenderItem = nullptr;
 
 		void RegistSkyLightRenderList();
 

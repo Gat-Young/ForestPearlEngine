@@ -1,12 +1,12 @@
 #include "FPGizmoNormalLineComponent.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
-#include "FPMeshNormalRenderList.h"
+#include "FPMeshNormalRenderProxyList.h"
 #include <iostream>
 
 void FPGizmoNormalLineComponent::RegistNormalRenderList()
 {
-	FPMeshNormalRenderList* NormalRenderList = static_cast<FPMeshNormalRenderList*>(FPGameInstance::Get().GetNormalRenderList());
+	FPMeshNormalRenderProxyList* NormalRenderList = static_cast<FPMeshNormalRenderProxyList*>(FPGameInstance::Get().GetNormalRenderList());
 	RenderItem = NormalRenderList->RegistRenderList();
 
 	if (RenderItem == nullptr) { std::cout << "[GizmoNormalLineComponent] : 등록 받은 렌더 아이템이 없습니다." << "\n"; return; }

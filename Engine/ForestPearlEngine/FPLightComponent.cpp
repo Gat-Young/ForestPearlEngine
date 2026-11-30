@@ -9,7 +9,7 @@ FPLightComponent::FPLightComponent(FPActor* Owner) : FPLightComponentBase(Owner)
 void FPLightComponent::RegistLightRenderList()
 {
 	//Light Render List에 등록
-	FPLightRenderList* LightRenderList = static_cast<FPLightRenderList*>(FPGameInstance::Get().GetLightRenderList());
+	FPLightRenderProxyList* LightRenderList = static_cast<FPLightRenderProxyList*>(FPGameInstance::Get().GetLightRenderList());
 	RenderItem = LightRenderList->RegistRenderList();
 
 	if (RenderItem == nullptr) { std::cout << "[DirectionalLightComponent] : 등록 받은 렌더 아이템이 없습니다." << "\n"; return; }

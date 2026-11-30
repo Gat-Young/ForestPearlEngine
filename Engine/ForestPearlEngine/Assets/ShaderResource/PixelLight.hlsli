@@ -20,9 +20,11 @@
 //광원 최대 개수
 #define     Light_MAX           64
 
-//CubeMap 환경광
+#define     PI                  3.14159265359f
+
+//SphereMap(Equirectangular) 환경광
 //텍스처 객체 변수 : 엔진에서 공급됨, 레지스터 직접 지정. (기본값은 t0)
-TextureCube EnvTex : register(t127);
+Texture2D EnvTex : register(t127);
 
 //텍스처 셈플러 (직접지정)  기본값은 s0
 SamplerState EnvSampler : register(s15);
@@ -33,15 +35,6 @@ cbuffer SkyLightConstantBuffer : register(b1)
     float LightIntensity;
 };
 
-
-    //환경광 텍스처 좌표 계산
-static const float4x4 MatrixEnv =
-{
-    0.5f, 0.0f, 0.0f, 0.5f,
-        0.0f, -0.5f, 0.0f, 0.5f,
-        0.0f, 0.0f, 1.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 1.0f
-};
 
 
 struct LIGHT
@@ -223,30 +216,20 @@ void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbi
     float3 L = normalize(posv.xyz);
     float3 R = reflect(L, N);
 
+    //반사 벡터를 월드 공간으로 변환
     R = mul(mInverseView, float4(R, 0)).xyz;
-    
-    float3 UVW = normalize(R);
+
+    float3 Dir = normalize(R);
     float Roughness = saturate(Material.Roughness.r);
 
     float ReflectionLOD = lerp(0.0f, 14.0f, Roughness);
-    
-    OutAmbient = EnvTex.Sample(EnvSampler, UVW, ReflectionLOD) * LightColor * LightIntensity * Material.BaseColor;
-}
 
-/* SphereMap 환경광 <- 더 이상 사용 X
-void EnvLight(float4 nrm, inout float4 OutAmbient)
-{
-    float4 Normal = float4(nrm.xyz, 0.0f);
-    float4 N = Normal;
-    N.w = 0;
-    N = normalize(N);
-   
-    float2 EnvUV = mul(MatrixEnv, float4(N.xyz, 1.0f)).xy;
+    //월드 공간 방향을 SphereMap(Equirectangular) UV로 변환
+    float2 UV;
+    UV.x = atan2(Dir.z, Dir.x) / (2.0f * PI) + 0.5f;
+    UV.y = acos(clamp(Dir.y, -1.0f, 1.0f)) / PI;
 
-    
-    
-    OutAmbient = EnvTex.Sample(EnvSampler, EnvUV) * LightColor * LightIntensity * Material.BaseColor;
+    OutAmbient = EnvTex.SampleLevel(EnvSampler, UV, ReflectionLOD) * LightColor * LightIntensity * Material.BaseColor;
 }
-*/
 
 #endif

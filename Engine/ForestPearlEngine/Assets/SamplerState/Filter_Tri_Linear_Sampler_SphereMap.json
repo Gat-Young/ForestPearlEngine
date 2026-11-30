@@ -1,0 +1,10 @@
+{
+  "Name": "Filter_Tri_Linear_Sampler_SphereMap",
+  "Filter": "TriLinear",
+  "AddressU": "WRAP",
+  "AddressV": "CLAMP",
+  "AddressW": "CLAMP",
+  "MaxAnisotropy": 1,
+  "MinLOD": 0.0,
+  "MipLODBias": 0.0
+}

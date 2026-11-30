@@ -4,7 +4,7 @@
 ASkyLight::ASkyLight()
 {
 	SkyLightComponent = new FPSkyLightComponent(this);
-	SkyLightComponent->SetCubeMap("rustig_koppie_puresky_2k");
+	SkyLightComponent->SetCubeMap("DefaultSphereMap");
 	SkyLightComponent->SetLightIntnesity(0.5f);
 }
 
@@ -29,7 +29,7 @@ std::string ASkyLight::ToggleEnvironmentMap()
 {
 	bUseAlternateEnvironmentMap = !bUseAlternateEnvironmentMap;
 
-	std::string EnvironmentMap = bUseAlternateEnvironmentMap ? "uffizi_cross_Mark_dds" : "rustig_koppie_puresky_2k";
+	std::string EnvironmentMap = bUseAlternateEnvironmentMap ? "uffizi_cross_Mark_dds" : "DefaultSphereMap";
 	SkyLightComponent->SetCubeMap(EnvironmentMap);
 
 	return EnvironmentMap;

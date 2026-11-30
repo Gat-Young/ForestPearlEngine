@@ -14,9 +14,7 @@ namespace RenderingData
 	struct NormalRenderItem;
 	struct CameraItem;
 	struct UIContextItem;
-	struct MeshRenderItemCompare;
 	struct GizmoRenderItemCompare;
-	struct UIRenderItemCompare;
 	struct LightRenderItem;
 	struct FPSkyLightRenderItem;
 }
@@ -151,7 +149,7 @@ class Renderer
 		std::vector<RenderingData::FPCascadeFrustum> CalculateFrustumCascade(const RenderingData::CameraItem& CamItem, std::vector<RenderingData::FPCascadeNearFar> CascadeNearFarList);
 
 		//Near/Far, Frustum, Light Shadow 설정을 받아 하나의 Cascade에 대한 Light View/Projection(LightVP) 계산
-		FPMatrix CalculateCascadeLightViewProj(const RenderingData::FPCascadeNearFar& CascadeNearFar, const RenderingData::FPCascadeFrustum& CascadeFrustum, const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, float& OutLightDepthRange);
+		FPMatrix CalculateCascadeLightViewProj(const RenderingData::FPCascadeNearFar& CascadeNearFar, const RenderingData::FPCascadeFrustum& CascadeFrustum, const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, float& OutLightDepthRange, FPVector3& OutLightPosition);
 
 		//카메라(또는 그에 대응하는 시점) 사용 시 Cascade별 LightVP를 계산해 CascadeShadowMapRenderPass()를 호출하고, 사용이 끝난 CSM(DepthStencilArray)은 Clear
 		std::vector<RenderingData::CascadeShadowConstBuffer> UpdateCascadeShadowMaps(const RenderingData::CameraItem& CamItem);
@@ -159,6 +157,18 @@ class Renderer
 		void ClearCascadeShadowMaps();
 
 		void CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& ShadowCamItem, FPAssetManager* AssetManager);
+
+		//RenderItem의 Bounding Sphere 중심과 CamItem의 월드 위치 사이의 거리 계산
+		float CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem);
+
+		//PreDepth(Front to Back) / Translucent(Back to Front) : CamItem 기준 깊이로 정렬한 Index 배열
+		std::vector<size_t> SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, bool bFrontToBack);
+
+		//Shadow : 광원 위치를 Cam으로 하여 깊이(Bounding Sphere 중심 기준)로 정렬한 Index 배열
+		std::vector<size_t> SortMeshIndexForShadow(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem);
+
+		//UI : 지정된 Priority로 정렬한 Index 배열
+		std::vector<size_t> SortUIIndexByPriority(const std::vector<RenderingData::UIContextItem>& RenderList);
 
 	public:
 		Renderer(RenderingDevice& Device);
@@ -190,7 +200,7 @@ class Renderer
 
 		void MeshRenderPass();
 
-		void CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, unsigned int CascadeIndex, const FPMatrix& LightVP);
+		void CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, unsigned int CascadeIndex, const FPMatrix& LightVP, const FPVector3& LightPosition);
 
 		void PostProcessRenderPass();
 

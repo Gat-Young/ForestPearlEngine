@@ -21,7 +21,6 @@ class FPStaticMeshComponent : public FPMeshComponent
 		~FPStaticMeshComponent();
 
 		void SetActive(bool Active) override;
-		void SetPriority(int Prio) override;
 
 		//StaticMesh 등록 함수
 		void SetStaticMesh(std::string StaticMeshName);

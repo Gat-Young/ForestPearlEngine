@@ -720,8 +720,8 @@ struct FPActorData
 
 struct RenderProxy
 {
-	int* Priority = nullptr;
 	bool* Active = nullptr;
+	FPBoxSphereBounds* Bounds = nullptr;
 
 	//FPActor*
 	void* OwnActor = nullptr;
@@ -1211,7 +1211,7 @@ namespace RenderingData
 
 	struct MeshRenderItem
 	{
-		int Priority;
+		FPBoxSphereBounds Bounds;
 
 		std::string ActorName;
 		std::string MeshPath;
@@ -1282,14 +1282,6 @@ namespace RenderingData
 		FPMatrix ReflectionMatrix;
 	};
 
-	struct MeshRenderItemCompare
-	{
-		bool operator() (const RenderingData::MeshRenderItem& Left, const RenderingData::MeshRenderItem& Right) const
-		{
-			return Left.Priority < Right.Priority;
-		};
-	};
-
 	struct GizmoRenderItemCompare
 	{
 		bool operator() (const RenderingData::GizmoRenderItem& Left, const RenderingData::GizmoRenderItem& Right) const
@@ -1298,11 +1290,4 @@ namespace RenderingData
 		};
 	};
 
-	struct UIRenderItemCompare
-	{
-		bool operator() (const RenderingData::UIContextItem& Left, const RenderingData::UIContextItem& Right) const
-		{
-			return Left.Priority < Right.Priority;
-		};
-	};
 }

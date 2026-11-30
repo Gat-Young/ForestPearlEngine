@@ -5,7 +5,6 @@ void ASkyBox::Initialize()
 {
 	SkyBoxMesh = new FPStaticMeshComponent(this, "SkyBoxQuad_StaticMesh");
 	SkyBoxMesh->SetupAttachment(RootComponent);
-	SkyBoxMesh->SetPriority(-999);
 }
 
 void ASkyBox::BeginPlay()

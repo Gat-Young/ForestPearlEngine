@@ -10,10 +10,12 @@ class FPMeshComponent : public FPPrimitiveComponent
 	protected:
 		std::string MeshName;
 
-		int Priority = 0;
 		bool isActive = true;
 		bool bCastShadow = true;
 		FPMaterialInterface* Material = nullptr;
+
+		//깊이 정렬에 쓰는 로컬 Bounds (RegistMeshRenderList에서 계산해 RenderItem에 연결)
+		FPBoxSphereBounds LocalBounds;
 
 		RenderProxy* RenderItem = nullptr;
 
@@ -26,7 +28,6 @@ class FPMeshComponent : public FPPrimitiveComponent
 		~FPMeshComponent();
 
 		virtual void SetActive(bool Active) { this->isActive = Active; }
-		virtual void SetPriority(int Prio) { Priority = Prio; };
 		void SetCastShadow(bool bInCastShadow) { this->bCastShadow = bInCastShadow; }
 		void SetMaterial(FPMaterialInterface* Material);
 

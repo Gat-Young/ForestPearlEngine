@@ -29,7 +29,6 @@ void FPStaticMeshComponent::SetRenderItemData()
 {
 	if (RenderItem == nullptr) { std::cout << "[StaticMeshComponent] : 등록 받은 렌더 아이템이 없습니다." << "\n"; }
 
-	RenderItem->Priority = &(this->Priority);
 	RenderItem->Active = &(this->isActive);
 
 	RenderItem->OwnActor = (this->Owner);
@@ -103,11 +102,6 @@ void FPStaticMeshComponent::SetActive(bool Active)
 {
 	this->isActive = Active;
 	GizmoNormalLine->SetActive(Active);
-}
-
-void FPStaticMeshComponent::SetPriority(int Prio)
-{
-	this->Priority = Prio;
 }
 
 void FPStaticMeshComponent::SetStaticMesh(std::string StaticMeshName)

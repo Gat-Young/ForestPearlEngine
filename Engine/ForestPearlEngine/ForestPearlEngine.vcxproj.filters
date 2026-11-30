@@ -25,9 +25,6 @@
     <Filter Include="Define">
       <UniqueIdentifier>{991501bb-33ae-4662-af0f-36f1b227f64b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Utility">
-      <UniqueIdentifier>{484c2692-9984-4b3a-8718-4fdd4e7cce48}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Renderers\Shader">
       <UniqueIdentifier>{c5323eed-f528-466b-bd17-032f5bfda515}</UniqueIdentifier>
     </Filter>
@@ -130,6 +127,9 @@
     <Filter Include="FPGameInstance\RenderProxyList\Source">
       <UniqueIdentifier>{2bf95da7-78c5-41cd-b824-8eed22857f23}</UniqueIdentifier>
     </Filter>
+    <Filter Include="RenderAsset\Utility">
+      <UniqueIdentifier>{484c2692-9984-4b3a-8718-4fdd4e7cce48}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -184,7 +184,7 @@
       <Filter>Component</Filter>
     </ClInclude>
     <ClInclude Include="Utility\FPGameplayStatics.h">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
     <ClInclude Include="Renderers\Renderer.h">
       <Filter>Renderers</Filter>
@@ -214,10 +214,10 @@
       <Filter>Component</Filter>
     </ClInclude>
     <ClInclude Include="Utility\FPPathManager.h">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
     <ClInclude Include="Utility\FPSystemTimer.h">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
     <ClInclude Include="EngineLoader.h">
       <Filter>Header Files</Filter>
@@ -405,7 +405,7 @@
       <Filter>Object</Filter>
     </ClCompile>
     <ClCompile Include="Utility\FPGameplayStatics.cpp">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="Renderers\Renderer.cpp">
       <Filter>Renderers</Filter>
@@ -426,10 +426,10 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Utility\FPPathManager.cpp">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="Utility\FPSystemTimer.cpp">
-      <Filter>Utility</Filter>
+      <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetLoader.cpp">
       <Filter>FPGameInstance\Source Files</Filter>

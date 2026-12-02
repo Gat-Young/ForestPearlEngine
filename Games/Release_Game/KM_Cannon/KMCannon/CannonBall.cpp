@@ -1,4 +1,4 @@
-﻿#include "CannonBall.h"
+#include "CannonBall.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
@@ -11,12 +11,26 @@
 //보면서 조절할 값들
 namespace
 {
-	const float SPEED = 20.0f;		//포구 속도 (m/s)
 	const float GRAVITY = 9.8f;		//중력 (m/s²)
-	const float RADIUS = 0.15f;		//포탄 반지름 (m) : Sphere_StaticMesh 크기 1 기준으로 스케일
 	const float GROUND_Y = -0.5f;		//땅 높이 (레벨의 Terrain y) : 이 아래로 내려가면 착탄
 	const float LIFE = 10.0f;		//땅에 안 닿아도 이 시간 지나면 회수 (초)
-	const FPVector4 COLOR(0.08f, 0.08f, 0.08f, 1.0f);	//거무스름한 쇠
+
+	struct AmmoDesc
+	{
+		float Speed;		//포구 속도 (m/s)
+		float Radius;		//반지름 (m) : Sphere_StaticMesh 크기 1 기준으로 스케일
+		FPVector4 Color;
+	};
+
+	//AmmoType 순서 그대로
+	const AmmoDesc AMMO[] =
+	{
+		{ 20.0f, 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f } },	//Round : 철구 (거무스름한 쇠)
+		//{ 18.0f, 0.12f, { 0.15f, 0.12f, 0.10f, 1.0f } },	//Chain : 사슬탄 (느림)
+		//{ 22.0f, 0.06f, { 0.30f, 0.30f, 0.32f, 1.0f } },	//Grape : 산탄 (작고 빠름)
+		//{ 16.0f, 0.18f, { 0.20f, 0.05f, 0.02f, 1.0f } },	//Shell : 작렬탄 (크고 붉음)
+	};
+	static_assert(sizeof(AMMO) / sizeof(AMMO[0]) == (int)AmmoType::COUNT, "AMMO 표 줄 수 = AmmoType 개수");
 }
 
 void CannonBall::Initialize()
@@ -30,16 +44,10 @@ void CannonBall::Initialize()
 	{
 		b.Mesh = new FPStaticMeshComponent(this, "Sphere_StaticMesh");
 		b.Mesh->SetupAttachment(Root);
-		b.Mesh->SetRelativeScale3D({ RADIUS, RADIUS, RADIUS });
 
-		//엔진 DefaultMaterial 을 그대로 고치면 다른 물체도 같이 검어짐 → 포탄마다 새로 만들어 씀
-		FPMaterialInterface* Material = AssetManager->MakeMaterial("DefaultMaterial");
-		if (Material != nullptr)
-		{
-			Material->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.BaseColor", COLOR);
-			Material->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.Diffuse", COLOR);
-			b.Mesh->SetMaterial(Material);
-		}
+		//엔진 DefaultMaterial 을 그대로 고치면 다른 물체도 같이 바뀜 → 포탄마다 새로 만들어 씀 (색 · 크기는 Launch 에서)
+		b.Material = AssetManager->MakeMaterial("DefaultMaterial");
+		if (b.Material != nullptr) b.Mesh->SetMaterial(b.Material);
 		else std::cout << "[CannonBall] MakeMaterial failed : DefaultMaterial\n";
 
 		b.Mesh->SetActive(false);
@@ -54,15 +62,25 @@ void CannonBall::BeginPlay()
 	SetActorScale3D({ 1.0f, 1.0f, 1.0f });
 }
 
-void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir)
+void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, AmmoType Type)
 {
+	const AmmoDesc& A = AMMO[(int)Type];
+
 	for (Ball& b : Balls)
 	{
 		if (b.bLive) continue;
-		b.Pos = Pos + Dir * RADIUS;		//포구 안쪽에서 생기지 않게 반지름만큼 앞
-		b.Vel = Dir * SPEED;
+		b.Type = Type;
+		b.Pos = Pos + Dir * A.Radius;		//포구 안쪽에서 생기지 않게 반지름만큼 앞
+		b.Vel = Dir * A.Speed;
 		b.Age = 0;
 		b.bLive = true;
+
+		b.Mesh->SetRelativeScale3D({ A.Radius, A.Radius, A.Radius });
+		if (b.Material != nullptr)
+		{
+			b.Material->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.BaseColor", A.Color);
+			b.Material->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.Diffuse", A.Color);
+		}
 		b.Mesh->SetRelativeLocation(b.Pos);
 		b.Mesh->SetActive(true);
 		return;
@@ -81,7 +99,7 @@ void CannonBall::Tick()
 		b.Vel.y -= GRAVITY * dTime;
 		b.Pos = b.Pos + b.Vel * dTime;
 
-		if (b.Pos.y - RADIUS <= GROUND_Y || b.Age > LIFE)	//착탄 (착탄 이펙트는 여기서)
+		if (b.Pos.y - AMMO[(int)b.Type].Radius <= GROUND_Y || b.Age > LIFE)	//착탄 (착탄 이펙트는 여기서)
 		{
 			b.bLive = false;
 			b.Mesh->SetActive(false);

@@ -1,9 +1,13 @@
-﻿#pragma once
+#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 
 class FPSceneComponent;
 class FPStaticMeshComponent;
+class FPMaterialInterface;
+
+//포탄 종류 : 순서 = CannonBall.cpp 의 AMMO 표 순서
+enum class AmmoType { Round, COUNT };
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -19,25 +23,27 @@ class FPStaticMeshComponent;
 //
 class CannonBall : public FPActor
 {
-	private:
-		struct Ball
-		{
-			FPStaticMeshComponent* Mesh = nullptr;
-			FPVector3 Pos, Vel;		//위치, 속도 (m/s)
-			float Age = 0;			//쏜 뒤 지난 시간 (초)
-			bool  bLive = false;
-		};
+private:
+	struct Ball
+	{
+		FPStaticMeshComponent* Mesh = nullptr;
+		FPMaterialInterface* Material = nullptr;	//쏠 때 타입 색으로 바꿈 (포탄마다 따로)
+		AmmoType Type = AmmoType::Round;
+		FPVector3 Pos, Vel;		//위치, 속도 (m/s)
+		float Age = 0;			//쏜 뒤 지난 시간 (초)
+		bool  bLive = false;
+	};
 
-		static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
+	static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
 
-		FPSceneComponent* Root = nullptr;		//월드 원점
-		Ball Balls[BALL_MAX];
+	FPSceneComponent* Root = nullptr;		//월드 원점
+	Ball Balls[BALL_MAX];
 
-	public:
-		virtual void Initialize() override;
-		virtual void BeginPlay() override;
-		virtual void Tick() override;
+public:
+	virtual void Initialize() override;
+	virtual void BeginPlay() override;
+	virtual void Tick() override;
 
-		//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화). 빈 칸 없으면 무시
-		void Launch(const FPVector3& Pos, const FPVector3& Dir);
+	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화). 빈 칸 없으면 무시
+	void Launch(const FPVector3& Pos, const FPVector3& Dir, AmmoType Type = AmmoType::Round);
 };

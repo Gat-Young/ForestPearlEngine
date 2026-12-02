@@ -5,9 +5,13 @@
 class FPSceneComponent;
 class FPStaticMeshComponent;
 class FPMaterialInterface;
+class CannonFireFX;
 
 //포탄 종류 : 순서 = CannonBall.cpp 의 AMMO 표 순서
 enum class AmmoType { Round, COUNT };
+
+//맞은 표면 : 순서 = CannonFireFX.cpp 의 IMPACT 표 열 순서
+enum class SurfaceType { Ground, Water, Air, COUNT };	//Air = 수명 끝 (공중에서 사라짐)
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -38,6 +42,7 @@ private:
 
 	FPSceneComponent* Root = nullptr;		//월드 원점
 	Ball Balls[BALL_MAX];
+	CannonFireFX* FireFX = nullptr;		//착탄 이펙트 (레벨에 놓인 월드 액터)
 
 public:
 	virtual void Initialize() override;

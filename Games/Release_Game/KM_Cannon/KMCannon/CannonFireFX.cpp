@@ -19,11 +19,10 @@ namespace
 	const float SIDE_WIDTH = 2.25f;
 	const float SIDE_BACK = 0.3f;		//옆 불꽃 왼쪽 꽃잎을 총구 뒤로 이만큼
 
-	const float FLASH_TIME = 0.3f;		//섬광 빛 시간
+	const float FLASH_TIME = 0.2f;		//섬광 빛 시간
 	const float FLASH_POWER = 15.0f;		//1 넘게 = 순간 과다 노출
 	const FPVector3 FLASH_COL(1.0f, 0.6f, 0.2f);
 
-	const int   SMOKE_BURST = 12;			//한 번 쏠 때 연기 수
 	const float SMOKE_ALPHA = 0.6f;		//연기 진하기
 
 	const int   PRIO_SMOKE = 100;			//불투명 물체(0) 다 그린 뒤
@@ -32,6 +31,36 @@ namespace
 	const float LIGHT_FORWARD = 1.0f;		//빛 자리 : 총구에서 쏘는 방향으로 이만큼 앞 (선체 · 포신 안에 묻히지 않게)
 
 	float Rand(float a, float b) { return a + (b - a) * (rand() / (float)RAND_MAX); }
+
+	//발사부
+	const float SIZE_A = 1.f, SIZE_B = 2.f;
+	const float LIFE_A = 5.7f, LIFE_B = 10.6f;
+	const FPVector3 SMOKE_A(0.7f, 0.5f, 0.1f), SMOKE_B(0.6f, 0.6f, 0.6f);		//포구 연기 : 주황(불씨) → 회색
+	//발사 연기 : 포신 방향으로 확 뿜어졌다가 공기 저항으로 멈추고 위로 퍼짐
+	const CannonFireFX::SmokeDesc MUZZLE_SMOKE = { 12, SIZE_A,SIZE_B, LIFE_A, LIFE_B, SMOKE_A, SMOKE_B, 0.0f, 1.0f };
+
+	//착탄 : 퍼프 모양 + 튀는 방향 + 빛
+	struct ImpactDesc
+	{
+		CannonFireFX::SmokeDesc Smoke;
+		float Up, Spread;		//위로 튀는 속도, 옆으로 퍼지는 속도 (m/s)
+		bool  bLight;			//섬광 빛 켤지
+	};
+
+	//착탄부
+	const FPVector3 DUST_A(0.45f, 0.35f, 0.25f), DUST_B(0.55f, 0.50f, 0.45f);	//흙먼지
+	const FPVector3 WATER_A(0.9f, 0.95f, 1.0f), WATER_B(0.8f, 0.85f, 0.9f);		//물보라
+	const ImpactDesc IMPACT[(int)AmmoType::COUNT][(int)SurfaceType::COUNT] =
+	{
+		//[탄 종류][표면] : 순서 = AmmoType × SurfaceType. 빠진 칸 = 0 = 아무것도 안 함
+
+		/*AmmoType - Round*/
+		{
+			   { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },		3.0f, 1.5f, false }		/*SurfaceType - Ground*/
+			 , { { 12, 0.35f, 0.65f, 1.0f, 1.45f, WATER_A, WATER_B, 9.8f, 0.1f },	6.0f, 1.0f, false }	/*SurfaceType - Water*/
+			 , {} /*Air*/
+		},
+	};
 }
 
 //판 1장 : Plane 메쉬 + 이펙트 머티리얼 (판마다 새 머티리얼 = 색 · 크기를 따로 바꿀 수 있게)
@@ -95,14 +124,26 @@ void CannonFireFX::Fire(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
 
 	if (bLight) FlashLight(Pos + Dir * LIGHT_FORWARD);
 
-	//연기 : 포신 방향으로 확 뿜어졌다가 공기 저항으로 멈추고 위로 퍼짐
-	for (int i = 0; i < SMOKE_BURST; i++)
+	for (int i = 0; i < MUZZLE_SMOKE.Count; i++)
 	{
-		Puff* p = EmitSmoke(Pos + Dir * Rand(0.0f, 0.5f));
+		Puff* p = EmitSmoke(Pos + Dir * Rand(0.0f, 0.5f), MUZZLE_SMOKE);
 		if (p == nullptr) return;
 		p->Vel = Dir * Rand(1.5f, 5.0f) + FPVector3(Rand(-0.4f, 0.4f), Rand(0.2f, 0.8f), Rand(-0.4f, 0.4f));
-		p->Life = Rand(2.0f, 3.5f);
-		p->Size = Rand(0.5f, 0.9f);
+	}
+}
+
+void CannonFireFX::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos)
+{
+	const ImpactDesc& d = IMPACT[(int)Ammo][(int)Surface];
+	if (d.Smoke.Count == 0) return;
+
+	if (d.bLight) FlashLight(Pos + FPVector3(0.0f, 0.5f, 0.0f));	//땅에 묻히지 않게 조금 위
+
+	for (int i = 0; i < d.Smoke.Count; i++)
+	{
+		Puff* p = EmitSmoke(Pos, d.Smoke);
+		if (p == nullptr) return;		//풀이 꽉 참 → 나머지는 버림
+		p->Vel = FPVector3(Rand(-d.Spread, d.Spread), Rand(0.5f, 1.0f) * d.Up, Rand(-d.Spread, d.Spread));
 	}
 }
 
@@ -116,19 +157,23 @@ void CannonFireFX::FlashLight(const FPVector3& Pos)
 	l->Comp->SetActive(true);
 }
 
-//빈 칸 하나에 새 연기 (빈 칸 없으면 nullptr) : 부르는 쪽에서 속도 · 수명을 덮어씀
-CannonFireFX::Puff* CannonFireFX::EmitSmoke(const FPVector3& Pos)
+//빈 칸 하나에 새 퍼프 (빈 칸 없으면 nullptr) : 모양은 Desc 대로, 속도는 부르는 쪽에서 (발사 = 포신 방향, 착탄 = 위로)
+CannonFireFX::Puff* CannonFireFX::EmitSmoke(const FPVector3& Pos, const SmokeDesc& Desc)
 {
 	for (Puff& p : Smoke)
 	{
 		if (p.bLive) continue;
 		p.Pos = Pos;
-		p.Vel = FPVector3(Rand(-0.15f, 0.15f), Rand(0.8f, 1.2f), Rand(-0.15f, 0.15f));
+		p.Vel = FPVector3(0.0f, 0.0f, 0.0f);
 		p.Age = 0;
-		p.Life = Rand(3.5f, 5.5f);
-		p.Size = Rand(0.4f, 0.6f);
-		p.Rot = Rand(0, 2 * PI);			//저마다 다르게 돌려서 같은 그림 티 안 나게
+		p.Life = Rand(Desc.LifeMin, Desc.LifeMax);
+		p.Size = Rand(Desc.SizeMin, Desc.SizeMax);
+		p.Rot = Rand(0, 2 * PI);	//저마다 다르게 돌려서 같은 그림 티 안 나게
 		p.Spin = Rand(-0.5f, 0.5f);
+		p.ColA = Desc.ColA;
+		p.ColB = Desc.ColB;
+		p.Gravity = Desc.Gravity;
+		p.WindScale = Desc.WindScale;
 		p.bLive = true;
 		p.Mesh->SetActive(true);
 		return &p;
@@ -150,15 +195,17 @@ void CannonFireFX::UpdateSmoke(float dTime)
 
 		p.Pos = p.Pos + p.Vel * dTime;
 		p.Vel = p.Vel * drag;
-		p.Vel.x += 0.3f * dTime;		//바람 : +X 로 조금씩 밀림
+		p.Vel = p.Vel + Wind * (p.WindScale * dTime);	//바람 : 방향 · 세기는 Wind, 타는 정도는 퍼프마다
 		p.Vel.y += 0.3f * dTime;		//뜨거운 연기는 위로
+		p.Vel.y -= p.Gravity * dTime;	//흙 · 물보라는 떨어짐
 		p.Rot += p.Spin * dTime;
 
 		float t = p.Age / p.Life;							//0 → 1
-		float size = p.Size * (1 + 2.5f * t);				//점점 퍼짐
+		float size = p.Size * (1 + 5.5f * t);				//점점 퍼짐
 		float a = (std::min)(t * 5, 1.0f) * (1 - t);		//빨리 나타나서 천천히 사라짐
-		float k = (std::min)(t * 1.5f, 1.0f);				//주황(불씨) → 회색(연기)
-		FPVector4 Color = { 1.0f + (0.6f - 1.0f) * k, 0.5f + (0.6f - 0.5f) * k, 0.1f + (0.6f - 0.1f) * k, a * SMOKE_ALPHA };
+		float k = (std::min)(t * 1.5f, 1.0f);				//시작색 → 끝색 (포구 연기 = 주황 → 회색)
+		FPVector3 c = p.ColA + (p.ColB - p.ColA) * k;
+		FPVector4 Color = { c.x, c.y, c.z, a * SMOKE_ALPHA };
 		FPVector4 Size = { size, size, p.Rot, 0.0f };
 
 		p.Mesh->SetRelativeLocation(p.Pos);

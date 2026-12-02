@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
+#include "CannonBall.h"		//AmmoType, SurfaceType
 
 class FPSceneComponent;
 class FPStaticMeshComponent;
@@ -18,60 +19,85 @@ class FPPointLightComponent;
 //           일제 사격(배 포구 34개) 때도 포구마다 자기 자리 · 방향에 섬광 + 연기
 //  2. 연기 : 알파 섞기 · 깊이 쓰기 끔, 주황 → 회색, 퍼지며 사라짐
 //  3. 섬광 : 더하기 섞기, 0.1초 동안 정면 별(보통 빌보드) + 옆 불꽃(늘인 빌보드) → 어느 각도에서 봐도 한쪽은 보임
-//  4. 빛   : 점광원 LIGHT_MAX 개를 돌려씀, 포구마다 1개 (총구 조금 앞), 0.3초 동안 세기 FLASH_POWER → 0
-//           ponytail: 일제 사격 = 점광원 34개가 0.3초 동안 모든 픽셀에서 계산됨 (무거움). 느리면 뱃전마다 1개로 묶기
+//  4. 빛   : 점광원 LIGHT_MAX 개를 돌려씀, 포구마다 1개 (총구 조금 앞), [FLASH_TIME]초 동안 세기 [FLASH_POWER] → 0
+//           ponytail: 일제 사격 = 점광원 34개가 [FLASH_TIME]초 동안 모든 픽셀에서 계산됨 (무거움). 느리면 뱃전마다 1개로 묶기
 //
 class CannonFireFX : public FPActor
 {
-	private:
-		struct Puff
-		{
-			FPStaticMeshComponent* Mesh = nullptr;
-			FPVector3 Pos, Vel;			//위치, 속도 (m/s)
-			float Age = 0, Life = 1;	//지난 시간, 수명 (초)
-			float Size = 1, Rot = 0, Spin = 0;
-			bool  bLive = false;
-		};
+private:
+	//퍼지는 연기
+	struct Puff
+	{
+		FPStaticMeshComponent* Mesh = nullptr;
+		FPVector3 Pos, Vel;			//위치, 속도 (m/s)
+		float Age = 0, Life = 1;	//지난 시간, 수명 (초)
+		float Size = 1, Rot = 0, Spin = 0;
+		FPVector3 ColA, ColB;		//시작색 → 끝색 (수명 동안 섞임)
+		float Gravity = 0;			//아래로 끄는 힘 (m/s²) : 연기 0, 흙 · 물보라 > 0
+		float WindScale = 0;		//바람을 얼마나 타나 : 1 = 그대로, 0 = 안 탐
+		bool  bLive = false;
+	};
 
-		struct Flash
-		{
-			FPStaticMeshComponent* Front = nullptr;	//정면 별
-			FPStaticMeshComponent* Side = nullptr;	//옆 불꽃
-			FPVector3 Pos, Dir;
-			float T = 0;			//남은 시간 : > 0 이면 그림
-			float Rot = 0;			//정면 별 각도 : 쏠 때마다 다르게
-		};
+	//섬광
+	struct Flash
+	{
+		FPStaticMeshComponent* Front = nullptr;	//정면 별
+		FPStaticMeshComponent* Side = nullptr;	//옆 불꽃
+		FPVector3 Pos, Dir;
+		float T = 0;			//남은 시간 : > 0 이면 그림
+		float Rot = 0;			//정면 별 각도 : 쏠 때마다 다르게
+	};
 
-		static constexpr int SMOKE_MAX = 448;	//포구 34 × 연기 12 + 여유
-		static constexpr int FLASH_MAX = 40;	//포구 34 + 여유
+	static constexpr int SMOKE_MAX = 1024;	//포구 34 × 연기 12 + 착탄 34 × 16 + 여유
+	static constexpr int FLASH_MAX = 40;	//포구 34 + 여유
 
-		FPSceneComponent* Root = nullptr;			//월드 원점 : 자식들의 상대 위치 = 월드 위치
-		Puff Smoke[SMOKE_MAX];
+	FPSceneComponent* Root = nullptr;			//월드 원점 : 자식들의 상대 위치 = 월드 위치
+	Puff Smoke[SMOKE_MAX];
+	FPVector3 Wind = { 0.3f, 0.0f, 0.0f };		//바람 : 모든 퍼프를 이 방향 · 세기로 밂 (m/s²)
 
-		Flash Flashes[FLASH_MAX];
-		struct Light
-		{
-			FPPointLightComponent* Comp = nullptr;
-			float T = 0;			//빛 남은 시간
-		};
+	Flash Flashes[FLASH_MAX];
+	struct Light
+	{
+		FPPointLightComponent* Comp = nullptr;
+		float T = 0;			//빛 남은 시간
+	};
 
-		static constexpr int LIGHT_MAX = 40;	//포구 34 + 여유 (엔진 한도 64, 꺼진 빛은 안 셈)
+	static constexpr int LIGHT_MAX = 40;	//포구 34 + 여유 (엔진 한도 64, 꺼진 빛은 안 셈)
 
-		Light Lights[LIGHT_MAX];
+	Light Lights[LIGHT_MAX];
 
-		FPStaticMeshComponent* MakeQuad(const char* MaterialName, int Priority);
-		Puff* EmitSmoke(const FPVector3& Pos);
-		void UpdateSmoke(float dTime);
-		void UpdateMuzzle(float dTime);
+	FPStaticMeshComponent* MakeQuad(const char* MaterialName, int Priority);
+public:
+	//퍼프 한 무리의 모양 : 발사 연기 · 착탄 먼지 · 물보라 모두 같은 연기 풀에서 이 값만 바꿔 뿜음 (값은 .cpp 의 표)
+	struct SmokeDesc
+	{
+		int   Count;					//한 번에 뿜는 수 (0 = 아무것도 안 함)
+		float SizeMin, SizeMax;			//크기 (m)
+		float LifeMin, LifeMax;			//수명 (초)
+		FPVector3 ColA, ColB;			//시작색 → 끝색
+		float Gravity;					//아래로 끄는 힘 (m/s²) : 연기 0
+		float WindScale;				//바람을 얼마나 타나 : 연기 1, 흙먼지 0.5, 물보라 0.1 (빠뜨리면 0 = 안 탐)
+	};
 
-	public:
-		virtual void Initialize() override;
-		virtual void BeginPlay() override;
-		virtual void Tick() override;
+private:
+	Puff* EmitSmoke(const FPVector3& Pos, const SmokeDesc& Desc);
+	void UpdateSmoke(float dTime);
+	void UpdateMuzzle(float dTime);
 
-		//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), bLight = 이 자리에 빛도 켬
-		void Fire(const FPVector3& Pos, const FPVector3& Dir, bool bLight = true);
+public:
+	virtual void Initialize() override;
+	virtual void BeginPlay() override;
+	virtual void Tick() override;
 
-		//빛만 켬 (빈 칸, 없으면 가장 오래된 칸) : 일제 사격 때 뱃전 가운데에 한 번
-		void FlashLight(const FPVector3& Pos);
+	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), bLight = 이 자리에 빛도 켬
+	void Fire(const FPVector3& Pos, const FPVector3& Dir, bool bLight = true);
+
+	//빛만 켬 (빈 칸, 없으면 가장 오래된 칸) : 일제 사격 때 뱃전 가운데에 한 번
+	void FlashLight(const FPVector3& Pos);
+
+	//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로
+	void Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
+
+	//바람 바꾸기 : 이미 떠 있는 연기도 다음 프레임부터 새 바람을 탐
+	void SetWind(const FPVector3& W) { Wind = W; }
 };

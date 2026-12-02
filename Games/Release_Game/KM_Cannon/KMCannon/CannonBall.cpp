@@ -1,4 +1,7 @@
 #include "CannonBall.h"
+#include "CannonFireFX.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
@@ -13,6 +16,7 @@ namespace
 {
 	const float GRAVITY = 9.8f;		//중력 (m/s²)
 	const float GROUND_Y = -0.5f;		//땅 높이 (레벨의 Terrain y) : 이 아래로 내려가면 착탄
+	const float WATER_Y = 0.f;//-100.0f;	//물 높이 : 레벨에 물이 생기면 그 높이로 (지금은 땅보다 낮아 안 걸림)
 	const float LIFE = 10.0f;		//땅에 안 닿아도 이 시간 지나면 회수 (초)
 
 	struct AmmoDesc
@@ -60,6 +64,8 @@ void CannonBall::BeginPlay()
 	SetActorLocation({ 0.0f, 0.0f, 0.0f });
 	SetActorRotation({ 0.0f, 0.0f, 0.0f });
 	SetActorScale3D({ 1.0f, 1.0f, 1.0f });
+
+	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
 }
 
 void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, AmmoType Type)
@@ -99,8 +105,21 @@ void CannonBall::Tick()
 		b.Vel.y -= GRAVITY * dTime;
 		b.Pos = b.Pos + b.Vel * dTime;
 
-		if (b.Pos.y - AMMO[(int)b.Type].Radius <= GROUND_Y || b.Age > LIFE)	//착탄 (착탄 이펙트는 여기서)
+		float r = AMMO[(int)b.Type].Radius;
+		bool bGround = b.Pos.y - r <= GROUND_Y;
+		bool bWater = b.Pos.y - r <= WATER_Y;
+		if (bGround || bWater || b.Age > LIFE)	//사라짐 : 어디서 사라졌나 → 착탄 이펙트
 		{
+			SurfaceType s = SurfaceType::Air;
+			if (bGround && bWater) s = WATER_Y >= GROUND_Y ? SurfaceType::Water : SurfaceType::Ground;	//둘 다 = 더 높은 쪽에 먼저 닿음
+			else if (bWater) s = SurfaceType::Water;
+			else if (bGround) s = SurfaceType::Ground;
+
+			FPVector3 Hit = b.Pos;
+			if (s == SurfaceType::Ground) Hit.y = GROUND_Y;	//표면 높이에 딱 붙여서
+			if (s == SurfaceType::Water) Hit.y = WATER_Y;
+			if (FireFX != nullptr) FireFX->Impact(b.Type, s, Hit);
+
 			b.bLive = false;
 			b.Mesh->SetActive(false);
 			continue;

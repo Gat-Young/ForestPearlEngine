@@ -4,7 +4,6 @@
 ASkyLight::ASkyLight()
 {
 	SkyLightComponent = new FPSkyLightComponent(this);
-	SkyLightComponent->SetSphereMap("DefaultSphereMap");
 	SkyLightComponent->SetLightIntnesity(1.0f);
 }
 

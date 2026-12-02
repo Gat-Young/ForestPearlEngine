@@ -17,6 +17,7 @@ void FPLightComponent::RegistLightRenderList()
 	RenderItem->LightType = &(this->LightConstantBuffer.LightType);
 	RenderItem->Active = &(this->isActive);
 	RenderItem->Range = &(this->LightConstantBuffer.Range);
+	RenderItem->Strength = &(this->LightConstantBuffer.Strength);
 	RenderItem->Direction = &(this->LightConstantBuffer.Direction);
 	RenderItem->Diffuse = &(this->LightConstantBuffer.Diffuse);
 	RenderItem->Ambient = &(this->LightConstantBuffer.Ambient);
@@ -37,6 +38,11 @@ void FPLightComponent::SetDirection(FPVector3& Dir)
 void FPLightComponent::SetRange(float Ran)
 {
 	LightConstantBuffer.Range = Ran;
+}
+
+void FPLightComponent::SetStrength(float Strength)
+{
+	LightConstantBuffer.Strength = Strength;
 }
 
 void FPLightComponent::SetDiffuse(FPVector4& Diffuse)

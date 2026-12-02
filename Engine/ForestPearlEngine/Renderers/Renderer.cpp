@@ -285,6 +285,7 @@ void Renderer::CreateMeshRenderList()
 			LightData.Direction = -(LightDir.Normalize()); //Local로 변환
 
 			LightData.Range = LightRenderList[LightCount].Range;
+			LightData.Strength = LightRenderList[LightCount].Strength;
 			LightData.Diffuse = LightRenderList[LightCount].Diffuse;
 			LightData.Ambient = LightRenderList[LightCount].Ambient;
 			LightData.Specular = LightRenderList[LightCount].Specular;
@@ -315,6 +316,8 @@ void Renderer::CreateMeshRenderList()
 				<< Data.Direction.w << ")\n";
 
 			std::cout << "Range : " << Data.Range << "\n";
+
+			std::cout << "Strength : " << Data.Strength << "\n";
 
 			std::cout << "Diffuse : ("
 				<< Data.Diffuse.x << ", "
@@ -506,6 +509,7 @@ void Renderer::CreateLightRenderList()
 		LightRenderingData.LightType = *(LightItem.LightType);
 		LightRenderingData.Direction = *(LightItem.Direction);
 		LightRenderingData.Range = *(LightItem.Range);
+		LightRenderingData.Strength = *(LightItem.Strength);
 		LightRenderingData.Diffuse = *(LightItem.Diffuse);
 		LightRenderingData.Ambient = *(LightItem.Ambient);
 		LightRenderingData.Specular = *(LightItem.Specular);
@@ -541,7 +545,9 @@ void Renderer::CreateSkyLightRenderList()
 		RenderingData::FPSkyLightRenderItem SkyLightRenderingData;
 		SkyLightRenderingData.SkyLightDataItem.LightColor = *(SkyLightItem.LightColor);
 		SkyLightRenderingData.SkyLightDataItem.LightIntensity = *(SkyLightItem.LightIntensity);
-		SkyLightRenderingData.CubeMap = *(SkyLightItem.CubeMap);
+		SkyLightRenderingData.SphereMap = *(SkyLightItem.SphereMap);
+		SkyLightRenderingData.IrradianceMap = *(SkyLightItem.IrradianceMap);
+		SkyLightRenderingData.PrefilteredMap = *(SkyLightItem.PrefilteredMap);
 
 		FPSkyLightList.push_back(SkyLightRenderingData);
 	}
@@ -749,8 +755,8 @@ void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRe
 	if (CascadeIndex >= ShadowMapData.DepthStencilView.size()) return;
 
 	//DepthStencilArray의 해당 Cascade 슬라이스를 DepthStencil로 Bind (Color RT 없음)
-	//이 Shadow Map이 이전 Draw에서 PS t126(CascadeShadowMap)로 바인딩돼 있을 수 있어, DSV로 Set하기 전에 먼저 해제 (Depth 리소스의 읽기/쓰기 동시 바인딩 방지)
-	Device.PSSetShaderResources(126, 1, nullptr);
+	//이 Shadow Map이 이전 Draw에서 PS t123(CascadeShadowMap)로 바인딩돼 있을 수 있어, DSV로 Set하기 전에 먼저 해제 (Depth 리소스의 읽기/쓰기 동시 바인딩 방지)
+	Device.PSSetShaderResources(123, 1, nullptr);
 
 	Device.OMSetRenderTargets(0, nullptr, ShadowMapData.DepthStencilView[CascadeIndex]);
 	Device.SetViewPort(0.0f, 0.0f, (float)CascadeShadowItem.ShadowResolution, (float)CascadeShadowItem.ShadowResolution, 0.0f, 1.0f);
@@ -1300,14 +1306,40 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 
 	//SkyLight 환경맵 텍스처/샘플러 고정 바인딩 (EnvTex : t127, EnvSampler : s15)
 	void* EnvTextureData = nullptr;
-	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].CubeMap))
+	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
 	{
-		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].CubeMap).ShaderResourceView;
+		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].SphereMap).ShaderResourceView;
 	}
 	Device.PSSetShaderResources(127, 1, EnvTextureData);
 	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
 
-	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t126, ShadowSampler : s14)
+	//IBL IrradianceMap(t126) / PrefilteredMap(t125) : SphereMap으로부터 구워낸 결과, 없으면(아직 안 구움) null 바인딩
+	void* IrradianceTextureData = nullptr;
+	void* PrefilteredTextureData = nullptr;
+	if (!FPSkyLightList.empty())
+	{
+		if (AssetManager->HasRenderTargetData(FPSkyLightList[0].IrradianceMap))
+		{
+			IrradianceTextureData = AssetManager->GetRenderTargetData(FPSkyLightList[0].IrradianceMap).ShaderResourceView;
+		}
+		if (AssetManager->HasMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap))
+		{
+			PrefilteredTextureData = AssetManager->GetMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap).ShaderResourceView;
+		}
+	}
+	Device.PSSetShaderResources(126, 1, IrradianceTextureData);
+	Device.PSSetShaderResources(125, 1, PrefilteredTextureData);
+
+	//IBL BRDF_LUT(t124) : 엔진 초기화 시점에 한 번만 구워진 공용 자원
+	void* BRDFLUTTextureData = nullptr;
+	if (AssetManager->HasRenderTargetData("BRDF_LUT"))
+	{
+		BRDFLUTTextureData = AssetManager->GetRenderTargetData("BRDF_LUT").ShaderResourceView;
+	}
+	Device.PSSetShaderResources(124, 1, BRDFLUTTextureData);
+	Device.PSSetSamplers(14, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_CLAMP").SamplerStateData);
+
+	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t123, ShadowSampler : s13)
 	//Material의 Resources/Samplers 리플렉션 목록에는 CascadeShadowMap/ShadowSampler도 선언돼 있지만 AssetName이 비어 있어,
 	//위 Texture/Sampler 바인딩 루프가 null로 덮어씀. EnvTex/EnvSampler와 동일하게 마지막에 다시 Set
 	void* CSMTextureData = nullptr;
@@ -1316,8 +1348,8 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
-	Device.PSSetShaderResources(126, 1, CSMTextureData);
-	Device.PSSetSamplers(14, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
+	Device.PSSetShaderResources(123, 1, CSMTextureData);
+	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
 	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(RenderItem.NodeName);
 	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer(RenderItem.NodeName);
 	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer(RenderItem.NodeName);
@@ -1595,22 +1627,48 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 
 	//SkyLight 환경맵 텍스처/샘플러 고정 바인딩 (EnvTex : t127, EnvSampler : s15)
 	void* EnvTextureData = nullptr;
-	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].CubeMap))
+	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
 	{
-		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].CubeMap).ShaderResourceView;
+		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].SphereMap).ShaderResourceView;
 	}
 	Device.PSSetShaderResources(127, 1, EnvTextureData);
 	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
 
-	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t126, ShadowSampler : s14)
+	//IBL IrradianceMap(t126) / PrefilteredMap(t125) : SphereMap으로부터 구워낸 결과, 없으면(아직 안 구움) null 바인딩
+	void* IrradianceTextureData = nullptr;
+	void* PrefilteredTextureData = nullptr;
+	if (!FPSkyLightList.empty())
+	{
+		if (AssetManager->HasRenderTargetData(FPSkyLightList[0].IrradianceMap))
+		{
+			IrradianceTextureData = AssetManager->GetRenderTargetData(FPSkyLightList[0].IrradianceMap).ShaderResourceView;
+		}
+		if (AssetManager->HasMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap))
+		{
+			PrefilteredTextureData = AssetManager->GetMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap).ShaderResourceView;
+		}
+	}
+	Device.PSSetShaderResources(126, 1, IrradianceTextureData);
+	Device.PSSetShaderResources(125, 1, PrefilteredTextureData);
+
+	//IBL BRDF_LUT(t124) : 엔진 초기화 시점에 한 번만 구워진 공용 자원
+	void* BRDFLUTTextureData = nullptr;
+	if (AssetManager->HasRenderTargetData("BRDF_LUT"))
+	{
+		BRDFLUTTextureData = AssetManager->GetRenderTargetData("BRDF_LUT").ShaderResourceView;
+	}
+	Device.PSSetShaderResources(124, 1, BRDFLUTTextureData);
+	Device.PSSetSamplers(14, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_CLAMP").SamplerStateData);
+
+	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t123, ShadowSampler : s13)
 	void* CSMTextureData = nullptr;
 	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
-	Device.PSSetShaderResources(126, 1, CSMTextureData);
-	Device.PSSetSamplers(14, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
+	Device.PSSetShaderResources(123, 1, CSMTextureData);
+	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
 
 	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(RenderItem.NodeName);
 	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer(RenderItem.NodeName);
@@ -2414,6 +2472,262 @@ void Renderer::CreatePostProcessList()
 		PostProcessItem.Material = *(CamItem.PostProcessMaterial);
 
 		PostProcessList.push_back(PostProcessItem);
+	}
+}
+
+void Renderer::BakeBRDFLUT()
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	//512x512 RG16F 1장 : SkyLight와 무관하게 엔진이 공유하는 고정 이름의 RenderTarget
+	FPRenderTargetTexture2DInfo RTInfo;
+	RTInfo.Name = "BRDF_LUT";
+	RTInfo.SizeX = 512;
+	RTInfo.SizeY = 512;
+	RTInfo.RenderTragetFormat = FPRenderTargetFormat::RG16F;
+	RTInfo.MSAA = 1;
+	RTInfo.MipMap = false;
+	RTInfo.Owner = AssetOwner::Engine;
+
+	//추후 자원 소실(Device Lost 등) 대응을 위해 생성 Info도 저장해둠
+	AssetManager->MakeRenderTarget(RTInfo);
+	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(RTInfo.Name);
+
+	for (int i = 0; i < 14; ++i)
+	{
+		Device.VSSetConstantBuffers(i, 1);
+		Device.PSSetConstantBuffers(i, 1);
+	}
+
+	Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
+
+	SetRasterizerState(AssetManager, true, false);
+	Device.OMSetBlendState(AssetManager->GetBlendStateData("BS_DEFAULT").BlendStateData);
+	Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData("DS_DEPTH_OFF").DepthStencilData);
+
+	Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+	Device.SetViewPort(0.0f, 0.0f, (float)RTInfo.SizeX, (float)RTInfo.SizeY, 0.0f, 1.0f);
+
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader("DefaultQuad2DVertexShader");
+	std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader("IBLBRDFIntegrationPixelShader");
+
+	Device.IASetInputLayout(std::get<2>(VertexShaderData));
+	Device.VSSetShader(std::get<0>(VertexShaderData));
+	Device.PSSetShader(std::get<0>(PixelShaderData));
+
+	//Quad2D VS가 참조하는 Object 상수 버퍼(슬롯 0) : WVP는 쓰이지 않지만 VS가 참조하므로 채워서 올려줌
+	RenderingData::MVPConstBuffer MVPCB;
+	MakeQuad2DMVP(MVPCB, (float)RTInfo.SizeX, (float)RTInfo.SizeY);
+	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer("Quad2D");
+	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer("Quad2D");
+	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer("Quad2D");
+	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer("Quad2D");
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer("Quad2D");
+	FPVertexBufferData TangentVB = AssetManager->GetTangentVertexBuffer("Quad2D");
+
+	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+	Device.IASetVertexBuffers(1, 1, NormalVB.VertexBuffer, &(NormalVB.Stride), &(NormalVB.Offset));
+	Device.IASetVertexBuffers(2, 1, ColorVB.VertexBuffer, &(ColorVB.Stride), &(ColorVB.Offset));
+	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+	Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
+	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+
+	//MakeRenderTarget이 만든 자원은 MSAA 여부와 무관하게 Texture/ResolveTexture가 분리돼 있어 항상 Resolve가 필요
+	Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
+
+	//BRDF_LUT는 1회성 전역 자원이므로 전용 플래그로 저장한다 (자원 소실시 BakeBRDFLUT를 직접 다시 호출)
+	AssetManager->AddLoadedBRDFLUT(RTInfo.Name);
+}
+
+void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	if (!AssetManager->HasTextureData(SourceSphereMap))
+	{
+		std::cout << "[IBL] SphereMap 텍스처를 찾을 수 없습니다 : " << SourceSphereMap << "\n";
+		return;
+	}
+
+	FPRenderTargetTexture2DInfo RTInfo;
+	RTInfo.Name = OutputName;
+	RTInfo.SizeX = 128;
+	RTInfo.SizeY = 64;
+	RTInfo.RenderTragetFormat = FPRenderTargetFormat::RGBA16F;
+	RTInfo.MSAA = 1;
+	RTInfo.MipMap = false;
+	RTInfo.Owner = AssetOwner::Engine;
+
+	//추후 자원 소실(Device Lost 등) 대응을 위해 생성 Info도 저장해둠
+	AssetManager->MakeRenderTarget(RTInfo);
+	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(RTInfo.Name);
+
+	for (int i = 0; i < 14; ++i)
+	{
+		Device.VSSetConstantBuffers(i, 1);
+		Device.PSSetConstantBuffers(i, 1);
+	}
+
+	Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
+
+	SetRasterizerState(AssetManager, true, false);
+	Device.OMSetBlendState(AssetManager->GetBlendStateData("BS_DEFAULT").BlendStateData);
+	Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData("DS_DEPTH_OFF").DepthStencilData);
+
+	Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+	Device.SetViewPort(0.0f, 0.0f, (float)RTInfo.SizeX, (float)RTInfo.SizeY, 0.0f, 1.0f);
+
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader("DefaultQuad2DVertexShader");
+	std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader("IBLIrradianceConvolutionPixelShader");
+
+	Device.IASetInputLayout(std::get<2>(VertexShaderData));
+	Device.VSSetShader(std::get<0>(VertexShaderData));
+	Device.PSSetShader(std::get<0>(PixelShaderData));
+
+	RenderingData::MVPConstBuffer MVPCB;
+	MakeQuad2DMVP(MVPCB, (float)RTInfo.SizeX, (float)RTInfo.SizeY);
+	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+	//IBL.hlsli가 선언하는 EnvironmentMap(t127) / IBLSampler(s15)에 원본 SphereMap을 그대로 바인딩
+	void* SourceTextureData = AssetManager->GetTextureData(SourceSphereMap).ShaderResourceView;
+	Device.PSSetShaderResources(127, 1, SourceTextureData);
+	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
+
+	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer("Quad2D");
+	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer("Quad2D");
+	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer("Quad2D");
+	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer("Quad2D");
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer("Quad2D");
+	FPVertexBufferData TangentVB = AssetManager->GetTangentVertexBuffer("Quad2D");
+
+	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+	Device.IASetVertexBuffers(1, 1, NormalVB.VertexBuffer, &(NormalVB.Stride), &(NormalVB.Offset));
+	Device.IASetVertexBuffers(2, 1, ColorVB.VertexBuffer, &(ColorVB.Stride), &(ColorVB.Offset));
+	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+	Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
+	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+
+	Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
+
+	//IBL Irradiance는 BakeQueue 구조이므로 자원 소실시 다시 요청할 수 있도록 별도로 저장
+	AssetManager->AddLoadedIrradianceMap(OutputName, SourceSphereMap);
+
+	//다음 Draw에서 t127이 그대로 남아있지 않도록 해제
+	Device.PSSetShaderResources(127, 1, nullptr);
+}
+
+void Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	if (!AssetManager->HasTextureData(SourceSphereMap))
+	{
+		std::cout << "[IBL] SphereMap 텍스처를 찾을 수 없습니다 : " << SourceSphereMap << "\n";
+		return;
+	}
+
+	//밉 레벨 수/해상도는 IBL.hlsli의 IBL_PREFILTER_MIP_COUNT, CalculateIBL()의 MipLevel 계산과 반드시 맞아야 함
+	const unsigned int MipCount = 6;
+	const unsigned int BaseSizeX = 1024;
+	const unsigned int BaseSizeY = 512;
+
+	FPMipChainRenderTargetTexture2DInfo MipChainRTInfo;
+	MipChainRTInfo.Name = OutputName;
+	MipChainRTInfo.SizeX = BaseSizeX;
+	MipChainRTInfo.SizeY = BaseSizeY;
+	MipChainRTInfo.RenderTragetFormat = FPRenderTargetFormat::RGBA16F;
+	MipChainRTInfo.MipCount = MipCount;
+	MipChainRTInfo.Owner = AssetOwner::Engine;
+
+	//추후 자원 소실(Device Lost 등) 대응을 위해 생성 Info도 저장해둠 (일반 RenderTarget과 생성 호출이 달라 별도 map 사용)
+	AssetManager->MakeMipChainRenderTarget(MipChainRTInfo);
+	FPMipChainRenderTargetData& RTData = AssetManager->GetMipChainRenderTargetData(OutputName);
+
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader("DefaultQuad2DVertexShader");
+	std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader("IBLPrefilterConvolutionPixelShader");
+
+	void* SourceTextureData = AssetManager->GetTextureData(SourceSphereMap).ShaderResourceView;
+
+	for (unsigned int MipIndex = 0; MipIndex < MipCount; ++MipIndex)
+	{
+		unsigned int MipSizeX = (std::max)((unsigned int)1, BaseSizeX >> MipIndex);
+		unsigned int MipSizeY = (std::max)((unsigned int)1, BaseSizeY >> MipIndex);
+
+		for (int i = 0; i < 14; ++i)
+		{
+			Device.VSSetConstantBuffers(i, 1);
+			Device.PSSetConstantBuffers(i, 1);
+		}
+
+		Device.OMSetRenderTargets(1, RTData.MipRenderTargetViews[MipIndex], nullptr);
+
+		SetRasterizerState(AssetManager, true, false);
+		Device.OMSetBlendState(AssetManager->GetBlendStateData("BS_DEFAULT").BlendStateData);
+		Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData("DS_DEPTH_OFF").DepthStencilData);
+
+		Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+		Device.SetViewPort(0.0f, 0.0f, (float)MipSizeX, (float)MipSizeY, 0.0f, 1.0f);
+
+		Device.IASetInputLayout(std::get<2>(VertexShaderData));
+		Device.VSSetShader(std::get<0>(VertexShaderData));
+		Device.PSSetShader(std::get<0>(PixelShaderData));
+
+		RenderingData::MVPConstBuffer MVPCB;
+		MakeQuad2DMVP(MVPCB, (float)MipSizeX, (float)MipSizeY);
+		Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+		RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
+		Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+		RenderingData::IBLPrefilterConstBuffer PrefilterCB;
+		PrefilterCB.Roughness = (MipCount > 1) ? ((float)MipIndex / (float)(MipCount - 1)) : 0.0f;
+		Device.UpdatePixelShaderSubresource(1, reinterpret_cast<const uint8_t*>(&PrefilterCB), 0, sizeof(RenderingData::IBLPrefilterConstBuffer));
+
+		Device.PSSetShaderResources(127, 1, SourceTextureData);
+		Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
+
+		FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer("Quad2D");
+		FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer("Quad2D");
+		FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer("Quad2D");
+		FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer("Quad2D");
+		FPIndexBufferData IndexB = AssetManager->GetIndexBuffer("Quad2D");
+		FPVertexBufferData TangentVB = AssetManager->GetTangentVertexBuffer("Quad2D");
+
+		Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+		Device.IASetVertexBuffers(1, 1, NormalVB.VertexBuffer, &(NormalVB.Stride), &(NormalVB.Offset));
+		Device.IASetVertexBuffers(2, 1, ColorVB.VertexBuffer, &(ColorVB.Stride), &(ColorVB.Offset));
+		Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+		Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
+		Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+		Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+	}
+
+	//IBL Prefiltered는 BakeQueue 구조이므로 자원 소실시 다시 요청할 수 있도록 별도로 저장
+	AssetManager->AddLoadedPrefilteredMap(OutputName, SourceSphereMap);
+
+	Device.PSSetShaderResources(127, 1, nullptr);
+}
+
+void Renderer::IBLBakeRenderPass()
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	std::vector<FPPendingIBLBakeRequest> Requests = AssetManager->ConsumePendingIBLBakeRequests();
+
+	for (const FPPendingIBLBakeRequest& Request : Requests)
+	{
+		BakeIrradianceMap(Request.SourceSphereMap, Request.IrradianceMapName);
+		BakePrefilteredMap(Request.SourceSphereMap, Request.PrefilteredMapName);
 	}
 }
 

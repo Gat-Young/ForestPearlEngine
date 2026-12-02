@@ -122,6 +122,9 @@ bool ForestPearlEngine::PreInitialize()
 
     AssetManager->AllAssetDataCreate();
 
+    //IBL 굽기용 BRDF LUT는 SkyLight와 무관하게 딱 한 번만 미리 구움
+    Render->BakeBRDFLUT();
+
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] AllAssetDataCreate() : ", profileID12);
 
     return true;
@@ -176,6 +179,8 @@ void ForestPearlEngine::GameLoop()
         // 단, Pass 별 객체를 만들기 보다는 Render Class에서 각 Pass의 함수를 만들어 호출 하는 방식으로 동작
         // Clear -> RenderPass 1 -> RenderPass 2 -> RenderPass 3 -> RenderPass N -> Preset 
         Render->ClearDepthStencil();
+        //IBL : AssetManager에 쌓인 굽기 요청을 소비해서 IrradianceMap/PrefilteredMap을 굽는다 (요청이 없으면 즉시 반환)
+        Render->IBLBakeRenderPass();
         Render->PreDepthStencilRenderPass();
         Render->SceneCaptureRenderPass();                   //Object를 그리기 전 반드시 먼저 수행
         Render->MeshRenderPass();

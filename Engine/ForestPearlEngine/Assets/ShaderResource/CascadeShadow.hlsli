@@ -3,10 +3,10 @@
 
 //Cascade ShadowMap
 //텍스처 배열 형태 : 각각의 레이어가 Cascade 1개에 대응됨.
-Texture2DArray<float> CascadeShadowMap : register(t126);
+Texture2DArray<float> CascadeShadowMap : register(t123);
 
 //텍스처 샘플러 (비교샘플러)  기본값은 s0
-SamplerComparisonState ShadowSampler : register(s14);       //PCF Percentage Closer Filtering
+SamplerComparisonState ShadowSampler : register(s13);       //PCF Percentage Closer Filtering
 
 //한 Light가 가질 수 있는 최대 Cascade 개수 (FPDirectionalLightComponent::SetCascadeCount()의 Clamp 값과 일치해야 함)
 #define MAX_CASCADE 8

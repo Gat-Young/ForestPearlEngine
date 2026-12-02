@@ -78,7 +78,7 @@ float4 PS_Main(
 
     //NormalMap 변환
     float3 BumpNormal = normalize(N.xyz);
-    CalculateBumpNormal(BumpMap, T, N, mWV, BumpNormal);
+    CalculateBumpNormal(BumpMap, T, N, mWV, 1.0f, BumpNormal);
 
     float4 DiffuseLit;
     float4 SpecularLit;

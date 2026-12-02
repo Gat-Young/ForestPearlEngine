@@ -59,6 +59,21 @@ private:
 	std::unordered_map<std::string, FPRenderTargetTexture2DInfo> LoadedRenderTargetTexture2DData;
 	std::unordered_map<std::string, FPRenderTargetData> RenderTargetData;
 
+	//Mip Chain RenderTarget (IBL PrefilteredMap)
+	//Mip Chain RenderTarget 생성 정보 저장 (일반 RenderTarget과 생성 호출이 달라 별도 map 사용, 범용 AssetManager 운용 함수로 남겨둠)
+	std::unordered_map<std::string, FPMipChainRenderTargetTexture2DInfo> LoadedMipChainRenderTargetTexture2DData;
+	std::unordered_map<std::string, FPMipChainRenderTargetData> MipChainRenderTargetData;
+
+	//IBL 굽기 대기 큐 (SetSphereMap에서 쌓고 Renderer가 프레임마다 가져가서 비움)
+	std::vector<FPPendingIBLBakeRequest> PendingIBLBakeRequests;
+
+	//BRDF_LUT는 SkyLight와 무관한 엔진 전역 자원이라 별도 저장소를 쓴다 (자원 소실시 Renderer BakeBRDFLUT 함수를 다시 호출해야 함)
+	std::unordered_map<std::string, std::string> LoadedBRDFLUT;
+
+	//IBL Irradiance Prefiltered 맵을 BakeQueue에 다시 넣을 때 쓰는 저장소 (Key: 결과 텍스처 이름, Value: 원본 SphereMap 이름)
+	std::unordered_map<std::string, std::string> LoadedIrradianceMap;
+	std::unordered_map<std::string, std::string> LoadedPrefilteredMap;
+
 	//DepthStencil
 	std::unordered_map<std::string, FPDepthStencilInfo> LoadedDepthStencilData;
 	std::unordered_map<std::string, FPDepthStencilData> DepthStencilData;
@@ -241,6 +256,36 @@ public:
 	bool HasRenderTargetData(std::string RenderTargetName);
 	void MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
 	void MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
+
+//Mip Chain Render Target Data (IBL PrefilteredMap)
+	FPMipChainRenderTargetData& GetMipChainRenderTargetData(std::string RenderTargetName);
+	void AddMipChainRenderTargetData(std::string RenderTargetName, FPMipChainRenderTargetData& RenderTargetData);
+	bool HasMipChainRenderTargetData(std::string RenderTargetName);
+
+	//Mip Chain Render Target Texture 2D Info (범용 AssetManager 운용 함수)
+	FPMipChainRenderTargetTexture2DInfo& GetMipChainRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName);
+	void AddMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData);
+	bool HasMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName);
+
+	void MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo);
+
+	//IBL 굽기 요청 (이미 구워져 있으면 큐에 쌓지 않고 재사용) / 소비 (가져가면서 큐를 비움)
+	void RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName);
+	std::vector<FPPendingIBLBakeRequest> ConsumePendingIBLBakeRequests();
+
+	//BRDF_LUT 자원 소실 대응용 저장소 (복구시 Renderer BakeBRDFLUT를 다시 호출)
+	bool HasLoadedBRDFLUT(std::string Name);
+	std::string& GetLoadedBRDFLUT(std::string Name);
+	void AddLoadedBRDFLUT(std::string Name);
+
+	//IBL 자원 소실 대응용 저장소 (BakeQueue에 다시 넣을 때 사용)
+	bool HasLoadedIrradianceMap(std::string Name);
+	std::string& GetLoadedIrradianceMap(std::string Name);
+	void AddLoadedIrradianceMap(std::string Name, std::string SourceSphereMap);
+
+	bool HasLoadedPrefilteredMap(std::string Name);
+	std::string& GetLoadedPrefilteredMap(std::string Name);
+	void AddLoadedPrefilteredMap(std::string Name, std::string SourceSphereMap);
 
 	//DepthStencil Info
 	FPDepthStencilInfo& GetDepthStencilInfoData(std::string DepthStencilName);

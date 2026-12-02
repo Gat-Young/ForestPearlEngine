@@ -1,0 +1,63 @@
+//
+// IBL PrefilteredMap 생성용 PixelShader (Engine 전용)
+//
+// 입력 EnvironmentMap(원본 SphereMap)을, Roughness(상수 버퍼로 전달됨)에 맞춰
+// GGX 중요도 샘플링으로 컨볼루션해서 기록한다. 밉 레벨 하나당 한 번씩, 총 IBL_PREFILTER_MIP_COUNT번 그려짐.
+//
+
+#include "IBL.hlsli"
+
+//밉 레벨마다 바뀌는 Roughness (Renderer::BakePrefilteredMap에서 밉 인덱스 / (IBL_PREFILTER_MIP_COUNT - 1)로 채움)
+cbuffer IBLPrefilterConstBuffer : register(b1)
+{
+    float Roughness;
+    float3 Padding_IBLPrefilter;
+};
+
+float4 PS_Main(
+                float4 pos : SV_POSITION,
+                float4 col : COLOR0,
+                float4 posv : TEXCOORD1,
+                float2 uv : TEXCOORD0,
+                float4 T : TEXCOORD2,
+                float4 N : TEXCOORD3,
+                bool IsFrontFace : SV_IsFrontFace
+                ) : SV_TARGET
+{
+    if (Roughness <= 0.0f)
+    {
+        return float4(
+        EnvironmentMap.SampleLevel(
+            IBLSampler, uv, 0
+        ).rgb,
+        1.0f
+    );
+    }
+    
+    float3 Normal = EquirectUVToDirection(uv);
+    float3 V = Normal;     //N = V 가정 (Split-Sum 근사의 표준 전제)
+
+    static const uint SAMPLE_COUNT = 1024;
+
+    float3 PrefilteredColor = float3(0.0f, 0.0f, 0.0f);
+    float TotalWeight = 0.0f;
+
+    [loop]
+    for (uint i = 0; i < SAMPLE_COUNT; ++i)
+    {
+        float2 Xi = Hammersley(i, SAMPLE_COUNT);
+        float3 H = ImportanceSampleGGX(Xi, Roughness, Normal);
+        float3 L = normalize(2.0f * dot(V, H) * H - V);
+
+        float NdotL = clamp(dot(Normal, L), 0.0f, 1.0f);
+        if (NdotL > 0.0f)
+        {
+            PrefilteredColor += EnvironmentMap.SampleLevel(IBLSampler, DirectionToEquirectUV(L), 0).rgb * NdotL;
+            TotalWeight += NdotL;
+        }
+    }
+
+    PrefilteredColor = TotalWeight > 0.0f ? PrefilteredColor / TotalWeight : float3(0.0f, 0.0f, 0.0f);
+
+    return float4(PrefilteredColor, 1.0f);
+}

@@ -43,6 +43,7 @@ DXGI_FORMAT RenderingDevice::FPRenderTargetFormatToDXGI_FORMAT(FPRenderTargetFor
 		{ FPRenderTargetFormat::RGBA8_SRGB, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB },
 		{ FPRenderTargetFormat::R16F,       DXGI_FORMAT_R16_FLOAT },
 		{ FPRenderTargetFormat::RGBA16F,    DXGI_FORMAT_R16G16B16A16_FLOAT },
+		{ FPRenderTargetFormat::RG16F,      DXGI_FORMAT_R16G16_FLOAT },
 		{ FPRenderTargetFormat::R32F,       DXGI_FORMAT_R32_FLOAT },
 		{ FPRenderTargetFormat::RGBA32F,    DXGI_FORMAT_R32G32B32A32_FLOAT },
 		{ FPRenderTargetFormat::RGBA10A2,   DXGI_FORMAT_R10G10B10A2_UNORM },
@@ -592,13 +593,13 @@ HRESULT RenderingDevice::CreateRTTex(UINT SizeX, UINT SizeY, UINT MSAA, bool Mip
 	return hr;
 }
 
-HRESULT RenderingDevice::CreateRTView(FPRenderTargetFormat& RenderTargetFormat, UINT MSAA, void* InRTTex, void** OutRTView)
+HRESULT RenderingDevice::CreateRTView(FPRenderTargetFormat& RenderTargetFormat, UINT MSAA, void* InRTTex, void** OutRTView, UINT MipSlice)
 {
 	D3D11_RENDER_TARGET_VIEW_DESC  RTVDesc = {};
 
 	RTVDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);		//Texture 와 동일 Format  유지
 	RTVDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;						//2D RT
-	RTVDesc.Texture2D.MipSlice = 0;												//2D RT 용 추가 설정 : 밉맵 분할용 밉맵레벨 인덱스
+	RTVDesc.Texture2D.MipSlice = MipSlice;												//2D RT 용 추가 설정 : 밉맵 분할용 밉맵레벨 인덱스
 
 	//MSAA 설정 사용
 	if (MSAA > 1)
@@ -639,6 +640,31 @@ HRESULT RenderingDevice::CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat
 
 	//외부 리턴
 	*OutSRVView = SRVView;
+
+	return hr;
+}
+
+HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCount, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex)
+{
+	//RT + SRV 겸용 Texture 하나에 밉 레벨 전체를 직접 담음 (MSAA 없음, 자동 밉 생성도 사용하지 않음 : 밉마다 직접 렌더링해서 채움)
+	D3D11_TEXTURE2D_DESC TextureDesc = {};
+	TextureDesc.Width = SizeX;
+	TextureDesc.Height = SizeY;
+	TextureDesc.MipLevels = MipCount;
+	TextureDesc.ArraySize = 1;
+	TextureDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);
+	TextureDesc.SampleDesc.Count = 1;
+	TextureDesc.SampleDesc.Quality = 0;
+	TextureDesc.Usage = D3D11_USAGE_DEFAULT;
+	TextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+	TextureDesc.CPUAccessFlags = 0;
+	TextureDesc.MiscFlags = 0;
+
+	ID3D11Texture2D* RTTex = nullptr;
+	HRESULT hr = Device->CreateTexture2D(&TextureDesc, NULL, &RTTex);
+	if (FAILED(hr)) { std::cout << "Mip Chain RT Tex 생성 실패" << "\n"; return hr; }
+
+	*OutRTTex = RTTex;
 
 	return hr;
 }

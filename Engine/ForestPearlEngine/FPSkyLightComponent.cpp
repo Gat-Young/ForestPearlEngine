@@ -1,9 +1,12 @@
 #include "FPSkyLightComponent.h"
 #include "FPGameInstance.h"
+#include "FPAssetManager.h"
 
 FPSkyLightComponent::FPSkyLightComponent(FPActor* Owner) : FPLightComponentBase(Owner)
 {
 	RegistSkyLightRenderList();
+
+	SetSphereMap(this->SphereMap);
 }
 
 FPSkyLightComponent::~FPSkyLightComponent()
@@ -21,7 +24,9 @@ void FPSkyLightComponent::RegistSkyLightRenderList()
 	RenderItem->Active = &(this->isActive);
 	RenderItem->LightIntensity = &(this->LightIntensity);
 	RenderItem->LightColor = &(this->LightColor);
-	RenderItem->CubeMap = &(this->CubeMap);
+	RenderItem->SphereMap = &(this->SphereMap);
+	RenderItem->IrradianceMap = &(this->IrradianceMap);
+	RenderItem->PrefilteredMap = &(this->PrefilteredMap);
 }
 
 void FPSkyLightComponent::SetRealTimeCapture(bool RealTimeCapture)
@@ -39,7 +44,14 @@ void FPSkyLightComponent::SetLightColor(FPVector4 Color)
 	this->LightColor = Color;
 }
 
-void FPSkyLightComponent::SetCubeMap(std::string CubeMap)
+void FPSkyLightComponent::SetSphereMap(std::string SphereMap)
 {
-	this->CubeMap = CubeMap;
+	this->SphereMap = SphereMap;
+
+	this->IrradianceMap = SphereMap + "_IrradianceMap";
+	this->PrefilteredMap = SphereMap + "_PrefilteredMap";
+
+	//이미 구워져 있다면(같은 이름) AssetManager가 재사용하고, 없을 때만 굽기 큐에 쌓임
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	AssetManager->RequestIBLBake(this->SphereMap, this->IrradianceMap, this->PrefilteredMap);
 }

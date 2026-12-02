@@ -69,6 +69,12 @@
     <ClInclude Include="GameMode.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\Input_Camera.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipWeapons.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="GameController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -97,6 +103,12 @@
     </ClCompile>
     <ClCompile Include="GameMode.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\Input_Camera.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipWeapons.cpp">
+      <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="GameController.cpp">
       <Filter>Source Files</Filter>

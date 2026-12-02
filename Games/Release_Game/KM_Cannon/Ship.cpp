@@ -1,4 +1,4 @@
-#include "Ship.h"
+﻿#include "Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAController.h"
@@ -9,7 +9,25 @@
 #include "ForestPearlEngine/FPCameraComponent.h"
 #include "ForestPearlEngine/FPSpringArmComponent.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
+#include "KMCannon/Input_Camera.h"
+#include "KMCannon/Input_KMCannon.h"
 #include <iostream>
+#include <algorithm>
+
+namespace
+{
+	// 키가 지금 눌려 있는지 (Windows 기본 함수, 좌우 Shift 구분 가능)
+	bool IsKeyHeld(int VKey)
+	{
+		return (GetAsyncKeyState(VKey) & 0x8000) != 0;
+	}
+
+	// 왼쪽 Shift 만 확인 : 엔진 입력은 좌우 Shift 를 VK_SHIFT 하나로 저장해서 구분이 안 됨
+	bool IsLShiftDown()
+	{
+		return IsKeyHeld(VK_LSHIFT);
+	}
+}
 
 void Ship::ResetView(FInputValue Value)
 {
@@ -23,6 +41,7 @@ void Ship::ResetView(FInputValue Value)
 	SpringArm->SetRelativeRotation(InitialArmTransform.Rotation);
 	SpringArm->SetRelativeScale3D(InitialArmTransform.Scale);
 	SpringArm->TargetArmLength = InitialArmLength;
+	CameraMode = ECameraMode::ThirdPerson;	// 처음 배치 = 3인칭
 
 	// CameraMove에서 변경했던 컨트롤러 회전을 취소
 	if (GetController() != nullptr)
@@ -36,358 +55,6 @@ void Ship::ResetView(FInputValue Value)
 }
 void Ship::Initialize()
 {
-	//JosenShip Model
-	//const char* JosenShipMeshNames[] =
-	//{
-	//	"SM_Anchor_StaticMesh",
-	//	"SM_Bollard_StaticMesh",
-	//	"SM_Bollard1_StaticMesh",
-	//	"SM_Bollard2_StaticMesh",
-	//	"SM_Bollard3_StaticMesh",
-	//	"SM_Cauldron01a1_StaticMesh",
-	//	"SM_Cauldron01a2_StaticMesh",
-	//	"SM_Cauldron01a3_StaticMesh",
-	//	"SM_Cauldron01a4_StaticMesh",
-	//	"SM_Cauldron02a1_StaticMesh",
-	//	"SM_Cauldron02a2_StaticMesh",
-	//	"SM_Cauldron02a3_StaticMesh",
-	//	"SM_Cauldron02a4_StaticMesh",
-	//	"SM_Cauldron03a1_StaticMesh",
-	//	"SM_Cauldron03a2_StaticMesh",
-	//	"SM_Cauldron03a3_StaticMesh",
-	//	"SM_Cauldron03a4_StaticMesh",
-	//	"SM_Door01a_StaticMesh",
-	//	"SM_Door01a1_StaticMesh",
-	//	"SM_Door01a2_StaticMesh",
-	//	"SM_Door01a3_StaticMesh",
-	//	"SM_Door01a4_StaticMesh",
-	//	"SM_Door01a5_StaticMesh",
-	//	"SM_Door01a6_StaticMesh",
-	//	"SM_Door01a7_StaticMesh",
-	//	"SM_Door01a8_StaticMesh",
-	//	"SM_Door01a9_StaticMesh",
-	//	"SM_Door01a10_StaticMesh",
-	//	"SM_Door01a11_StaticMesh",
-	//	"SM_Door01a12_StaticMesh",
-	//	"SM_Door01a13_StaticMesh",
-	//	"SM_Door01a14_StaticMesh",
-	//	"SM_Door01a15_StaticMesh",
-	//	"SM_Door01a16_StaticMesh",
-	//	"SM_Door01a17_StaticMesh",
-	//	"SM_Door01a18_StaticMesh",
-	//	"SM_Door01a19_StaticMesh",
-	//	"SM_Door01a20_StaticMesh",
-	//	"SM_Door01a21_StaticMesh",
-	//	"SM_Door01a22_StaticMesh",
-	//	"SM_Door01a23_StaticMesh",
-	//	"SM_Door01a24_StaticMesh",
-	//	"SM_Door01a25_StaticMesh",
-	//	"SM_Door01a26_StaticMesh",
-	//	"SM_Door01a27_StaticMesh",
-	//	"SM_Door01a28_StaticMesh",
-	//	"SM_Door01a29_StaticMesh",
-	//	"SM_Door01a30_StaticMesh",
-	//	"SM_Door01a31_StaticMesh",
-	//	"SM_Door01a32_StaticMesh",
-	//	"SM_Door01a33_StaticMesh",
-	//	"SM_Fence01a_StaticMesh",
-	//	"SM_Fence01a1_StaticMesh",
-	//	"SM_Fence01a2_StaticMesh",
-	//	"SM_Fence01a3_StaticMesh",
-	//	"SM_Fence01a4_StaticMesh",
-	//	"SM_Fence01a5_StaticMesh",
-	//	"SM_Fence01a6_StaticMesh",
-	//	"SM_Fence01a7_StaticMesh",
-	//	"SM_Fence01a8_StaticMesh",
-	//	"SM_Fence01a9_StaticMesh",
-	//	"SM_Fence01a10_StaticMesh",
-	//	"SM_Fence01a11_StaticMesh",
-	//	"SM_Fence01a17_StaticMesh",
-	//	"SM_Fence01a18_StaticMesh",
-	//	"SM_Fence01a19_StaticMesh",
-	//	"SM_Fence01a20_StaticMesh",
-	//	"SM_Fence01a21_StaticMesh",
-	//	"SM_Fence01a22_StaticMesh",
-	//	"SM_Fence01a23_StaticMesh",
-	//	"SM_Fence01a24_StaticMesh",
-	//	"SM_Fence01a25_StaticMesh",
-	//	"SM_Fence01a26_StaticMesh",
-	//	"SM_Fence01a27_StaticMesh",
-	//	"SM_Fence01a28_StaticMesh",
-	//	"SM_Fence01a29_StaticMesh",
-	//	"SM_Fence01a30_StaticMesh",
-	//	"SM_Fence01a31_StaticMesh",
-	//	"SM_Fence01a32_StaticMesh",
-	//	"SM_Fence01b_StaticMesh",
-	//	"SM_Fence01b1_StaticMesh",
-	//	"SM_Fence01b2_StaticMesh",
-	//	"SM_Fence01b3_StaticMesh",
-	//	"SM_Fence01b4_StaticMesh",
-	//	"SM_Fence01b5_StaticMesh",
-	//	"SM_Fence01b6_StaticMesh",
-	//	"SM_Fence01b7_StaticMesh",
-	//	"SM_Fence01c_StaticMesh",
-	//	"SM_Fence01c1_StaticMesh",
-	//	"SM_Fence01c2_StaticMesh",
-	//	"SM_Fence01c3_StaticMesh",
-	//	"SM_Fence01c4_StaticMesh",
-	//	"SM_Fence01c5_StaticMesh",
-	//	"SM_Fence01c6_StaticMesh",
-	//	"SM_Fence01c7_StaticMesh",
-	//	"SM_Fence01c8_StaticMesh",
-	//	"SM_Fence01c9_StaticMesh",
-	//	"SM_Fence01c10_StaticMesh",
-	//	"SM_Fence01c11_StaticMesh",
-	//	"SM_Fence01c12_StaticMesh",
-	//	"SM_Fence01c13_StaticMesh",
-	//	"SM_Fence01c14_StaticMesh",
-	//	"SM_Fence01c15_StaticMesh",
-	//	"SM_Fence01c16_StaticMesh",
-	//	"SM_Fence01c17_StaticMesh",
-	//	"SM_Fence01c18_StaticMesh",
-	//	"SM_Fence01c19_StaticMesh",
-	//	"SM_Fence01c20_StaticMesh",
-	//	"SM_Fence01c21_StaticMesh",
-	//	"SM_Fence01c22_StaticMesh",
-	//	"SM_Fence01c23_StaticMesh",
-	//	"SM_Fence01c24_StaticMesh",
-	//	"SM_Fence01c25_StaticMesh",
-	//	"SM_Fence01c26_StaticMesh",
-	//	"SM_Fence01c27_StaticMesh",
-	//	"SM_Fence01c28_StaticMesh",
-	//	"SM_Fence01c29_StaticMesh",
-	//	"SM_Fence01c30_StaticMesh",
-	//	"SM_Fence01c31_StaticMesh",
-	//	"SM_Fence01c32_StaticMesh",
-	//	"SM_Fence01c33_StaticMesh",
-	//	"SM_Fence01c34_StaticMesh",
-	//	"SM_Fence01c35_StaticMesh",
-	//	"SM_Fence01c36_StaticMesh",
-	//	"SM_Fence01c37_StaticMesh",
-	//	"SM_Fence01c38_StaticMesh",
-	//	"SM_Fence01c39_StaticMesh",
-	//	"SM_Fence01c40_StaticMesh",
-	//	"SM_Fence01c41_StaticMesh",
-	//	"SM_Fence01c42_StaticMesh",
-	//	"SM_Fence01c43_StaticMesh",
-	//	"SM_Fence01c44_StaticMesh",
-	//	"SM_Fence01c45_StaticMesh",
-	//	"SM_Fence01c46_StaticMesh",
-	//	"SM_Fence01c47_StaticMesh",
-	//	"SM_Fence01c48_StaticMesh",
-	//	"SM_Fence01c49_StaticMesh",
-	//	"SM_Fence01c50_StaticMesh",
-	//	"SM_Fence01c51_StaticMesh",
-	//	"SM_Fence01c52_StaticMesh",
-	//	"SM_Fence01d_StaticMesh",
-	//	"SM_Fence01d1_StaticMesh",
-	//	"SM_Fence02a_StaticMesh",
-	//	"SM_Fence02a1_StaticMesh",
-	//	"SM_Fence02a2_StaticMesh",
-	//	"SM_Fence02a3_StaticMesh",
-	//	"SM_Firewood_StaticMesh",
-	//	"SM_Firewood1_StaticMesh",
-	//	"SM_Firewood2_StaticMesh",
-	//	"SM_Flag01a_StaticMesh",
-	//	"SM_Flag01b_StaticMesh",
-	//	"SM_Flag01b1_StaticMesh",
-	//	"SM_Flag01c_StaticMesh",
-	//	"SM_Flag01c1_StaticMesh",
-	//	"SM_Floor01a_StaticMesh",
-	//	"SM_Floor01a1_StaticMesh",
-	//	"SM_Floor01a2_StaticMesh",
-	//	"SM_Floor01a3_StaticMesh",
-	//	"SM_Floor01a4_StaticMesh",
-	//	"SM_Floor01a5_StaticMesh",
-	//	"SM_Floor01a6_StaticMesh",
-	//	"SM_Floor01a7_StaticMesh",
-	//	"SM_Floor01a8_StaticMesh",
-	//	"SM_Floor01a9_StaticMesh",
-	//	"SM_Floor01a10_StaticMesh",
-	//	"SM_Floor02a_StaticMesh",
-	//	"SM_Floor02a1_StaticMesh",
-	//	"SM_Floor02a2_StaticMesh",
-	//	"SM_Handle_StaticMesh",
-	//	"SM_Horong_StaticMesh",
-	//	"SM_Hull_StaticMesh",
-	//	"SM_Lintel01a_StaticMesh",
-	//	"SM_Lintel02a_StaticMesh",
-	//	"SM_Mast01a_StaticMesh",
-	//	"SM_Mast02a_StaticMesh",
-	//	"SM_Oar_StaticMesh",
-	//	"SM_Oar1_StaticMesh",
-	//	"SM_Oar2_StaticMesh",
-	//	"SM_Oar3_StaticMesh",
-	//	"SM_Oar4_StaticMesh",
-	//	"SM_Oar5_StaticMesh",
-	//	"SM_Oar6_StaticMesh",
-	//	"SM_Oar7_StaticMesh",
-	//	"SM_Oar8_StaticMesh",
-	//	"SM_Oar9_StaticMesh",
-	//	"SM_Oar10_StaticMesh",
-	//	"SM_Oar11_StaticMesh",
-	//	"SM_Oar12_StaticMesh",
-	//	"SM_Oar13_StaticMesh",
-	//	"SM_Oar14_StaticMesh",
-	//	"SM_Oar15_StaticMesh",
-	//	"SM_Pillar_StaticMesh",
-	//	"SM_Pillar1_StaticMesh",
-	//	"SM_Pillar2_StaticMesh",
-	//	"SM_Pillar3_StaticMesh",
-	//	"SM_Pillar4_StaticMesh",
-	//	"SM_Pillar5_StaticMesh",
-	//	"SM_Pillar6_StaticMesh",
-	//	"SM_Pillar7_StaticMesh",
-	//	"SM_Pillar8_StaticMesh",
-	//	"SM_Pillar9_StaticMesh",
-	//	"SM_Pillar10_StaticMesh",
-	//	"SM_Pillar11_StaticMesh",
-	//	"SM_Pillar12_StaticMesh",
-	//	"SM_Pillar13_StaticMesh",
-	//	"SM_Pillar14_StaticMesh",
-	//	"SM_Pillar15_StaticMesh",
-	//	"SM_Pillar16_StaticMesh",
-	//	"SM_Pillar17_StaticMesh",
-	//	"SM_Pillar18_StaticMesh",
-	//	"SM_Pillar19_StaticMesh",
-	//	"SM_Pillar20_StaticMesh",
-	//	"SM_Pillar21_StaticMesh",
-	//	"SM_Pillar22_StaticMesh",
-	//	"SM_Pillar23_StaticMesh",
-	//	"SM_Pillar24_StaticMesh",
-	//	"SM_Pillar25_StaticMesh",
-	//	"SM_Pillar26_StaticMesh",
-	//	"SM_Pillar27_StaticMesh",
-	//	"SM_Pillar28_StaticMesh",
-	//	"SM_Pillar29_StaticMesh",
-	//	"SM_Pillar30_StaticMesh",
-	//	"SM_Pillar31_StaticMesh",
-	//	"SM_Pillar32_StaticMesh",
-	//	"SM_Pillar33_StaticMesh",
-	//	"SM_Pillar34_StaticMesh",
-	//	"SM_Pillar35_StaticMesh",
-	//	"SM_Pillar36_StaticMesh",
-	//	"SM_Pillar37_StaticMesh",
-	//	"SM_Pillar38_StaticMesh",
-	//	"SM_Pillar39_StaticMesh",
-	//	"SM_Pillar40_StaticMesh",
-	//	"SM_Pillar41_StaticMesh",
-	//	"SM_Pillar42_StaticMesh",
-	//	"SM_Pillar43_StaticMesh",
-	//	"SM_Pillar44_StaticMesh",
-	//	"SM_Pillar45_StaticMesh",
-	//	"SM_Pillar46_StaticMesh",
-	//	"SM_Pillar47_StaticMesh",
-	//	"SM_Pillar48_StaticMesh",
-	//	"SM_Pillar49_StaticMesh",
-	//	"SM_Roof_StaticMesh",
-	//	"SM_Rope01a1_StaticMesh",
-	//	"SM_Rope01a2_StaticMesh",
-	//	"SM_Rope01a3_StaticMesh",
-	//	"SM_Rope01a4_StaticMesh",
-	//	"SM_Rope01a5_StaticMesh",
-	//	"SM_Rope01a6_StaticMesh",
-	//	"SM_Rope01a7_StaticMesh",
-	//	"SM_Rope01a8_StaticMesh",
-	//	"SM_Rope01a9_StaticMesh",
-	//	"SM_Rope01a10_StaticMesh",
-	//	"SM_Rope01a11_StaticMesh",
-	//	"SM_Rope02a_StaticMesh",
-	//	"SM_Rope02a1_StaticMesh",
-	//	"SM_Rope02a2_StaticMesh",
-	//	"SM_Rope02a3_StaticMesh",
-	//	"SM_Rope02a4_StaticMesh",
-	//	"SM_Rope02a5_StaticMesh",
-	//	"SM_Rope02a6_StaticMesh",
-	//	"SM_Rope02a7_StaticMesh",
-	//	"SM_Rope02a8_StaticMesh",
-	//	"SM_Rope02a9_StaticMesh",
-	//	"SM_Rope02a10_StaticMesh",
-	//	"SM_Rope02a11_StaticMesh",
-	//	"SM_Rope02a12_StaticMesh",
-	//	"SM_Rope02a13_StaticMesh",
-	//	"SM_Rope02a14_StaticMesh",
-	//	"SM_Rope02a15_StaticMesh",
-	//	"SM_Stair01a_StaticMesh",
-	//	"SM_Stair01a1_StaticMesh",
-	//	"SM_Stair02a_StaticMesh",
-	//	"SM_Straw_Bag_StaticMesh",
-	//	"SM_Straw_Bag1_StaticMesh",
-	//	"SM_Straw_Bag2_StaticMesh",
-	//	"SM_Straw_Bag3_StaticMesh",
-	//	"SM_Straw_Bag4_StaticMesh",
-	//	"SM_Straw_Bag5_StaticMesh",
-	//	"SM_Straw_Bag6_StaticMesh",
-	//	"SM_Straw_Bag7_StaticMesh",
-	//	"SM_Straw_Bag8_StaticMesh",
-	//	"SM_Wall01a_StaticMesh",
-	//	"SM_Wall01a1_StaticMesh",
-	//	"SM_Wall01a2_StaticMesh",
-	//	"SM_Wall01a3_StaticMesh",
-	//	"SM_Wall01a4_StaticMesh",
-	//	"SM_Wall01a5_StaticMesh",
-	//	"SM_Wall01a6_StaticMesh",
-	//	"SM_Wall01a7_StaticMesh",
-	//	"SM_Wall01a8_StaticMesh",
-	//	"SM_Wall01a9_StaticMesh",
-	//	"SM_Wall01a10_StaticMesh",
-	//	"SM_Wall01a11_StaticMesh",
-	//	"SM_Wall01a12_StaticMesh",
-	//	"SM_Wall01a13_StaticMesh",
-	//	"SM_Wall01b_StaticMesh",
-	//	"SM_Wall01b1_StaticMesh",
-	//	"SM_Wall02a_StaticMesh",
-	//	"SM_Wall02a1_StaticMesh",
-	//	"SM_Wall02a2_StaticMesh",
-	//	"SM_Wall02b_StaticMesh",
-	//	"SM_Wall02b1_StaticMesh",
-	//	"SM_Wall02b2_StaticMesh",
-	//	"SM_Wall02b3_StaticMesh",
-	//	"SM_Wall03a_StaticMesh",
-	//	"SM_Wall03b_StaticMesh",
-	//	"SM_Wall03b1_StaticMesh",
-	//	"SM_Wall04a_StaticMesh",
-	//	"SM_Wall04a1_StaticMesh",
-	//	"SM_Wall04a2_StaticMesh",
-	//	"SM_Wall04a3_StaticMesh",
-	//	"SM_Wall04a4_StaticMesh",
-	//	"SM_Wall04a5_StaticMesh",
-	//	"SM_Wall04a6_StaticMesh",
-	//	"SM_Wall04a7_StaticMesh",
-	//	"SM_Wall04a8_StaticMesh",
-	//	"SM_Wall04a9_StaticMesh",
-	//	"SM_Wall04a10_StaticMesh",
-	//	"SM_Wall04a11_StaticMesh",
-	//	"SM_Wall04a12_StaticMesh",
-	//	"SM_Wall04a13_StaticMesh",
-	//	"SM_Wall04a14_StaticMesh",
-	//	"SM_Wall04a15_StaticMesh",
-	//	"SM_Wall04a16_StaticMesh",
-	//	"SM_Wall04a17_StaticMesh",
-	//	"SM_Wall04a18_StaticMesh",
-	//	"SM_Wall04a19_StaticMesh",
-	//	"SM_Wall04a20_StaticMesh",
-	//	"SM_Wall04a21_StaticMesh",
-	//	"SM_Wall04a22_StaticMesh",
-	//	"SM_Wall04a23_StaticMesh",
-	//	"SM_Wall04a24_StaticMesh",
-	//	"SM_Wall04a25_StaticMesh",
-	//	"SM_Wall04a26_StaticMesh",
-	//	"SM_Window_StaticMesh",
-	//	"SM_Window1_StaticMesh",
-	//	"SM_Window2_StaticMesh",
-	//	"SM_Window3_StaticMesh",
-	//	"SM_Window4_StaticMesh",
-	//	"SM_Window5_StaticMesh"
-	//};
-
-	//for (const char* MeshName : JosenShipMeshNames)
-	//{
-	//	FPStaticMeshComponent* MeshComponent = new FPStaticMeshComponent(this, MeshName);
-	//	MeshComponent->SetupAttachment(RootComponent);
-	//	JosenShipMeshes.push_back(MeshComponent);
-	//}
-
 	ShieldPivot = new FPSceneComponent(this);
 	ShieldPivot->SetupAttachment(RootComponent);
 	ShieldPivot->SetRelativeLocation({ 0.0f, 2.0f, 0.0f });
@@ -397,9 +64,10 @@ void Ship::Initialize()
 	SpringArm = new FPSpringArmComponent(this);
 	SpringArm->SetupAttachment(RootComponent);
 	SpringArm->TargetArmLength = 42.0f;
-	SpringArm->SetRelativeLocation({ 0.0f, 4.0f, 0.0f });
+	ArmLengthMax = SpringArm->TargetArmLength + 100.f;	// 길어지는 한계 = 지금 길이
 	SpringArm->SetRelativeRotation({ 12.0f, 0.0f, 0.0f });
 	//SpringArm->AddRelativeRotation({ 0.0f, -19.0f, 0.0f });
+	SpringArm->SetRelativeLocation({ 0.0f, 4.0f, 0.0f });
 	SpringArm->bUsePawnControlRotation = true;
 
 	PlayerCamera = new FPCameraComponent(this);
@@ -411,10 +79,10 @@ void Ship::Initialize()
 		return;
 
 	Controller->GetInputComponent().BindMethod("IA_SetMoveTriangel", this, EKeyState::Pressed, &Ship::Move);
-	Controller->GetInputComponent().BindMethod("IA_SetMoveCamera", this, EKeyState::Pressed, &Ship::CameraMove);
-	Controller->GetInputComponent().BindMethod("IA_ZoomCamera", this, EKeyState::Pressed, &Ship::CameraZoom);
 
-	Controller->GetInputComponent().BindMethod("IA_ResetView", this, EKeyState::Down, &Ship::ResetView);
+	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (W A S D · 휠 · Tab · F9)
+	Input_KMCannon::Setup(Controller->GetInputComponent(), this, &Ship::CannonInput);	//대포 키 등록 + 연결 (Enter + 1 ~ 6)
+	Weapons.Init(GetWorld());
 	Controller->Possess(this);
 }
 
@@ -438,11 +106,21 @@ void Ship::Tick()
 	float RotateSpeed = 360.0f;
 	ShieldPivot->AddLocalRotation(FPVector3{ 0.0f, 0.0f, RotateSpeed * GetWorld()->GetGameTimer()->DeltaTime() });
 
+	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
+
 	__super::Tick();
 }
 
 void Ship::Move(FInputValue Value)
 {
+	// 왼Shift 누른 채 ↑↓ : 배를 움직이지 않고 스프링암 길이만 조절
+	if (IsLShiftDown())
+	{
+		// ↑ = Value.Y +1 → 짧아짐 / ↓ = -1 → 길어짐
+		AddArmLength(-Value.Y * ArmZoomSpeed * GetWorld()->GetGameTimer()->DeltaTime());
+		return;
+	}
+
 	//std::cout << "Actor Move [ " << GetActorLocation().x << " : " << GetActorLocation().y << " : " << GetActorLocation().z << " ]\n";
 	float mov = 10.0f;
 	float move_x = Value.X * mov * (GetWorld()->GetGameTimer()->DeltaTime());
@@ -452,6 +130,12 @@ void Ship::Move(FInputValue Value)
 
 void Ship::CameraMove(FInputValue value)
 {
+	// 왼Shift 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 카메라 회전 안 함
+	if (IsLShiftDown())
+	{
+		return;
+	}
+
 	FPAController* Controller = GetController();
 
 	std::cout << "PlayerController Rotation [ " << Controller->GetActorRotation().x << " : " << Controller->GetActorRotation().y << " : " << Controller->GetActorRotation().z << " ]\n";
@@ -465,8 +149,10 @@ void Ship::CameraMove(FInputValue value)
 	float move_x = value.X * mov * (GetWorld()->GetGameTimer()->DeltaTime());
 	float move_y = value.Y * mov * (GetWorld()->GetGameTimer()->DeltaTime());
 
-	float YawDelta = -move_x;
-	float PitchDelta = move_y;
+	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
+	float TurnSign = CameraModeSettings[static_cast<int>(CameraMode)].TurnSign;
+	float YawDelta = -move_x * TurnSign;
+	float PitchDelta = move_y * TurnSign;
 
 	AddControllerYawInput(YawDelta);
 	AddControllerPitchInput(PitchDelta);
@@ -480,5 +166,61 @@ void Ship::CameraZoom(FInputValue Value)
 	std::cout << "CameraZoom : " << Value.X << " : " << Value.Y << "\n";
 	float mov = 30.0f;
 	float mov_size = Value.Y * mov * (GetWorld()->GetGameTimer()->DeltaTime());
-	SpringArm->TargetArmLength = SpringArm->TargetArmLength + mov_size;
+	AddArmLength(mov_size);
+}
+
+float Ship::GetArmLength() const
+{
+	return SpringArm->TargetArmLength;
+}
+
+FPVector3 Ship::GetPivotLocation() const
+{
+	return SpringArm->GetRelativeLocation();
+}
+
+void Ship::AddArmLength(float Delta)
+{
+	SpringArm->TargetArmLength = std::clamp(SpringArm->TargetArmLength + Delta, ArmLengthMin, ArmLengthMax);
+}
+
+void Ship::AdjustPivot(float DeltaTime)
+{
+	if (IsLShiftDown() == false)
+	{
+		return;
+	}
+
+	// 키 한 쌍 → -1 / 0 / +1
+	auto Axis = [](int PlusKey, int MinusKey)
+		{
+			return (IsKeyHeld(PlusKey) ? 1.0f : 0.0f) - (IsKeyHeld(MinusKey) ? 1.0f : 0.0f);
+		};
+
+	float Step = PivotMoveSpeed * DeltaTime;
+	FPVector3 Pivot = SpringArm->GetRelativeLocation();
+	Pivot.x += Axis('Q', 'A') * Step;	// Q 증가 / A 감소 (좌우)
+	Pivot.y += Axis('W', 'S') * Step;	// S 올림 / W 내림 (높이)
+	Pivot.z += Axis('E', 'D') * Step;	// E 증가 / D 감소 (앞뒤)
+	SpringArm->SetRelativeLocation(Pivot);
+}
+void Ship::ToggleCameraMode(FInputValue Value)
+{
+	// 떠나는 모드에 지금 값 저장 → 왼Shift 키로 맞춘 값이 모드별로 남음
+	FCameraModeSetting& Current = CameraModeSettings[static_cast<int>(CameraMode)];
+	Current.ArmLength = SpringArm->TargetArmLength;
+	Current.Pivot = SpringArm->GetRelativeLocation();
+
+	CameraMode = (CameraMode == ECameraMode::ThirdPerson) ? ECameraMode::FirstPerson : ECameraMode::ThirdPerson;
+
+	// 들어가는 모드의 값 적용 (즉시 바뀜, 부드러운 전환은 4단계)
+	const FCameraModeSetting& Next = CameraModeSettings[static_cast<int>(CameraMode)];
+	SpringArm->TargetArmLength = std::clamp(Next.ArmLength, ArmLengthMin, ArmLengthMax);
+	SpringArm->SetRelativeLocation(Next.Pivot);
+}
+
+void Ship::CannonInput(FInputValue Value)
+{
+	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
+	Input_KMCannon::OnKeyDown(Weapons);
 }

@@ -7,11 +7,16 @@
 #include "ForestPearlEngine/ForestPearlEngine.h"
 #include <iostream>
 #include <Windows.h>
+#include "Ship.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 
 void UI::Initialize()
 {
 	SetUIContext(&AlwaysOn, 1, 1, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	FPSText = TextComponets.back();
+
+	SetUIContext(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, _T(""));
+	CameraInfoText = TextComponets.back();
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	Text1 = TextComponets.back();
@@ -88,6 +93,24 @@ void UI::Tick()
 {
 	ShowInfo();
 	CalFPS(1, 1);
+	ShowCameraInfo();
+}
+
+void UI::ShowCameraInfo()
+{
+	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+	if (PlayerShip == nullptr)
+	{
+		return;
+	}
+
+	FPVector3 Pivot = PlayerShip->GetPivotLocation();
+	TCHAR text[128];
+	_stprintf_s(text, _T("[%s] Arm=%.1f (min %.1f / max %.1f)   Pivot=(%.1f, %.1f, %.1f)"),
+		(PlayerShip->CameraMode == ECameraMode::FirstPerson) ? _T("1인칭") : _T("3인칭"),
+		PlayerShip->GetArmLength(),PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
+		Pivot.x, Pivot.y, Pivot.z);
+	CameraInfoText->SetTextData(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
 }
 
 void UI::CalFPS(int x, int y)

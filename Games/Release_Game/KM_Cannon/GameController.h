@@ -40,5 +40,4 @@ class GameController : public FPAController
 
 		void SetDirectionalLight(FInputValue Value);
 
-		void KMCannonInput(FInputValue Value);	//KMCannon keys -> Input_KMCannon (Enter / Enter+1,2,3)
 };

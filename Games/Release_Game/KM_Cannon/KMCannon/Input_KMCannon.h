@@ -1,25 +1,26 @@
 ﻿#pragma once
+#include "ForestPearlEngine/Object/Components/InputComponent.h"
 
-class FPWorld;
-class FPInputComponent;
+class ShipWeapons;
 
 //////////////////////////////////////////////////////////////////////////////
 //
 // KMCannon 키 입력 창구 (Loader_KMCannon · API_KMCannon 과 같은 방식)
 //
-//  키 배치 · 무엇을 쏠지는 전부 여기서 정함. 컨트롤러는 아래 세 줄만 가짐
-//    1) Initialize : Input_KMCannon::AddMappings(GetInputComponent());
-//    2) Initialize : GetInputComponent().BindMethod(Input_KMCannon::IA_NAME, this, EKeyState::Down, &GameController::KMCannonInput);
-//    3) 멤버 함수  : void KMCannonInput(FInputValue) { Input_KMCannon::OnKeyDown(GetWorld()); }
+//  키 배치 · 연결 · 키 조합 해석은 여기서 정함. 무엇을 쏠지는 ShipWeapons. Ship 은 아래 두 줄만 가짐
+//    1) Initialize : Input_KMCannon::Setup(Controller->GetInputComponent(), this, &Ship::CannonInput);
+//    2) 멤버 함수  : void CannonInput(FInputValue) { Input_KMCannon::OnKeyDown(Weapons); }
 //
 //  ※ 엔진 입력은 "컨트롤러(또는 빙의한 폰) 의 멤버 함수" 에만 이벤트를 보냄
 //     (FPInputComponent : BindObj 가 PlayerController / PossessedPawn 이 아니면 건너뜀)
-//     → 컨트롤러에 받는 함수 하나는 꼭 있어야 하고, 그 함수는 여기로 넘기기만 함
+//     → 빙의한 폰(Ship) 에 받는 함수 하나는 꼭 있어야 하고, 그 함수는 여기로 넘기기만 함
 //
 //  키 (전부 IA_NAME 하나로 묶고, 눌린 순간 어떤 키가 눌려 있는지 보고 나눔)
 //    Enter 누른 채 1 / 2 / 3 : 배 전체 / 왼쪽 / 오른쪽 일제 사격 (포구마다 빛)
 //    Enter 누른 채 4 / 5 / 6 : 위와 같은데 빛 없이 (섬광 · 연기 · 포탄만)
 //    Enter 만                : 아무것도 안 함
+//
+//  카메라 키 (F9 · Tab · 휠 · W A S D) 는 Input_Camera 에서
 //
 //  ※ 엔진은 키 하나에 액션 하나 (먼저 등록한 것이 이김) → 다른 곳에서 Enter · 1 ~ 6 을 쓰면 안 됨
 //
@@ -27,6 +28,14 @@ namespace Input_KMCannon
 {
 	extern const char* IA_NAME;
 
-	void AddMappings(FPInputComponent& Input);	//Enter · 1 · 2 · 3 → IA_NAME
-	void OnKeyDown(FPWorld* World);				//IA_NAME 의 Down 에서 부름
+	void AddMappings(FPInputComponent& Input);	//Enter · 1 ~ 6 → IA_NAME
+	void OnKeyDown(ShipWeapons& Weapons);		//IA_NAME 의 Down 에서 부름 → 눌린 조합대로 Weapons.Fire
+
+	//연결 + 키 등록 한 번에. 컨트롤러 타입은 몰라도 되게 템플릿 (BindMethod 가 템플릿이라 헤더에 둠)
+	template<typename TController>
+	void Setup(FPInputComponent& Input, TController* Controller, void(TController::* OnKey)(FInputValue))
+	{
+		Input.BindMethod(IA_NAME, Controller, EKeyState::Down, OnKey);
+		AddMappings(Input);
+	}
 }

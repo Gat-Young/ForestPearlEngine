@@ -1,5 +1,6 @@
 ﻿#include "Input_KMCannon.h"
 #include "API_KMCannon.h"
+#include "ShipWeapons.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 
 const char* Input_KMCannon::IA_NAME = "IA_KMCannon";
@@ -34,16 +35,12 @@ void Input_KMCannon::AddMappings(FPInputComponent& Input)
 	FModifyInfo Trigger = { ESwizzle::XYZ, ENegative::Positive };
 	Input.AddMappingKey(IA_NAME, KEY_FIRE, Trigger);
 
-	//키보드
-	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
-	Input.AddMappingKey("IA_ResetView", VK_F9, ModifyInfoTriger);
-
 	for (const Shot& S : SHOTS)
 		Input.AddMappingKey(IA_NAME, S.Key, Trigger);
 }
 
 //Enter 나 숫자가 눌린 순간 : 지금 눌려 있는 키 조합으로 판단 (Enter 만, 숫자만 = 아무것도 안 함)
-void Input_KMCannon::OnKeyDown(FPWorld* World)
+void Input_KMCannon::OnKeyDown(ShipWeapons& Weapons)
 {
 	if (!IsDown(KEY_FIRE)) return;
 
@@ -51,7 +48,7 @@ void Input_KMCannon::OnKeyDown(FPWorld* World)
 	{
 		if (IsDown(S.Key))
 		{
-			API_KMCannon::FireBroadside(World, S.Side, S.bLight);
+			Weapons.Fire(S.Side, S.bLight);
 			return;
 		}
 	}

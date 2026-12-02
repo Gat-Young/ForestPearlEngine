@@ -19,6 +19,7 @@ class UI : public FPActor
 
 		//UI 요소들
 		FPTextComponent* FPSText;
+		FPTextComponent* CameraInfoText;	// 스프링암 길이 + 회전 중심 위치
 
 		FPTextComponent* Text1;
 		FPTextComponent* Text2;
@@ -71,6 +72,7 @@ class UI : public FPActor
 		void SystemInfo(int x, int y, FPVector4 col);
 		void AdapterInfo(int index, int x, int& y, FPVector4 col);
 		void ShowInfo();
+		void ShowCameraInfo();	// 카메라 조정값 표시 (FPS 아래 한 줄)
 		void SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text);
 		void SetActiveViewHelp(struct FInputValue Value);
 		void SetActiveDepthStencilBuffer(struct FInputValue Value);

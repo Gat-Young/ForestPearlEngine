@@ -16,7 +16,8 @@
 
 //계절 처리
 #include "Terrain.h"
-#include "KMCannon/Input_KMCannon.h"
+
+//KM
 
 #include <iostream>
 
@@ -28,67 +29,29 @@ void GameController::Initialize()
 	FModifyInfo ModifyInfoS = { ESwizzle::YZX , ENegative::Negative };
 	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
 
-	// Axis : KeyBoard
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'W', ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'A', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'S', ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'D', ModifyInfoD);
+	// 기획 키 배치 (GameFlow.html 3장)
+	//  화살표   : 배 이동             → Ship::Move (6단계에서 "항상 직진 + ←→ 회전" 으로 바뀜)
+	//  카메라 (W A S D · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
+	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_UP, ModifyInfoW);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_LEFT, ModifyInfoA);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_DOWN, ModifyInfoS);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_RIGHT, ModifyInfoD);
 
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'I', ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'J', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'K', ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'L', ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_SetMoveWindmill", VK_UP, ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMoveWindmill", VK_LEFT, ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveWindmill", VK_DOWN, ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_SetMoveWindmill", VK_RIGHT, ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_SetRotateWindmill", 'E', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetRotateWindmill", 'Q', ModifyInfoD);
-	GetInputComponent().AddMappingKey("IA_SetScaleWindmill", 'F', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetScaleWindmill", 'R', ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_SetScaleWing", VK_OEM_COMMA, ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetScaleWing", VK_OEM_PERIOD, ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_ZoomCamera", static_cast<USHORT>(CUSTOM_MOUSE_INPUT::MOUSE_WHEEL), ModifyInfoA);
-
-	// Axis : Game Pad
+	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoD);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RSTICK), ModifyInfoD);
 
-	GetInputComponent().AddMappingKey("IA_SetMoveWindmill", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_SetScaleWindmill", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LEFT_TRIGER), ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetScaleWindmill", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RIGHT_TRIGER), ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_SetScaleWing", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LEFT_SHOULDER), ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetScaleWing", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RIGHT_SHOULDER), ModifyInfoD);
-
-	GetInputComponent().AddMappingKey("IA_SetRotateWindmill", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LEFT_THUMB), ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetRotateWindmill", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RIGHT_THUMB), ModifyInfoD);
-
-	//Action Button : Game Pad
-	GetInputComponent().AddMappingKey("IA_AttachHead", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_A), ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_AttachShield", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_B), ModifyInfoTriger);
-
-	//Action Button : KeyBoard
-	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_SPACE, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetCullTriangel", VK_F4, ModifyInfoTriger);
+#ifdef _DEBUG
+	// 디버그 토글 : Debug 빌드에서만 등록 → 전시(Release) 빌드에서 관람객이 눌러도 아무 일 없음
 	GetInputComponent().AddMappingKey("IA_SetUITriangel", VK_F1, ModifyInfoTriger);
-
 	GetInputComponent().AddMappingKey("IA_SetGrid", VK_F2, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetAxis", VK_F3, ModifyInfoTriger);
-
+	GetInputComponent().AddMappingKey("IA_SetCullTriangel", VK_F4, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetDepthStencilBuffer", VK_F5, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetNormalLine", VK_F6, ModifyInfoTriger);
-
 	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetSeason", VK_F8, ModifyInfoTriger);
-
-	GetInputComponent().AddMappingKey("IA_AttachHead", 'Z', ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_AttachShield", 'X', ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F11, ModifyInfoTriger);	// 와이어프레임 : Space 는 발포용이라 F11 로 옮김 (F10 은 Windows 메뉴 키라 피함)
+#endif
 
 	//D-PAD LEFT/RIGHT Posses 전환
 	GetInputComponent().AddMappingKey("IA_NextActor", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_DPAD_RIGHT), ModifyInfoTriger); //RIGHT
@@ -112,9 +75,6 @@ void GameController::Initialize()
 	//Direction Light 바인딩
 	GetInputComponent().BindMethod("IA_SetDirectionLightColor", this, EKeyState::Down, &GameController::SetDirectionalLight);
 
-	//Cannon Fire (Enter)
-	GetInputComponent().BindMethod(Input_KMCannon::IA_NAME, this, EKeyState::Down, &GameController::KMCannonInput);
-	Input_KMCannon::AddMappings(GetInputComponent());	//KMCannon : Enter, 1, 2, 3
 
 	__super::Initialize();
 }
@@ -273,9 +233,4 @@ void GameController::SetDirectionalLight(FInputValue Value)
 		GameUI->SetDirectionalLightColor(Value);
 	}
 	ActorList.clear();
-}
-
-void GameController::KMCannonInput(FInputValue Value)
-{
-	Input_KMCannon::OnKeyDown(GetWorld());
 }

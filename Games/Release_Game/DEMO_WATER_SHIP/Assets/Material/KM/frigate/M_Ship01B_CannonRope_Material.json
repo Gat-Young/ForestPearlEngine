@@ -2,10 +2,12 @@
     "Material": {
         "Name": "M_Ship01B_CannonRope_Material",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "DefaultPixelShader",
+        "PixelShader": "DefaultPBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
-        "DepthStencilState": "DS_DEPTH_ON",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
         "Parameters": [
             {
                 "Type": "PS",
@@ -17,52 +19,18 @@
                         1.0,
                         1.0
                     ],
-                    "Material.Diffuse": [
-                        1.0,
-                        1.0,
-                        1.0,
-                        1.0
-                    ],
-                    "Material.Ambient": [
-                        0.05087608844041824,
-                        0.05087608844041824,
-                        0.05087608844041824,
-                        1.0
-                    ],
-                    "Material.Specular": [
-                        1.0,
-                        1.0,
-                        1.0,
-                        1.0
-                    ],
-                    "Material.Roughness": [
-                        0.8171128034591675,
-                        0.8171128034591675,
-                        0.8171128034591675,
-                        1.0
-                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.8171128034591675,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 2.0,
                     "Material.Emissive": [
                         0.0,
                         0.0,
-                        0.0,
                         0.0
-                    ]
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.25
                 }
-            }
-        ],
-        "Textures": [
-            {
-                "Type": "PS",
-                "Parameter": "TexDiff",
-                "Asset": "Default_Texture512",
-                "TextureType": "Texture2D"
-            }
-        ],
-        "Samplers": [
-            {
-                "Type": "PS",
-                "Parameter": "Smpler",
-                "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
             }
         ]
     }

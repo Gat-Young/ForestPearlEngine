@@ -1,8 +1,8 @@
 //Default PBR Pixel Shader 소스
 //PBR.hlsli(CalculatePBR)을 사용하는 기본 PBR 머티리얼용 Pixel Shader
 
-//일단 Texture가 없다고 가정한 버전 : Texture2D/Sampler를 전혀 선언하지 않고, Material 상수 버퍼 값만으로 PBRSurfaceData를 채운다
-//(PBR.hlsli의 PBRSurfaceData 규칙대로 텍스처가 없는 채널은 1, Normal은 (0.5,0.5,1,1)로 간주)
+//텍스처가 없다고 가정하는 버전 : Material 상수 버퍼 값만으로 PBRSurfaceData를 채운다
+//(텍스처가 필요한 머티리얼은 전용 Pixel Shader를 따로 만들어 사용한다)
 
 //PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
@@ -62,8 +62,7 @@ float4 PS_Main(
         N = -N;
     }
 
-    //Texture가 없으므로 PBRSurfaceData는 전부 기본값으로 채우고, Material 상수만으로 연산한다
-    //(BaseColor만 정점색을 그대로 반영, 나머지 채널은 PBR.hlsli 규칙대로 1 / Normal은 (0.5,0.5,1,1))
+    //텍스처가 없으므로 PBRSurfaceData를 Material 상수만으로 채운다 (Normal은 노멀맵 없음을 뜻하는 (0.5, 0.5, 1.0, 1.0))
     PBRSurfaceData SurfaceData;
     SurfaceData.BaseColor = col;
     SurfaceData.Normal = float4(0.5f, 0.5f, 1.0f, 1.0f);

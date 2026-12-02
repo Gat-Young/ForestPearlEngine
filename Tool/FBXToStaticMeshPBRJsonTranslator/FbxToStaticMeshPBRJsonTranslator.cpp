@@ -255,8 +255,17 @@ json FbxToStaticMeshPBRJsonTranslator::ExportMeshMaterial(const ufbx_mesh& Mesh,
 	// NormalStrength는 FBX에 대응하는 값이 없어 기본값(1.0, 노멀맵 영향 그대로 사용)으로 고정한다.
 	const double NormalStrengthValue = 1.0;
 
-	// Emissive(자체 발광)는 PBR 속성(pbr.emission_color)을 사용한다. 값이 없으면 기본값(발광 없음)을 사용한다.
-	const json EmissiveArray = MakeColor3Json(Material.pbr.emission_color, 0.0, 0.0, 0.0);
+	// Emissive(자체 발광)는 PBR 속성(pbr.emission_color * pbr.emission_factor)을 사용한다.
+	// ufbx는 emission_color.has_value가 실제 발광 여부와 무관하게 true로 채워지는 경우가 있어(흰색 기본값),
+	// emission_color 단독으로는 발광 여부를 판단할 수 없다. 대신 emission_factor는 실제로 작성된 값만 반영하므로
+	// 이 값(미작성 시 0.0, 즉 발광 없음)을 색상에 곱해서 최종 발광 색상을 계산한다.
+	const json EmissiveColorArray = MakeColor3Json(Material.pbr.emission_color, 1.0, 1.0, 1.0);
+	const double EmissiveFactorValue = MakeScalarValue(Material.pbr.emission_factor, 0.0);
+	const json EmissiveArray = json::array({
+		EmissiveColorArray[0].get<double>() * EmissiveFactorValue,
+		EmissiveColorArray[1].get<double>() * EmissiveFactorValue,
+		EmissiveColorArray[2].get<double>() * EmissiveFactorValue
+	});
 
 	// EmissiveIntensity는 FBX에 대응하는 값이 없어 기본값(1.0)으로 고정한다. (필요하면 추후 머티리얼 에디터에서 수동으로 조절)
 	const double EmissiveIntensityValue = 1.0;

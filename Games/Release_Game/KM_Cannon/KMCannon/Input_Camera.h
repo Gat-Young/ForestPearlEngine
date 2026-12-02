@@ -11,7 +11,8 @@ class Ship;
 //    Input_Camera::Setup(Controller->GetInputComponent(), this);
 //    W A S D · 오른쪽 스틱 : 카메라 회전      (IA_SetMoveCamera    → Ship::CameraMove)
 //    마우스 휠              : 카메라 거리      (IA_ZoomCamera       → Ship::CameraZoom)
-//    Tab                    : 3인칭 ↔ 1인칭   (IA_ToggleCameraMode → Ship::ToggleCameraMode)
+//    Tab                    : 3인칭 ↔ 1인칭 (모드만, 위치 그대로)   (IA_ToggleCameraMode → Ship::ToggleCameraMode)
+//    V 누른 채 1 ~ 6        : 지금 모드의 카메라 위치   (숫자 키는 대포 액션에 묶여 있어 Ship::CannonInput 에서 나눔)
 //    F9                     : 배·카메라 처음 상태 (IA_ResetView    → Ship::ResetView)
 //
 //  ※ 왼Shift 조정 키(↑↓ · QWEASD)는 매핑 없이 Ship 이 GetAsyncKeyState 로 직접 읽음

@@ -16,11 +16,11 @@ class FPCameraComponent;
 // 카메라 모드 : 3인칭 = 배 주위를 돌며 배를 봄 / 1인칭 = 배 근처에서 주변을 둘러봄
 enum class ECameraMode { ThirdPerson, FirstPerson };
 
-struct FCameraModeSetting
+// 카메라 위치 하나 : V + 숫자 로 고름 (모드마다 따로)
+struct FCameraPreset
 {
-	float ArmLength;	// 이 모드의 스프링암 길이
-	FPVector3 Pivot;	// 이 모드의 회전 중심 (SpringArm 상대 위치)
-	float TurnSign;		// W A S D 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
+	float ArmLength;	// 스프링암 길이
+	FPVector3 Pivot;	// 회전 중심 (CameraPivot 상대 위치 = 배 기준)
 };
 
 class Ship : public FPPawn
@@ -29,6 +29,7 @@ private:
 	FTransform InitialShipTransform;	// 처음 배 위치·회전·크기
 	FTransform InitialArmTransform;		// 처음 스프링암 상대 위치·회전·크기
 	float InitialArmLength = 0.0f;	// 처음 카메라 거리
+	FPVector3 InitialPivotLocation;		// 처음 회전 중심 (CameraPivot 상대 위치)
 
 	// CameraMove에서 변경한 컨트롤러 회전량
 	float CameraYawOffset = 0.0f;	// 시작 후 변경한 좌우 시선 회전량
@@ -39,6 +40,7 @@ private:
 	std::vector<FPStaticMeshComponent*> JosenShipMeshes;
 
 	FPSceneComponent* ShieldPivot;
+	FPSceneComponent* CameraPivot;		// 카메라 회전 중심 (배 기준). SpringArm 이 상대 위치 0 으로 붙음
 	FPSpringArmComponent* SpringArm;
 	FPCameraComponent* PlayerCamera;
 
@@ -67,20 +69,30 @@ public:
 	float PivotMoveSpeed = 5.0f;	// 초당 이동량
 
 	float GetArmLength() const;
-	FPVector3 GetPivotLocation() const;	// 회전 중심 (SpringArm 상대 위치)
+	FPVector3 GetPivotLocation() const;	// 회전 중심 (CameraPivot 상대 위치)
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
 	void AdjustPivot(float DeltaTime);	// 왼Shift + QWEASD 로 회전 중심 이동
 
-	// 카메라 모드 (Tab 전환)
+	// 카메라 모드 (Tab 전환 : 모드만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::ThirdPerson;
-	FCameraModeSetting CameraModeSettings[2] =
-	{
-		{ 42.0f, { 0.0f, 4.0f, 0.0f },  1.0f },	// ThirdPerson : 처음 값
-		{  3.0f, { 0.0f, 6.0f, 0.0f }, -1.0f },	// FirstPerson : 임시 값, 왼Shift 키로 맞춘 뒤 옮겨 적기
-	};
+	float CameraTurnSign[2] = { 1.0f, -1.0f };	// W A S D 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
 	void ToggleCameraMode(FInputValue Value);
+
+	// 카메라 위치 (V 누른 채 1 ~ 6) : [모드][숫자 - 1]. 줄을 늘리면 V+2, V+3 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
+	//   값 찾기 : 왼Shift + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
+	std::vector<FCameraPreset> CameraPresets[2] =
+	{
+		{	// ThirdPerson
+			{ 42.0f, { 0.0f, 4.0f, 0.0f } },	// V+1
+		},
+		{	// FirstPerson
+			{  3.0f, { 0.0f, 5.0f, 0.0f } },	// V+1
+			//{  3.0f, { 0.0f, 5.0f, 10.0f } },	// V+2 후보
+		},
+	};
+	bool SelectCameraPreset();	// V + 숫자가 눌려 있으면 지금 모드의 그 위치로 → true
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지
-	void CannonInput(FInputValue Value);	// 키 → Input_KMCannon::OnKeyDown(Weapons)
+	void CannonInput(FInputValue Value);	// 숫자 키 → V 눌림 = 카메라 위치, 아니면 Input_KMCannon::OnKeyDown(Weapons)
 };

@@ -37,6 +37,7 @@ void Ship::ResetView(FInputValue Value)
 	SetActorScale3D(InitialShipTransform.Scale);
 
 	// 카메라의 처음 상대 배치와 거리 복원
+	CameraPivot->SetRelativeLocation(InitialPivotLocation);
 	SpringArm->SetRelativeLocation(InitialArmTransform.Location);
 	SpringArm->SetRelativeRotation(InitialArmTransform.Rotation);
 	SpringArm->SetRelativeScale3D(InitialArmTransform.Scale);
@@ -61,14 +62,28 @@ void Ship::Initialize()
 	ShieldPivot->SetRelativeRotation({ -90.0f, 0.0f, 0.0f });
 
 	//카메라 설정
+	// 회전 중심 = CameraPivot 위치. SpringArm 은 그 자식으로 상대 위치 0 에 둠
+	//   엔진 SpringArm 은 자기 상대 위치를 두 번 더함 (한 번은 카메라 회전을 따라 기울어짐) → 0 이면 영향 없음
+	//   카메라 = CameraPivot − 카메라 앞방향 × TargetArmLength
+	CameraPivot = new FPSceneComponent(this);
+	CameraPivot->SetupAttachment(RootComponent);
+	CameraPivot->SetRelativeLocation({ 0.0f, 8.0f, 0.0f });
+
 	SpringArm = new FPSpringArmComponent(this);
-	SpringArm->SetupAttachment(RootComponent);
+	SpringArm->SetupAttachment(CameraPivot);
+	SpringArm->SetRelativeLocation({ 0.0f, 0.0f, 0.0f });	// 꼭 0 (위 설명)
+	SpringArm->AddRelativeRotation({ 12.0f, 0.f, 0.0f });
 	SpringArm->TargetArmLength = 42.0f;
 	ArmLengthMax = SpringArm->TargetArmLength + 100.f;	// 길어지는 한계 = 지금 길이
-	SpringArm->SetRelativeRotation({ 12.0f, 0.0f, 0.0f });
 	//SpringArm->AddRelativeRotation({ 0.0f, -19.0f, 0.0f });
-	SpringArm->SetRelativeLocation({ 0.0f, 4.0f, 0.0f });
-	SpringArm->bUsePawnControlRotation = true;
+
+	//{ //1인칭
+	//	CameraPivot->SetRelativeLocation({ 0.0f, 8.0f, 0.0f });
+	//	SpringArm->TargetArmLength = 1.0f;
+	//	SpringArm->SetRelativeRotation({ 5.0f, 0.0f, 0.0f });
+	//}
+
+	SpringArm->bUsePawnControlRotation = true;	// ★ 컨트롤러 회전(W A S D → CameraMove) 을 따라 돎. 없으면 회전 키가 안 먹음
 
 	PlayerCamera = new FPCameraComponent(this);
 	PlayerCamera->SetupAttachment(SpringArm);
@@ -91,6 +106,7 @@ void Ship::BeginPlay()
 	//__super::BeginPlay();
 
 	InitialShipTransform = GetActorTransform();
+	InitialPivotLocation = CameraPivot->GetRelativeLocation();
 	InitialArmTransform = SpringArm->GetRelativeTransform();
 	InitialArmLength = SpringArm->TargetArmLength;
 
@@ -145,12 +161,12 @@ void Ship::CameraMove(FInputValue value)
 	std::cout << "SpringArm Location [ " << SpringArm->GetComponentLocation().x << " : " << SpringArm->GetComponentLocation().y << " : " << SpringArm->GetComponentLocation().z << " ]" << "\n";
 	std::cout << "Input [ " << value.X << " : " << value.Y << " ]\n";
 
-	float mov = 30.0f;
+	float mov = 50.0f;
 	float move_x = value.X * mov * (GetWorld()->GetGameTimer()->DeltaTime());
 	float move_y = value.Y * mov * (GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
-	float TurnSign = CameraModeSettings[static_cast<int>(CameraMode)].TurnSign;
+	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
 
@@ -176,7 +192,7 @@ float Ship::GetArmLength() const
 
 FPVector3 Ship::GetPivotLocation() const
 {
-	return SpringArm->GetRelativeLocation();
+	return CameraPivot->GetRelativeLocation();
 }
 
 void Ship::AddArmLength(float Delta)
@@ -198,29 +214,46 @@ void Ship::AdjustPivot(float DeltaTime)
 		};
 
 	float Step = PivotMoveSpeed * DeltaTime;
-	FPVector3 Pivot = SpringArm->GetRelativeLocation();
+	FPVector3 Pivot = CameraPivot->GetRelativeLocation();
 	Pivot.x += Axis('Q', 'A') * Step;	// Q 증가 / A 감소 (좌우)
 	Pivot.y += Axis('W', 'S') * Step;	// S 올림 / W 내림 (높이)
 	Pivot.z += Axis('E', 'D') * Step;	// E 증가 / D 감소 (앞뒤)
-	SpringArm->SetRelativeLocation(Pivot);
+	CameraPivot->SetRelativeLocation(Pivot);
 }
 void Ship::ToggleCameraMode(FInputValue Value)
 {
-	// 떠나는 모드에 지금 값 저장 → 왼Shift 키로 맞춘 값이 모드별로 남음
-	FCameraModeSetting& Current = CameraModeSettings[static_cast<int>(CameraMode)];
-	Current.ArmLength = SpringArm->TargetArmLength;
-	Current.Pivot = SpringArm->GetRelativeLocation();
-
+	// 모드만 바꿈 (W A S D 회전 방향 · V + 숫자 위치 표가 바뀜). 카메라 위치는 V + 숫자 로
 	CameraMode = (CameraMode == ECameraMode::ThirdPerson) ? ECameraMode::FirstPerson : ECameraMode::ThirdPerson;
+}
 
-	// 들어가는 모드의 값 적용 (즉시 바뀜, 부드러운 전환은 4단계)
-	const FCameraModeSetting& Next = CameraModeSettings[static_cast<int>(CameraMode)];
-	SpringArm->TargetArmLength = std::clamp(Next.ArmLength, ArmLengthMin, ArmLengthMax);
-	SpringArm->SetRelativeLocation(Next.Pivot);
+bool Ship::SelectCameraPreset()
+{
+	if (IsKeyHeld('V') == false)
+	{
+		return false;
+	}
+
+	const std::vector<FCameraPreset>& Presets = CameraPresets[static_cast<int>(CameraMode)];
+	for (int i = 0; i < static_cast<int>(Presets.size()); ++i)
+	{
+		if (IsKeyHeld('1' + i))
+		{
+			SpringArm->TargetArmLength = std::clamp(Presets[i].ArmLength, ArmLengthMin, ArmLengthMax);
+			CameraPivot->SetRelativeLocation(Presets[i].Pivot);
+			break;
+		}
+	}
+	return true;	// V 누른 채 숫자 = 카메라 키 (표에 없는 숫자여도 대포는 안 쏨)
 }
 
 void Ship::CannonInput(FInputValue Value)
 {
+	// 숫자 키는 엔진에서 대포 액션 하나에만 묶임 (키 하나에 액션 하나) → V 조합도 여기서 나눔
+	if (SelectCameraPreset())
+	{
+		return;
+	}
+
 	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
 	Input_KMCannon::OnKeyDown(Weapons);
 }

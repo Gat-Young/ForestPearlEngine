@@ -1,4 +1,4 @@
-#include "CannonBall.h"
+﻿#include "CannonBall.h"
 #include "CannonFireFX.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 
@@ -9,6 +9,7 @@
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
+#include <algorithm>
 #include <iostream>
 
 //보면서 조절할 값들
@@ -24,15 +25,16 @@ namespace
 		float Speed;		//포구 속도 (m/s)
 		float Radius;		//반지름 (m) : Sphere_StaticMesh 크기 1 기준으로 스케일
 		FPVector4 Color;
+		float TrailStep;	//꼬리 퍼프 간격 (m), 0 = 꼬리 없음 (모양은 CannonFireFX.cpp 의 TRAIL 표)
 	};
 
 	//AmmoType 순서 그대로
 	const AmmoDesc AMMO[] =
 	{
-		{ 20.0f, 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f } },	//Round : 철구 (거무스름한 쇠)
-		//{ 18.0f, 0.12f, { 0.15f, 0.12f, 0.10f, 1.0f } },	//Chain : 사슬탄 (느림)
-		//{ 22.0f, 0.06f, { 0.30f, 0.30f, 0.32f, 1.0f } },	//Grape : 산탄 (작고 빠름)
-		//{ 16.0f, 0.18f, { 0.20f, 0.05f, 0.02f, 1.0f } },	//Shell : 작렬탄 (크고 붉음)
+		{ 20.0f, 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f }, 0.4f },	//Round : 철구 (거무스름한 쇠)
+		//{ 18.0f, 0.12f, { 0.15f, 0.12f, 0.10f, 1.0f }, 1.0f },	//Chain : 사슬탄 (느림)
+		//{ 22.0f, 0.06f, { 0.30f, 0.30f, 0.32f, 1.0f }, 1.0f },	//Grape : 산탄 (작고 빠름)
+		//{ 16.0f, 0.18f, { 0.20f, 0.05f, 0.02f, 1.0f }, 1.0f },	//Shell : 작렬탄 (크고 붉음)
 	};
 	static_assert(sizeof(AMMO) / sizeof(AMMO[0]) == (int)AmmoType::COUNT, "AMMO 표 줄 수 = AmmoType 개수");
 }
@@ -68,7 +70,7 @@ void CannonBall::BeginPlay()
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
 }
 
-void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, AmmoType Type)
+void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type)
 {
 	const AmmoDesc& A = AMMO[(int)Type];
 
@@ -76,9 +78,11 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, AmmoType Typ
 	{
 		if (b.bLive) continue;
 		b.Type = Type;
+		b.Team = Team;
 		b.Pos = Pos + Dir * A.Radius;		//포구 안쪽에서 생기지 않게 반지름만큼 앞
 		b.Vel = Dir * A.Speed;
 		b.Age = 0;
+		b.TrailDist = 0;
 		b.bLive = true;
 
 		b.Mesh->SetRelativeScale3D({ A.Radius, A.Radius, A.Radius });
@@ -124,6 +128,21 @@ void CannonBall::Tick()
 			b.Mesh->SetActive(false);
 			continue;
 		}
+
+		//연기 꼬리 (적 포탄만 : 플레이어는 발사 연기로 충분) : 시간이 아니라 날아간 거리로 뿜음 → 프레임이 달라도 간격 일정
+		float Step = AMMO[(int)b.Type].TrailStep;
+		if (b.Team == ETeam::Enemy && Step > 0 && FireFX != nullptr)
+		{
+			float Speed = b.Vel.Length();
+			b.TrailDist += Speed * dTime;
+			FPVector3 Back = b.Vel * (-1.0f / (std::max)(Speed, 0.001f));	//날아온 쪽 (단위 벡터)
+			while (b.TrailDist >= Step)		//한 프레임에 여러 칸 갔으면 지나온 길에 고루 놓음
+			{
+				b.TrailDist -= Step;
+				FireFX->Trail(b.Type, b.Pos + Back * b.TrailDist);
+			}
+		}
+
 		b.Mesh->SetRelativeLocation(b.Pos);
 	}
 

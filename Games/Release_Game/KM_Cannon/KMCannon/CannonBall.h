@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 
@@ -12,6 +12,9 @@ enum class AmmoType { Round, COUNT };
 
 //맞은 표면 : 순서 = CannonFireFX.cpp 의 IMPACT 표 열 순서
 enum class SurfaceType { Ground, Water, Air, COUNT };	//Air = 수명 끝 (공중에서 사라짐)
+
+//쏜 쪽 : 플레이어 · 적 모두 Frigate 로 쏘므로 클래스가 아니라 배마다 갖는 값 (연기 꼬리 = 적만, 나중에 피아 판정)
+enum class ETeam { Player, Enemy };
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -33,8 +36,10 @@ private:
 		FPStaticMeshComponent* Mesh = nullptr;
 		FPMaterialInterface* Material = nullptr;	//쏠 때 타입 색으로 바꿈 (포탄마다 따로)
 		AmmoType Type = AmmoType::Round;
+		ETeam Team = ETeam::Player;
 		FPVector3 Pos, Vel;		//위치, 속도 (m/s)
 		float Age = 0;			//쏜 뒤 지난 시간 (초)
+		float TrailDist = 0;	//지난 꼬리 퍼프 뒤로 날아간 거리 (m)
 		bool  bLive = false;
 	};
 
@@ -49,6 +54,6 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick() override;
 
-	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화). 빈 칸 없으면 무시
-	void Launch(const FPVector3& Pos, const FPVector3& Dir, AmmoType Type = AmmoType::Round);
+	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
+	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
 };

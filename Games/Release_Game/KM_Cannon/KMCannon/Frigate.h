@@ -2,6 +2,7 @@
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
+#include "CannonBall.h"		//ETeam
 #include <vector>
 
 class FPSceneComponent;
@@ -36,6 +37,7 @@ class Frigate : public FPActor
 		std::vector<Muzzle> Muzzles;
 		CannonFireFX* FireFX = nullptr;
 		CannonBall* Balls = nullptr;
+		ETeam MyTeam = ETeam::Player;	//플레이어 · 적 모두 이 클래스 : 적 배는 Enemy 로 (정하는 방법은 적을 넣을 때)
 
 		void LoadMuzzles();
 

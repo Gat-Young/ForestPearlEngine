@@ -48,7 +48,7 @@ private:
 		float Rot = 0;			//정면 별 각도 : 쏠 때마다 다르게
 	};
 
-	static constexpr int SMOKE_MAX = 1024;	//포구 34 × 연기 12 + 착탄 34 × 16 + 여유
+	static constexpr int SMOKE_MAX = 2048;	//발사 408 × 10초에 2번 + 착탄 408 + 꼬리 544 ≈ 1770 + 여유. 넘치면 거의 사라진 퍼프부터 뺏음
 	static constexpr int FLASH_MAX = 40;	//포구 34 + 여유
 
 	FPSceneComponent* Root = nullptr;			//월드 원점 : 자식들의 상대 위치 = 월드 위치
@@ -97,6 +97,9 @@ public:
 
 	//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로
 	void Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
+
+	//날아가는 포탄 꼬리 : CannonBall 이 TrailStep(m) 마다 한 번 → TRAIL 표대로
+	void Trail(AmmoType Ammo, const FPVector3& Pos);
 
 	//바람 바꾸기 : 이미 떠 있는 연기도 다음 프레임부터 새 바람을 탐
 	void SetWind(const FPVector3& W) { Wind = W; }

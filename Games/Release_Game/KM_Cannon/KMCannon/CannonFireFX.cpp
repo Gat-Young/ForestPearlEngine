@@ -61,6 +61,17 @@ namespace
 			 , {} /*Air*/
 		},
 	};
+
+	//꼬리부
+	const float TRAIL_SIZE_A = 0.25f, TRAIL_SIZE_B = 0.35f;	//퍼지며 ×6.5 까지 커짐 (UpdateSmoke 의 1 + 5.5t)
+	const float TRAIL_LIFE_A = 0.4f, TRAIL_LIFE_B = 0.6f;		//간격을 좁힌 만큼 짧게 (풀 : 34발 × 20m/s × 0.6초 / 0.4m ≈ 1020)
+	const FPVector3 TRAIL_A(1.0f, 0.15f, 0.05f), TRAIL_B(0.5f, 0.08f, 0.04f);	//빨강 → 어두운 빨강
+
+	//[탄 종류] : 순서 = AmmoType. Count = 한 칸(TrailStep)마다 뿜는 수, 0 = 꼬리 없음
+	const CannonFireFX::SmokeDesc TRAIL[(int)AmmoType::COUNT] =
+	{
+		{ 1, TRAIL_SIZE_A, TRAIL_SIZE_B, TRAIL_LIFE_A, TRAIL_LIFE_B, TRAIL_A, TRAIL_B, 0.0f, 0.3f },	//Round
+	};
 }
 
 //판 1장 : Plane 메쉬 + 이펙트 머티리얼 (판마다 새 머티리얼 = 색 · 크기를 따로 바꿀 수 있게)
@@ -147,6 +158,21 @@ void CannonFireFX::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& P
 	}
 }
 
+void CannonFireFX::Trail(AmmoType Ammo, const FPVector3& Pos)
+{
+	const SmokeDesc& d = TRAIL[(int)Ammo];
+	for (int i = 0; i < d.Count; i++)
+	{
+		Puff* p = EmitSmoke(Pos, d);
+		if (p == nullptr)
+		{
+			std::cout << "//풀이 꽉 참 → 이번 퍼프는 버림" << "\n";
+			return;		//풀이 꽉 참 → 이번 퍼프는 버림
+		}
+		p->Vel = FPVector3(Rand(-0.1f, 0.1f), Rand(0.0f, 0.2f), Rand(-0.1f, 0.1f));	//거의 제자리
+	}
+}
+
 void CannonFireFX::FlashLight(const FPVector3& Pos)
 {
 	Light* l = &Lights[0];
@@ -157,28 +183,34 @@ void CannonFireFX::FlashLight(const FPVector3& Pos)
 	l->Comp->SetActive(true);
 }
 
-//빈 칸 하나에 새 퍼프 (빈 칸 없으면 nullptr) : 모양은 Desc 대로, 속도는 부르는 쪽에서 (발사 = 포신 방향, 착탄 = 위로)
+//새 퍼프 한 칸 : 모양은 Desc 대로, 속도는 부르는 쪽에서 (발사 = 포신 방향, 착탄 = 위로)
+//빈 칸 → 없으면 가장 많이 사라진 퍼프 (수명 비율이 제일 큰 것 = 거의 투명) 를 뺏음 → 새 이펙트가 항상 보임
 CannonFireFX::Puff* CannonFireFX::EmitSmoke(const FPVector3& Pos, const SmokeDesc& Desc)
 {
-	for (Puff& p : Smoke)
+	Puff* pick = &Smoke[0];
+	float most = -1.0f;
+	for (Puff& c : Smoke)
 	{
-		if (p.bLive) continue;
-		p.Pos = Pos;
-		p.Vel = FPVector3(0.0f, 0.0f, 0.0f);
-		p.Age = 0;
-		p.Life = Rand(Desc.LifeMin, Desc.LifeMax);
-		p.Size = Rand(Desc.SizeMin, Desc.SizeMax);
-		p.Rot = Rand(0, 2 * PI);	//저마다 다르게 돌려서 같은 그림 티 안 나게
-		p.Spin = Rand(-0.5f, 0.5f);
-		p.ColA = Desc.ColA;
-		p.ColB = Desc.ColB;
-		p.Gravity = Desc.Gravity;
-		p.WindScale = Desc.WindScale;
-		p.bLive = true;
-		p.Mesh->SetActive(true);
-		return &p;
+		if (!c.bLive) { pick = &c; break; }
+		float t = c.Age / c.Life;
+		if (t > most) { most = t; pick = &c; }
 	}
-	return nullptr;
+
+	Puff& p = *pick;
+	p.Pos = Pos;
+	p.Vel = FPVector3(0.0f, 0.0f, 0.0f);
+	p.Age = 0;
+	p.Life = Rand(Desc.LifeMin, Desc.LifeMax);
+	p.Size = Rand(Desc.SizeMin, Desc.SizeMax);
+	p.Rot = Rand(0, 2 * PI);	//저마다 다르게 돌려서 같은 그림 티 안 나게
+	p.Spin = Rand(-0.5f, 0.5f);
+	p.ColA = Desc.ColA;
+	p.ColB = Desc.ColB;
+	p.Gravity = Desc.Gravity;
+	p.WindScale = Desc.WindScale;
+	p.bLive = true;
+	p.Mesh->SetActive(true);
+	return &p;
 }
 
 // ponytail: 연기끼리 먼 것부터 정렬 안 함 (우선순위 고정) → 겹친 퍼프 순서가 가끔 뒤바뀌어 보임.
@@ -216,21 +248,22 @@ void CannonFireFX::UpdateSmoke(float dTime)
 
 void CannonFireFX::UpdateMuzzle(float dTime)
 {
+	//★ 빛 · 섬광 모두 "이번 프레임 값으로 그리고 → 그 뒤에 시간 깎기"
+	//   먼저 깎으면 한 프레임이 지속 시간보다 길 때 (연기 많아 느려질 때) 쏜 프레임에 바로 0 → 한 번도 안 그려짐
+
 	//빛 : 남은 시간 비율만큼 세기 (power → 0), 다 되면 끔
 	for (Light& l : Lights)
 	{
-		if (l.T <= 0) continue;
-		l.T -= dTime;
-		float k = (std::max)(l.T, 0.0f) / FLASH_TIME * FLASH_POWER;
+		if (l.T <= 0) { l.Comp->SetActive(false); continue; }		//지난 프레임에 다 됨 → 끔
+		float k = l.T / FLASH_TIME * FLASH_POWER;
 		FPVector4 LightColor = { FLASH_COL.x * k, FLASH_COL.y * k, FLASH_COL.z * k, 1.0f };
 		l.Comp->SetLightColor(LightColor);
-		if (l.T <= 0) l.Comp->SetActive(false);
+		l.T -= dTime;
 	}
 
 	for (Flash& f : Flashes)
 	{
-		f.T = (std::max)(f.T - dTime, 0.0f);
-		bool bOn = f.T > 0;
+		bool bOn = f.T > 0;			//깎기 전 값 : 쏜 프레임엔 반드시 그림
 		f.Front->SetActive(bOn);
 		f.Side->SetActive(bOn);
 		if (!bOn) continue;
@@ -253,6 +286,8 @@ void CannonFireFX::UpdateMuzzle(float dTime)
 		f.Side->GetMaterial().SetParameter(FPShaderType::VS, "FXVertexCB", "Axis", Axis);
 		f.Side->GetMaterial().SetParameter(FPShaderType::VS, "FXVertexCB", "Size", SideSize);
 		f.Side->GetMaterial().SetParameter(FPShaderType::PS, "FXPixelCB", "Color", Color);
+
+		f.T = (std::max)(f.T - dTime, 0.0f);	//그린 뒤에 깎음
 	}
 }
 

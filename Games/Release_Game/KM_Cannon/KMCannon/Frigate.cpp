@@ -96,7 +96,7 @@ int Frigate::Fire(API_KMCannon::ESide Side, bool bLight)
 		FPVector3 Dir = Rotate(Ship.QuaternionRotation * M.Rot, MUZZLE_FORWARD).Normalize();
 
 		if (FireFX != nullptr) FireFX->Fire(Pos, Dir, bLight);	//섬광 + 연기 (+ 빛), 포구마다
-		if (Balls != nullptr) Balls->Launch(Pos, Dir);
+		if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
 		++Count;
 
 	}

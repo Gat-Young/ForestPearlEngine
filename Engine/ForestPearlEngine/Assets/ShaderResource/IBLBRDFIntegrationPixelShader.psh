@@ -1,0 +1,65 @@
+//
+// 공용 BRDF LUT 생성용 PixelShader (Engine 전용)
+//
+// 출력 픽셀의 uv를 (NdotV, Roughness)로 보고, 표준 Split-Sum BRDF 적분(Scale, Bias)을 계산해 기록한다.
+// SkyLight와 무관하게 엔진 초기화 시점에 딱 한 번만 구워짐.
+//
+
+#include "IBL.hlsli"
+
+float2 IntegrateBRDF(float NdotV, float Roughness)
+{
+    NdotV = clamp(NdotV, 0.0001f, 1.0f);
+    Roughness = clamp(Roughness, 0.045f, 1.0f);
+
+    float3 V;
+    V.x = sqrt(1.0f - NdotV * NdotV);
+    V.y = 0.0f;
+    V.z = NdotV;
+
+    float3 Normal = float3(0.0f, 0.0f, 1.0f);
+
+    float A = 0.0f;
+    float B = 0.0f;
+
+    static const uint SAMPLE_COUNT = 1024;
+
+    [loop]
+    for (uint i = 0; i < SAMPLE_COUNT; ++i)
+    {
+        float2 Xi = Hammersley(i, SAMPLE_COUNT);
+        float3 H = ImportanceSampleGGX(Xi, Roughness, Normal);
+        float3 L = normalize(2.0f * dot(V, H) * H - V);
+
+        float NdotL = clamp(L.z, 0.0f, 1.0f);
+        float NdotH = clamp(H.z, 0.0f, 1.0f);
+        float VdotH = clamp(dot(V, H), 0.0f, 1.0f);
+
+        if (NdotL > 0.0f)
+        {
+            float G = GeometrySmith(NdotV, NdotL, Roughness);
+            float G_Vis = (G * VdotH) / (NdotH * NdotV);
+            float Fc = pow(1.0f - VdotH, 5.0f);
+
+            A += (1.0f - Fc) * G_Vis;
+            B += Fc * G_Vis;
+        }
+    }
+
+    return float2(A, B) / (float) SAMPLE_COUNT;
+}
+
+float4 PS_Main(
+                float4 pos : SV_POSITION,
+                float4 col : COLOR0,
+                float4 posv : TEXCOORD1,
+                float2 uv : TEXCOORD0,
+                float4 T : TEXCOORD2,
+                float4 N : TEXCOORD3,
+                bool IsFrontFace : SV_IsFrontFace
+                ) : SV_TARGET
+{
+    float2 IntegratedBRDF = IntegrateBRDF(uv.x, uv.y);
+
+    return float4(IntegratedBRDF, 0.0f, 1.0f);
+}

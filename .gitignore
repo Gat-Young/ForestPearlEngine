@@ -436,3 +436,9 @@ Tool/FBXToStaticMeshJsonTranslator/EXE/FBX/*
 !Tool/FBXToStaticMeshJsonTranslator/EXE/FBX/.gitkeep
 Tool/FBXToStaticMeshJsonTranslator/EXE/JSON/*
 !Tool/FBXToStaticMeshJsonTranslator/EXE/JSON/.gitkeep
+
+# FBX to Static Mesh PBR Json Translator tool I/O (폴더 자체는 유지하고 내부 내용만 무시)
+Tool/FBXToStaticMeshPBRJsonTranslator/EXE/FBX/*
+!Tool/FBXToStaticMeshPBRJsonTranslator/EXE/FBX/.gitkeep
+Tool/FBXToStaticMeshPBRJsonTranslator/EXE/JSON/*
+!Tool/FBXToStaticMeshPBRJsonTranslator/EXE/JSON/.gitkeep

@@ -10,15 +10,7 @@
 //Light 계산 함수
 #include "LambertLight.hlsli"
 #include "SpecularBlinPhong.hlsli"
-
-//광원 종류
-#define 	LightType_Direction 0
-#define 	LightType_Point     1
-#define 	LightType_Spot      2
-#define 	LightType_Rect      3
-
-//광원 최대 개수
-#define     Light_MAX           64
+#include "LightData.hlsli"
 
 #define     PI                  3.14159265359f
 
@@ -33,32 +25,6 @@ cbuffer SkyLightConstantBuffer : register(b1)
 {
     float4 LightColor;
     float LightIntensity;
-};
-
-
-
-struct LIGHT
-{
-    uint LightType;
-    float3 Padding;
-    float4 LightPosition;
-    float4 Direction;
-    float Range;
-    float3 Padding_2;
-    float4 Diffuse;
-    float4 Ambient;
-    float4 Specular;
-    float4 Attenuation;
-    float4 LightColor;
-};
-
-// 상수 버퍼크기 9232B
-cbuffer LightConstBuffer : register(b2)
-{
-    uint LightCnt; //바인딩된 Light 개수
-    float3 Padding;
-    
-    LIGHT Light[Light_MAX]; //Light를 최대 개수만큼 배열 생성 144B * 64 = 9216B
 };
 
 struct MATERIAL
@@ -146,8 +112,8 @@ void DirLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout floa
     Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, Material.Specular, Material.Roughness);
     Amb = LightData.Ambient * Material.Ambient * Material.BaseColor;
     
-    OutDiffuse = OutDiffuse + ((Diff + Amb) * LightData.LightColor);
-    OutSpecular = OutSpecular + Spec * LightData.LightColor;
+    OutDiffuse = OutDiffuse + ((Diff + Amb) * LightData.LightColor * LightData.Strength);
+    OutSpecular = OutSpecular + Spec * LightData.LightColor * LightData.Strength;
 
 }
 
@@ -190,8 +156,8 @@ void PointLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout fl
     Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, Material.Specular, Material.Roughness) * att * Fade;
     Amb = LightData.Ambient * Material.Ambient * att * Fade * Material.BaseColor;
     
-    OutDiffuse = OutDiffuse + ((Diff + Amb) * LightData.LightColor);
-    OutSpecular = OutSpecular + Spec * LightData.LightColor;
+    OutDiffuse = OutDiffuse + ((Diff + Amb) * LightData.LightColor * LightData.Strength);
+    OutSpecular = OutSpecular + Spec * LightData.LightColor * LightData.Strength;
 }
 
 void SpotLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)

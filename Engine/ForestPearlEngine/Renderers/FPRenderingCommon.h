@@ -252,6 +252,7 @@ enum class FPRenderTargetFormat
 	RGBA8_SRGB,
 	R16F,
 	RGBA16F,
+	RG16F,
 	R32F,
 	RGBA32F,
 	RGBA10A2,
@@ -283,6 +284,33 @@ struct FPRenderTargetData
 	void* ResolveTexture = nullptr;
 	void* RenderTargetView = nullptr;
 	void* ShaderResourceView = nullptr;
+};
+
+//Mip Chain RenderTarget 생성 정보 (일반 RenderTarget과 생성 호출이 달라 별도 Info 구조체/저장 map 사용 - 추후 자원 소실 대응용)
+struct FPMipChainRenderTargetTexture2DInfo
+{
+	std::string Name;
+	unsigned int SizeX;
+	unsigned int SizeY;
+	FPRenderTargetFormat RenderTragetFormat = FPRenderTargetFormat::RGBA8;
+	unsigned int MipCount = 1;
+	AssetOwner Owner;
+};
+
+//Mip Chain RenderTarget (IBL PrefilteredMap처럼 밉 레벨별로 직접 렌더링해야 하는 경우에 사용)
+struct FPMipChainRenderTargetData
+{
+	void* Texture = nullptr;
+	std::vector<void*> MipRenderTargetViews;
+	void* ShaderResourceView = nullptr;
+};
+
+//IBL 굽기 대기 요청 (FPSkyLightComponent::SetSphereMap에서 큐에 쌓고, Renderer::IBLBakeRenderPass에서 한 번에 소비)
+struct FPPendingIBLBakeRequest
+{
+	std::string SourceSphereMap;
+	std::string IrradianceMapName;
+	std::string PrefilteredMapName;
 };
 
 //DepthStencill
@@ -909,6 +937,7 @@ struct FPLightRenderProxy
 
 	FPVector3* Direction = nullptr;
 	float* Range = nullptr;
+	float* Strength = nullptr;
 	FPVector4* Diffuse = nullptr;
 	FPVector4* Ambient = nullptr;
 	FPVector4* Specular = nullptr;
@@ -928,7 +957,11 @@ struct FPSkyLightRenderProxy
 	float* LightIntensity = nullptr;
 	FPVector4* LightColor = nullptr;
 
-	std::string* CubeMap = nullptr;
+	std::string* SphereMap = nullptr;
+
+	//IBL용 : SphereMap으로부터 구워낸 IrradianceMap / PrefilteredMap 이름
+	std::string* IrradianceMap = nullptr;
+	std::string* PrefilteredMap = nullptr;
 };
 
 struct FPCascadeShadowRenderProxy
@@ -1044,7 +1077,11 @@ namespace RenderingData
 	{
 		FPSkyLightDataItem SkyLightDataItem;
 
-		std::string CubeMap;
+		std::string SphereMap;
+
+		//IBL용 : SphereMap으로부터 구워낸 IrradianceMap / PrefilteredMap 이름
+		std::string IrradianceMap;
+		std::string PrefilteredMap;
 	};
 
 	struct FPCascadeShadowRenderItem
@@ -1115,7 +1152,8 @@ namespace RenderingData
 		FPVector4 LightPosition;
 		FPVector4 Direction;
 		float Range;
-		float padding_2[3];
+		float padding_2[2];
+		float Strength;
 		FPVector4 Diffuse;
 		FPVector4 Ambient;
 		FPVector4 Specular;
@@ -1168,6 +1206,13 @@ namespace RenderingData
 		FPMatrix ReflectionViewProj;
 	};
 
+	//IBL PrefilteredMap 굽기용 : 밉 레벨마다 바뀌는 Roughness (IBLPrefilterConvolutionPixelShader.psh, b1)
+	struct alignas(16) IBLPrefilterConstBuffer
+	{
+		float Roughness = 0.0f;
+		float Padding[3] = {};
+	};
+
 	//RenderTarget 이름별로 캐싱된 ReflectionMatrix/Plane (Renderer::PlanarReflectionCache 참고)
 	struct PlanarReflectionCacheData
 	{
@@ -1179,6 +1224,7 @@ namespace RenderingData
 	{
 		FPVector3 Direction;
 		float Range;
+		float Strength;
 		FPVector4 Diffuse;
 		FPVector4 Ambient;
 		FPVector4 Specular;

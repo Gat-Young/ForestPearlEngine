@@ -27,7 +27,8 @@ struct LIGHT
     float4 LightPosition;
     float4 Direction;
     float Range;
-    float3 Padding_2;
+    float2 Padding_2;
+    float Strength;
     float4 Diffuse;
     float4 Ambient;
     float4 Specular;
@@ -128,7 +129,7 @@ float4 DirLight(float4 posv, float4 nrm, matrix mWV, matrix mView, matrix mInver
     Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, Material.Specular, Material.Roughness);
     Amb = LightData.Ambient * Material.Ambient * Material.BaseColor;
     
-    return saturate((Diff + Spec + Amb)) * LightData.LightColor;
+    return saturate((Diff + Spec + Amb)) * LightData.LightColor * LightData.Strength;
 
     //return float4(L.xyz * 0.5f + 0.5f, 1.0f) + Diff * 0.000001f;
     
@@ -184,7 +185,7 @@ float4 PointLight(float4 posv, float4 nrm, matrix mWV, matrix mView, matrix mInv
     Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, Material.Specular, Material.Roughness) * att * Fade;
     Amb = LightData.Ambient * Material.Ambient * Fade * Material.BaseColor;
     
-    return saturate((Diff + Spec + Amb)) * LightData.LightColor;
+    return saturate((Diff + Spec + Amb)) * LightData.LightColor * LightData.Strength;
 }
 float4 SpotLight(float4 posv, float4 nrm, matrix mWV, matrix mView, matrix mInverseTranseposeWV, LIGHT LightData)
 {

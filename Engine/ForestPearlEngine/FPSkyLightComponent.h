@@ -9,7 +9,11 @@ class FPSkyLightComponent : public FPLightComponentBase
 
 		bool RealTimeCapture = false;		//실시간 환경광 캡처
 
-		std::string CubeMap;				//현재는 Sphere Map으로 우선 테스트
+		std::string SphereMap = "DefaultSphereMap";
+
+		//SphereMap으로부터 구워낸 IBL용 IrradianceMap / PrefilteredMap 이름
+		std::string IrradianceMap;
+		std::string PrefilteredMap;
 
 		FPVector4 LightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float LightIntensity = 1.0f;
@@ -26,5 +30,5 @@ class FPSkyLightComponent : public FPLightComponentBase
 		void SetRealTimeCapture(bool RealTimeCapture);
 		void SetLightIntnesity(float Intensity);
 		void SetLightColor(FPVector4 Color);
-		void SetCubeMap(std::string CubeMap);
+		void SetSphereMap(std::string SphereMap);
 };

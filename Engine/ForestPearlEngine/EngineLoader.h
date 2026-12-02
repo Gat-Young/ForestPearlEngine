@@ -40,6 +40,14 @@ void LoadEngineAssets()
 	AssetLoader->LoadVertexShader("DefaultPlanarReflectionVertexShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("DefaultPlanarReflectionPixelShader.json", AssetOwner::Engine);
 
+	//PBR 머티리얼용 Pixel Shader (Vertex Shader는 DefaultVertexShader 재사용)
+	AssetLoader->LoadPixelShader("DefaultPBRPixelShader.json", AssetOwner::Engine);
+
+	//IBL 굽기용 Pixel Shader (Vertex Shader는 DefaultQuad2DVertexShader 재사용)
+	AssetLoader->LoadPixelShader("IBLBRDFIntegrationPixelShader.json", AssetOwner::Engine);
+	AssetLoader->LoadPixelShader("IBLIrradianceConvolutionPixelShader.json", AssetOwner::Engine);
+	AssetLoader->LoadPixelShader("IBLPrefilterConvolutionPixelShader.json", AssetOwner::Engine);
+
 	//StaticMesh Load
 	AssetLoader->LoadStaticMesh("Cube_StaticMesh.json", AssetOwner::Engine);
 	AssetLoader->LoadStaticMesh("Sphere_StaticMesh.json", AssetOwner::Engine);

@@ -104,6 +104,10 @@ class Renderer
 		//Quad Mesh에 지정된 InRenderTarget을 BackBuffer로 Draw 
 		void Quad2DRenderPass(std::string& InRenderTarget);
 
+		//IBL 굽기용 Quad2D 패스 (BackBuffer가 아닌, 자체적으로 만든 RenderTarget/MipChain RenderTarget에 그림)
+		void BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName);
+		void BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName);
+
 		//RasterizerState name resolution (bFillSolid, bCullBack) -> RS_SOLID/RS_WIREFRM/RS_CULLBACK/RS_WIRECULLBACK
 		void SetRasterizerState(FPAssetManager* AssetManager, bool bFillSolid, bool bCullBack, bool bFlipCull = false);
 
@@ -203,6 +207,12 @@ class Renderer
 		void CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, unsigned int CascadeIndex, const FPMatrix& LightVP, const FPVector3& LightPosition);
 
 		void PostProcessRenderPass();
+
+		//IBL : AssetManager의 굽기 대기 큐를 소비해서 IrradianceMap/PrefilteredMap을 굽는다 (대기 큐가 비어있으면 즉시 반환)
+		//BRDF_LUT는 SkyLight와 무관한 엔진 전역 자원이라 엔진 초기화 시점(ForestPearlEngine.cpp)에서 1회 직접 호출하므로 public
+		void BakeBRDFLUT();
+
+		void IBLBakeRenderPass();
 
 		void GizmoRenderPass();
 

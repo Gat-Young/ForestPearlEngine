@@ -5,6 +5,7 @@ FPPointLightComponent::FPPointLightComponent(FPActor* Owner) : FPLocalLightCompo
 	FPLightConstantBuffer PointLightSetting;
 	PointLightSetting.Direction = { 0.0f, 0.0f, 0.0f };
 	PointLightSetting.Range = 10.0f;
+	PointLightSetting.Strength = 1.0f;
 	PointLightSetting.Diffuse = { 1.0f, 1.0f, 1.0f, 1.0f };
 	PointLightSetting.Ambient = { 0.0f, 0.0f, 0.0f, 1.0f };
 	PointLightSetting.Specular = { 1.0f, 1.0f, 1.0f, 1.0f };

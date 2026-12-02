@@ -143,9 +143,12 @@ class RenderingDevice
 
 		//Render Target Create
 		HRESULT CreateRTTex(UINT SizeX, UINT SizeY, UINT MSAA, bool MipMap ,FPRenderTargetFormat& RenderTargetFormat,void** OutRTTex, void** OutResolveTexture);
-		HRESULT CreateRTView(FPRenderTargetFormat& RenderTargetFormat, UINT MSAA, void* InRTTex , void** OutRTView);
+		HRESULT CreateRTView(FPRenderTargetFormat& RenderTargetFormat, UINT MSAA, void* InRTTex , void** OutRTView, UINT MipSlice = 0);
 		HRESULT CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat, void* InRTRelsolveTex, void** OutSRVView);
 		void ResolveRenderTarget(FPRenderTargetFormat& RenderTargetFormat, void* InRTTex, void* InResolveTex);		//MSAA RT -> SRV Resolve Texture Resolve
+
+		//Mip Chain Render Target Create (IBL PrefilteredMap처럼 밉 레벨별로 직접 렌더링해야 하는 경우. MSAA/Resolve 없이 RT+SRV 겸용 Texture 하나로 밉 전체를 생성)
+		HRESULT CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCount, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex);
 
 		//Depth Stencil Create
 		HRESULT CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT MSAA, bool ShaderResource ,FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex);

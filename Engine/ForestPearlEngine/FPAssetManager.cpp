@@ -1659,6 +1659,162 @@ void FPAssetManager::MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& Render
 	MakeRenderTarget(RenderTargetInfo);
 }
 
+FPMipChainRenderTargetTexture2DInfo& FPAssetManager::GetMipChainRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName)
+{
+	return LoadedMipChainRenderTargetTexture2DData[RenderTargetTexture2DName];
+}
+
+void FPAssetManager::AddMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData)
+{
+	this->LoadedMipChainRenderTargetTexture2DData[RenderTargetTexture2DName] = RenderTargetTexture2DData;
+}
+
+bool FPAssetManager::HasMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName)
+{
+	if (LoadedMipChainRenderTargetTexture2DData.count(RenderTargetTexture2DName) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+FPMipChainRenderTargetData& FPAssetManager::GetMipChainRenderTargetData(std::string RenderTargetName)
+{
+	return MipChainRenderTargetData[RenderTargetName];
+}
+
+void FPAssetManager::AddMipChainRenderTargetData(std::string RenderTargetName, FPMipChainRenderTargetData& RenderTargetData)
+{
+	this->MipChainRenderTargetData[RenderTargetName] = RenderTargetData;
+}
+
+bool FPAssetManager::HasMipChainRenderTargetData(std::string RenderTargetName)
+{
+	if (MipChainRenderTargetData.count(RenderTargetName) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo)
+{
+	std::string& Name = RenderTargetInfo.Name;
+	unsigned int SizeX = RenderTargetInfo.SizeX;
+	unsigned int SizeY = RenderTargetInfo.SizeY;
+	FPRenderTargetFormat RenderTargetFormat = RenderTargetInfo.RenderTragetFormat;
+	unsigned int MipCount = RenderTargetInfo.MipCount;
+
+	//이름이 중복되면 기존 자원을 해제하고 새로 생성 (MakeRenderTarget과 동일한 정책)
+	if (HasMipChainRenderTargetData(Name))
+	{
+		FPMipChainRenderTargetData& OldData = MipChainRenderTargetData[Name];
+		if (OldData.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldData.ShaderResourceView)->Release();
+		for (void* MipRTV : OldData.MipRenderTargetViews)
+		{
+			if (MipRTV) static_cast<ID3D11RenderTargetView*>(MipRTV)->Release();
+		}
+		if (OldData.Texture) static_cast<ID3D11Texture2D*>(OldData.Texture)->Release();
+	}
+
+	FPMipChainRenderTargetData NewData;
+	RenderingDevice::GetRenderingDevice().CreateMipChainRTTex(SizeX, SizeY, MipCount, RenderTargetFormat, &NewData.Texture);
+
+	//밉 레벨마다 RTV를 하나씩 만들고, 전체 밉을 보는 SRV는 하나만 만듦
+	NewData.MipRenderTargetViews.resize(MipCount);
+	for (unsigned int MipIndex = 0; MipIndex < MipCount; ++MipIndex)
+	{
+		RenderingDevice::GetRenderingDevice().CreateRTView(RenderTargetFormat, 1, NewData.Texture, &NewData.MipRenderTargetViews[MipIndex], MipIndex);
+	}
+	RenderingDevice::GetRenderingDevice().CreateRTSRView(RenderTargetFormat, NewData.Texture, &NewData.ShaderResourceView);
+
+	MipChainRenderTargetData[Name] = NewData;
+}
+
+void FPAssetManager::RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName)
+{
+	//이미 구워져 있으면 재사용 (큐에 다시 넣지 않음)
+	if (HasRenderTargetData(IrradianceMapName) && HasMipChainRenderTargetData(PrefilteredMapName))
+	{
+		return;
+	}
+
+	FPPendingIBLBakeRequest Request;
+	Request.SourceSphereMap = SourceSphereMap;
+	Request.IrradianceMapName = IrradianceMapName;
+	Request.PrefilteredMapName = PrefilteredMapName;
+	PendingIBLBakeRequests.push_back(Request);
+}
+
+std::vector<FPPendingIBLBakeRequest> FPAssetManager::ConsumePendingIBLBakeRequests()
+{
+	std::vector<FPPendingIBLBakeRequest> Result = PendingIBLBakeRequests;
+	PendingIBLBakeRequests.clear();
+	return Result;
+}
+
+bool FPAssetManager::HasLoadedBRDFLUT(std::string Name)
+{
+	if (LoadedBRDFLUT.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+std::string& FPAssetManager::GetLoadedBRDFLUT(std::string Name)
+{
+	return LoadedBRDFLUT[Name];
+}
+
+void FPAssetManager::AddLoadedBRDFLUT(std::string Name)
+{
+	this->LoadedBRDFLUT[Name] = Name;
+}
+
+bool FPAssetManager::HasLoadedIrradianceMap(std::string Name)
+{
+	if (LoadedIrradianceMap.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+std::string& FPAssetManager::GetLoadedIrradianceMap(std::string Name)
+{
+	return LoadedIrradianceMap[Name];
+}
+
+void FPAssetManager::AddLoadedIrradianceMap(std::string Name, std::string SourceSphereMap)
+{
+	this->LoadedIrradianceMap[Name] = SourceSphereMap;
+}
+
+bool FPAssetManager::HasLoadedPrefilteredMap(std::string Name)
+{
+	if (LoadedPrefilteredMap.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+std::string& FPAssetManager::GetLoadedPrefilteredMap(std::string Name)
+{
+	return LoadedPrefilteredMap[Name];
+}
+
+void FPAssetManager::AddLoadedPrefilteredMap(std::string Name, std::string SourceSphereMap)
+{
+	this->LoadedPrefilteredMap[Name] = SourceSphereMap;
+}
+
 FPDepthStencilInfo& FPAssetManager::GetDepthStencilInfoData(std::string DepthStencilName)
 {
 	return LoadedDepthStencilData[DepthStencilName];

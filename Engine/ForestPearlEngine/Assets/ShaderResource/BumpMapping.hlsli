@@ -2,7 +2,9 @@
 #define BUMP_MAPPING_HLSLI
 
 //투입되는 Normal과 Tangent는 View 공간으로 옮길 것 Out Normal은 View 공간 Normal로 나옴
-void CalculateBumpNormal(float4 texNorm, float4 T, float3 N, matrix mWV, out float3 Normal)
+//미사용 초기값 CalculateBumpNormal( float4(0.5f, 0.5f, 1.0f, 1.0f), T, N, mWV, Surface.Normal);
+
+void CalculateBumpNormal(float4 texNorm, float4 T, float3 N, matrix mWV, float NormalStrength, out float3 Normal)
 {
     //노말 변환
     float3 NormalVS = normalize(N);
@@ -26,6 +28,8 @@ void CalculateBumpNormal(float4 texNorm, float4 T, float3 N, matrix mWV, out flo
     
     
     float3 NormalTS = normalize((texNorm * 2 - 1).xyz);
+    NormalTS.xy *= NormalStrength;
+    NormalTS = normalize(NormalTS);
     
     NormalVS = normalize(mul(TBN, NormalTS));
     

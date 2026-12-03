@@ -16,7 +16,7 @@ class FPCameraComponent : public FPSceneComponent
 		float Fov = DegToRad(45.0f);							//시야각			
 		float Aspect = 960.0f / 600.0f;				//가로:세로 비율
 		float Zn = 1.0f;							//근평면 거리
-		float Zf = 300.0f;							//원평면 거리
+		float Zf = 1000.0f;							//원평면 거리
 
 		FPProjectionMode ProjectionMode = Perspective;	
 		float OrthoWidth = 100.0f;						

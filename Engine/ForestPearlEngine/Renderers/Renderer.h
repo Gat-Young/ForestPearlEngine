@@ -72,6 +72,9 @@ class Renderer
 		std::vector<RenderingData::MeshRenderItem> PlanarReflectionMaskedRenderList;
 		std::vector<RenderingData::MeshRenderItem> PlanarReflectionmTranslucentRenderList;
 
+		//Ocean Render Item
+		std::vector<RenderingData::OceanRenderItem> OceanRenderList;
+
 		//Debug Render Item
 		std::vector<RenderingData::GizmoRenderItem> GizmoRenderList;
 
@@ -127,6 +130,10 @@ class Renderer
 		void MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
+		//MeshRenderPass/SceneCaptureRenderPass에서 기존 Mesh들을 모두 그린 뒤 1회만 호출 (PlanarReflectionRenderPass에서는 호출하지 않음)
+		void DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
+		void OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
+
 		//CamItem 기준으로 Planar Reflection RT를 렌더링. SceneCaptureItem도 CameraItem으로 변환해 전달 가능
 		void PlanarReflectionRenderPass(const RenderingData::CameraItem& CamItem);
 		void PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
@@ -180,6 +187,7 @@ class Renderer
 		//Render List 생성 함수
 		void CreateCamList();
 		void CreateMeshRenderList();
+		void CreateOceanRenderList();
 		void CreateGizmoRenderList();
 		void CreateUIRenderList();
 		void CreateLightRenderList();

@@ -1,0 +1,169 @@
+//Bump 텍스처를 사용하는 Ocean용 Pixel Shader
+//DefaultOceanPixelShader와 동일하게 PBR.hlsli(CalculatePBR, Cook-Torrance)을 그대로 사용하지만,
+//Normal을 (0.5, 0.5, 1.0, 1.0) 고정값 대신 Bump(높이) 텍스처에서 계산해서 넣는다
+//DefaultOceanVertexShader(Gerstner Wave)와 동일한 VSOutput 레이아웃을 그대로 입력으로 받으므로
+//VertexShader는 Engine의 DefaultOceanVertexShader를 그대로 재사용한다 (Engine Shader 코드 수정 없음)
+//
+//사용자가 제공한 레퍼런스(GerstnerWave.hlsli / WaterFresnel.hlsli / LessonSpecular.hlsli /
+//HeightBump.hlsli / TextureScroll.hlsli / TextureLesson.hlsl)를 참고한 Bump 기능 :
+// 1) Dual-Layer Bump : 서로 다른 Tiling/회전/스크롤 속도로 흐르는 높이맵 2장을 합성해(TextureLesson.hlsl의
+//    ReadBumpSurface 참고) 단일 레이어보다 반복이 덜 티나는 기울기(Gradient)를 구하고, 5-tap 중앙차분으로
+//    정확도를 높인다 (HeightBump.hlsli 참고)
+// 2) Cook-Torrance 기반 PBR 결과 위에, WaterFresnel.hlsli의 Schlick Fresnel(F0=0.02) 공식을 그대로 사용해
+//    보는 각도가 비스듬할수록 밝아지는 Fresnel 림(rim)을 추가로 덧붙여 수면 특유의 Fresnel Lighting 느낌을 보강한다
+//    (PBR의 Cook-Torrance Specular_BRDF 내부 Fresnel과는 별개의, 수면 가장자리를 강조하는 추가 연출 효과)
+
+//PBR 계산에 필요함 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//b1 : SkyLight, b2 : Light, b3 : Material
+#include "PBR.hlsli"
+
+//Shadow 계산용
+#include "CascadeShadow.hlsli"
+
+//Ocean Wave 계산 버퍼(b4) : WaterBumpParamP(Tiling/Scroll)과 ElapsedTime을 여기서 가져다 쓴다
+#include "OceanWave.hlsli"
+
+//계산 변환 (DefaultOceanPixelShader.psh와 동일)
+cbuffer ObejctConstBuffer : register(b0)
+{
+    matrix mWorld;
+    matrix mInverseWorld;
+    matrix mTranseposeWorld;
+    matrix mInverseTranseposeWorld;
+
+    matrix mView;
+    matrix mInverseView;
+    matrix mTranseposeView;
+    matrix mInverseTranseposeView;
+
+    matrix mProj;
+    matrix mInverseProj;
+    matrix mTranseposeProj;
+    matrix mInverseTranseposeProj;
+
+    matrix mWV;
+    matrix mInverseWV;
+    matrix mTranseposeWV;
+    matrix mInverseTranseposeWV;
+
+    matrix mWVP;
+    matrix mInverseWVP;
+    matrix mTranseposeWVP;
+    matrix mInverseTranseposeWVP;
+};
+
+//Bump(높이) 텍스처 : R 채널을 높이로 사용
+Texture2D BumpTex : register(t0);
+SamplerState BumpWrap : register(s0);
+
+//물의 기본 반사율 (WaterFresnel.hlsli의 WaterF0 그대로)
+static const float WaterF0 = 0.02f;
+
+//WaterFresnel.hlsli 참고 : Schlick 근사 Fresnel
+float SchlickFresnel(float Cosine, float F0)
+{
+    float OneMinusCosine = 1.0f - saturate(Cosine);
+    float Squared = OneMinusCosine * OneMinusCosine;
+    float FifthPower = Squared * Squared * OneMinusCosine;
+    return F0 + (1.0f - F0) * FifthPower;
+}
+
+//한 Bump 레이어를 지정한 각도로 회전한 UV에서 샘플링해, 5-tap 중앙차분으로 기울기(Gradient)를 구한다
+//(TextureLesson.hlsl의 SampleBumpLayer 참고 : 회전된 텍스처 공간에서 구한 기울기를 다시 원래 UV 기준으로 되돌린다)
+float2 SampleBumpLayerGradient(float2 BaseUV, float Seconds, float Tiling, float2 Velocity, float Cosine, float Sine, float2 Texel)
+{
+    float2 RotatedUV = float2(Cosine * BaseUV.x - Sine * BaseUV.y, Sine * BaseUV.x + Cosine * BaseUV.y);
+    float2 SampleUV = RotatedUV * Tiling + Velocity * Seconds;
+
+    float Left = BumpTex.Sample(BumpWrap, SampleUV - float2(Texel.x, 0.0f)).r;
+    float Right = BumpTex.Sample(BumpWrap, SampleUV + float2(Texel.x, 0.0f)).r;
+    float Top = BumpTex.Sample(BumpWrap, SampleUV - float2(0.0f, Texel.y)).r;
+    float Bottom = BumpTex.Sample(BumpWrap, SampleUV + float2(0.0f, Texel.y)).r;
+
+    float2 LayerGradient = float2((Right - Left) / (2.0f * Texel.x), (Bottom - Top) / (2.0f * Texel.y));
+
+    //회전된 공간에서 구한 기울기를 원래 UV 기준으로 역회전
+    return Tiling * float2(
+        Cosine * LayerGradient.x + Sine * LayerGradient.y,
+       -Sine   * LayerGradient.x + Cosine * LayerGradient.y);
+}
+
+//Dual-Layer Bump : 큰 파도 결(Large, weight 0.68) + 잔물결(Small, weight 0.32, 약 53도 회전)을 합성
+//(TextureLesson.hlsl의 ReadBumpSurface 참고, WaterBumpParamP[0]의 Tiling/Scroll을 기준으로 삼는다)
+float2 SampleBumpGradient(float2 UV, float Seconds, float2 Texel)
+{
+    WaterBumpParameter BumpParam = WaterBumpParamP[0];
+    float BaseTiling = max(BumpParam.RepeatCount, 0.001f);
+    float2 BaseVelocity = float2(BumpParam.ScrollSpeedU, BumpParam.ScrollSpeedV);
+
+    float2 LargeGradient = SampleBumpLayerGradient(UV, Seconds, BaseTiling, BaseVelocity, 1.0f, 0.0f, Texel) * 0.68f;
+
+    //53도 회전(cos=0.6, sin=0.8) + 더 촘촘한 Tiling + 다른 방향 스크롤로 Large 레이어와 패턴이 겹치지 않게 한다
+    float Cosine53 = 0.6f;
+    float Sine53 = 0.8f;
+    float2 SmallVelocity = float2(-BumpParam.ScrollSpeedV, BumpParam.ScrollSpeedU) * 1.6f;
+    float2 SmallGradient = SampleBumpLayerGradient(UV, Seconds, BaseTiling * 3.0f, SmallVelocity, Cosine53, Sine53, Texel) * 0.32f;
+
+    return LargeGradient + SmallGradient;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+//! Pixel Shader Main : Bump Water 픽셀 셰이더 진입 함수.
+//
+//////////////////////////////////////////////////////////////////////////////
+
+float4 PS_Main(
+                float4 pos  : SV_POSITION,  //[입력] 투영좌표. Vertex Position(Model Space, 3D)
+                float4 col  : COLOR0,       //[입력] 정점색. Vertex Color (Ocean은 항상 흰색, Material의 색을 따름)
+                float4 posv : TEXCOORD1,    //[입력] WorldView 변환된 pos
+                float2 uv   : TEXCOORD0,    //[입력] uv (Ocean 전체 평면 기준 0~1)
+                float4 T    : TEXCOORD2,    //[입력] WV 변환된 Tangent (Gerstner Wave 기준 계산)
+                float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 Normal (Gerstner Wave 기준 계산)
+                bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 뒷 메쉬 판단
+                ) : SV_TARGET
+{
+    if (!IsFrontFace)
+    {
+        N = -N;
+    }
+
+    uint TexWidth, TexHeight;
+    BumpTex.GetDimensions(TexWidth, TexHeight);
+    float2 Texel = 1.0f / float2(TexWidth, TexHeight);
+
+    //두 레이어를 합성한 기울기(Gradient)
+    float2 Gradient = SampleBumpGradient(uv, ElapsedTime, Texel);
+
+    //텍스처 해상도에 따라 기울기 크기가 달라지므로 BumpScale로 보정한 뒤, Tangent-Space Normal로 인코딩
+    const float BumpScale = 8.0f;
+    float3 NormalTS = normalize(float3(-Gradient.x * BumpScale, -Gradient.y * BumpScale, 1.0f));
+
+    //CalculateBumpNormal(PBR.hlsli에서 호출)은 [0,1]로 인코딩된 노멀맵 포맷을 기대하므로 다시 인코딩해서 넘김
+    //(Material.NormalStrength는 CalculateBumpNormal 내부에서 자동으로 적용됨)
+    float4 TexNorm = float4(NormalTS * 0.5f + 0.5f, 1.0f);
+
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = col;
+    SurfaceData.Normal = TexNorm;
+    SurfaceData.Metallic = 1.0f;
+    SurfaceData.Roughness = 1.0f;
+    SurfaceData.AmbientOcclusion = 1.0f;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    //Cascade Shadow : DirectLighting에만 적용되도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
+    float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
+
+    float4 PBRColor = CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
+
+    //WaterFresnel.hlsli 참고 Fresnel 림(rim) : 보는 각도가 비스듬할수록(N·V가 작을수록) 수면이
+    //더 밝게 반짝이도록, 파도의 큰 흐름을 나타내는 Gerstner Normal(N) 기준으로 PBR 결과 위에 덧붙인다
+    //(Cook-Torrance Specular_BRDF 내부의 Fresnel과는 별개로, 수면 가장자리를 강조하는 추가 연출 효과)
+    float3 ViewDir = normalize(-posv.xyz);
+    float ViewFresnel = SchlickFresnel(dot(normalize(N.xyz), ViewDir), WaterF0);
+
+    float3 FresnelTint = float3(0.65f, 0.8f, 0.85f);   //수평선 쪽 하늘빛이 비치는 느낌의 밝은 색
+    float3 FinalColor = PBRColor.rgb + FresnelTint * ViewFresnel * 0.6f * Shadow;
+
+    return float4(FinalColor, PBRColor.a);
+}

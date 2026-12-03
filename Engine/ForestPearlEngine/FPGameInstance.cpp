@@ -17,6 +17,7 @@
 #include "FPSceneCaptureRenderProxyList.h"
 #include "FPPlanarReflectionRenderProxyList.h"
 #include "FPCascadeShadowRenderProxyList.h"
+#include "FPOceanRenderProxyList.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
 
@@ -39,6 +40,7 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::SceneCaptureList)] = new FPSceneCaptureRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::OceanRenderList)] = new FPOceanRenderProxyList();
 
 }
 
@@ -133,6 +135,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetCameraList()
 FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::MeshRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetOceanRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::OceanRenderList);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetGameProjectSetting()

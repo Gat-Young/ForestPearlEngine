@@ -190,6 +190,8 @@
     <ClInclude Include="MCLOG.h" />
     <ClInclude Include="FPMeshComponent.h" />
     <ClInclude Include="FPMeshRenderProxyList.h" />
+    <ClInclude Include="FPOceanComponent.h" />
+    <ClInclude Include="FPOceanRenderProxyList.h" />
     <ClInclude Include="FPMeshNormalRenderProxyList.h" />
     <ClInclude Include="Object\Actor.h" />
     <ClInclude Include="Object\Components\InputAction.h" />
@@ -263,6 +265,8 @@
     </ClCompile>
     <ClCompile Include="FPMeshRenderProxyList.cpp" />
     <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
+    <ClCompile Include="FPOceanComponent.cpp" />
+    <ClCompile Include="FPOceanRenderProxyList.cpp" />
     <ClCompile Include="Object\Actor.cpp" />
     <ClCompile Include="Object\Components\InputAction.cpp" />
     <ClCompile Include="Object\Components\InputComponent.cpp" />
@@ -283,6 +287,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Material\DefaultMaterial.json" />
+    <None Include="Assets\Material\DefaultPBRMaterial.json" />
+    <None Include="Assets\Material\DefaultOceanMaterial.json" />
     <None Include="Assets\ShaderResource\BumpMapping.hlsli" />
     <None Include="Assets\ShaderResource\CascadeShadow.hlsli" />
     <None Include="Assets\ShaderResource\IBL.hlsli" />
@@ -293,11 +299,14 @@
     <None Include="Assets\ShaderResource\VertexLight.hlsli" />
     <None Include="Assets\ShaderResource\NormalCalculate.hlsli" />
     <None Include="Assets\ShaderResource\SpecularBlinPhong.hlsli" />
+    <None Include="Assets\ShaderResource\OceanWave.hlsli" />
     <None Include="Assets\Shader\DefaultGizmoPixelShader.json" />
     <None Include="Assets\Shader\DefaultGizmoVertexShader.json" />
     <None Include="Assets\Shader\DefaultPixelShader.json" />
     <None Include="Assets\Shader\DefaultPBRPixelShader.json" />
     <None Include="Assets\Shader\DefaultVertexShader.json" />
+    <None Include="Assets\Shader\DefaultOceanVertexShader.json" />
+    <None Include="Assets\Shader\DefaultOceanPixelShader.json" />
     <None Include="Assets\Shader\NormalDebugPixelShader.json" />
     <None Include="Assets\Shader\NormalDebugVertexShader.json" />
     <None Include="Assets\Shader\IBLBRDFIntegrationPixelShader.json" />
@@ -452,6 +461,24 @@
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultOceanPixelShader.psh">
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultPlanarReflectionPixelShader.psh">
       <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">PS_Main</EntryPointName>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
@@ -471,6 +498,26 @@
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultVertexShader.vsh">
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">VS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">VS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">VS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">VS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
+      <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</DisableOptimizations>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultOceanVertexShader.vsh">
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
@@ -603,8 +650,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER_SHIP\DEMO_WATER_SHIP.vcxproj">
-      <Project>{1b1ffbf0-deaf-4634-9793-4a5770f71af9}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER\DEMO_WATER.vcxproj">
+      <Project>{6b1b7a10-c5bf-4591-801d-55c1a8cef3b7}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

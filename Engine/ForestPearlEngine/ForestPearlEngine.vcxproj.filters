@@ -133,6 +133,9 @@
     <Filter Include="Assets\ShaderResource\Common\Lighting\PBR">
       <UniqueIdentifier>{e5207406-0220-477c-ab69-34452c96d078}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\ShaderResource\Common\Ocean">
+      <UniqueIdentifier>{7c16efa3-cfb0-46af-8bdb-41db89260773}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -272,6 +275,12 @@
     </ClInclude>
     <ClInclude Include="FPMeshComponent.h">
       <Filter>Component\Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="FPOceanComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
+    <ClInclude Include="FPOceanRenderProxyList.h">
+      <Filter>Component</Filter>
     </ClInclude>
     <ClInclude Include="FPStaticMeshComponent.h">
       <Filter>Component\Mesh</Filter>
@@ -473,6 +482,12 @@
     <ClCompile Include="FPMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="FPOceanComponent.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="FPOceanRenderProxyList.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
     <ClCompile Include="FPStaticMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
     </ClCompile>
@@ -586,6 +601,12 @@
     <None Include="Assets\Material\DefaultMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
+    <None Include="Assets\Material\DefaultPBRMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\DefaultOceanMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
     <None Include="Assets\ShaderResource\LambertLight.hlsli">
       <Filter>Assets\ShaderResource\Common\Lighting</Filter>
     </None>
@@ -637,6 +658,15 @@
     <None Include="Assets\ShaderResource\IBL.hlsli">
       <Filter>Assets\ShaderResource\Common\Lighting\PBR</Filter>
     </None>
+    <None Include="Assets\ShaderResource\OceanWave.hlsli">
+      <Filter>Assets\ShaderResource\Common\Ocean</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultOceanVertexShader.json">
+      <Filter>Assets\Shader\VS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultOceanPixelShader.json">
+      <Filter>Assets\Shader\PS</Filter>
+    </None>
     <None Include="Assets\Shader\IBLBRDFIntegrationPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
     </None>
@@ -654,6 +684,9 @@
     <FxCompile Include="Assets\ShaderResource\DefaultPBRPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultOceanPixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultPlanarReflectionPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
@@ -661,6 +694,9 @@
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultGizmoVertexShader.vsh">
+      <Filter>Assets\ShaderResource\VS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultOceanVertexShader.vsh">
       <Filter>Assets\ShaderResource\VS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultVertexShader.vsh">

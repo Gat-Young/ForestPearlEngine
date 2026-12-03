@@ -43,7 +43,7 @@ cbuffer MaterialConstBuffer : register(b3)
 };
 
 //조명 처리 함수.
-void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive);
+void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient);
 
 //조명 계산 함수
 void DirLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
@@ -179,8 +179,9 @@ void RectLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout flo
 void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbient)
 {
     float3 N = normalize(nrm.xyz);
-    float3 L = normalize(posv.xyz);
-    float3 R = reflect(L, N);
+    //posv는 뷰 공간 위치이므로 카메라(원점)에서 표면으로 향하는 시선 벡터
+    float3 V = normalize(posv.xyz);
+    float3 R = reflect(V, N);
 
     //반사 벡터를 월드 공간으로 변환
     R = mul(mInverseView, float4(R, 0)).xyz;

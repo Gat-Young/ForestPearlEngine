@@ -6,6 +6,8 @@
 #include <vector>
 #include <unordered_map>
 #include <tuple>
+#include <array>
+#include <cstdint>
 
 //Project Setting
 struct FPGameSettingData
@@ -783,6 +785,85 @@ struct RenderProxy
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 };
 
+//WaveParameter: 하나의 Gerstner Wave를 구성하는 파라미터
+struct WaveParameter
+{
+	float dx = 0.0f;
+	float dz = 0.0f;
+	float Amplitude = 0.0f;
+	float Wavelength = 0.0f;
+	float Steepness = 0.0f;
+	float Phase = 0.0f;
+
+	//HLSL cbuffer 배열은 원소가 16B 경계에 맞춰지므로(24B->32B), OceanWave.hlsli의 WaveParameter와 레이아웃을 맞추기 위한 Padding
+	float Padding[2] = {};
+};
+
+static constexpr uint32_t MaxOceanWaves = 8;
+static constexpr uint32_t MaxBumpTexSize = 4;
+
+//WaterBumpParameter: WaterBump 텍스처 샘플링에 쓰이는 UV 파라미터
+struct WaterBumpParameter
+{
+	float MetersPerUV = 0.0f;
+	float RepeatCount = 0.0f;
+	float ScrollSpeedU = 0.0f;
+	float ScrollSpeedV = 0.0f;
+};
+
+//OceanConstructBuffer: Ocean 셰이더 상수 버퍼로 전달되는 파라미터
+struct OceanConstructBuffer
+{
+	std::array<WaveParameter, MaxOceanWaves> Waves{};
+	uint32_t WaveCount = 0;
+
+	//HLSL cbuffer에서 WaterBumpParamP 배열이 16B 경계에서 시작하도록 맞추는 Padding (OceanWave.hlsli와 레이아웃 일치)
+	float Padding1[3] = {};
+	std::array<WaterBumpParameter, MaxBumpTexSize> WaterBumpParamP{};
+	uint32_t Cells = 0;
+	float OceanPlaneSize = 0.0f;
+	float DeltaTime = 0.0f;
+	float ElapsedTime = 0.0f;	//Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간 (FPGameTimer::TotalTime())
+};
+
+//OceanRenderProxy: Ocean Mesh/Material 정보 + Ocean 전용 파라미터를 렌더 패스에 전달
+struct OceanRenderProxy
+{
+	bool* Active = nullptr;
+	FPBoxSphereBounds* Bounds = nullptr;
+
+	//FPActor*
+	void* OwnActor = nullptr;
+
+	std::string* MeshPath = nullptr;
+	std::string* NodeName = nullptr;
+
+	bool* TwoSided = nullptr;
+
+	std::string* BlendState = nullptr;
+	FPMaterialDetail* Detail = nullptr;
+	bool* bIsSky = nullptr;
+	bool* bUsePlanarForwardReflections = nullptr;
+	bool* bCastShadow = nullptr;
+
+	FPMatrix* Location = nullptr;
+	FPMatrix* Rotation = nullptr;
+	FPMatrix* Scale = nullptr;
+
+	std::string* VertexShaderPath = nullptr;
+	std::string* PixelShaderPath = nullptr;
+
+	std::vector<FPReflectionResourceInfo>* Resources = nullptr;
+	std::vector<FPReflectionSamplerInfo>* Samplers = nullptr;
+
+	//머티리얼 상수 버퍼용
+	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
+	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
+
+	//Ocean 전용 Wave/WaterBump/Grid 파라미터
+	OceanConstructBuffer* OceanBuffer = nullptr;
+};
+
 struct GizmoRenderProxy
 {
 	int* Priority = nullptr;
@@ -1286,6 +1367,41 @@ namespace RenderingData
 
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
+	};
+
+	//Ocean Component
+	struct OceanRenderItem
+	{
+		FPBoxSphereBounds Bounds;
+
+		std::string ActorName;
+		std::string MeshPath;
+		std::string NodeName;
+
+		//재질 관련
+		bool TwoSided;
+
+		std::string BlendState;
+		FPMaterialDetail Detail;
+		bool bIsSky;
+		bool bUsePlanarForwardReflections;
+		bool bCastShadow;
+
+		FPMatrix Location;
+		FPMatrix Rotation;
+		FPMatrix Scale;
+
+		std::string VertexShaderPath;
+		std::string PixelShaderPath;
+
+		std::vector<FPReflectionResourceInfo> Resources;
+		std::vector<FPReflectionSamplerInfo> Samplers;
+
+		FPConstantBufferRenderData VertexConstBuffer;
+		FPConstantBufferRenderData PixelConstBuffer;
+
+		//Ocean 전용 Wave/WaterBump/Grid 파라미터
+		OceanConstructBuffer OceanBuffer;
 	};
 
 	//SceneCapture Component

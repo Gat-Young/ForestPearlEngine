@@ -43,6 +43,10 @@ void LoadEngineAssets()
 	//PBR 머티리얼용 Pixel Shader (Vertex Shader는 DefaultVertexShader 재사용)
 	AssetLoader->LoadPixelShader("DefaultPBRPixelShader.json", AssetOwner::Engine);
 
+	//Ocean 전용 Vertex/Pixel Shader
+	AssetLoader->LoadVertexShader("DefaultOceanVertexShader.json", AssetOwner::Engine);
+	AssetLoader->LoadPixelShader("DefaultOceanPixelShader.json", AssetOwner::Engine);
+
 	//IBL 굽기용 Pixel Shader (Vertex Shader는 DefaultQuad2DVertexShader 재사용)
 	AssetLoader->LoadPixelShader("IBLBRDFIntegrationPixelShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("IBLIrradianceConvolutionPixelShader.json", AssetOwner::Engine);
@@ -63,6 +67,8 @@ void LoadEngineAssets()
 	//Material Load
 	AssetLoader->LoadMaterial("DefaultMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultSkyBoxMaterial.json", AssetOwner::Engine);
+	AssetLoader->LoadMaterial("DefaultPBRMaterial.json", AssetOwner::Engine);
+	AssetLoader->LoadMaterial("DefaultOceanMaterial.json", AssetOwner::Engine);
 
 	//DepthStencilState Load
 	AssetLoader->LoadDepthStencilState("DS_DEPTH_ON.json", AssetOwner::Engine);

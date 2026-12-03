@@ -14,7 +14,6 @@ void Grid::Initialize()
 
 void Grid::BeginPlay()
 {
-
 }
 
 void Grid::Tick()

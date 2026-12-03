@@ -3,6 +3,8 @@
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
 #include "CannonBall.h"		//ETeam
+#include "EnemyAI.h"		//EnemyAI.h 는 Frigate 를 앞선 선언만 → 서로 include 꼬이지 않음
+#include <memory>
 #include <vector>
 
 class FPSceneComponent;
@@ -39,12 +41,18 @@ class Frigate : public FPActor
 		CannonBall* Balls = nullptr;
 		ETeam MyTeam = ETeam::Player;	//플레이어 · 적 모두 이 클래스 : 레벨 JSON 이름이 "Enemy" 로 시작하면 Enemy (BeginPlay)
 
+		std::unique_ptr<EnemyAI> AI;	//적 배만 가짐 (플레이어 배 = nullptr) : 언제 · 누구를 쏠지는 AI 가, 쏘기는 이 배가
+
 		void LoadMuzzles();
+		void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
+		void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight);	//포구 하나 : 이펙트 + 포탄
 
 	public:
 		virtual void Initialize() override;
 		virtual void BeginPlay() override;
+		virtual void Tick() override;
 
 		ETeam GetTeam() const { return MyTeam; }
 		int Fire(API_KMCannon::ESide Side, bool bLight = true);	//해당 뱃전 포구에서 발사 (이펙트 + 포탄, bLight = 포구마다 빛), 쏜 개수 반환
+		int FireAt(const FPVector3& Target, bool bLight = false);	//Target 쪽을 볼 수 있는 포만 발사 (수평 ±FIRE_ARC), 쏜 개수 반환. 0 = 그쪽에 포 없음
 };

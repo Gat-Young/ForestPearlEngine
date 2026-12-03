@@ -7,6 +7,8 @@
 #include "CannonFireFX.h"
 #include "CannonBall.h"
 #include "../Ship.h"
+#include "ForestPearlEngine/FPGameTimer.h"
+#include "ForestPearlEngine/FPWorld.h"
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -14,6 +16,7 @@
 static const char* MUZZLE_FILE = "Model/KM/frigate/Cannon_Muzzles.json";
 static const char* CAMERA_FILE = "Model/KM/frigate/Camera.json";	//이 배의 카메라 위치 (V + 숫자). 값은 배(Ship) 기준
 static const FPVector3 MUZZLE_FORWARD(0.0f, 1.0f, 0.0f);	//포구 앞 = 엔진 로컬 +Y (Blender 로컬 +Z)
+static const float FIRE_ARC = 0.707f;		//FireAt : cos 45°. 포신과 목표 방향(수평)이 이 안쪽이면 그 포는 쏨 (작게 = 넓게)
 
 void Frigate::Initialize()
 {
@@ -91,6 +94,7 @@ void Frigate::BeginPlay()
 	if (GetName().rfind("Enemy", 0) == 0)
 	{
 		MyTeam = ETeam::Enemy;
+		AI = std::make_unique<EnemyAI>(this);
 		return;
 	}
 
@@ -126,16 +130,54 @@ int Frigate::Fire(API_KMCannon::ESide Side, bool bLight)
 		if (Side == API_KMCannon::ESide::Left && M.Pos.x >= 0.0f) continue;
 		if (Side == API_KMCannon::ESide::Right && M.Pos.x < 0.0f) continue;
 
-		//월드 = 부모(배) * 로컬 : 엔진 FPSceneComponent 와 같은 순서
-		FPVector3 Scaled(M.Pos.x * Ship.Scale.x, M.Pos.y * Ship.Scale.y, M.Pos.z * Ship.Scale.z);
-		FPVector3 Pos = Ship.Location + Rotate(Ship.QuaternionRotation, Scaled);
-		FPVector3 Dir = Rotate(Ship.QuaternionRotation * M.Rot, MUZZLE_FORWARD).Normalize();
-
-		if (FireFX != nullptr) FireFX->Fire(Pos, Dir, bLight);	//섬광 + 연기 (+ 빛), 포구마다
-		if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
+		FPVector3 Pos, Dir;
+		MuzzleWorld(Ship, M, Pos, Dir);
+		Shoot(Pos, Dir, bLight);
 		++Count;
-
 	}
 
 	return Count;
+}
+
+int Frigate::FireAt(const FPVector3& Target, bool bLight)
+{
+	FTransform Ship = GetActorTransform();
+
+	int Count = 0;
+	for (const Muzzle& M : Muzzles)
+	{
+		FPVector3 Pos, Dir;
+		MuzzleWorld(Ship, M, Pos, Dir);
+
+		//수평으로만 비교 : 포신이 조금 들려 있어도 같은 쪽이면 쏨
+		FPVector3 To = Target - Pos;	To.y = 0;
+		FPVector3 Flat = Dir;			Flat.y = 0;
+		if (To.Length() < 0.001f || Flat.Length() < 0.001f) continue;
+		if (Dot(Flat.Normalize(), To.Normalize()) < FIRE_ARC) continue;	//이 포는 그쪽을 못 봄
+
+		Shoot(Pos, Dir, bLight);
+		++Count;
+	}
+
+	return Count;
+}
+
+//월드 = 부모(배) * 로컬 : 엔진 FPSceneComponent 와 같은 순서
+void Frigate::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const
+{
+	FPVector3 Scaled(M.Pos.x * Ship.Scale.x, M.Pos.y * Ship.Scale.y, M.Pos.z * Ship.Scale.z);
+	OutPos = Ship.Location + Rotate(Ship.QuaternionRotation, Scaled);
+	OutDir = Rotate(Ship.QuaternionRotation * M.Rot, MUZZLE_FORWARD).Normalize();
+}
+
+void Frigate::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
+{
+	if (FireFX != nullptr) FireFX->Fire(Pos, Dir, bLight);	//섬광 + 연기 (+ 빛)
+	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
+}
+
+void Frigate::Tick()
+{
+	if (AI) AI->Tick(GetWorld()->GetGameTimer()->DeltaTime());	//적 배만 : 머리가 판단 → FireAt 등 몸을 부름
+	__super::Tick();
 }

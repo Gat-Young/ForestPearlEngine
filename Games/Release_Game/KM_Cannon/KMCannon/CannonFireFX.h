@@ -53,7 +53,7 @@ private:
 
 	FPSceneComponent* Root = nullptr;			//월드 원점 : 자식들의 상대 위치 = 월드 위치
 	Puff Smoke[SMOKE_MAX];
-	FPVector3 Wind = { 0.3f, 0.0f, 0.0f };		//바람 : 모든 퍼프를 이 방향 · 세기로 밂 (m/s²)
+	FPVector3 Wind = { 1.f, 0.3f, -3.0f };		//바람 : 모든 퍼프를 이 방향 · 세기로 밂 (m/s²)
 
 	Flash Flashes[FLASH_MAX];
 	struct Light

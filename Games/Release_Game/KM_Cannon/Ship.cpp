@@ -1,4 +1,4 @@
-﻿#include "Ship.h"
+#include "Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAController.h"
@@ -77,11 +77,7 @@ void Ship::Initialize()
 	ArmLengthMax = SpringArm->TargetArmLength + 100.f;	// 길어지는 한계 = 지금 길이
 	//SpringArm->AddRelativeRotation({ 0.0f, -19.0f, 0.0f });
 
-	{ // V+3
-		CameraPivot->SetRelativeLocation({ 0.0f, 8.0f, 0.0f });
-		SpringArm->TargetArmLength = 42.0f;
-		SpringArm->SetRelativeRotation({ 12.0f, 0.0f, 0.0f });
-	}
+	// 시작 위치 = V+1 값 (V+1 ~ V+3 은 Ship.h CameraPresets / 배 모델 Camera.json)
 	{ // V+2
 		CameraPivot->SetRelativeLocation({ 0.0f, 12.0f, -19.0f });
 		SpringArm->TargetArmLength = 14.0f;
@@ -92,6 +88,12 @@ void Ship::Initialize()
 		SpringArm->TargetArmLength = 3.0f;
 		SpringArm->SetRelativeRotation({ -5.0f, 0.0f, 0.0f });
 	}
+	{ // V+3
+		CameraPivot->SetRelativeLocation({ 0.0f, 8.0f, 0.0f });
+		SpringArm->TargetArmLength = 42.0f;
+		SpringArm->SetRelativeRotation({ 12.0f, 0.0f, 0.0f });
+	}
+
 	SpringArm->bUsePawnControlRotation = true;	// ★ 컨트롤러 회전(W A S D → CameraMove) 을 따라 돎. 없으면 회전 키가 안 먹음
 
 	PlayerCamera = new FPCameraComponent(this);
@@ -243,17 +245,34 @@ bool Ship::SelectCameraPreset()
 		return false;
 	}
 
-	const std::vector<FCameraPreset>& Presets = CameraPresets[static_cast<int>(CameraMode)];
-	for (int i = 0; i < static_cast<int>(Presets.size()); ++i)
+	const int Count = static_cast<int>(CameraPresets.size());
+	for (int i = 0; i < Count; ++i)
 	{
 		if (IsKeyHeld('1' + i))
 		{
-			SpringArm->TargetArmLength = std::clamp(Presets[i].ArmLength, ArmLengthMin, ArmLengthMax);
-			CameraPivot->SetRelativeLocation(Presets[i].Pivot);
+			ApplyCameraPreset(i);
 			break;
 		}
 	}
 	return true;	// V 누른 채 숫자 = 카메라 키 (표에 없는 숫자여도 대포는 안 쏨)
+}
+
+void Ship::ApplyCameraPreset(int Index)
+{
+	if (Index < 0 || Index >= static_cast<int>(CameraPresets.size()))
+	{
+		return;
+	}
+
+	const FCameraPreset& Preset = CameraPresets[Index];
+	SpringArm->TargetArmLength = std::clamp(Preset.ArmLength, ArmLengthMin, ArmLengthMax);
+	CameraPivot->SetRelativeLocation(Preset.Pivot);
+	SpringArm->SetRelativeRotation(Preset.Rotation);
+}
+
+void Ship::SetCameraPresets(const std::vector<FCameraPreset>& Presets)
+{
+	if (!Presets.empty()) CameraPresets = Presets;
 }
 
 void Ship::CannonInput(FInputValue Value)

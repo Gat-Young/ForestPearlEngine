@@ -6,11 +6,13 @@
 #include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
 #include "CannonFireFX.h"
 #include "CannonBall.h"
+#include "../Ship.h"
 #include <fstream>
 #include <iostream>
 #include <string>
 
 static const char* MUZZLE_FILE = "Model/KM/frigate/Cannon_Muzzles.json";
+static const char* CAMERA_FILE = "Model/KM/frigate/Camera.json";	//이 배의 카메라 위치 (V + 숫자). 값은 배(Ship) 기준
 static const FPVector3 MUZZLE_FORWARD(0.0f, 1.0f, 0.0f);	//포구 앞 = 엔진 로컬 +Y (Blender 로컬 +Z)
 
 void Frigate::Initialize()
@@ -63,6 +65,23 @@ void Frigate::LoadMuzzles()
 	}
 }
 
+//Camera.json 의 "Presets" 배열 → FCameraPreset 목록 (n 번째 = V+n, 인칭 상관없음)
+static std::vector<FCameraPreset> ReadCameraPresets(const nlohmann::json& Json)
+{
+	std::vector<FCameraPreset> Out;
+	if (!Json.contains("Presets")) return Out;
+
+	for (const nlohmann::json& J : Json["Presets"])
+	{
+		const nlohmann::json& P = J["Pivot"];
+		const nlohmann::json& R = J["Rotation"];
+		Out.push_back({ J["ArmLength"].get<float>(),
+			{ P[0].get<float>(), P[1].get<float>(), P[2].get<float>() },
+			{ R[0].get<float>(), R[1].get<float>(), R[2].get<float>() } });
+	}
+	return Out;
+}
+
 void Frigate::BeginPlay()
 {
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
@@ -77,6 +96,16 @@ void Frigate::BeginPlay()
 	SetActorLocation(World.Location);
 	SetActorRotation(World.Rotation);
 	SetActorScale3D(World.Scale);
+
+	//이 배의 카메라 위치를 Ship 에 넘김 (파일이 없으면 Ship.h 기본값 그대로)
+	std::ifstream File(FPPathManager::Get().GetAssetPath(CAMERA_FILE));
+	nlohmann::json Json = File ? nlohmann::json::parse(File, nullptr, false) : nlohmann::json(nlohmann::json::value_t::discarded);
+	if (Json.is_discarded())
+	{
+		std::cout << "[Frigate] camera file not found / parse failed : " << CAMERA_FILE << "\n";
+		return;
+	}
+	static_cast<Ship*>(ShipActor)->SetCameraPresets(ReadCameraPresets(Json));
 }
 
 int Frigate::Fire(API_KMCannon::ESide Side, bool bLight)

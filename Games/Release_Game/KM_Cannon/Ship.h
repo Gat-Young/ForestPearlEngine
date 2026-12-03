@@ -21,6 +21,7 @@ struct FCameraPreset
 {
 	float ArmLength;	// 스프링암 길이
 	FPVector3 Pivot;	// 회전 중심 (CameraPivot 상대 위치 = 배 기준)
+	FPVector3 Rotation;	// 스프링암 상대 회전 (x = 위아래 기울기). W A S D 회전 위에 더해짐
 };
 
 class Ship : public FPPawn
@@ -73,24 +74,24 @@ public:
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
 	void AdjustPivot(float DeltaTime);	// 왼Shift + QWEASD 로 회전 중심 이동
 
-	// 카메라 모드 (Tab 전환 : 모드만 바뀌고 위치는 그대로)
+	// 카메라 모드 (Tab 전환 : W A S D 회전 방향만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::ThirdPerson;
 	float CameraTurnSign[2] = { 1.0f, -1.0f };	// W A S D 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
 	void ToggleCameraMode(FInputValue Value);
 
-	// 카메라 위치 (V 누른 채 1 ~ 6) : [모드][숫자 - 1]. 줄을 늘리면 V+2, V+3 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
+	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 W A S D 회전 방향만 다름)
+	//   줄을 늘리면 V+4, V+5 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
+	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (Frigate::BeginPlay 가 읽어 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
 	//   값 찾기 : 왼Shift + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
-	std::vector<FCameraPreset> CameraPresets[2] =
+	std::vector<FCameraPreset> CameraPresets =
 	{
-		{	// ThirdPerson
-			{ 42.0f, { 0.0f, 4.0f, 0.0f } },	// V+1
-		},
-		{	// FirstPerson
-			{  3.0f, { 0.0f, 5.0f, 0.0f } },	// V+1
-			//{  3.0f, { 0.0f, 5.0f, 10.0f } },	// V+2 후보
-		},
+		{  3.0f, { 0.0f,  9.0f, -19.0f }, { -5.0f, 0.0f, 0.0f } },	// V+1
+		{ 14.0f, { 0.0f, 12.0f, -19.0f }, {  5.0f, 0.0f, 0.0f } },	// V+2
+		{ 42.0f, { 0.0f,  8.0f,   0.0f }, { 12.0f, 0.0f, 0.0f } },	// V+3
 	};
-	bool SelectCameraPreset();	// V + 숫자가 눌려 있으면 지금 모드의 그 위치로 → true
+	bool SelectCameraPreset();			// V + 숫자가 눌려 있으면 그 위치로 → true
+	void ApplyCameraPreset(int Index);	// Index 번째 위치로 (0 = V+1)
+	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지

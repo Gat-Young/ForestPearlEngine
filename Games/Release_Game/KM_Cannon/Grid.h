@@ -10,7 +10,7 @@ class Grid : public FPActor
 private:
 
 	FPGizmoGridComponent* GridComponets;
-	bool bShow = true;
+	bool bShow = false;
 
 public:
 	virtual void Initialize() override;

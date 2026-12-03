@@ -23,7 +23,9 @@ int API_KMCannon::FireBroadside(FPWorld* World, ESide Side, bool bLight)
 	FPGameplayStatics::GetAllActorsOfClass(World, "Frigate", Ships);
 	for (FPActor* Actor : Ships)
 	{
-		Count += static_cast<Frigate*>(Actor)->Fire(Side, bLight);
+		Frigate* Ship = static_cast<Frigate*>(Actor);
+		if (Ship->GetTeam() != ETeam::Player) continue;	//플레이어 키 = 플레이어 배만 (적 배는 나중에 AI 가 Fire)
+		Count += Ship->Fire(Side, bLight);
 	}
 	return Count;
 }

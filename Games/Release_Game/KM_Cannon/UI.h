@@ -9,82 +9,82 @@ class FPInputAction;
 
 class UI : public FPActor
 {
-	private:
-		std::vector<FPTextComponent*> TextComponets;
-		FPInputMappingContext*	IMC;
-		FPInputAction* IA = nullptr;
-		bool bShow = true;
-		bool AlwaysOn = true;
-		unsigned int time = 0;
+private:
+	std::vector<FPTextComponent*> TextComponets;
+	FPInputMappingContext* IMC;
+	FPInputAction* IA = nullptr;
+	bool bShow = true;
+	bool AlwaysOn = true;
+	unsigned int time = 0;
 
-		//UI ø‰º“µÈ
-		FPTextComponent* FPSText;
-		FPTextComponent* CameraInfoText;	// Ω∫«¡∏µæœ ±Ê¿Ã + »∏¿¸ ¡ﬂΩ… ¿ßƒ°
+	//UI ÏöîÏÜåÎì§
+	FPTextComponent* FPSText;
+	FPTextComponent* CameraInfoText;	// Ïä§ÌîÑÎßÅÏïî Í∏∏Ïù¥ + ÌöåÏ†Ñ Ï§ëÏã¨ ÏúÑÏπò
 
-		FPTextComponent* Text1;
-		FPTextComponent* Text2;
-		FPTextComponent* Text3;
-		FPTextComponent* Text4;
-		FPTextComponent* Text5;
-		FPTextComponent* Text6;
-		FPTextComponent* Text7;
-		FPTextComponent* Text8;
-		FPTextComponent* Text9;
+	FPTextComponent* Text1;
+	FPTextComponent* Text2;
+	FPTextComponent* Text3;
+	FPTextComponent* Text4;
+	FPTextComponent* Text5;
+	FPTextComponent* Text6;
+	FPTextComponent* Text7;
+	FPTextComponent* Text8;
+	FPTextComponent* Text9;
 
-		//¿Âƒ° / GPU π◊ Ω√Ω∫≈€ ¡§∫∏ √‚∑¬
-		FPTextComponent* SystemTitle;
-		FPTextComponent* GPUDescriptionText;
-		FPTextComponent* FeatText;
-		FPTextComponent* ResText;
+	//Ïû•Ïπò / GPU Î∞è ÏãúÏä§ÌÖú Ï†ïÎ≥¥ Ï∂úÎ†•
+	FPTextComponent* SystemTitle;
+	FPTextComponent* GPUDescriptionText;
+	FPTextComponent* FeatText;
+	FPTextComponent* ResText;
 
-		FPTextComponent* GridText;
-		FPTextComponent* AxisText;
-		FPTextComponent* CullText;
-		FPTextComponent* DepthText;
-		FPTextComponent* FillText;
+	FPTextComponent* GridText;
+	FPTextComponent* AxisText;
+	FPTextComponent* CullText;
+	FPTextComponent* DepthText;
+	FPTextComponent* FillText;
 
-		FPTextComponent* NormalText;
+	FPTextComponent* NormalText;
 
-		FPTextComponent* LightText;
+	FPTextComponent* LightText;
 
-		FPTextComponent* TorchText;
+	FPTextComponent* TorchText;
 
-		FPTextComponent* SeasonText;
+	FPTextComponent* SeasonText;
 
-		bool GridOn = true;
-		bool AxisOn = true;
-		bool ZEnable = true;
-		bool isCull = true;
-		bool isFill = true;
-		bool bNormal = false;
-		bool TorchOn = false;
-		int LightCnt = 0;
-		int LightCntMAX = 4;
+	bool GridOn = false;
+	bool AxisOn = true;
+	bool ZEnable = true;
+	bool isCull = true;
+	bool isFill = true;
+	bool bNormal = false;
+	bool TorchOn = false;
+	int LightCnt = 0;
+	int LightCntMAX = 4;
 
-		int SeasonCnt = 0;
+	int SeasonCnt = 0;
 
-	public:
-		virtual void Initialize() override;
-		virtual void BeginPlay() override;
-		virtual void Tick() override;
+public:
+	virtual void Initialize() override;
+	virtual void BeginPlay() override;
+	virtual void Tick() override;
 
-		void CalFPS(int x, int y);
-		void SystemInfo(int x, int y, FPVector4 col);
-		void AdapterInfo(int index, int x, int& y, FPVector4 col);
-		void ShowInfo();
-		void ShowCameraInfo();	// ƒ´∏ﬁ∂Û ¡∂¡§∞™ «•Ω√ (FPS æ∆∑° «— ¡Ÿ)
-		void SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text);
-		void SetActiveViewHelp(struct FInputValue Value);
-		void SetActiveDepthStencilBuffer(struct FInputValue Value);
-		void SetGridOn(struct FInputValue Value);
-		void SetAxisOn(struct FInputValue Value);
+	void CalFPS(int x, int y);
+	void SystemInfo(int x, int y, FPVector4 col);
+	void AdapterInfo(int index, int x, int& y, FPVector4 col);
+	void ShowInfo();
+	void ShowCameraInfo();	// Ïπ¥Î©îÎùº Ï°∞Ï†ïÍ∞í ÌëúÏãú (FPS ÏïÑÎûò Ìïú Ï§Ñ)
+	void SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text);
+	void SetActiveViewHelp(struct FInputValue Value);
+	void SetActiveDepthStencilBuffer(struct FInputValue Value);
+	void SetGridOn(struct FInputValue Value);
+	void SetAxisOn(struct FInputValue Value);
 
-		void SetCull(struct FInputValue Value);
-		void SetFill(struct FInputValue Value);
-		void SetNormalLine(struct FInputValue Value);
+	void SetCull(struct FInputValue Value);
+	void SetFill(struct FInputValue Value);
+	void SetNormalLine(struct FInputValue Value);
 
-		void SetDirectionalLightColor(struct FInputValue Value);
-		void OnTorch(struct FInputValue Value);
+	void SetDirectionalLightColor(struct FInputValue Value);
+	void OnTorch(struct FInputValue Value);
 
-		void ChangeSeason(float SeasonCnt);
+	void ChangeSeason(float SeasonCnt);
 };

@@ -87,6 +87,13 @@ void Frigate::BeginPlay()
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
 	Balls = static_cast<CannonBall*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonBall"));
 
+	//적 배 : 레벨 JSON 이름이 "Enemy" 로 시작 → 제자리에 둠 (Ship 에 안 붙고, 카메라 값도 안 넘기고, 플레이어 사격 키로 안 쏨)
+	if (GetName().rfind("Enemy", 0) == 0)
+	{
+		MyTeam = ETeam::Enemy;
+		return;
+	}
+
 	FPActor* ShipActor = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
 	if (ShipActor == nullptr) return;
 

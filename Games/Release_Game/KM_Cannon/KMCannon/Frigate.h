@@ -37,7 +37,7 @@ class Frigate : public FPActor
 		std::vector<Muzzle> Muzzles;
 		CannonFireFX* FireFX = nullptr;
 		CannonBall* Balls = nullptr;
-		ETeam MyTeam = ETeam::Player;	//플레이어 · 적 모두 이 클래스 : 적 배는 Enemy 로 (정하는 방법은 적을 넣을 때)
+		ETeam MyTeam = ETeam::Player;	//플레이어 · 적 모두 이 클래스 : 레벨 JSON 이름이 "Enemy" 로 시작하면 Enemy (BeginPlay)
 
 		void LoadMuzzles();
 
@@ -45,5 +45,6 @@ class Frigate : public FPActor
 		virtual void Initialize() override;
 		virtual void BeginPlay() override;
 
+		ETeam GetTeam() const { return MyTeam; }
 		int Fire(API_KMCannon::ESide Side, bool bLight = true);	//해당 뱃전 포구에서 발사 (이펙트 + 포탄, bLight = 포구마다 빛), 쏜 개수 반환
 };

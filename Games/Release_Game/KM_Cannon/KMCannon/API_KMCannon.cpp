@@ -1,6 +1,7 @@
 ﻿#include "API_KMCannon.h"
 #include "Cannon.h"
-#include "Frigate.h"
+#include "ShipModel.h"
+#include "../Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 
 #include <vector>
@@ -18,14 +19,8 @@ int API_KMCannon::FireAll(FPWorld* World)
 
 int API_KMCannon::FireBroadside(FPWorld* World, ESide Side, bool bLight)
 {
-	int Count = 0;
-	std::vector<FPActor*> Ships;
-	FPGameplayStatics::GetAllActorsOfClass(World, "Frigate", Ships);
-	for (FPActor* Actor : Ships)
-	{
-		Frigate* Ship = static_cast<Frigate*>(Actor);
-		if (Ship->GetTeam() != ETeam::Player) continue;	//플레이어 키 = 플레이어 배만 (적 배는 나중에 AI 가 Fire)
-		Count += Ship->Fire(Side, bLight);
-	}
-	return Count;
+	//플레이어 배 = Ship 에 붙은 모델 (Frigate 든 다른 배든)
+	Ship* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
+	if (Player == nullptr || Player->GetModel() == nullptr) return 0;
+	return Player->GetModel()->Fire(Side, bLight);
 }

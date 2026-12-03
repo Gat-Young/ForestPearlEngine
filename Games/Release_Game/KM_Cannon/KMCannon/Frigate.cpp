@@ -1,4 +1,4 @@
-﻿#include "Frigate.h"
+#include "Frigate.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -28,6 +28,8 @@ void Frigate::Initialize()
 		FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, "Object_" + std::to_string(i) + "_StaticMesh");
 		Mesh->SetupAttachment(Root);
 		Meshes.push_back(Mesh);
+
+		//std::cout << "Frigate name (" << i << ") : " << Mesh->GetOwner()->GetName() << "\n";
 	}
 
 	LoadMuzzles();
@@ -87,26 +89,15 @@ static std::vector<FCameraPreset> ReadCameraPresets(const nlohmann::json& Json)
 
 void Frigate::BeginPlay()
 {
+	__super::BeginPlay();	//주인(Ship / EnemyShip) 찾아 붙기 + 팀 (ShipModel)
+
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
 	Balls = static_cast<CannonBall*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonBall"));
 
-	//적 배 : 레벨 JSON 이름이 "Enemy" 로 시작 → 제자리에 둠 (Ship 에 안 붙고, 카메라 값도 안 넘기고, 플레이어 사격 키로 안 쏨)
-	if (GetName().rfind("Enemy", 0) == 0)
-	{
-		MyTeam = ETeam::Enemy;
-		AI = std::make_unique<EnemyAI>(this);
-		return;
-	}
+	if (MyTeam == ETeam::Enemy) return;	//카메라 값은 플레이어 배만
 
 	FPActor* ShipActor = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
 	if (ShipActor == nullptr) return;
-
-	//레벨에 적은 월드 transform 을 유지한 채 Ship 에 붙임
-	FTransform World = GetActorTransform();
-	AttachToActor(ShipActor);
-	SetActorLocation(World.Location);
-	SetActorRotation(World.Rotation);
-	SetActorScale3D(World.Scale);
 
 	//이 배의 카메라 위치를 Ship 에 넘김 (파일이 없으면 Ship.h 기본값 그대로)
 	std::ifstream File(FPPathManager::Get().GetAssetPath(CAMERA_FILE));
@@ -174,10 +165,4 @@ void Frigate::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
 {
 	if (FireFX != nullptr) FireFX->Fire(Pos, Dir, bLight);	//섬광 + 연기 (+ 빛)
 	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
-}
-
-void Frigate::Tick()
-{
-	if (AI) AI->Tick(GetWorld()->GetGameTimer()->DeltaTime());	//적 배만 : 머리가 판단 → FireAt 등 몸을 부름
-	__super::Tick();
 }

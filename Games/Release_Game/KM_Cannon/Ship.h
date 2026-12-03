@@ -12,6 +12,7 @@ struct FInputValue;
 class FPStaticMeshComponent;
 class FPSpringArmComponent;
 class FPCameraComponent;
+class ShipModel;
 
 // 카메라 모드 : 3인칭 = 배 주위를 돌며 배를 봄 / 1인칭 = 배 근처에서 주변을 둘러봄
 enum class ECameraMode { ThirdPerson, FirstPerson };
@@ -92,6 +93,11 @@ public:
 	bool SelectCameraPreset();			// V + 숫자가 눌려 있으면 그 위치로 → true
 	void ApplyCameraPreset(int Index);	// Index 번째 위치로 (0 = V+1)
 	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
+
+	// 배 모델 : 레벨의 모델(Frigate …) 이 BeginPlay 에서 붙으며 알려 줌 (ShipModel::BeginPlay)
+	ShipModel* Model = nullptr;
+	void SetModel(ShipModel* M) { Model = M; }
+	ShipModel* GetModel() const { return Model; }
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지

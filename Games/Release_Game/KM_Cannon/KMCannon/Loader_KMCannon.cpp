@@ -4,6 +4,7 @@
 #include "CannonFireFX.h"
 #include "CannonBall.h"
 #include "Frigate.h"
+#include "EnemyShip.h"
 #include <string>
 
 void Loader_KMCannon::RegisterClasses()
@@ -14,6 +15,7 @@ void Loader_KMCannon::RegisterClasses()
 	ClassRegistry->Register<CannonFireFX>("CannonFireFX");
 	ClassRegistry->Register<CannonBall>("CannonBall");
 	ClassRegistry->Register<Frigate>("Frigate");
+	ClassRegistry->Register<EnemyShip>("EnemyShip");	//적 배 몸통 : 모델은 이름 "EnemyShip01_..." 으로 와서 붙음
 }
 
 //★ 모듈 에셋은 종류별 폴더 안의 KM 하위 폴더에 있음 (Assets/Texture/KM, Assets/Material/KM ...)

@@ -1,23 +1,25 @@
 ﻿#pragma once
 
-class Frigate;
+class EnemyShip;
 class FPActor;
 
 //////////////////////////////////////////////////////////////////////////////
 //
-// 적 배의 머리 : 언제 · 누구를 · 무엇을 할지 정함 (엔진 컨트롤러 아님, 적 Frigate 가 하나 가짐)
+// 적 배의 머리 : 언제 · 누구를 · 무엇을 할지 정함 (엔진 컨트롤러 아님, EnemyShip 이 하나 가짐)
 //
 //  EnemyAI  : 무엇을 할까   ← 여기 (지금은 일정 간격 사격, 나중에 이동 · 사거리 · 상태)
-//  Frigate  : 실제로 하기   (FireAt = 목표 쪽을 볼 수 있는 포만 발사)
+//  EnemyShip : 몸통 (이 AI 를 가짐, 켜고 끄기 · 등장 이동)
+//  ShipModel : 실제로 하기   (FireAt = 목표 쪽을 볼 수 있는 포만 발사, 모델이 Frigate 든 뭐든)
 //
 class EnemyAI
 {
 public:
-	explicit EnemyAI(Frigate* InOwner);
+	explicit EnemyAI(EnemyShip* InOwner);
 	void Tick(float dTime);
+	void Restart();				//첫 발 타이머 다시 (AI 가 켜질 때 : 배끼리 엇갈리게)
 
 private:
-	Frigate* Owner = nullptr;		//이 AI 가 움직이는 배
+	EnemyShip* Owner = nullptr;		//이 AI 가 움직이는 배
 	float FireTimer = 0;			//다음 사격까지 남은 시간 (초)
 
 	FPActor* Target = nullptr;	// 플레이어 = Ship (모델이 뭐든 상관없음)

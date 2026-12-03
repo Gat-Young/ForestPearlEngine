@@ -16,5 +16,8 @@ SamplerState Smp  : register(s0);
 float4 PS_Main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
 {
     float4 tex = TexDiff.Sample(Smp, uv);
+    
+    clip(tex.a-0.3F);
+    
     return float4(tex.rgb * Color.rgb, tex.a * Color.a);
 }

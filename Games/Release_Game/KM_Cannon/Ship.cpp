@@ -77,12 +77,21 @@ void Ship::Initialize()
 	ArmLengthMax = SpringArm->TargetArmLength + 100.f;	// 길어지는 한계 = 지금 길이
 	//SpringArm->AddRelativeRotation({ 0.0f, -19.0f, 0.0f });
 
-	//{ //1인칭
-	//	CameraPivot->SetRelativeLocation({ 0.0f, 8.0f, 0.0f });
-	//	SpringArm->TargetArmLength = 1.0f;
-	//	SpringArm->SetRelativeRotation({ 5.0f, 0.0f, 0.0f });
-	//}
-
+	{ // V+3
+		CameraPivot->SetRelativeLocation({ 0.0f, 8.0f, 0.0f });
+		SpringArm->TargetArmLength = 42.0f;
+		SpringArm->SetRelativeRotation({ 12.0f, 0.0f, 0.0f });
+	}
+	{ // V+2
+		CameraPivot->SetRelativeLocation({ 0.0f, 12.0f, -19.0f });
+		SpringArm->TargetArmLength = 14.0f;
+		SpringArm->SetRelativeRotation({ 5.0f, 0.0f, 0.0f });
+	}
+	{ //V+1
+		CameraPivot->SetRelativeLocation({ 0.0f, 9.0f, -19.0f });
+		SpringArm->TargetArmLength = 3.0f;
+		SpringArm->SetRelativeRotation({ -5.0f, 0.0f, 0.0f });
+	}
 	SpringArm->bUsePawnControlRotation = true;	// ★ 컨트롤러 회전(W A S D → CameraMove) 을 따라 돎. 없으면 회전 키가 안 먹음
 
 	PlayerCamera = new FPCameraComponent(this);
@@ -215,9 +224,10 @@ void Ship::AdjustPivot(float DeltaTime)
 
 	float Step = PivotMoveSpeed * DeltaTime;
 	FPVector3 Pivot = CameraPivot->GetRelativeLocation();
-	Pivot.x += Axis('Q', 'A') * Step;	// Q 증가 / A 감소 (좌우)
-	Pivot.y += Axis('W', 'S') * Step;	// S 올림 / W 내림 (높이)
-	Pivot.z += Axis('E', 'D') * Step;	// E 증가 / D 감소 (앞뒤)
+	Pivot.x += Axis('A', 'Q') * Step;	// 증가 / 감소 (좌우)  //Pivot.x += Axis('Q', 'A') * Step;	// Q 증가 / A 감소 (좌우)
+	Pivot.y += Axis('W', 'S') * Step;	// 올림 / 내림 (높이)
+	Pivot.z += Axis('D', 'E') * Step;	// 증가 / 감소 (앞뒤)  //Pivot.z += Axis('E', 'D') * Step;	// E 증가 / D 감소 (앞뒤)
+
 	CameraPivot->SetRelativeLocation(Pivot);
 }
 void Ship::ToggleCameraMode(FInputValue Value)

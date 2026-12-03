@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/FPTextComponent.h"
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
@@ -20,6 +20,14 @@ private:
 	//UI 요소들
 	FPTextComponent* FPSText;
 	FPTextComponent* CameraInfoText;	// 스프링암 길이 + 회전 중심 위치
+
+	//게임 상태 (KMGameMode 를 읽기만)
+	bool bResultShow = false;			// 결과 상태일 때만
+	FPTextComponent* PhaseText;			// 항상 : 상태 + 전투 남은 시간
+	FPTextComponent* AimText;			// 항상 : 카메라가 보는 방향 (배 기준) + Space 로 쏠 뱃전
+	FPTextComponent* ResultTitle;		// 승리 / 패배 / 무승부
+	FPTextComponent* ResultScore;		// 점수
+	FPTextComponent* ResultDetail;		// 쏜 수 · 맞힌 수 · 크리티컬 · 명중률
 
 	FPTextComponent* Text1;
 	FPTextComponent* Text2;
@@ -73,6 +81,8 @@ public:
 	void AdapterInfo(int index, int x, int& y, FPVector4 col);
 	void ShowInfo();
 	void ShowCameraInfo();	// 카메라 조정값 표시 (FPS 아래 한 줄)
+	void ShowGameState();	// 상태 줄 (카메라 줄 아래) + 결과 화면
+	void ShowAim();			// 조준 줄 (상태 줄 아래)
 	void SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text);
 	void SetActiveViewHelp(struct FInputValue Value);
 	void SetActiveDepthStencilBuffer(struct FInputValue Value);

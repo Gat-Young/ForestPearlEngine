@@ -24,3 +24,10 @@ int API_KMCannon::FireBroadside(FPWorld* World, ESide Side, bool bLight)
 	if (Player == nullptr || Player->GetModel() == nullptr) return 0;
 	return Player->GetModel()->Fire(Side, bLight);
 }
+
+int API_KMCannon::FireToward(FPWorld* World, const FPVector3& Target, bool bLight)
+{
+	Ship* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
+	if (Player == nullptr || Player->GetModel() == nullptr) return 0;
+	return Player->GetModel()->FireAt(Target, bLight);
+}

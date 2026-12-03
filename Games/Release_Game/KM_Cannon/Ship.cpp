@@ -1,4 +1,4 @@
-#include "Ship.h"
+﻿#include "Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAController.h"
@@ -11,6 +11,7 @@
 #include "ForestPearlEngine/FPMaterialInterface.h"
 #include "KMCannon/Input_Camera.h"
 #include "KMCannon/Input_KMCannon.h"
+#include "KMCannon/KMGameMode.h"
 #include <iostream>
 #include <algorithm>
 
@@ -31,6 +32,11 @@ namespace
 
 void Ship::ResetView(FInputValue Value)
 {
+	ResetToStart();
+}
+
+void Ship::ResetToStart()
+{
 	// 배의 처음 위치·회전·크기 복원
 	SetActorLocation(InitialShipTransform.Location);
 	SetActorRotation(InitialShipTransform.Rotation);
@@ -44,16 +50,45 @@ void Ship::ResetView(FInputValue Value)
 	SpringArm->TargetArmLength = InitialArmLength;
 	CameraMode = ECameraMode::ThirdPerson;	// 처음 배치 = 3인칭
 
-	// CameraMove에서 변경했던 컨트롤러 회전을 취소
-	if (GetController() != nullptr)
-	{
-		AddControllerYawInput(-CameraYawOffset);
-		AddControllerPitchInput(-CameraPitchOffset);
-
-		CameraYawOffset = 0.0f;
-		CameraPitchOffset = 0.0f;
-	}
+	ClearCameraTurn();
 }
+
+// CameraMove에서 변경했던 컨트롤러 회전을 취소
+void Ship::ClearCameraTurn()
+{
+	if (GetController() == nullptr)
+	{
+		return;
+	}
+	AddControllerYawInput(-CameraYawOffset);
+	AddControllerPitchInput(-CameraPitchOffset);
+
+	CameraYawOffset = 0.0f;
+	CameraPitchOffset = 0.0f;
+}
+
+void Ship::SetCameraTurn(float Yaw, float Pitch)
+{
+	if (GetController() == nullptr)
+	{
+		return;
+	}
+	AddControllerYawInput(Yaw - CameraYawOffset);
+	AddControllerPitchInput(Pitch - CameraPitchOffset);
+	CameraYawOffset = Yaw;
+	CameraPitchOffset = Pitch;
+}
+
+void Ship::AddCameraTurn(float YawDelta)
+{
+	if (GetController() == nullptr)
+	{
+		return;
+	}
+	AddControllerYawInput(YawDelta);
+	CameraYawOffset += YawDelta;
+}
+
 void Ship::Initialize()
 {
 	ShieldPivot = new FPSceneComponent(this);
@@ -134,6 +169,14 @@ void Ship::Tick()
 	ShieldPivot->AddLocalRotation(FPVector3{ 0.0f, 0.0f, RotateSpeed * GetWorld()->GetGameTimer()->DeltaTime() });
 
 	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
+
+	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
+	if (SailSpeed > 0.0f)
+	{
+		float Yaw = GetActorRotation().y * 3.14159265f / 180.0f;
+		FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
+		RootComponent->AddWorldOffset(Forward * (SailSpeed * GetWorld()->GetGameTimer()->DeltaTime()));
+	}
 
 	__super::Tick();
 }
@@ -264,10 +307,43 @@ void Ship::ApplyCameraPreset(int Index)
 		return;
 	}
 
-	const FCameraPreset& Preset = CameraPresets[Index];
+	ApplyCamera(CameraPresets[Index]);
+}
+
+void Ship::ApplyCamera(const FCameraPreset& Preset)
+{
 	SpringArm->TargetArmLength = std::clamp(Preset.ArmLength, ArmLengthMin, ArmLengthMax);
 	CameraPivot->SetRelativeLocation(Preset.Pivot);
 	SpringArm->SetRelativeRotation(Preset.Rotation);
+}
+
+FPVector3 Ship::GetLookTarget() const
+{
+	// 카메라 = CameraPivot − 앞방향 × 길이 → 앞방향 = 피벗 − 카메라
+	FPVector3 Cam = PlayerCamera->GetComponentLocation();
+	FPVector3 Forward = CameraPivot->GetComponentLocation() - Cam;
+	if (Forward.Length() < 0.001f)
+	{
+		return Cam;		// 길이 0 : 방향 모름 → FireAt 이 아무 포도 안 쏨
+	}
+	return Cam + Forward.Normalize() * 1000.0f;
+}
+
+FCameraPreset Ship::GetCamera() const
+{
+	return { SpringArm->TargetArmLength, CameraPivot->GetRelativeLocation(), SpringArm->GetRelativeTransform().Rotation };
+}
+
+void Ship::BlendCamera(const FCameraPreset& A, int To, float t)
+{
+	if (To < 0 || To >= static_cast<int>(CameraPresets.size()))
+	{
+		return;
+	}
+	const FCameraPreset& B = CameraPresets[To];
+	ApplyCamera({ A.ArmLength + (B.ArmLength - A.ArmLength) * t,
+	              A.Pivot + (B.Pivot - A.Pivot) * t,
+	              A.Rotation + (B.Rotation - A.Rotation) * t });
 }
 
 void Ship::SetCameraPresets(const std::vector<FCameraPreset>& Presets)
@@ -277,12 +353,25 @@ void Ship::SetCameraPresets(const std::vector<FCameraPreset>& Presets)
 
 void Ship::CannonInput(FInputValue Value)
 {
-	// 숫자 키는 엔진에서 대포 액션 하나에만 묶임 (키 하나에 액션 하나) → V 조합도 여기서 나눔
-	if (SelectCameraPreset())
+	// 숫자 키는 엔진에서 대포 액션 하나에만 묶임 (키 하나에 액션 하나) → P · V 조합도 여기서 나눔
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());	// 다른 GameMode 레벨 = nullptr → 예전처럼 항상 쏨
+	if (Mode != nullptr && Mode->OnKey())		// P+숫자 · 로비/결과 Enter
+	{
+		return;
+	}
+	if (SelectCameraPreset())					// V+숫자
+	{
+		return;
+	}
+	if (Mode != nullptr && !Mode->CanFire())	// 로비 · 컷씬 · 결과 = 안 쏨
 	{
 		return;
 	}
 
 	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
-	Input_KMCannon::OnKeyDown(Weapons);
+	int Count = Input_KMCannon::OnKeyDown(Weapons, GetLookTarget());
+	if (Mode != nullptr)
+	{
+		Mode->OnShot(Count);
+	}
 }

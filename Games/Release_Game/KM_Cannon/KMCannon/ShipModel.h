@@ -33,4 +33,7 @@ public:
 	//모델마다 다름 : 쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true) = 0;		//해당 뱃전 일제 사격
 	virtual int FireAt(const FPVector3& Target, bool bLight = false) = 0;	//Target 쪽을 볼 수 있는 포만. 0 = 그쪽에 포 없음
+	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight) = 0;	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
+
+	FPVector3 ToLocal(const FPVector3& WorldPoint);	//월드 점 → 모델 기준 (모델 위치 · 회전을 뺌). x < 0 = 왼쪽, +z = 앞
 };

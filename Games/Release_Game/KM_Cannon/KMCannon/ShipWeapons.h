@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "API_KMCannon.h"
+#include "ForestPearlEngine/Define/FPMath.h"
 
 class FPWorld;
 
@@ -15,7 +16,8 @@ class ShipWeapons
 {
 public:
 	void Init(FPWorld* InWorld) { World = InWorld; }
-	void Fire(API_KMCannon::ESide Side, bool bLight);	//지금은 배 전체 / 한쪽 뱃전 일제 사격
+	int Fire(API_KMCannon::ESide Side, bool bLight);		//배 전체 / 한쪽 뱃전 일제 사격, 쏜 개수
+	int FireToward(const FPVector3& Target, bool bLight);	//Target 쪽을 볼 수 있는 포만, 쏜 개수
 
 private:
 	FPWorld* World = nullptr;

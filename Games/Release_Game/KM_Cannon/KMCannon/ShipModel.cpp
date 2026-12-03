@@ -1,4 +1,4 @@
-#include "ShipModel.h"
+﻿#include "ShipModel.h"
 #include "EnemyShip.h"
 #include "../Ship.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
@@ -40,6 +40,12 @@ void ShipModel::BeginPlay()
 
 	//모델의 위치값으로 잘 들어옴
 	// std::cout << "ShipModel : " << this->GetName() << ":" << this->GetActorLocation().x << this->GetActorLocation().y << this->GetActorLocation().z << "\n";
+}
+
+FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
+{
+	FTransform T = GetActorTransform();
+	return Rotate(Conjugate(T.QuaternionRotation), WorldPoint - T.Location);
 }
 
 void ShipModel::SetShown(bool bShown)

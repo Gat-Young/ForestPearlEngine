@@ -78,6 +78,12 @@
     <ClInclude Include="KMCannon\EnemyShip.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\KMGameMode.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\KMGameState.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ShipModel.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -120,6 +126,9 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyShip.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\KMGameMode.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipModel.cpp">

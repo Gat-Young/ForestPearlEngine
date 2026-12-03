@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class FPWorld;
+struct FPVector3;
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -18,4 +19,5 @@ namespace API_KMCannon
 
 	int FireAll(FPWorld* World);					//레벨의 모든 대포 발사, 쏜 개수 반환
 	int FireBroadside(FPWorld* World, ESide Side, bool bLight = true);	//플레이어 배(Ship 에 붙은 모델) 포구에서 일제 사격, bLight = 포구마다 빛, 쏜 개수 반환
+	int FireToward(FPWorld* World, const FPVector3& Target, bool bLight = false);	//플레이어 배에서 Target 쪽을 볼 수 있는 포만 발사, 쏜 개수 반환
 }

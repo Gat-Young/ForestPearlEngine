@@ -2,6 +2,7 @@
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 
 class ShipWeapons;
+struct FPVector3;
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -18,7 +19,9 @@ class ShipWeapons;
 //  키 (전부 IA_NAME 하나로 묶고, 눌린 순간 어떤 키가 눌려 있는지 보고 나눔)
 //    Enter 누른 채 1 / 2 / 3 : 배 전체 / 왼쪽 / 오른쪽 일제 사격 (포구마다 빛)
 //    Enter 누른 채 4 / 5 / 6 : 위와 같은데 빛 없이 (섬광 · 연기 · 포탄만)
-//    Enter 만                : 아무것도 안 함
+//    Space                   : 카메라가 보는 쪽 포만 발사 (빛 없이)
+//    Enter 만                : 아무것도 안 함 (로비 · 결과에서는 KMGameMode::OnKey 가 먼저 가져감)
+//    P 누른 채 1 ~ 7         : 게임 상태 강제 SET (KMGameMode::OnKey). 7 은 이것만 씀 (발사 표에 없음)
 //
 //  카메라 키 (F9 · Tab · 휠 · W A S D) 는 Input_Camera 에서
 //
@@ -29,8 +32,8 @@ namespace Input_KMCannon
 {
 	extern const char* IA_NAME;
 
-	void AddMappings(FPInputComponent& Input);	//Enter · 1 ~ 6 → IA_NAME
-	void OnKeyDown(ShipWeapons& Weapons);		//IA_NAME 의 Down 에서 부름 → 눌린 조합대로 Weapons.Fire
+	void AddMappings(FPInputComponent& Input);	//Enter · 1 ~ 7 · Space → IA_NAME
+	int OnKeyDown(ShipWeapons& Weapons, const FPVector3& LookTarget);	//IA_NAME 의 Down 에서 부름 → 눌린 조합대로 Weapons.Fire (Space = LookTarget 쪽), 쏜 개수 반환
 
 	//연결 + 키 등록 한 번에. 컨트롤러 타입은 몰라도 되게 템플릿 (BindMethod 가 템플릿이라 헤더에 둠)
 	template<typename TController>

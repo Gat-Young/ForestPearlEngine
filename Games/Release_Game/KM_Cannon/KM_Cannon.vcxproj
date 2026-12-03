@@ -31,6 +31,8 @@
     <ClInclude Include="KMCannon\Frigate.h" />
     <ClInclude Include="KMCannon\EnemyAI.h" />
     <ClInclude Include="KMCannon\EnemyShip.h" />
+    <ClInclude Include="KMCannon\KMGameMode.h" />
+    <ClInclude Include="KMCannon\KMGameState.h" />
     <ClInclude Include="KMCannon\ShipModel.h" />
     <ClInclude Include="KMCannon\Input_KMCannon.h" />
     <ClInclude Include="KMCannon\Input_Camera.h" />
@@ -54,6 +56,7 @@
     <ClCompile Include="KMCannon\Frigate.cpp" />
     <ClCompile Include="KMCannon\EnemyAI.cpp" />
     <ClCompile Include="KMCannon\EnemyShip.cpp" />
+    <ClCompile Include="KMCannon\KMGameMode.cpp" />
     <ClCompile Include="KMCannon\ShipModel.cpp" />
     <ClCompile Include="KMCannon\Input_KMCannon.cpp" />
     <ClCompile Include="KMCannon\Input_Camera.cpp" />

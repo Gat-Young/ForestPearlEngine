@@ -33,17 +33,20 @@ class Frigate : public ShipModel
 
 		FPSceneComponent* Root = nullptr;
 		std::vector<Muzzle> Muzzles;
+		float FireArc = 0.707f;		//FireAt : cos(반각). 포가 향한 방향 수로 정함 (LoadMuzzles) : 4방향 = cos 45°, 2방향 = cos 90°
 		CannonFireFX* FireFX = nullptr;
 		CannonBall* Balls = nullptr;
 
 		void LoadMuzzles();
 		void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
 		void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight);	//포구 하나 : 이펙트 + 포탄
+		bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
 
 	public:
 		virtual void Initialize() override;
 		virtual void BeginPlay() override;
 
 		int Fire(API_KMCannon::ESide Side, bool bLight = true) override;	//해당 뱃전 포구에서 발사 (이펙트 + 포탄, bLight = 포구마다 빛), 쏜 개수 반환
-		int FireAt(const FPVector3& Target, bool bLight = false) override;	//Target 쪽을 볼 수 있는 포만 발사 (수평 ±FIRE_ARC), 쏜 개수 반환. 0 = 그쪽에 포 없음
+		int FireAt(const FPVector3& Target, bool bLight = false) override;	//Target 쪽을 볼 수 있는 포만 발사 (수평 ±반각 + 경계 겹침, FireArc), 쏜 개수 반환. 0 = 그쪽에 포 없음
+		void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight) override;
 };

@@ -4,6 +4,7 @@
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "ForestPearlEngine/FTransform.h"
 #include "KMCannon/ShipWeapons.h"
+#include "KMCannon/KMGameState.h"
 #include <vector>
 
 class FPInputMappingContext;
@@ -13,6 +14,7 @@ class FPStaticMeshComponent;
 class FPSpringArmComponent;
 class FPCameraComponent;
 class ShipModel;
+class KMGameMode;
 
 // 카메라 모드 : 3인칭 = 배 주위를 돌며 배를 봄 / 1인칭 = 배 근처에서 주변을 둘러봄
 enum class ECameraMode { ThirdPerson, FirstPerson };
@@ -51,7 +53,16 @@ private:
 	float AngleSpeed = 0.25f;
 
 public:
-	void ResetView(FInputValue Value);
+	void ResetView(FInputValue Value);		// F9 → ResetToStart
+	void ResetToStart();					// 배 · 카메라 처음 상태
+	void ClearCameraTurn();					// W A S D 로 돌린 회전 취소
+	void GetCameraTurn(float& Yaw, float& Pitch) const { Yaw = CameraYawOffset; Pitch = CameraPitchOffset; }
+	void SetCameraTurn(float Yaw, float Pitch);	// W A S D 회전량을 이 값으로
+	void AddCameraTurn(float YawDelta);		// 카메라를 CameraPivot 중심으로 요 회전 (W A S D 와 같은 방식 → ClearCameraTurn 이 취소)
+
+	// 게임 상태 (쓰는 곳 = KMGameMode)
+	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
+	float SailSpeed = 0.0f;					// 항해 속도 (m/s) : 상태마다 KMGameMode 가 정함
 public:
 	Ship() = default;
 	virtual void Initialize() override;
@@ -92,6 +103,10 @@ public:
 	};
 	bool SelectCameraPreset();			// V + 숫자가 눌려 있으면 그 위치로 → true
 	void ApplyCameraPreset(int Index);	// Index 번째 위치로 (0 = V+1)
+	void ApplyCamera(const FCameraPreset& P);
+	FPVector3 GetLookTarget() const;	// 카메라가 보는 쪽 먼 점 (Space 사격 목표)
+	FCameraPreset GetCamera() const;	// 지금 카메라 (길이 · 회전 중심 · 스프링암 회전)
+	void BlendCamera(const FCameraPreset& From, int To, float t);	// 컷씬 : From → To 번 위치 사이 t (0 ~ 1)
 	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
 
 	// 배 모델 : 레벨의 모델(Frigate …) 이 BeginPlay 에서 붙으며 알려 줌 (ShipModel::BeginPlay)
@@ -101,5 +116,5 @@ public:
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지
-	void CannonInput(FInputValue Value);	// 숫자 키 → V 눌림 = 카메라 위치, 아니면 Input_KMCannon::OnKeyDown(Weapons)
+	void CannonInput(FInputValue Value);	// 숫자 키 → KMGameMode::OnKey (P+숫자 · Enter) → V+숫자 = 카메라 위치 → 쏠 수 있는 상태면 Input_KMCannon::OnKeyDown(Weapons)
 };

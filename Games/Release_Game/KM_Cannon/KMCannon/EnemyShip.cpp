@@ -1,13 +1,14 @@
-#include "EnemyShip.h"
+﻿#include "EnemyShip.h"
 #include "ShipModel.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include <algorithm>
 
 namespace
 {
-	const FPVector3 ENTRY_FROM = { 0.0f, 0.0f, 60.0f };	//등장 시작 = Home 에서 이만큼 떨어진 곳 (월드, m) // 데이터읽어오도록 변경 예정 //@TODO
+	const FPVector3 ENTRY_FROM = { 0.0f, 0.0f, 60.0f };	//등장 시작 = 제자리(플레이어 + Relative) 에서 이만큼 떨어진 곳 (월드, m) // 데이터읽어오도록 변경 예정 //@TODO
 }
 
 void EnemyShip::Initialize()
@@ -19,21 +20,25 @@ void EnemyShip::Initialize()
 
 void EnemyShip::BeginPlay()
 {
-	Home = GetActorTransform();
+	Leader = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
+	Relative = GetActorLocation();
+	if (Leader != nullptr) Relative = Relative - Leader->GetActorLocation();
 }
 
 void EnemyShip::Tick()
 {
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 
+	FPVector3 Pos = Spot();
 	if (EntryDuration > 0)
 	{
 		EntryTime += dt;
 		float t = (std::min)(EntryTime / EntryDuration, 1.0f);
 		t = t * t * (3 - 2 * t);		//처음 · 끝 부드럽게
-		SetActorLocation(Home.Location + ENTRY_FROM * (1 - t));
-		if (EntryTime >= EntryDuration) EndEntry();
+		Pos = Pos + ENTRY_FROM * (1 - t);
+		if (EntryTime >= EntryDuration) EntryDuration = 0;
 	}
+	SetActorLocation(Pos);
 
 	if (bAIActive) AI->Tick(dt);
 	__super::Tick();
@@ -54,11 +59,16 @@ void EnemyShip::BeginEntry(float Duration)
 {
 	EntryTime = 0;
 	EntryDuration = Duration;
-	SetActorLocation(Home.Location + ENTRY_FROM);
+	SetActorLocation(Spot() + ENTRY_FROM);
 }
 
 void EnemyShip::EndEntry()
 {
 	EntryDuration = 0;
-	SetActorLocation(Home.Location);
+	SetActorLocation(Spot());
+}
+
+FPVector3 EnemyShip::Spot() const
+{
+	return (Leader != nullptr) ? Leader->GetActorLocation() + Relative : Relative;
 }

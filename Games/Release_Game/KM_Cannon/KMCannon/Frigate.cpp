@@ -1,4 +1,4 @@
-#include "Frigate.h"
+﻿#include "Frigate.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -12,11 +12,12 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <cmath>
 
 static const char* MUZZLE_FILE = "Model/KM/frigate/Cannon_Muzzles.json";
 static const char* CAMERA_FILE = "Model/KM/frigate/Camera.json";	//이 배의 카메라 위치 (V + 숫자). 값은 배(Ship) 기준
 static const FPVector3 MUZZLE_FORWARD(0.0f, 1.0f, 0.0f);	//포구 앞 = 엔진 로컬 +Y (Blender 로컬 +Z)
-static const float FIRE_ARC = 0.707f;		//FireAt : cos 45°. 포신과 목표 방향(수평)이 이 안쪽이면 그 포는 쏨 (작게 = 넓게)
+static const float AIM_OVERLAP = 5.0f * 3.14159265f / 180.0f;	//FireAt : 방향 경계(뱃머리 · 고물 쪽) 에서 이만큼은 양쪽 포 다 쏨 (구분 어려운 곳)
 
 void Frigate::Initialize()
 {
@@ -68,6 +69,19 @@ void Frigate::LoadMuzzles()
 		M.Rot.z = -Q[2].get<float>();
 		Muzzles.push_back(M);
 	}
+
+	//FireAt 각도 : 포가 향한 쪽(앞 · 뒤 · 왼 · 오른) 개수로 360° 를 나눔 → 4방향 = 각 ±45°, 2방향(양 뱃전) = 각 ±90°
+	//              + AIM_OVERLAP : 경계 근처(예 : 화면 정면이 뱃머리 쪽) 는 양쪽 다
+	bool bUsed[4] = {};		//+x(오른) · -x(왼) · +z(앞) · -z(뒤)
+	for (const Muzzle& M : Muzzles)
+	{
+		FPVector3 D = Rotate(M.Rot, MUZZLE_FORWARD);
+		if (fabsf(D.x) >= fabsf(D.z)) bUsed[D.x >= 0 ? 0 : 1] = true;
+		else                          bUsed[D.z >= 0 ? 2 : 3] = true;
+	}
+	int Sides = bUsed[0] + bUsed[1] + bUsed[2] + bUsed[3];
+	if (Sides > 0) FireArc = cosf((std::min)(3.14159265f / Sides + AIM_OVERLAP, 3.14159265f));	//반각 = 180° / 방향 수 + 겹침
+	std::cout << "[Frigate] cannon sides : " << Sides << ", FireAt half angle = " << 180 / (Sides > 0 ? Sides : 4) << " deg" << std::endl;
 }
 
 //Camera.json 의 "Presets" 배열 → FCameraPreset 목록 (n 번째 = V+n, 인칭 상관없음)
@@ -138,13 +152,7 @@ int Frigate::FireAt(const FPVector3& Target, bool bLight)
 	for (const Muzzle& M : Muzzles)
 	{
 		FPVector3 Pos, Dir;
-		MuzzleWorld(Ship, M, Pos, Dir);
-
-		//수평으로만 비교 : 포신이 조금 들려 있어도 같은 쪽이면 쏨
-		FPVector3 To = Target - Pos;	To.y = 0;
-		FPVector3 Flat = Dir;			Flat.y = 0;
-		if (To.Length() < 0.001f || Flat.Length() < 0.001f) continue;
-		if (Dot(Flat.Normalize(), To.Normalize()) < FIRE_ARC) continue;	//이 포는 그쪽을 못 봄
+		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;	//이 포는 그쪽을 못 봄
 
 		Shoot(Pos, Dir, bLight);
 		++Count;
@@ -154,6 +162,28 @@ int Frigate::FireAt(const FPVector3& Target, bool bLight)
 }
 
 //월드 = 부모(배) * 로컬 : 엔진 FPSceneComponent 와 같은 순서
+void Frigate::GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight)
+{
+	bLeft = bRight = false;
+	FTransform Ship = GetActorTransform();
+	for (const Muzzle& M : Muzzles)
+	{
+		FPVector3 Pos, Dir;
+		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;
+		if (M.Pos.x < 0.0f) bLeft = true; else bRight = true;	//Fire 의 Left / Right 와 같은 기준
+	}
+}
+
+//수평으로만 비교 : 포신이 조금 들려 있어도 같은 쪽이면 쏨
+bool Frigate::CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const
+{
+	MuzzleWorld(Ship, M, OutPos, OutDir);
+	FPVector3 To = Target - OutPos;	To.y = 0;
+	FPVector3 Flat = OutDir;		Flat.y = 0;
+	if (To.Length() < 0.001f || Flat.Length() < 0.001f) return false;
+	return Dot(Flat.Normalize(), To.Normalize()) >= FireArc;
+}
+
 void Frigate::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const
 {
 	FPVector3 Scaled(M.Pos.x * Ship.Scale.x, M.Pos.y * Ship.Scale.y, M.Pos.z * Ship.Scale.z);

@@ -9,6 +9,9 @@
 #include <Windows.h>
 #include "Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "KMCannon/KMGameMode.h"
+#include "KMCannon/ShipModel.h"
+#include <cmath>
 
 void UI::Initialize()
 {
@@ -17,6 +20,17 @@ void UI::Initialize()
 
 	SetUIContext(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, _T(""));
 	CameraInfoText = TextComponets.back();
+
+	SetUIContext(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, _T(""));
+	PhaseText = TextComponets.back();
+	SetUIContext(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, _T(""));
+	AimText = TextComponets.back();
+	SetUIContext(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f }, _T(""));
+	ResultTitle = TextComponets.back();
+	SetUIContext(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
+	ResultScore = TextComponets.back();
+	SetUIContext(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f }, _T(""));
+	ResultDetail = TextComponets.back();
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	Text1 = TextComponets.back();
@@ -94,6 +108,68 @@ void UI::Tick()
 	ShowInfo();
 	CalFPS(1, 1);
 	ShowCameraInfo();
+	ShowGameState();
+	ShowAim();
+}
+
+void UI::ShowAim()
+{
+	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+	if (PlayerShip == nullptr || PlayerShip->GetModel() == nullptr)
+	{
+		return;
+	}
+	ShipModel* Model = PlayerShip->GetModel();
+	FPVector3 Look = PlayerShip->GetLookTarget();
+
+	//보는 방향 : 모델 기준 수평 각도 (0 = 앞(+z), + = 오른쪽)
+	FPVector3 L = Model->ToLocal(Look);
+	float Deg = atan2f(L.x, L.z) * 180.0f / 3.14159265f;
+	const TCHAR* Dir = (fabsf(Deg) <= 45.0f) ? _T("앞") : (fabsf(Deg) >= 135.0f) ? _T("뒤") : (Deg < 0) ? _T("왼쪽") : _T("오른쪽");
+
+	bool bLeft = false, bRight = false;
+	Model->GetAimSides(Look, bLeft, bRight);
+	const TCHAR* Fire = (bLeft && bRight) ? _T("양쪽 뱃전") : bLeft ? _T("왼쪽 뱃전") : bRight ? _T("오른쪽 뱃전") : _T("쏠 포 없음");
+
+	TCHAR text[128];
+	_stprintf_s(text, _T("조준 [%s %.0f°]  Space → %s"), Dir, Deg, Fire);
+	AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
+}
+
+void UI::ShowGameState()
+{
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+	if (Mode == nullptr || PlayerShip == nullptr)
+	{
+		return;
+	}
+
+	static const TCHAR* PHASE_NAME[] = { _T("로비 (Enter 시작)"), _T("출항"), _T("항해"), _T("적 출현"), _T("전투"), _T("결과 (Enter 로비로)"), _T("귀환") };
+	static const TCHAR* RESULT_NAME[] = { _T(""), _T("승리"), _T("패배"), _T("무승부") };
+	static_assert(sizeof(PHASE_NAME) / sizeof(PHASE_NAME[0]) == (int)EPhase::COUNT, "PHASE_NAME 줄 수 = EPhase 개수");
+
+	const KMGameState& S = Mode->GetState();
+	TCHAR text[128];
+	if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
+	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
+	PhaseText->SetTextData(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
+
+	bResultShow = (S.Phase == EPhase::Result);
+	if (!bResultShow)
+	{
+		return;
+	}
+
+	const KMPlayerState& P = PlayerShip->PlayerState;
+	float Acc = (P.Shots > 0) ? 100.0f * P.Hits / P.Shots : 0.0f;
+	int x = ForestPearlEngine::GetGameEngine().GetWidth() / 2 - 150;	// 화면 가운데쯤 : 보면서 조절
+	int y = ForestPearlEngine::GetGameEngine().GetHeight() / 3;
+	ResultTitle->SetTextData(&bResultShow, x, y, { 1.0f, 0.9f, 0.3f, 1.0f }, RESULT_NAME[(int)S.Result]);
+	_stprintf_s(text, _T("점수 %d"), P.Score);
+	ResultScore->SetTextData(&bResultShow, x, y + 20, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
+	_stprintf_s(text, _T("발사 %d   명중 %d   크리티컬 %d   명중률 %.0f%%"), P.Shots, P.Hits, P.CriticalHits, Acc);
+	ResultDetail->SetTextData(&bResultShow, x, y + 40, { 0.8f, 0.8f, 0.8f, 1.0f }, text);
 }
 
 void UI::ShowCameraInfo()
@@ -108,7 +184,7 @@ void UI::ShowCameraInfo()
 	TCHAR text[128];
 	_stprintf_s(text, _T("[%s] Arm=%.1f (min %.1f / max %.1f)   Pivot=(%.1f, %.1f, %.1f)"),
 		(PlayerShip->CameraMode == ECameraMode::FirstPerson) ? _T("1인칭") : _T("3인칭"),
-		PlayerShip->GetArmLength(),PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
+		PlayerShip->GetArmLength(), PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
 		Pivot.x, Pivot.y, Pivot.z);
 	CameraInfoText->SetTextData(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
 }
@@ -136,6 +212,11 @@ void UI::CalFPS(int x, int y)
 
 void UI::SystemInfo(int x, int y, FPVector4 col)
 {
+	y += 14;
+	y += 14;
+	y += 14;
+	y += 14;
+
 	FPVector4 Col2 = col * 0.7f;
 	SystemTitle->SetTextData(&bShow, x, y += 14, col, _T("[SYSTEM]"));
 
@@ -149,8 +230,6 @@ void UI::SystemInfo(int x, int y, FPVector4 col)
 
 	_stprintf_s(text, _T("Res: %dx%d"), ForestPearlEngine::GetGameEngine().GetWidth(), ForestPearlEngine::GetGameEngine().GetHeight());
 	ResText->SetTextData(&bShow, x, y += 14, col, text);
-
-	y += 14;
 
 	_stprintf_s(text, _T("Grid:F2"));
 	GridText->SetTextData(&bShow, x, y += 14, (GridOn == true) ? col : Col2, text);

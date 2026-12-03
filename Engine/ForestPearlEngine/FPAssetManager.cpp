@@ -368,6 +368,49 @@ bool FPAssetManager::HasMeshData(std::string ModelNodeName)
 	return true;
 }
 
+////////////////////////////
+//
+// Ocean Mesh
+//
+void FPAssetManager::AddOceanMeshData(std::string MeshName, FPMeshData& MeshData)
+{
+	LoadedOceanMeshData[MeshName] = MeshData;
+}
+
+FPMeshData& FPAssetManager::GetOceanMeshData(std::string MeshName)
+{
+	return LoadedOceanMeshData[MeshName];
+}
+
+bool FPAssetManager::HasOceanMeshData(std::string MeshName)
+{
+	if (LoadedOceanMeshData.count(MeshName) <= 0)
+	{
+		return false;
+	}
+	return true;
+}
+
+void FPAssetManager::RemoveOceanMeshData(std::string MeshName)
+{
+	LoadedOceanMeshData.erase(MeshName);
+}
+
+//FPGizmoComponent의 MakeVertexBuffer가 MakeGizmoVertexBuffer를 호출하는 것과 동일한 패턴
+std::string FPAssetManager::MakeOceanMeshBuffer(FPMeshData& MeshData)
+{
+	std::string OceanMeshName = "OceanGrid_" + std::to_string(OceanMeshCount);
+	OceanMeshCount++;
+
+	MeshData.Name = OceanMeshName;
+	MeshData.NodeName = OceanMeshName;
+
+	AddOceanMeshData(OceanMeshName, MeshData);
+	MakeMeshBuffer(MeshData);
+
+	return OceanMeshName;
+}
+
 void FPAssetManager::AddBuiltInMeshData(std::string MeshName, FPMeshData& MeshData)
 {
 	LoadedBuiltInMesh[MeshName] = MeshData;

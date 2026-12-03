@@ -36,6 +36,7 @@ private:
 	std::unordered_map<std::string, FPVertexShaderData> LoadedVertexShaderData;
 	std::unordered_map<std::string, FPPixelShaderData> LoadedPixelShaderData;
 	std::unordered_map<std::string, FPMeshData> LoadedMeshData;
+	std::unordered_map<std::string, FPMeshData> LoadedOceanMeshData;
 	std::unordered_map<std::string, std::vector<FPActorData> > LevelData;
 	std::unordered_map<std::string, std::string> GameModeData;
 
@@ -84,6 +85,9 @@ private:
 
 	//Cascade Shadow Map 이름 자동 생성용 Counter
 	unsigned int CascadeShadowMapCount = 0;
+
+	//Ocean Mesh 이름 자동 생성에 사용하는 카운터
+	unsigned int OceanMeshCount = 0;
 
 	//DepthStencill State
 	std::unordered_map<std::string, FPDepthStencilStateInfo> LoadedDepthStencilStateData;
@@ -178,6 +182,13 @@ public:
 	void AddMeshData(std::string ModelNodeName, FPMeshData& MeshData);
 	FPMeshData& GetMeshData(std::string FbxPath);
 	bool HasMeshData(std::string ModelNodeName);
+
+	//Ocean Mesh
+	void AddOceanMeshData(std::string MeshName, FPMeshData& MeshData);
+	FPMeshData& GetOceanMeshData(std::string MeshName);
+	bool HasOceanMeshData(std::string MeshName);
+	void RemoveOceanMeshData(std::string MeshName);
+	std::string MakeOceanMeshBuffer(FPMeshData& MeshData);
 
 	//각 필요한 정점 버퍼에 값 추가
 

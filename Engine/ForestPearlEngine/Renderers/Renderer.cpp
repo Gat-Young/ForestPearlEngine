@@ -13,6 +13,7 @@
 #include "FPRenderingCommon.h"
 #include "../FPTextRenderProxyList.h"
 #include "../FPMeshRenderProxyList.h"
+#include "../FPOceanRenderProxyList.h"
 #include "../FPCameraRenderProxyList.h"
 #include "../FPGizmoRenderProxyList.h"
 #include "../FPLightRenderProxyList.h"
@@ -417,6 +418,94 @@ void Renderer::CreateMeshRenderList()
 		}
 	}
 
+}
+
+//Ocean Render List 생성 : FPOceanRenderProxyList를 순회해 OceanRenderItem으로 복사
+//(Light/SkyLight 상수버퍼 병합, Detail별 분류는 OceanRenderPass 구현 시점에 추가)
+void Renderer::CreateOceanRenderList()
+{
+	OceanRenderList.clear();
+
+	FPOceanRenderProxyList* OceanProxyList = static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList());
+	auto& RenderList = OceanProxyList->GetRenderList();
+
+	for (const auto& RenderItemDataPtr : RenderList)
+	{
+		const OceanRenderProxy& RenderItemData = *RenderItemDataPtr;
+
+		//활성화된 객체가 아니라면 넘어감
+		if (!(*(RenderItemData.Active)))
+		{
+			continue;
+		}
+
+		RenderingData::OceanRenderItem OceanRenderData;
+		OceanRenderData.Bounds = *(RenderItemData.Bounds);
+		OceanRenderData.ActorName = static_cast<FPActor*>(RenderItemData.OwnActor)->GetName();
+		OceanRenderData.MeshPath = *(RenderItemData.MeshPath);
+		OceanRenderData.NodeName = *(RenderItemData.NodeName);
+		OceanRenderData.Location = *(RenderItemData.Location);
+		OceanRenderData.Rotation = *(RenderItemData.Rotation);
+		OceanRenderData.Scale = *(RenderItemData.Scale);
+		OceanRenderData.VertexConstBuffer = *(RenderItemData.VertexConstBuffer);
+		OceanRenderData.PixelConstBuffer = *(RenderItemData.PixelConstBuffer);
+
+		if (RenderItemData.Resources != nullptr) OceanRenderData.Resources = *(RenderItemData.Resources);
+		if (RenderItemData.Samplers != nullptr) OceanRenderData.Samplers = *(RenderItemData.Samplers);
+
+		OceanRenderData.VertexShaderPath = *(RenderItemData.VertexShaderPath);
+		OceanRenderData.PixelShaderPath = *(RenderItemData.PixelShaderPath);
+		OceanRenderData.TwoSided = *(RenderItemData.TwoSided);
+		OceanRenderData.BlendState = *(RenderItemData.BlendState);
+		OceanRenderData.Detail = *(RenderItemData.Detail);
+		OceanRenderData.bIsSky = *(RenderItemData.bIsSky);
+		OceanRenderData.bUsePlanarForwardReflections = *(RenderItemData.bUsePlanarForwardReflections);
+		OceanRenderData.bCastShadow = *(RenderItemData.bCastShadow);
+
+		//Ocean 전용 Wave/WaterBump/Grid 파라미터
+		OceanRenderData.OceanBuffer = *(RenderItemData.OceanBuffer);
+
+		//Mesh와 동일하게 Light(b2)/SkyLight(b1) 데이터를 PixelConstBuffer 리플렉션 목록에 추가 (DrawOceanRenderItem의 공용 상수버퍼 루프가 그대로 바인딩)
+		int OceanMaxLight = 64;
+		int OceanLightRenderLoopSize = min(OceanMaxLight, LightRenderList.size());
+
+		RenderingData::LightItem OceanLightBuffer;
+		OceanLightBuffer.LightCnt = OceanLightRenderLoopSize;
+
+		for (int OceanLightCount = 0; OceanLightCount < OceanLightRenderLoopSize; ++OceanLightCount)
+		{
+			RenderingData::LightDataItem OceanLightData;
+
+			OceanLightData.LightType = LightRenderList[OceanLightCount].LightType;
+
+			OceanLightData.LightPosition = LightRenderList[OceanLightCount].Location.Matrix.r[3];
+
+			FPVector4 OceanLightDir = { LightRenderList[OceanLightCount].Direction.x, LightRenderList[OceanLightCount].Direction.y, LightRenderList[OceanLightCount].Direction.z, 0.0f };
+			OceanLightData.Direction = -(OceanLightDir.Normalize());
+
+			OceanLightData.Range = LightRenderList[OceanLightCount].Range;
+			OceanLightData.Strength = LightRenderList[OceanLightCount].Strength;
+			OceanLightData.Diffuse = LightRenderList[OceanLightCount].Diffuse;
+			OceanLightData.Ambient = LightRenderList[OceanLightCount].Ambient;
+			OceanLightData.Specular = LightRenderList[OceanLightCount].Specular;
+			OceanLightData.Attenuation = LightRenderList[OceanLightCount].Attenuation;
+			OceanLightData.LightColor = LightRenderList[OceanLightCount].LightColor;
+
+			OceanLightBuffer.Light[OceanLightCount] = OceanLightData;
+		}
+
+		FPConstantBufferRenderDataUtil::AddConstantBuffer(OceanRenderData.PixelConstBuffer, 2, OceanLightBuffer);
+
+		RenderingData::FPSkyLightDataItem OceanSkyLightDataItem{};
+		if (!FPSkyLightList.empty())
+		{
+			OceanSkyLightDataItem = FPSkyLightList[0].SkyLightDataItem;
+		}
+
+		FPConstantBufferRenderDataUtil::AddConstantBuffer(OceanRenderData.PixelConstBuffer, 1, OceanSkyLightDataItem);
+
+		this->OceanRenderList.push_back(OceanRenderData);
+	}
 }
 
 void Renderer::CreateGizmoRenderList()
@@ -1506,6 +1595,9 @@ void Renderer::SceneCaptureRenderPass()
 			}
 		}
 
+		//Ocean은 기존 Mesh들이 모두 그려진 뒤 1회만 수행 (PlanarReflectionRenderPass에서는 호출하지 않음)
+		OceanRenderPass(CaptureCamItem, AssetManager, RenderingData::CascadeShadowConstBuffer(), (unsigned int)-1);
+
 		//모두 그렸다면 Resolve <- 반드시..MSAA Texture를 일반 Texture로 변환
 		Device.ResolveRenderTarget(CaptureRTInfo.RenderTragetFormat, CaptureRTData.Texture, CaptureRTData.ResolveTexture);
 
@@ -2024,6 +2116,12 @@ void Renderer::MeshRenderPass()
 			TranslucentRenderPass(CamItem, AssetManager, ShadowItem, (unsigned int)ShadowIndex);
 		}
 
+		//Ocean은 기존 Mesh들이 모두 그려진 뒤 1회만 수행 (PlanarReflectionRenderPass에서는 호출하지 않음)
+		{
+			RenderingData::CascadeShadowConstBuffer OceanShadowItem = ShadowList.empty() ? RenderingData::CascadeShadowConstBuffer() : ShadowList[0];
+			OceanRenderPass(CamItem, AssetManager, OceanShadowItem, 0);
+		}
+
 		Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
 
 		ClearCascadeShadowMaps();
@@ -2162,6 +2260,179 @@ void Renderer::GizmoRenderPass()
 	Quad2DRenderPass(RenderPassRT);
 
 	Device.OMSetBlendState(AssetManager->GetBlendStateData("BS_DEFAULT").BlendStateData);
+}
+
+//Ocean 전용 RenderItem 1개를 그림 (DrawMeshRenderItem과 동일한 패턴 + IBL/CSM Shadow까지 Set)
+//PBR 라이팅을 쓰므로 SkyLight 환경맵/IBL(Irradiance, Prefiltered, BRDF_LUT)과 CSM Shadow를 Mesh와 동일하게 바인딩
+void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
+{
+	RenderingData::MVPConstBuffer MVPCB;
+
+	//Material이 TwoSided가 아니면 Back Face Culling (Mesh와 동일한 규칙)
+	SetRasterizerState(AssetManager, true, !(RenderItem.TwoSided));
+
+	//Material이 정의한 DepthStencilState/BlendState 적용 (ZEnable이 꺼져있으면 디버그용으로 Depth Test 끔)
+	FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData(ZEnable ? "DS_DEPTH_ON" : "DS_DEPTH_OFF");
+	Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData);
+
+	FPBlendStateData& BlendStateData = AssetManager->GetBlendStateData(RenderItem.BlendState);
+	Device.OMSetBlendState(BlendStateData.BlendStateData);
+
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader(RenderItem.VertexShaderPath);
+	std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader(RenderItem.PixelShaderPath);
+
+	//입력 레이아웃 설정
+	Device.IASetInputLayout(std::get<2>(VertexShaderData));
+
+	//Shader 연결
+	Device.VSSetShader(std::get<0>(VertexShaderData));
+	Device.PSSetShader(std::get<0>(PixelShaderData));
+
+	//Shader ConstBuffer 연결 (Material Reflection 기반)
+
+	//vertex
+	for (FPConstantBufferInfo ConstantBufferInfo : RenderItem.VertexConstBuffer.ConstantBuffers)
+	{
+		unsigned int Slot = ConstantBufferInfo.Slot;
+		size_t Offset = ConstantBufferInfo.Offset;
+		size_t Size = ConstantBufferInfo.Size;
+
+		Device.UpdateVertexShaderSubresource(Slot, RenderItem.VertexConstBuffer.Buffer.data(), Offset, Size);
+	}
+
+	//Pixel
+	for (FPConstantBufferInfo ConstantBufferInfo : RenderItem.PixelConstBuffer.ConstantBuffers)
+	{
+		unsigned int Slot = ConstantBufferInfo.Slot;
+		size_t Offset = ConstantBufferInfo.Offset;
+		size_t Size = ConstantBufferInfo.Size;
+
+		Device.UpdatePixelShaderSubresource(Slot, RenderItem.PixelConstBuffer.Buffer.data(), Offset, Size);
+	}
+
+	//Texture 연결 (WaterBumpTex 등, Material Reflection으로 수집된 리소스)
+	const std::vector<FPReflectionResourceInfo>& Resources = RenderItem.Resources;
+
+	for (const FPReflectionResourceInfo& TextureItem : Resources)
+	{
+		void* TextureData = nullptr;
+		if (TextureItem.TextureType == Texture2D) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == Texture2DArray) { TextureData = AssetManager->GetTextureArrayData(TextureItem.AssetName).TextureArraySRV; }
+		if (TextureItem.TextureType == RenderTargetTexture2D) { TextureData = AssetManager->GetRenderTargetData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == DepthStencilTexture2D) { TextureData = AssetManager->GetDepthStencilData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == StencilTexture2D) { TextureData = AssetManager->GetDepthStencilData(TextureItem.AssetName).StencilShaderResourceView; }
+		if (TextureItem.TextureType == CubeMap) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+
+		Device.PSSetShaderResources(TextureItem.Slot, 1, TextureData);
+	}
+
+	//Sampler 연결
+	const std::vector<FPReflectionSamplerInfo>& Samplers = RenderItem.Samplers;
+
+	for (const FPReflectionSamplerInfo& SamplerItem : Samplers)
+	{
+		Device.PSSetSamplers(SamplerItem.Slot, 1, AssetManager->GetSamplerStateData(SamplerItem.SamplerType).SamplerStateData);
+	}
+
+	//SkyLight 환경맵 텍스처/샘플러 바인딩 (EnvTex : t127, EnvSampler : s15)
+	void* EnvTextureData = nullptr;
+	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
+	{
+		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].SphereMap).ShaderResourceView;
+	}
+	Device.PSSetShaderResources(127, 1, EnvTextureData);
+	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_SphereMap").SamplerStateData);
+
+	//IBL IrradianceMap(t126) / PrefilteredMap(t125) : SphereMap으로부터 생성된 결과, 없으면(굽기 전) null 바인딩
+	void* IrradianceTextureData = nullptr;
+	void* PrefilteredTextureData = nullptr;
+	if (!FPSkyLightList.empty())
+	{
+		if (AssetManager->HasRenderTargetData(FPSkyLightList[0].IrradianceMap))
+		{
+			IrradianceTextureData = AssetManager->GetRenderTargetData(FPSkyLightList[0].IrradianceMap).ShaderResourceView;
+		}
+		if (AssetManager->HasMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap))
+		{
+			PrefilteredTextureData = AssetManager->GetMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap).ShaderResourceView;
+		}
+	}
+	Device.PSSetShaderResources(126, 1, IrradianceTextureData);
+	Device.PSSetShaderResources(125, 1, PrefilteredTextureData);
+
+	//IBL BRDF_LUT(t124) : 엔진 초기화 시점에 한 번만 구워지는 전역 리소스
+	void* BRDFLUTTextureData = nullptr;
+	if (AssetManager->HasRenderTargetData("BRDF_LUT"))
+	{
+		BRDFLUTTextureData = AssetManager->GetRenderTargetData("BRDF_LUT").ShaderResourceView;
+	}
+	Device.PSSetShaderResources(124, 1, BRDFLUTTextureData);
+	Device.PSSetSamplers(14, 1, AssetManager->GetSamplerStateData("Filter_Tri_Linear_Sampler_CLAMP").SamplerStateData);
+
+	//CSM 깊이맵/그림자맵/샘플러 Set (b13, CascadeShadowMap : t123, ShadowSampler : s13)
+	void* CSMTextureData = nullptr;
+	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
+	{
+		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
+	}
+	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
+	Device.PSSetShaderResources(123, 1, CSMTextureData);
+	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
+
+	//Object(WVP) 상수버퍼 : Mesh/Gizmo와 동일하게 b0에 직접 바인딩
+	//HLSL이 열벡터 방식이므로 HLSL에서는 순서가 반대일 수 있음
+	MVPCB.WorldMatrix = ((RenderItem.Scale) * (RenderItem.Rotation) * (RenderItem.Location)).Matrix;
+	MVPCB.InverseWorldMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WorldMatrix);
+	MVPCB.TranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.WorldMatrix);
+	MVPCB.InverseTranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWorldMatrix);
+
+	MVPCB.ViewMatrix = (CamItem.View).Matrix;
+	MVPCB.InverseViewMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ViewMatrix);
+	MVPCB.TranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.ViewMatrix);
+	MVPCB.InverseTranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseViewMatrix);
+
+	MVPCB.ProjMatrix = (CamItem.Projection).Matrix;
+	MVPCB.InverseProjMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ProjMatrix);
+	MVPCB.TranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.ProjMatrix);
+	MVPCB.InverseTranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseProjMatrix);
+
+	MVPCB.WVMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix;
+	MVPCB.InverseWVMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVMatrix);
+	MVPCB.TranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.WVMatrix);
+	MVPCB.InverseTranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVMatrix);
+
+	MVPCB.WVPMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix * MVPCB.ProjMatrix;
+	MVPCB.InverseWVPMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVPMatrix);
+	MVPCB.TranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.WVPMatrix);
+	MVPCB.InverseTranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVPMatrix);
+
+	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+
+	//Ocean 전용 Wave/WaterBump/DeltaTime 상수버퍼 (b4) : 추후 실제 Gerstner VS/PS 셰이더의 register(b4)와 맞춰야 함
+	Device.UpdateVertexShaderSubresource(4, reinterpret_cast<const uint8_t*>(&(RenderItem.OceanBuffer)), 0, sizeof(OceanConstructBuffer));
+	Device.UpdatePixelShaderSubresource(4, reinterpret_cast<const uint8_t*>(&(RenderItem.OceanBuffer)), 0, sizeof(OceanConstructBuffer));
+
+	//MakeOceanGrid로 만들어진 격자 Mesh (Position + UV)
+	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(RenderItem.MeshPath);
+	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer(RenderItem.MeshPath);
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer(RenderItem.MeshPath);
+
+	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);																//Draw Call
+}
+
+//Ocean RenderPass : MeshRenderPass / SceneCaptureRenderPass에서 기존 Mesh들을 모두 그린 뒤 1회만 호출됨
+//PlanarReflectionRenderPass(Capture RT)에서는 호출하지 않음
+void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
+{
+	for (const RenderingData::OceanRenderItem& RenderItem : OceanRenderList)
+	{
+		DrawOceanRenderItem(RenderItem, CamItem, AssetManager, ShadowItem, ShadowIndex);
+	}
 }
 
 void Renderer::NormalRenderPass()

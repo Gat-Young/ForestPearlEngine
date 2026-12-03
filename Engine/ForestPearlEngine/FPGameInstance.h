@@ -25,6 +25,7 @@ enum class GameInstanceSubSystemName : size_t
 	SceneCaptureList,
 	PlanarReflectionList,
 	CascadeShadowRenderList,
+	OceanRenderList,
 
 	GameInstanceSubSystemList_MAX
 };
@@ -79,6 +80,7 @@ class FPGameInstance : public FPObject
 		FPGameInstanceSubSystem* GetSceneCaptureList();
 		FPGameInstanceSubSystem* GetPlanarReflectionList();
 		FPGameInstanceSubSystem* GetCascadeShadowRenderList();
+		FPGameInstanceSubSystem* GetOceanRenderList();
 	
 
 		void Initialize();

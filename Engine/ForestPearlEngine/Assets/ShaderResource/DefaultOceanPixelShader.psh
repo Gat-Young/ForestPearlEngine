@@ -1,0 +1,78 @@
+//Ocean 전용 Pixel Shader 소스
+//PBR.hlsli(CalculatePBR)을 사용하는 Ocean용 Pixel Shader (BumpTexture 미사용 버전)
+//DefaultOceanVertexShader.vsh가 Gerstner Wave로 계산한 Normal(N)/Tangent(T)를 그대로 CalculatePBR에 넘긴다
+//(참고 : TextureLesson.hlsl의 PSFresnelLighting. 그 Fresnel/BlinnPhong 조명 계산은
+// PBR.hlsli의 Cook-Torrance/UE Fresnel BRDF와 IBL.hlsli의 CalculateIBL로 대체해서 PBR 파이프라인을 그대로 탄다)
+
+//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//b1 : SkyLight, b2 : Light, b3 : Material
+#include "PBR.hlsli"
+
+//Shadow 운용
+#include "CascadeShadow.hlsli"
+
+//상수 버퍼
+cbuffer ObejctConstBuffer : register(b0)
+{
+    matrix mWorld;
+    matrix mInverseWorld;
+    matrix mTranseposeWorld;
+    matrix mInverseTranseposeWorld;
+
+    matrix mView;
+    matrix mInverseView;
+    matrix mTranseposeView;
+    matrix mInverseTranseposeView;
+
+    matrix mProj;
+    matrix mInverseProj;
+    matrix mTranseposeProj;
+    matrix mInverseTranseposeProj;
+
+    matrix mWV;
+    matrix mInverseWV;
+    matrix mTranseposeWV;
+    matrix mInverseTranseposeWV;
+
+    matrix mWVP;
+    matrix mInverseWVP;
+    matrix mTranseposeWVP;
+    matrix mInverseTranseposeWVP;
+};
+
+//////////////////////////////////////////////////////////////////////////////
+//
+//! Pixel Shader Main : Ocean 픽셀 셰이더 메인 함수.
+//
+//////////////////////////////////////////////////////////////////////////////
+
+float4 PS_Main(
+                float4 pos  : SV_POSITION,  //[입력] 정점좌표. Vertex Position(Model Space, 3D)
+                float4 col  : COLOR0,       //[입력] 정점색. Vertex Color (Ocean은 항상 흰색, Material이 색을 결정)
+                float4 posv : TEXCOORD1,    //[입력] WorldView 변환된 pos
+                float2 uv   : TEXCOORD0,    //[입력] uv (현재 미사용)
+                float4 T    : TEXCOORD2,    //[입력] WV 변환된 Tangent (Gerstner Wave 접선 기반)
+                float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 Normal (Gerstner Wave 접선 기반)
+                bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 앞 뒷면 판단
+                ) : SV_TARGET
+{
+    if (!IsFrontFace)
+    {
+        N = -N;
+    }
+
+    //BumpTexture가 없으므로 PBRSurfaceData를 Material 상수만으로 채운다
+    //Normal은 VS가 Gerstner Wave로 이미 계산했으므로, 노멀맵 없음을 뜻하는 (0.5, 0.5, 1.0, 1.0)을 넘긴다
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = col;
+    SurfaceData.Normal = float4(0.5f, 0.5f, 1.0f, 1.0f);
+    SurfaceData.Metallic = 1.0f;
+    SurfaceData.Roughness = 1.0f;
+    SurfaceData.AmbientOcclusion = 1.0f;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    //Cascade Shadow : DirectLighting에만 곱해지도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
+    float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
+
+    return CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
+}

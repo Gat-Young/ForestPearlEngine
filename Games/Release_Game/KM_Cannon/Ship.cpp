@@ -51,6 +51,27 @@ void Ship::ResetToStart()
 	CameraMode = ECameraMode::ThirdPerson;	// 처음 배치 = 3인칭
 
 	ClearCameraTurn();
+	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
+}
+
+// 카메라 요를 배 요 쪽으로 늦게 따라가게 (W A S D 회전량 CameraYawOffset 은 그대로 위에 얹힘)
+void Ship::FollowShipYaw(float DeltaTime, bool bSnap)
+{
+	if (GetController() == nullptr)
+	{
+		return;
+	}
+	float Diff = remainderf(GetActorRotation().y - CameraFollowYaw, 360.0f);	// 가까운 쪽 (-180 ~ 180)
+	float Step = bSnap ? Diff : Diff * (1.0f - expf(-CameraFollowRate * DeltaTime));
+	CameraFollowYaw += Step;
+	AddControllerYawInput(Step);
+}
+
+void Ship::StopFollowShipYaw()
+{
+	float Yaw = GetActorRotation().y;
+	CameraYawOffset += remainderf(CameraFollowYaw - Yaw, 360.0f);	// 컨트롤러 요는 그대로 → 화면 안 튐
+	CameraFollowYaw = Yaw;
 }
 
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
@@ -158,6 +179,7 @@ void Ship::BeginPlay()
 
 	CameraYawOffset = 0.0f;
 	CameraPitchOffset = 0.0f;
+	CameraFollowYaw = GetActorRotation().y;
 }
 
 void Ship::Tick()
@@ -169,6 +191,7 @@ void Ship::Tick()
 	ShieldPivot->AddLocalRotation(FPVector3{ 0.0f, 0.0f, RotateSpeed * GetWorld()->GetGameTimer()->DeltaTime() });
 
 	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
+	FollowShipYaw(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	if (SailSpeed > 0.0f)
@@ -192,10 +215,18 @@ void Ship::Move(FInputValue Value)
 	}
 
 	//std::cout << "Actor Move [ " << GetActorLocation().x << " : " << GetActorLocation().y << " : " << GetActorLocation().z << " ]\n";
+	float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();
+
+	// ← → : 배 요 회전 (→ = 오른쪽으로). 카메라는 Tick 의 FollowShipYaw 가 늦게 따라감
+	FPVector3 Rot = GetActorRotation();
+	Rot.y += Value.X * ShipTurnSpeed * DeltaTime;
+	SetActorRotation(Rot);
+
+	// ↑ ↓ : 배 앞방향으로 앞뒤 (항해와 같은 앞 = +Z 기준)
+	float Yaw = Rot.y * 3.14159265f / 180.0f;
+	FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
 	float mov = 10.0f;
-	float move_x = Value.X * mov * (GetWorld()->GetGameTimer()->DeltaTime());
-	float move_y = Value.Y * mov * (GetWorld()->GetGameTimer()->DeltaTime());
-	RootComponent->AddWorldOffset(FPVector3{ move_x, 0.0f, move_y });
+	RootComponent->AddWorldOffset(Forward * (Value.Y * mov * DeltaTime));
 }
 
 void Ship::CameraMove(FInputValue value)
@@ -223,6 +254,12 @@ void Ship::CameraMove(FInputValue value)
 	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
+
+	// A D : 사용자 회전이 우선 → 배 정면으로 따라가던 것 멈춤
+	if (value.X != 0.0f)
+	{
+		StopFollowShipYaw();
+	}
 
 	AddControllerYawInput(YawDelta);
 	AddControllerPitchInput(PitchDelta);

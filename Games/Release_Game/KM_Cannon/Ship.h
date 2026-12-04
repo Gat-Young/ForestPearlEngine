@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
@@ -38,6 +38,11 @@ private:
 	// CameraMove에서 변경한 컨트롤러 회전량
 	float CameraYawOffset = 0.0f;	// 시작 후 변경한 좌우 시선 회전량
 	float CameraPitchOffset = 0.0f;	// 시작 후 변경한 상하 시선 회전량
+
+	// 카메라가 늦게 따라가는 배 요 : 컨트롤러 요 = CameraFollowYaw + CameraYawOffset
+	float CameraFollowYaw = 0.0f;	// 카메라가 지금 따라와 있는 배 요 (도)
+	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
+	void StopFollowShipYaw();		// A D 회전 : 남은 따라가기를 W A S D 회전량으로 넘기고 멈춤 (화면은 그대로)
 private:
 
 	//JosenShip Model
@@ -63,6 +68,10 @@ public:
 	// 게임 상태 (쓰는 곳 = KMGameMode)
 	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
 	float SailSpeed = 0.0f;					// 항해 속도 (m/s) : 상태마다 KMGameMode 가 정함
+
+	// ← → 배 회전
+	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)
+	float CameraFollowRate = 2.0f;			// 카메라가 배 정면으로 따라오는 빠르기 (클수록 빨리. 1/초)
 public:
 	Ship() = default;
 	virtual void Initialize() override;
@@ -87,7 +96,7 @@ public:
 	void AdjustPivot(float DeltaTime);	// 왼Shift + QWEASD 로 회전 중심 이동
 
 	// 카메라 모드 (Tab 전환 : W A S D 회전 방향만 바뀌고 위치는 그대로)
-	ECameraMode CameraMode = ECameraMode::ThirdPerson;
+	ECameraMode CameraMode = ECameraMode::FirstPerson;
 	float CameraTurnSign[2] = { 1.0f, -1.0f };	// W A S D 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
 	void ToggleCameraMode(FInputValue Value);
 

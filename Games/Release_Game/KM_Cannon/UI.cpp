@@ -288,12 +288,9 @@ void UI::ShowInfo()
 
 	FPVector4 col = { 1.0f, 1.0f, 1.0f, 1.0f };
 	TCHAR text[1024];
-	_stprintf_s(text, _T("■ %s"), _T("Tri World - 3"));
+	_stprintf_s(text, _T("■ %s"), _T("VVS PROTOTYPE v1"));
 	Text1->SetTextData(&bShow, x, y, col, text);
 	y += 15;
-	Text2->SetTextData(&bShow, x, y += 15, col, _T("1. SpringArmComponent와 Possess"));
-
-	Text9->SetTextData(&bShow, x, y += 15, { 1.0f, 0.0f, 0.0f, 1.0f }, _T("Have Fun~"));
 
 	SystemInfo(1, 20, { 1.0f, 1.0f, 0.0f, 1.0f });
 }

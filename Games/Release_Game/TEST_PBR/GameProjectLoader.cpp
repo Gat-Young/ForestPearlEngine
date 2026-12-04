@@ -5,6 +5,7 @@
 #include "ASkySphere.h"
 #include "ASphere.h"
 #include "AFreeCam.h"
+#include "ADirectionalLight.h"
 
 void RegistProjectName()
 {
@@ -28,12 +29,15 @@ void LoadClassRegist()
 	ClassRegistry->Register<ASkySphere>("ASkySphere");
 	ClassRegistry->Register<ASphere>("ASphere");
 	ClassRegistry->Register<AFreeCam>("AFreeCam");
+	ClassRegistry->Register<ADirectionalLight>("ADirectionalLight");
 }
 
 void LoadAssets()
 {
-	// 엔진이 기본으로 제공하는 StaticMesh(Sphere/SkyBoxQuad) · Material(DefaultPBRMaterial/DefaultSkyBoxMaterial) ·
-	// Texture(DefaultSphereMap)만 사용하므로 이 프로젝트에서 따로 로드할 에셋이 없음
+	// 엔진이 기본으로 제공하는 StaticMesh(Sphere/SkyBoxQuad) · Material(DefaultSkyBoxMaterial) ·
+	// Texture(DefaultSphereMap)는 그대로 사용하고, Sphere에 적용할 PBRTestMaterial만 프로젝트에서 직접 로드함
+	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+	AssetLoader->LoadMaterial("PBRTestMaterial.json", AssetOwner::User);
 }
 
 std::string ReturnStartLevel()

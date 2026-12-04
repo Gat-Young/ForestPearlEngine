@@ -8,9 +8,9 @@ void ASphere::Initialize()
 	SphereMesh = new FPStaticMeshComponent(this, "Sphere_StaticMesh");
 	SphereMesh->SetupAttachment(RootComponent);
 
-	// Engine이 제공하는 DefaultPBRMaterial(BaseColor/Metallic/Roughness/AO 등 기본값)을 그대로 적용
+	// 프로젝트에서 직접 수정 가능한 PBRTestMaterial(Assets/Material/PBRTestMaterial.json)을 적용
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	SphereMesh->SetMaterial(AssetManager->MakeMaterial("DefaultPBRMaterial"));
+	SphereMesh->SetMaterial(AssetManager->MakeMaterial("PBRTestMaterial"));
 }
 
 void ASphere::BeginPlay()

@@ -24,6 +24,9 @@
     <ClInclude Include="AFreeCam.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ADirectionalLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="GameController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -44,6 +47,9 @@
     <ClCompile Include="AFreeCam.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ADirectionalLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="GameController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -59,6 +65,9 @@
       <Filter>Assets</Filter>
     </None>
     <None Include="Assets\Level\TestPBR.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\PBRTestMaterial.json">
       <Filter>Assets</Filter>
     </None>
   </ItemGroup>

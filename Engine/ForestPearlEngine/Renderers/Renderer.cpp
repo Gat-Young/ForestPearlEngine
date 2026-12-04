@@ -22,6 +22,8 @@
 #include "../FPSceneCaptureRenderProxyList.h"
 #include "../FPPlanarReflectionRenderProxyList.h"
 #include "../FPCascadeShadowRenderProxyList.h"
+#include "../FPEffectRenderList.h"
+#include "../FPStaticMesh.h"
 
 //맘에 안들기는 하는 데 우선..
 #include "../Object/Actor.h"
@@ -1824,6 +1826,78 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 }
 
 
+//FPEffectRenderList로부터 이번 프레임에 제출된 Effect(빌보드) 렌더링 데이터를 그린다.
+//EffectSystem의 내부 시뮬레이션 상태에는 접근하지 않고, 값 복사된 FPEffectRenderData만 사용한다.
+void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
+{
+	FPEffectRenderList* EffectRenderList = static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList());
+	const std::vector<FPEffectRenderData>& EffectList = EffectRenderList->GetRenderList();
+
+	if (EffectList.empty()) return;
+
+	//Effect Billboard는 모두 같은 Quad Mesh(Plane_StaticMesh)를 공유한다 (판의 Vertex 위치는 Shader에서 재구성)
+	FPStaticMesh* QuadMesh = AssetManager->GetStaticMeshData("Plane_StaticMesh");
+	const std::string QuadNodeName = *(QuadMesh->GetNodeName());
+	const std::string QuadMeshPath = *(QuadMesh->GetMeshPath());
+
+	DirectX::XMVECTOR CamPos = CamItem.Location.Matrix.r[3];
+
+	//투명 Billboard : 뒤에서 앞 순서로 그리도록 카메라 기준 거리로 정렬 (Back to Front)
+	std::vector<size_t> SortedIndex(EffectList.size());
+	for (size_t i = 0; i < EffectList.size(); ++i) SortedIndex[i] = i;
+
+	std::sort(SortedIndex.begin(), SortedIndex.end(),
+		[&](size_t Left, size_t Right)
+		{
+			DirectX::XMVECTOR LeftPos = DirectX::XMVectorSet(EffectList[Left].Position.x, EffectList[Left].Position.y, EffectList[Left].Position.z, 1.0f);
+			DirectX::XMVECTOR RightPos = DirectX::XMVectorSet(EffectList[Right].Position.x, EffectList[Right].Position.y, EffectList[Right].Position.z, 1.0f);
+
+			float LeftDistSq = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(DirectX::XMVectorSubtract(LeftPos, CamPos)));
+			float RightDistSq = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(DirectX::XMVectorSubtract(RightPos, CamPos)));
+
+			return LeftDistSq > RightDistSq;
+		});
+
+	for (size_t Index : SortedIndex)
+	{
+		const FPEffectRenderData& Data = EffectList[Index];
+		if (Data.Material == nullptr) continue;
+
+		//공유 Material에 이번 Effect의 렌더링 데이터를 그리기 직전에 반영한다 (미리 기록해 두지 않음)
+		Data.Material->SetParameter(FPShaderType::VS, "FXVertexCB", "Axis", Data.Axis);
+		Data.Material->SetParameter(FPShaderType::VS, "FXVertexCB", "Size", Data.Size);
+		Data.Material->SetParameter(FPShaderType::PS, "FXPixelCB", "Color", Data.Color);
+
+		RenderingData::MeshRenderItem RenderItem;
+		RenderItem.MeshPath = QuadMeshPath;
+		RenderItem.NodeName = QuadNodeName;
+
+		RenderItem.TwoSided = *(Data.Material->GetTwoSided());
+		RenderItem.BlendState = *(Data.Material->GetBlendState());
+		RenderItem.Detail = *(Data.Material->GetDetail());
+		RenderItem.bIsSky = *(Data.Material->GetIsSky());
+		RenderItem.bUsePlanarForwardReflections = *(Data.Material->GetUsePlanarForwardReflections());
+		RenderItem.StencilRefValue = 0;
+		RenderItem.bCustomDepthStencil = false;
+		RenderItem.bCastShadow = false;
+
+		RenderItem.Location = FPMatrix(DirectX::XMMatrixTranslation(Data.Position.x, Data.Position.y, Data.Position.z));
+		RenderItem.Rotation = FPMatrix();
+		RenderItem.Scale = FPMatrix();
+
+		RenderItem.VertexShaderPath = *(Data.Material->GetVertexShader());
+		RenderItem.PixelShaderPath = *(Data.Material->GetPixelShader());
+
+		RenderItem.Resources = Data.Material->GetReflectionData()->Resources;
+		RenderItem.Samplers = Data.Material->GetReflectionData()->Samplers;
+
+		RenderItem.VertexConstBuffer = *(Data.Material->GetVertexConstantBufferRenderData());
+		RenderItem.PixelConstBuffer = *(Data.Material->GetPixelConstantBufferRenderData());
+
+		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_WRITE_OFF");
+	}
+}
+
 void Renderer::PreDepthStencilRenderPass()
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -2121,6 +2195,9 @@ void Renderer::MeshRenderPass()
 			RenderingData::CascadeShadowConstBuffer OceanShadowItem = ShadowList.empty() ? RenderingData::CascadeShadowConstBuffer() : ShadowList[0];
 			OceanRenderPass(CamItem, AssetManager, OceanShadowItem, 0);
 		}
+
+		//Effect(빌보드) : 카메라당 1회만 수행 (Cascade/Shadow 당 중복 그리지 않음)
+		EffectRenderPass(CamItem, AssetManager);
 
 		Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
 

@@ -1,4 +1,4 @@
-#include "ForestPearlEngine/GameProjectLoader.h"
+﻿#include "ForestPearlEngine/GameProjectLoader.h"
 #include "GameMode.h"
 #include "GameController.h"
 #include "Player.h"
@@ -9,6 +9,7 @@
 #include "AColorBox.h"
 #include "Cannon.h"
 #include "CannonFireFX.h"
+#include "CannonFireEffectSystem.h"
 #include "CannonBall.h"
 #include "Frigate.h"
 #include <string>
@@ -44,6 +45,9 @@ void LoadClassRegist()
 	ClassRegistry->Register<CannonFireFX>("CannonFireFX");
 	ClassRegistry->Register<CannonBall>("CannonBall");
 	ClassRegistry->Register<Frigate>("Frigate");
+
+	//Custom EffectSystem 등록 : 발사 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
+	ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
 }
 
 void LoadAssets()
@@ -90,10 +94,8 @@ void LoadAssets()
 		AssetLoader->LoadStaticMesh("KM/Canon_T2/Canon_1_StaticMesh.json", AssetOwner::User);
 	}
 
-	//KMCannon : fire FX (smoke + muzzle flash)
+	//KMCannon : fire FX (smoke + muzzle flash) - Vertex/Pixel Shader는 Engine 공용 FXParticleVertexShader/PixelShader를 사용
 	{
-		AssetLoader->LoadVertexShader("KM/FXParticleVertexShader.json", AssetOwner::User);
-		AssetLoader->LoadPixelShader("KM/FXParticlePixelShader.json", AssetOwner::User);
 		AssetLoader->LoadBlendState("KM/BS_FX_ALPHA.json", AssetOwner::User);
 		AssetLoader->LoadBlendState("KM/BS_FX_ADD.json", AssetOwner::User);
 

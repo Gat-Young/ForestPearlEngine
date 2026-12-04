@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "FPGameInstance.h"
 #include "FPAssetLoader.h"
 
@@ -40,6 +40,10 @@ void LoadEngineAssets()
 	AssetLoader->LoadVertexShader("DefaultPlanarReflectionVertexShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("DefaultPlanarReflectionPixelShader.json", AssetOwner::Engine);
 
+	//Effect(빌보드) 파티클 전용 Vertex/Pixel Shader : FPEffectSystem/FPEffectRenderList와 짝을 이루는 Engine 공용 셰이더
+	AssetLoader->LoadVertexShader("FXParticleVertexShader.json", AssetOwner::Engine);
+	AssetLoader->LoadPixelShader("FXParticlePixelShader.json", AssetOwner::Engine);
+
 	//PBR 머티리얼용 Pixel Shader (Vertex Shader는 DefaultVertexShader 재사용)
 	AssetLoader->LoadPixelShader("DefaultPBRPixelShader.json", AssetOwner::Engine);
 
@@ -69,6 +73,7 @@ void LoadEngineAssets()
 	AssetLoader->LoadMaterial("DefaultSkyBoxMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultPBRMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultOceanMaterial.json", AssetOwner::Engine);
+	AssetLoader->LoadMaterial("DefaultFXMaterial.json", AssetOwner::Engine);
 
 	//DepthStencilState Load
 	AssetLoader->LoadDepthStencilState("DS_DEPTH_ON.json", AssetOwner::Engine);
@@ -84,6 +89,7 @@ void LoadEngineAssets()
 	//BlendState Load
 	AssetLoader->LoadBlendState("BS_DEFAULT.json", AssetOwner::Engine);
 	AssetLoader->LoadBlendState("BS_ADD.json", AssetOwner::Engine);
+	AssetLoader->LoadBlendState("BS_FX_ALPHA.json", AssetOwner::Engine);
 
 	//RasterizerState Load
 	AssetLoader->LoadRasterizerState("RS_SOLID.json", AssetOwner::Engine);

@@ -902,6 +902,21 @@ struct NormalRenderProxy
 
 class FPMaterialInterface;
 
+//FPEffectRenderData : FPEffectSystem이 매 프레임 제출하는 Effect(빌보드) 렌더링 데이터
+//  Axis.xyz = 늘인 빌보드의 축(월드, 정규화), Axis.w = 0 보통 빌보드 / 1 늘인 빌보드
+//  Size.xy = 빌보드 가로/세로(또는 길이/폭), Size.z = 화면상 회전, Size.w = 예약
+//  Color = RGB 및 Alpha. Material은 공유 참조이며, 해당 프레임의 모든 RenderPass가 끝날 때까지 유효해야 한다.
+struct FPEffectRenderData
+{
+	FPVector3 Position;
+
+	FPVector4 Axis;
+	FPVector4 Size;
+	FPVector4 Color;
+
+	FPMaterialInterface* Material = nullptr;
+};
+
 struct CameraProxy
 {
 	//카메라의 위치

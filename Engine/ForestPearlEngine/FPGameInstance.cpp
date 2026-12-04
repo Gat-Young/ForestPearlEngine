@@ -18,6 +18,8 @@
 #include "FPPlanarReflectionRenderProxyList.h"
 #include "FPCascadeShadowRenderProxyList.h"
 #include "FPOceanRenderProxyList.h"
+#include "FPEffectSystemManager.h"
+#include "FPEffectRenderList.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
 
@@ -41,6 +43,8 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::OceanRenderList)] = new FPOceanRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectRenderList)] = new FPEffectRenderList();
 
 }
 
@@ -49,7 +53,14 @@ FPGameInstance::~FPGameInstance() = default;
 //Level을 열고 생성
 void FPGameInstance::OpenLevel(std::string LevelName)
 {
-	if (GameWorld.World != nullptr) GameWorld.World.reset();
+	if (GameWorld.World != nullptr)
+	{
+		//월드 전환 : 기존 World 및 관련 리소스가 해제되기 전에 EffectSystem Reset 수행
+		static_cast<FPEffectRenderList*>(GetEffectRenderList())->Clear();
+		static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Reset();
+
+		GameWorld.World.reset();
+	}
 
 	GameWorld.WorldName = LevelName;
 
@@ -80,6 +91,9 @@ void FPGameInstance::Tick()
 	static_cast<FPInputSystem*>(GetInputSystem())->TickInputSystem();
 	static_cast<FPGameTimer*>(GetGameTimer())->Tick();
 	GameWorld.World->Tick();
+
+	//World Tick 이후 등록된 모든 EffectSystem의 Update 수행
+	static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
 }
 
 void FPGameInstance::UnLoadData()
@@ -89,6 +103,8 @@ void FPGameInstance::UnLoadData()
 
 void FPGameInstance::Finalize()
 {
+	static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Finalize();
+
 	GameWorld.World->Finalize();
 }
 
@@ -140,6 +156,16 @@ FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetOceanRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::OceanRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetEffectSystemManager()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::EffectSystemManager);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetEffectRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::EffectRenderList);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetGameProjectSetting()

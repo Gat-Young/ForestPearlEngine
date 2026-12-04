@@ -19,6 +19,9 @@ namespace RenderingData
 	struct FPSkyLightRenderItem;
 }
 
+struct FPEffectRenderData;
+class FPEffectRenderList;
+
 class Renderer
 {
 	private:
@@ -133,6 +136,10 @@ class Renderer
 		//MeshRenderPass/SceneCaptureRenderPass에서 기존 Mesh들을 모두 그린 뒤 1회만 호출 (PlanarReflectionRenderPass에서는 호출하지 않음)
 		void DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
+
+		//FPEffectRenderList로부터 현재 프레임의 Effect(빌보드) 렌더링 데이터를 받아, Material에 SetParameter로 즉시 반영한 뒤 그대로 Draw한다 (Immediate 방식)
+		//Renderer는 EffectSystem의 내부 시뮬레이션 상태에 접근하지 않으며, FPEffectRenderData(값 복사본)만 처리한다.
+		void EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 
 		//CamItem 기준으로 Planar Reflection RT를 렌더링. SceneCaptureItem도 CameraItem으로 변환해 전달 가능
 		void PlanarReflectionRenderPass(const RenderingData::CameraItem& CamItem);

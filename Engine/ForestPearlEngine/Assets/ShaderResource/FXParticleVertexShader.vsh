@@ -1,13 +1,13 @@
 //
-// FX 파티클 VertexShader : 빌보드 (연기 · 총구 섬광)   - Cena Particle.fx 를 엔진 방식으로
+// FX 파티클 VertexShader : 빌보드 (Engine 공용)
 //
-//  판 메쉬(Plane_StaticMesh) 의 정점 위치는 안 쓰고 UV 로 네 모서리를 만듦 → 메쉬 방향 무관
-//  컴포넌트 월드 위치 = 판 가운데
+//  Plane_StaticMesh의 정점 위치는 쓰지 않고 UV로 네 모서리를 만든다 → 메쉬 방향과 무관하게 동작
+//  컴포넌트/Effect의 월드 위치 = 판 가운데
 //
-//  Axis.w = 0 : 보통 빌보드  (화면에 붙은 판, Size.xy = 가로 · 세로, Size.z = 화면 안 회전)
-//  Axis.w = 1 : 늘인 빌보드  (판의 u 축을 Axis.xyz 에 고정, v 축만 카메라 쪽으로 돌림, Size.x = 길이, Size.y = 폭)
+//  Axis.w = 0 : 보통 빌보드 (화면에 붙은 판. Size.xy = 가로·세로, Size.z = 화면 안 회전)
+//  Axis.w = 1 : 늘인 빌보드 (판의 u축을 Axis.xyz에 고정, v축만 카메라 쪽으로 돌림. Size.x = 길이, Size.y = 폭)
 //
-// ★ 엔진 행렬은 C++ 행우선 그대로 올라옴 → HLSL 에서는 mul(행렬, 벡터) 순서 (DefaultVertexShader 와 같음)
+// ★ 엔진 행렬은 C++ 행우선 그대로 올라옴 → HLSL에서는 mul(행렬, 벡터) 순서 (DefaultVertexShader와 같음)
 
 cbuffer ObejctConstBuffer : register(b0)
 {
@@ -37,7 +37,7 @@ cbuffer ObejctConstBuffer : register(b0)
     matrix mInverseTranseposeWVP;
 };
 
-//머티리얼 JSON 의 "FXVertexCB" 와 이름이 같아야 엔진이 관리함 (b0 Object, b1 ViewPort, b2 Light 다음)
+//머티리얼 JSON의 "FXVertexCB"와 이름이 같아야 엔진이 관리함 (b0 Object, b1 ViewPort, b2 Light 다음)
 cbuffer FXVertexCB : register(b3)
 {
     float4 Axis;    //xyz = 늘인 축 (월드, 정규화),  w = 0 보통 빌보드 / 1 늘인 빌보드
@@ -64,7 +64,7 @@ VSOutput VS_Main(
 
     if (Axis.w < 0.5f)
     {
-        //보통 빌보드 : 뷰 공간에서 가운데 + 모서리 → 늘 카메라를 봄 (= 월드 S·Rz·(뷰 회전)⁻¹·T 와 같은 결과)
+        //보통 빌보드 : 뷰 공간에서 가운데 + 모서리 → 늘 카메라를 봄 (= 월드 S·Rz·(뷰 회전)⁻¹·T와 같은 결과)
         float s, c;
         sincos(Size.z, s, c);
         q *= Size.xy;
@@ -76,7 +76,7 @@ VSOutput VS_Main(
     }
     else
     {
-        //늘인 빌보드 : r = 축, s = normalize(r × 카메라쪽)  (Cena PtclDrawAxis)
+        //늘인 빌보드 : r = 축, s = normalize(r × 카메라쪽)
         float3 C   = mul(mWorld, float4(0, 0, 0, 1)).xyz;           //판 가운데 (월드)
         float3 Eye = mul(mInverseView, float4(0, 0, 0, 1)).xyz;     //뷰 역행렬의 원점 = 카메라 위치
         float3 r   = Axis.xyz;

@@ -5,6 +5,8 @@
 
 class GameTimer;
 class FPGameInstanceSubSystem;
+class FPEffectSystemManager;
+class FPEffectRenderList;
 
 enum class GameInstanceSubSystemName : size_t
 {
@@ -26,6 +28,8 @@ enum class GameInstanceSubSystemName : size_t
 	PlanarReflectionList,
 	CascadeShadowRenderList,
 	OceanRenderList,
+	EffectSystemManager,
+	EffectRenderList,
 
 	GameInstanceSubSystemList_MAX
 };
@@ -81,6 +85,8 @@ class FPGameInstance : public FPObject
 		FPGameInstanceSubSystem* GetPlanarReflectionList();
 		FPGameInstanceSubSystem* GetCascadeShadowRenderList();
 		FPGameInstanceSubSystem* GetOceanRenderList();
+		FPGameInstanceSubSystem* GetEffectSystemManager();
+		FPGameInstanceSubSystem* GetEffectRenderList();
 	
 
 		void Initialize();

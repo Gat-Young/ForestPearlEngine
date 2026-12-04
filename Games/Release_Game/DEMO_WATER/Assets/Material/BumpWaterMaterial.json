@@ -14,7 +14,7 @@
                 "ConstantBuffer": "MaterialConstBuffer",
                 "Values": {
                     "Material.BaseColor": [ 0.02, 0.22, 0.30, 1.0 ],
-                    "Material.Metallic": 0.0,
+                    "Material.Metallic": 0.5,
                     "Material.Roughness": 0.08,
                     "Material.AmbientOcclusion": 1.0,
                     "Material.NormalStrength": 1.0,

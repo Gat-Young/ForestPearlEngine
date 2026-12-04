@@ -295,10 +295,6 @@
     <None Include="Assets\Material\DefaultMaterial.json" />
     <None Include="Assets\Material\DefaultPBRMaterial.json" />
     <None Include="Assets\Material\DefaultOceanMaterial.json" />
-    <None Include="Assets\Material\DefaultFXMaterial.json" />
-    <None Include="Assets\Shader\FXParticleVertexShader.json" />
-    <None Include="Assets\Shader\FXParticlePixelShader.json" />
-    <None Include="Assets\BlendState\BS_FX_ALPHA.json" />
     <None Include="Assets\ShaderResource\BumpMapping.hlsli" />
     <None Include="Assets\ShaderResource\CascadeShadow.hlsli" />
     <None Include="Assets\ShaderResource\IBL.hlsli" />
@@ -698,8 +694,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER\DEMO_WATER.vcxproj">
-      <Project>{6b1b7a10-c5bf-4591-801d-55c1a8cef3b7}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER_SHIP\DEMO_WATER_SHIP.vcxproj">
+      <Project>{1b1ffbf0-deaf-4634-9793-4a5770f71af9}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -52,7 +52,7 @@
 | 🧵 | **Bump Mapping (Normal Map) · Tangent 생성** | FBX 로딩 시 `FPAssetManager::GenerateTangents`가 코너별 UV 면 탄젠트를 구해 **인접 삼각형끼리 각도 가중 평균 + Gram-Schmidt 직교화**로 부드럽게 섞은 뒤 5번째 정점 스트림(`TANGENT_VERTEX`, Input Slot 4)으로 추가. VS가 View 공간 Tangent/Normal(`T`/`N`)을 만들어 넘기면 `BumpMapping.hlsli::CalculateBumpNormal`이 TBN 행렬로 노멀 맵(`TexBumpMap`)을 View 공간 노멀로 바꿔 `CalculateLight`에 그대로 사용. `DwarfPixelShader` · 신규 `ToonLinkPixelShader`가 적용 |
 | 🧪 | **[PBR (Metallic / Roughness)](#pbr-metallic--roughness)** | Blinn-Phong 경로(`PixelLight.hlsli`)와 **별개의** 물리 기반 셰이딩 경로 `PBR.hlsli::CalculatePBR`. Lambert Diffuse + Cook-Torrance Specular(GGX D · Schlick-GGX G · UE 방식 Fresnel), Directional · Point 라이트, 노멀 맵 세기(`NormalStrength`), CSM 그림자, 아래 IBL을 합성. 엔진 기본 셰이더 `DefaultPBRPixelShader`(텍스처 없이 Material 상수만)와 DEMO_WATER_SHIP의 `FrigatePBRPixelShader`(Albedo · Normal 텍스처)가 사용 |
 | ☀️ | **[IBL (Image Based Lighting)](#ibl-image-based-lighting)** | `FPSkyLightComponent`의 SphereMap에서 **Irradiance Map(128×64) · Prefiltered Map(1024×512, Mip 6단계)** 을 GPU로 구워(새 `IBLBakeRenderPass`) PBR의 간접광으로 사용. **BRDF LUT(512×512, `RG16F`)** 는 부팅 때 한 번만 구움. PS `t124 ~ t127` · `s14` · `s15`를 엔진이 사용 |
-| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** *(신규)* | 새 `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · CSM을 사용. 새 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(엔진이 현재 참조) |
+| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** *(신규)* | 새 `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · CSM을 사용. 새 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(지금 엔진 참조는 DEMO_WATER_SHIP이라 실행하려면 참조를 바꿔야 함) |
 | ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬해 즉시 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
 | 🌐 | **[Environment Mapping (Sky Light · Sphere Map)](#environment-mapping-sky-light--sphere-map)** | `FPSkyLightComponent`가 지정한 **SphereMap(Equirectangular, 가로:세로 2:1 위경도) 2D 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`Texture2D`** t127 · `EnvSampler` s15 = `Filter_Tri_Linear_Sampler_SphereMap`, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌린 뒤 `atan2` · `acos`로 **위경도 UV**로 바꿔 `SampleLevel`로 읽고, `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌. 커밋 `669a7bc`에서 **큐브맵(`TextureCube`) → SphereMap(`Texture2D`)** 으로 바뀌었고 예전 MatCap 주석 블록은 삭제됨. 기본 환경맵은 엔진 에셋 **`DefaultSphereMap`**(8192×4096 JPG, WIC 로드 시 Mip 자동 생성)이며, 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`DefaultSphereMap`). 컴포넌트의 함수 · 필드 이름은 `SetCubeMap` / `CubeMap`에서 **`SetSphereMap` / `SphereMap`** (기본값 `DefaultSphereMap`)으로 바뀌었고, 같은 SphereMap에서 [IBL](#ibl-image-based-lighting) 텍스처도 구움. 실행 중 교체는 `ASkyLight::SetEnvironmentMap(이름)`(Tri_World). 예전 <kbd>F9</kbd> 환경맵 토글과 엔진 기본 큐브맵 `rustig_koppie_puresky_2k`는 **삭제됨** |
 | 🌌 | **[SkyBox](#skybox)** | 배경에 **SphereMap(Equirectangular) 환경맵을 화면 전체로** 그리는 엔진 기본 에셋(`SkyBoxQuad_StaticMesh` · `DefaultSkyBoxMaterial` · `DefaultSkyBoxQuadVertex/PixelShader` · `DefaultSphereMap`, `LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드). 전용 컴포넌트 없이 **일반 StaticMesh**로 `MeshRenderPass`의 **Sky 서브 패스**에서 가장 먼저 그려지며, VS가 클립 공간 Quad를 변환 없이 출력하면서 `mInverseProj` · `mInverseView`로 **픽셀별 월드 방향**을 만들고 PS가 그 방향을 위경도 UV로 바꿔 `Texture2D`를 샘플. Material은 `"bIsSky": true` · `BS_DEFAULT`(`bIsSky`가 `SkyBoxRenderList`로 분류하는 기준). 환경맵은 `GetMaterial().SetNamedTexture(PS, "EnvTex", 이름, Texture2D)`로 교체하며, Tri_World에서는 `ASkyBox::SetEnvironmentMap(이름)`이 이 호출을 감쌈(타입이 `CubeMap` → `Texture2D`로 고쳐짐). 데모: `ASkyBox`(Tri_World) |
@@ -104,8 +104,8 @@ ForestPearlEngine/
 ├── Games/
 │   └── Release_Game/              # 엔진 현재 버전과 연결되는 게임 프로젝트
 │       ├── Tri_World/             #   메인 Demo 프로젝트 (폴더는 남아 있지만 **솔루션과 엔진 참조에서 빠짐** — "실행할 게임 바꾸기" 참고). 이전의 `Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle` 더미 프로젝트는 **삭제됨**
-│       ├── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (솔루션에 포함, 지금은 엔진 참조가 아님. Frigate는 PBR Material 사용)
-│       └── DEMO_WATER/            #   ★ Ocean(Gerstner Wave) 데모 (신규. 솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨)
+│       ├── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. Frigate는 PBR Material 사용, 대포 연기 · 섬광은 [Effect System](#effect-system-fpeffectsystem))
+│       └── DEMO_WATER/            #   ★ Ocean(Gerstner Wave) 데모 (신규. 솔루션에 포함, 지금은 엔진 참조가 아님)
 ├── Tool/
 │   ├── DXTexViewer/                # DxTex.exe — 이미지 → DDS 변환·확인 도구 (d3dx9 DLL 포함)
 │   ├── FBXToStaticMeshJsonTranslator/  # FBX 폴더 → StaticMesh / Material / Texture JSON 일괄 변환 콘솔 툴 (ufbx + nlohmann json). EXE/ 폴더에 빌드된 실행 파일 포함
@@ -116,7 +116,7 @@ ForestPearlEngine/
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
-    └── Release/                   #   DEMO_WATER.exe + Assets/ (엔진이 참조하는 게임 이름)
+    └── Release/                   #   DEMO_WATER_SHIP.exe + Assets/ (엔진이 참조하는 게임 이름)
 ```
 
 ### Engine/ForestPearlEngine
@@ -1976,9 +1976,9 @@ flowchart TD
 | `FPEffectSystem` (`FPGameInstanceSubSystem` 상속, 추상) | `Initialize()`(최초 생성 시 1회, Material 등 리소스 준비) · `Update(DeltaTime)` = 0 · `CollectRenderData(FPEffectRenderList&)` = 0 · `Reset()` = 0(World 전환) · `Finalize()`(엔진 종료). **`Emit()`은 공용 가상 함수가 아닙니다** — 각 System이 자기 파라미터로 `Fire(...)` 같은 함수를 독립 구현 |
 | `FPEffectSystemManager` | `GetOrCreate<T>()`(권장, 반환 타입을 바로 사용) · `GetOrCreate(const std::string& ClassName)`(미등록이거나 생성 실패면 `nullptr`). 내부는 `unordered_map<type_index, unique_ptr<FPEffectSystem>>`라 같은 타입은 항상 하나. `Update` · `CollectRenderData` · `Reset` · `Finalize`는 전체 System에 순서대로 전달 |
 | `FPEffectRenderList` | `Submit(const FPEffectRenderData&)` · `GetRenderList()` · `Clear()`(`vector::clear`라 메모리는 재사용). 기존 `*RenderProxyList`(컴포넌트가 영구 등록)와 달리 **매 프레임 채우고 비우는** 목록 |
-| `FPGameProjectClassRegistry` | `RegisterEffectSystem<T>("이름")`(Instance는 만들지 않고 Factory만 등록, 중복 이름 · 중복 타입은 `assert`) · `CreateEffectSystem(이름)` · `CreateEffectSystem<T>()`(타입 → 이름 역조회) · `HasEffectSystemFactory` · `GetEffectSystemClassType` |
+| `FPGameProjectClassRegistry` | `RegisterEffectSystem<T>("이름")`(Instance는 만들지 않고 Factory만 등록, 중복 이름 · 중복 타입은 `assert` — **Debug 빌드에서만** 멈추고 Release에서는 나중 등록이 덮어씀) · `CreateEffectSystem(이름)` · `CreateEffectSystem<T>()`(타입 → 이름 역조회) · `HasEffectSystemFactory` · `GetEffectSystemClassType` |
 | `FPEffectRenderData` (`FPRenderingCommon.h`) | `Position`(`FPVector3`) · `Axis` · `Size` · `Color`(`FPVector4`) · `Material`(`FPMaterialInterface*`) — 아래 표 |
-| 엔진 에셋 (`LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드) | `FXParticleVertexShader` · `FXParticlePixelShader` · `DefaultFXMaterial`(`TwoSided`, `Details: "Translucent"`, `BS_FX_ALPHA`) · `BS_FX_ALPHA`(표준 알파 블렌드 `SRC_ALPHA / INV_SRC_ALPHA`). 이전에는 DEMO_WATER_SHIP의 `KM/` 폴더에 있던 셰이더를 **엔진 공용으로 옮긴 것**이고 `ShaderResource/KM/FXParticle*` 4개 파일은 삭제됨 |
+| 엔진 에셋 (`LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드) | `FXParticleVertexShader` · `FXParticlePixelShader` · `DefaultFXMaterial`(`TwoSided`, `Details: "Translucent"`, `BS_FX_ALPHA`) · `BS_FX_ALPHA`(표준 알파 블렌드 `SRC_ALPHA / INV_SRC_ALPHA`). 이전에는 DEMO_WATER_SHIP의 `KM/` 폴더에 있던 셰이더를 **엔진 공용으로 옮긴 것**입니다(데모의 `KM/FXParticle*` 4개 파일 — Shader JSON 2 · `.vsh` · `.psh` — 은 삭제되고 `GameProjectLoader`의 로드 호출도 제거됨. 데모 Material은 같은 이름의 엔진 셰이더를 그대로 참조) |
 
 **`FPEffectRenderData` 필드 규약** (셰이더 `FXVertexCB`(VS `b3`) · `FXPixelCB`(PS `b3`)로 그대로 올라감)
 
@@ -2051,7 +2051,7 @@ Manager->GetOrCreate<CannonFireEffectSystem>()->Fire(MuzzlePos, MuzzleDir);
 > 코드를 읽어 확인한 현재 한계입니다(실행해서 확인하지 않음).
 > - **`GetOrCreate<T>()`는 `RegisterEffectSystem<T>`가 안 된 타입이면 `nullptr`을 돌려줍니다.** 호출하는 쪽에서 `nullptr`을 검사하세요(`CannonFireFX::Fire`는 검사함).
 > - **`Update`는 `World::Tick` 뒤, 모든 Actor의 `Tick`이 끝난 다음에 불립니다.** 같은 프레임에 `Fire()`를 부른 Effect는 다음 프레임이 아니라 **그 프레임의 `Update`부터** 진행됩니다.
-> - **엔진과 DEMO_WATER_SHIP이 같은 이름 `BS_FX_ALPHA`의 BlendState를 각각 로드합니다**(엔진 `BS_FX_ALPHA.json`, 데모 `KM/BS_FX_ALPHA.json`). `AddBlendStateData`가 이름 키로 덮어쓰므로 에러는 나지 않고 나중에 로드된 쪽이 남습니다. 내용이 같을 때만 문제가 없습니다.
+> - **엔진과 DEMO_WATER_SHIP이 같은 이름 `BS_FX_ALPHA`의 BlendState를 각각 로드합니다**(엔진 `BS_FX_ALPHA.json`, 데모 `KM/BS_FX_ALPHA.json`). `AddBlendStateData`가 이름 키로 덮어쓰며, 두 파일의 내용은 현재 **동일**해서 동작에는 문제가 없습니다. 다만 한쪽만 고치면 나중에 로드된 쪽(데모)이 엔진 값을 덮어쓰므로, 데모의 중복 파일을 지우는 편이 안전합니다.
 > - **더하기 블렌드(`KM/BS_FX_ADD`)는 엔진 에셋으로 옮겨지지 않았습니다.** 엔진에는 `BS_FX_ALPHA`만 있어, Additive Effect는 게임 쪽에서 BlendState를 직접 로드해야 합니다.
 > - **판 정렬은 Effect 단위(카메라 중심 거리)입니다.** 크기가 큰 판끼리는 정렬이 어긋날 수 있고, Opaque 깊이는 읽지만 쓰지는 않습니다(`DS_DEPTH_WRITE_OFF`).
 
@@ -4228,8 +4228,8 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 |---|---|---|---|
 | `Engine/ForestPearlEngine` | Static Library | → **게임 프로젝트** | HLSL 컴파일(FxCompile) 포함 |
 | `Runners/Runner` | Application (Console) | → `ForestPearlEngine` | `DirectXTK.lib` 링크, 패키징 타깃 |
-| `Games/Release_Game/DEMO_WATER` | Static Library | — | Include 경로 `$(SolutionDir)Engine`. **엔진이 현재 참조** |
-| `Games/Release_Game/DEMO_WATER_SHIP` | Static Library | — | 솔루션에는 있지만 엔진이 참조하지 않음 |
+| `Games/Release_Game/DEMO_WATER` | Static Library | — | Include 경로 `$(SolutionDir)Engine`. 솔루션에는 있지만 엔진이 참조하지 않음 |
+| `Games/Release_Game/DEMO_WATER_SHIP` | Static Library | — | **엔진이 현재 참조** |
 | `Games/Release_Game/Tri_World` | Static Library | — | **솔루션에서 제외됨**(폴더와 `Tri_World.vcxproj`는 남아 있음) |
 | `Tool/FBXToStaticMeshJsonTranslator` · `FBXToStaticMeshPBRJsonTranslator` | Application (Console) | — | 에셋 변환 도구 |
 
@@ -4393,7 +4393,7 @@ flowchart TD
 
 ```text
 x64/Release/
-├── DEMO_WATER.exe
+├── DEMO_WATER_SHIP.exe
 └── Assets/
     ├── Font/
     ├── Level/
@@ -4413,10 +4413,10 @@ x64/Release/
 3. 게임의 `RegistProjectName()`에서 `FPPathManager::Get().Initialize("<이름>")`을 폴더 이름과 같게 지정합니다.
 4. `Assets/GameSetting/GameSetting.json`을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameSetting("GameSetting.json")`을 호출합니다 ([GameSetting](#gamesetting) 참고). 파일이 없으면 `FPGameProjectSetting::ProjectSetting()`이 `nullptr`인 `FPGameSettingData`를 참조해 죽습니다.
 
-> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 이번에 `DEMO_WATER`로 바뀌었습니다. 다만 현재 패키징은 이 파일이 아니라 엔진 프로젝트의 참조를 기준으로 동작합니다.
+> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `DEMO_WATER_SHIP`과 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
 
 > [!NOTE]
-> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) 폴더가 있고, `ForestPearlEngine.sln`에 포함된 게임은 **`DEMO_WATER_SHIP`과 `DEMO_WATER`** 입니다. `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `DEMO_WATER.vcxproj` 하나**라서 그대로 빌드하면 `DEMO_WATER.exe`가 만들어집니다. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(`Tri_World`는 `Tri_World.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
+> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) 폴더가 있고, `ForestPearlEngine.sln`에 포함된 게임은 **`DEMO_WATER_SHIP`과 `DEMO_WATER`** 입니다. `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `DEMO_WATER_SHIP.vcxproj` 하나**라서 그대로 빌드하면 `DEMO_WATER_SHIP.exe`가 만들어집니다. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(`Tri_World`는 `Tri_World.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
 
 ---
 
@@ -4522,7 +4522,7 @@ std::string ReturnStartLevel() { return "TriWorld"; }
 
 - 등록하는 클래스는 `FPObject`를 상속하고 **기본 생성자**가 있어야 합니다.
 - Level JSON · GameMode · StaticMesh JSON · `FPGameplayStatics`에서 이름으로 쓰는 클래스는 **모두** 등록해야 합니다.
-- **`FPEffectSystem` 계열은 별도 함수 `RegisterEffectSystem<T>("이름")`** 으로 등록합니다. `Register<T>`와 달리 `FPObject`가 아니라 `FPEffectSystem`을 상속해야 하고(`static_assert`), **같은 이름이나 같은 타입을 두 번 등록하면 `assert`로 멈춥니다**([Effect System](#effect-system-fpeffectsystem)).
+- **`FPEffectSystem` 계열은 별도 함수 `RegisterEffectSystem<T>("이름")`** 으로 등록합니다. `Register<T>`와 달리 `FPObject`가 아니라 `FPEffectSystem`을 상속해야 하고(`static_assert`), **같은 이름이나 같은 타입을 두 번 등록하면 Debug 빌드에서는 `assert`로 멈춥니다**(Release에서는 검사가 사라져 나중 등록이 덮어씀)([Effect System](#effect-system-fpeffectsystem)).
 
 ### 2. GameMode — 사용할 Controller 지정
 
@@ -4934,7 +4934,7 @@ SamplerState Smpler    : register(s0);
 
 ## 🎬 Demo 프로젝트 — Tri_World
 
-> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [DEMO_WATER](#-demo-프로젝트--demo_water)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 장면에서 확인하는 데모입니다.
 
@@ -5119,7 +5119,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER_SHIP
 
-> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **솔루션에는 포함돼 있지만 지금 엔진 참조는 [DEMO_WATER](#-demo-프로젝트--demo_water)** 이므로, 실행하려면 참조를 바꿔야 합니다. 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
+> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다. 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
 
 [Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트([Effect System](#effect-system-fpeffectsystem)의 빌보드 파티클 + 점광원)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
 
@@ -5127,8 +5127,8 @@ flowchart LR
 
 | 방법 | 절차 |
 |---|---|
-| 패키지 실행 | 엔진의 `ProjectReference`를 `DEMO_WATER_SHIP`으로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER_SHIP.exe` |
-| 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
+| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/DEMO_WATER_SHIP.exe` |
+| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > 그래픽 옵션은 `Assets/GameSetting/GameSetting.json`에서 `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
 
@@ -5171,7 +5171,7 @@ flowchart LR
 | `Cannon`(별도 대포) | `Canon_T2.fbx` 1정. `BeginPlay()`에서 이름이 `"<자기 이름>_Muzzle"`인 `CannonSocket`을 찾아 **지금 월드 위치를 유지한 채** 대포 메시에 붙이고(`AttachKeepWorld`), `Fire()` 시 그 소켓의 월드 transform만 읽어 같은 FireFX · Ball 풀을 씀 |
 | `Ship` 부착 | 둘 다 `BeginPlay()`에서 `"Ship"` 클래스 액터를 찾아 있으면 자신을 붙이지만, 이 데모의 레벨 JSON에는 `Ship` 액터가 없어 **둘 다 레벨에 놓인 위치에 고정**됨(조종 가능한 배가 있는 프로젝트로 그대로 포팅 가능하게 남겨 둔 경로) |
 | `CannonFireFX` | 점광원(최대 40개)만 고정 배열로 돌려씀. `Fire(Pos, Dir, bLight)`는 **연기 · 섬광을 `FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()->Fire(Pos, Dir)`에 위임**하고, `bLight`이면 총구 1m 앞에 점광원 1개(0.3초, 세기 15 → 0)를 배정 |
-| `CannonFireEffectSystem` *(신규)* | `FPEffectSystem` 상속. 연기(`Puff`, 최대 448칸) · 섬광(`Flash`, 최대 40쌍)을 고정 배열 Pool로 돌려씀. `Fire(Pos, Dir)` 한 번에 연기 12개 + 섬광 1쌍을 비어 있는 칸(섬광은 없으면 가장 오래된 칸)에 배정. `Update`는 위치 · 공기 저항 · 바람 · 수명, `CollectRenderData`는 크기 · 색(주황 → 회색, 빠르게 나타나 천천히 사라짐)을 계산해 Submit. 정면 별은 보통 빌보드, 옆 불꽃은 `Axis`를 포신 방향으로 고정한 늘인 빌보드. `Smoke` · `MuzzleFront` · `MuzzleSide` Material(`FX_Smoke_Material` 등)은 `Initialize()`에서 **System당 하나씩만** 만들어 모든 Puff · Flash가 공유. `GameProjectLoader`가 `RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem")`로 등록 |
+| `CannonFireEffectSystem` *(신규)* | `FPEffectSystem` 상속. 연기(`Puff`, 최대 448칸) · 섬광(`Flash`, 최대 40쌍)을 고정 배열 Pool로 돌려씀. `Fire(Pos, Dir)` 한 번에 연기 12개 + 섬광 1쌍을 비어 있는 칸(섬광은 빈 칸이 없으면 남은 시간이 가장 짧은 칸을 덮어씀)에 배정. `Update`는 위치 · 공기 저항 · 바람 · 수명, `CollectRenderData`는 크기 · 색(주황 → 회색, 빠르게 나타나 천천히 사라짐)을 계산해 Submit. 정면 별은 보통 빌보드, 옆 불꽃은 `Axis`를 포신 방향으로 고정한 늘인 빌보드. `Smoke` · `MuzzleFront` · `MuzzleSide` Material(`FX_Smoke_Material` 등)은 `Initialize()`에서 **System당 하나씩만** 만들어 모든 Puff · Flash가 공유. `GameProjectLoader`가 `RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem")`로 등록 |
 | `CannonBall` | 포탄도 고정 배열 풀(`Ball[]`). `Launch`로 발사(속도 20m/s, 중력 9.8m/s² 낙하 적용), 수면(`GROUND_Y = 0`, `AWater`의 y) 아래로 내려가거나 10초가 지나면 비활성화돼 재사용됨. 포탄마다 `AssetManager->MakeMaterial("DefaultMaterial")`로 **자신만의 Material 인스턴스**를 만들어 색(짙은 쇠색)을 입힘 — 엔진 `DefaultMaterial`을 직접 고치면 그걸 쓰는 다른 메시도 같이 바뀌기 때문 |
 | PBR Material | `Assets/Material/KM/frigate/`의 77개(기본 36 + Instance 41)가 PBR 파라미터로 바뀜. 기본 Material은 모두 `DefaultPBRPixelShader`, Instance는 39개가 `FrigatePBRPixelShader`(Albedo · Normal 텍스처), 텍스처가 없는 `CannonRope`(Object_9) · `Glass`(Object_17) 2개는 `DefaultPBRPixelShader`. 기본 Material의 값은 `Metallic 0` · `Specular 0.25` · `NormalStrength 2.0`. 깃발 · 돛(`Flag_01` · `Flag_02` · `Sail.002`)은 `TwoSided: true`. `LoadAssets()`는 `KM/FrigatePixelShader` 대신 `KM/FrigatePBRPixelShader`를 로드 |
 
@@ -5193,7 +5193,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER
 
-> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다.
+> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **솔루션에는 포함돼 있지만 지금 엔진 참조는 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)** 이므로, 실행하려면 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 하늘(SkyBox Quad) · 태양광 · Gerstner Wave 바다를 놓고 자유 비행 카메라로 둘러보는 장면입니다.
 
@@ -5201,8 +5201,8 @@ flowchart LR
 
 | 방법 | 절차 |
 |---|---|
-| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/DEMO_WATER.exe` |
-| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
+| 패키지 실행 | 엔진의 `ProjectReference`를 `DEMO_WATER`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER.exe` |
+| 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
 

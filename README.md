@@ -18,6 +18,7 @@
 [Light · Normal](#per-pixel-light--normal-line) ·
 [Texture](#texture) ·
 [Alpha Blend · BlendState](#alpha-blend--blendstate) ·
+[Effect System](#effect-system-fpeffectsystem) ·
 [상수 버퍼](#상수-버퍼) ·
 [입력](#-input-시스템) ·
 [에셋](#-assets-구조) ·
@@ -52,6 +53,7 @@
 | 🧪 | **[PBR (Metallic / Roughness)](#pbr-metallic--roughness)** | Blinn-Phong 경로(`PixelLight.hlsli`)와 **별개의** 물리 기반 셰이딩 경로 `PBR.hlsli::CalculatePBR`. Lambert Diffuse + Cook-Torrance Specular(GGX D · Schlick-GGX G · UE 방식 Fresnel), Directional · Point 라이트, 노멀 맵 세기(`NormalStrength`), CSM 그림자, 아래 IBL을 합성. 엔진 기본 셰이더 `DefaultPBRPixelShader`(텍스처 없이 Material 상수만)와 DEMO_WATER_SHIP의 `FrigatePBRPixelShader`(Albedo · Normal 텍스처)가 사용 |
 | ☀️ | **[IBL (Image Based Lighting)](#ibl-image-based-lighting)** | `FPSkyLightComponent`의 SphereMap에서 **Irradiance Map(128×64) · Prefiltered Map(1024×512, Mip 6단계)** 을 GPU로 구워(새 `IBLBakeRenderPass`) PBR의 간접광으로 사용. **BRDF LUT(512×512, `RG16F`)** 는 부팅 때 한 번만 구움. PS `t124 ~ t127` · `s14` · `s15`를 엔진이 사용 |
 | 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** *(신규)* | 새 `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · CSM을 사용. 새 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(엔진이 현재 참조) |
+| ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬해 즉시 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
 | 🌐 | **[Environment Mapping (Sky Light · Sphere Map)](#environment-mapping-sky-light--sphere-map)** | `FPSkyLightComponent`가 지정한 **SphereMap(Equirectangular, 가로:세로 2:1 위경도) 2D 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`Texture2D`** t127 · `EnvSampler` s15 = `Filter_Tri_Linear_Sampler_SphereMap`, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌린 뒤 `atan2` · `acos`로 **위경도 UV**로 바꿔 `SampleLevel`로 읽고, `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌. 커밋 `669a7bc`에서 **큐브맵(`TextureCube`) → SphereMap(`Texture2D`)** 으로 바뀌었고 예전 MatCap 주석 블록은 삭제됨. 기본 환경맵은 엔진 에셋 **`DefaultSphereMap`**(8192×4096 JPG, WIC 로드 시 Mip 자동 생성)이며, 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`DefaultSphereMap`). 컴포넌트의 함수 · 필드 이름은 `SetCubeMap` / `CubeMap`에서 **`SetSphereMap` / `SphereMap`** (기본값 `DefaultSphereMap`)으로 바뀌었고, 같은 SphereMap에서 [IBL](#ibl-image-based-lighting) 텍스처도 구움. 실행 중 교체는 `ASkyLight::SetEnvironmentMap(이름)`(Tri_World). 예전 <kbd>F9</kbd> 환경맵 토글과 엔진 기본 큐브맵 `rustig_koppie_puresky_2k`는 **삭제됨** |
 | 🌌 | **[SkyBox](#skybox)** | 배경에 **SphereMap(Equirectangular) 환경맵을 화면 전체로** 그리는 엔진 기본 에셋(`SkyBoxQuad_StaticMesh` · `DefaultSkyBoxMaterial` · `DefaultSkyBoxQuadVertex/PixelShader` · `DefaultSphereMap`, `LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드). 전용 컴포넌트 없이 **일반 StaticMesh**로 `MeshRenderPass`의 **Sky 서브 패스**에서 가장 먼저 그려지며, VS가 클립 공간 Quad를 변환 없이 출력하면서 `mInverseProj` · `mInverseView`로 **픽셀별 월드 방향**을 만들고 PS가 그 방향을 위경도 UV로 바꿔 `Texture2D`를 샘플. Material은 `"bIsSky": true` · `BS_DEFAULT`(`bIsSky`가 `SkyBoxRenderList`로 분류하는 기준). 환경맵은 `GetMaterial().SetNamedTexture(PS, "EnvTex", 이름, Texture2D)`로 교체하며, Tri_World에서는 `ASkyBox::SetEnvironmentMap(이름)`이 이 호출을 감쌈(타입이 `CubeMap` → `Texture2D`로 고쳐짐). 데모: `ASkyBox`(Tri_World) |
 | 🪞 | **SceneCapture · RenderTarget (Mirror)** | `RenderTarget` · `DepthStencil` · `DepthStencilState`가 Material처럼 **JSON 에셋**이 됐습니다(예전엔 하드코딩이던 `DS_DEPTH_ON/OFF/WRITE_OFF`도 이제 JSON 3개이며, 스텐실용 6개가 더 추가돼 엔진 기본 9종. Mesh · SceneCapture Pass는 **서브 패스마다 정해진 State**를 쓰고 Material은 더 이상 `DepthStencilState`를 지정하지 않습니다. 스텐실 State 6종은 로드만 되고 아직 어떤 Pass도 쓰지 않습니다). `FPSceneCaptureComponent2D`가 매 프레임 **Mesh Pass보다 먼저** `SceneCaptureRenderPass`로 전체 씬을 자기 RenderTarget에 그린 뒤 `ResolveSubresource`로 샘플 가능한 텍스처로 만들어 두면, 같은 프레임의 `MeshRenderPass`가 `TextureType: "RenderTargetTexture2D"`로 그 텍스처를 **보통 `Texture2D`처럼** Material에서 그대로 샘플링. 거울 데모 `AMirror` |
@@ -185,6 +187,9 @@ Engine/ForestPearlEngine/
 ├── FPSkyLightComponent.h / .cpp      # 환경맵 라이트 — 실제로 동작(SphereMap · LightColor · LightIntensity. `SetSphereMap`이 IBL 굽기도 요청). FPLightComponentBase를 직접 상속([Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고)
 ├── FPOceanComponent.h / .cpp         # 바다 표면 — 격자 Mesh 생성 + Gerstner Wave 파라미터 ([Ocean](#ocean-gerstner-wave))
 ├── FPOceanRenderProxyList.h / .cpp   # [SubSystem] `OceanRenderProxy` 목록 (`GetOceanRenderList()`)
+├── FPEffectSystem.h / .cpp           # [신규] Effect 전용 SubSystem의 **베이스 클래스** — `Initialize / Update / CollectRenderData / Reset / Finalize` ([Effect System](#effect-system-fpeffectsystem))
+├── FPEffectSystemManager.h / .cpp    # [신규][SubSystem] Custom EffectSystem 생성 · 소유 · 생명주기 (`GetEffectSystemManager()`)
+├── FPEffectRenderList.h / .cpp       # [신규][SubSystem] 프레임 단위 Effect 렌더링 데이터 제출소 (`GetEffectRenderList()`)
 ├── FPTextComponent.h / .cpp          # 2D 텍스트
 ├── FPMovementComponent.h / .cpp      # 이동 컴포넌트 (골격만 존재)
 ├── FPMovementCompoent.cpp            #   └ 빈 파일
@@ -232,7 +237,7 @@ Engine/ForestPearlEngine/
 │   ├── RenderTarget/                 # RenderTarget JSON (EX)RenderTargetTexture2D.json 등 — Texture2D만 구현, Canvas2D·Cube·Texture2DArray·Volume은 "추후 지원" 템플릿)
 │   ├── DepthStencil/                 # DepthStencil JSON (EX)DepthStencil.json)
 │   ├── DepthStencilState/            # DepthStencilState JSON — DS_DEPTH_ON / DS_DEPTH_OFF / DS_DEPTH_WRITE_OFF + 스텐실 6종(DS_DEPTH_ON_STENCIL_ON · DS_DEPTH_OFF_STENCIL_ON · DS_DEPTH_WRITE_OFF_STENCIL_ON · DS_DEPTH_ON_STENCIL_EQUAL_KEEP · DS_DEPTH_ON_STENCIL_EQUAL_INCR · DS_DEPTH_ON_STENCIL_NOTEQUAL_KEEP) (엔진 기본, `LoadEngineAssets()`가 로드) + EX)DepthStencilState.json
-│   ├── BlendState/                   # BlendState JSON — BS_DEFAULT / BS_ADD (엔진 기본, `LoadEngineAssets()`가 로드) + EX)BlendState.json
+│   ├── BlendState/                   # BlendState JSON — BS_DEFAULT / BS_ADD / BS_FX_ALPHA(Effect 전용, 신규) (엔진 기본, `LoadEngineAssets()`가 로드) + EX)BlendState.json
 │   ├── RasterizerState/              # RasterizerState JSON — RS_SOLID · RS_WIREFRM · RS_CULLBACK · RS_CULLFRONT · RS_WIRECULLBACK · RS_WIRECULLFRONT + 각각의 `_FCCW` 12종 (엔진 기본, `LoadEngineAssets()`가 로드)
 │   ├── SamplerState/                 # SamplerState JSON 38종 — `Filter_<Point|Bi_Linear|Tri_Linear|Anistropy_Linear>_Sampler_<주소모드>` 36종 + `Filter_Shadow_Comparison_Sampler` + `Filter_Tri_Linear_Sampler_SphereMap`(U `WRAP` · V `CLAMP`) (엔진 기본, `LoadEngineAssets()`가 로드)
 │   ├── DepthStencilArray/            # DepthStencil Array JSON 예시(EX)DepthStencilArray.json) — 현재 로드하는 코드 없음. CSM은 코드에서 생성
@@ -394,7 +399,7 @@ classDiagram
 
 ### GameInstance SubSystem
 
-`FPGameInstance`는 싱글톤이며, 게임 실행 중 하나만 존재해야 하는 시스템 18개를 배열로 보관합니다.
+`FPGameInstance`는 싱글톤이며, 게임 실행 중 하나만 존재해야 하는 시스템 20개를 배열로 보관합니다.
 접근 방법은 모두 같습니다.
 
 ```cpp
@@ -420,6 +425,8 @@ FPAssetLoader* AssetLoader =
 | `FPCascadeShadowRenderProxyList` | `GetCascadeShadowRenderList()` | `FPCascadeShadowRenderProxy` 등록/해제. `FPDirectionalLightComponent`가 생성자에서 등록하며, `Renderer::CreateCascadeShadowRenderList()`가 매 프레임 `CastShadow`인 항목만 복사해 [Cascade Shadow Map](#cascade-shadow-map-csm)에 씀 |
 | `FPPlanarReflectionRenderProxyList` | `GetPlanarReflectionList()` | `PlanarReflectionProxy` 등록/해제 ([Planar Reflection](#planar-reflection-평면-반사)) |
 | `FPOceanRenderProxyList` *(신규)* | `GetOceanRenderList()` | `OceanRenderProxy` 등록/해제. `FPOceanComponent`가 등록하며, `Renderer::CreateOceanRenderList()`가 매 프레임 복사 ([Ocean](#ocean-gerstner-wave)) |
+| `FPEffectSystemManager` *(신규)* | `GetEffectSystemManager()` | Custom `FPEffectSystem`을 **타입당 1개**만 만들어 소유. `GetOrCreate<T>()`(타입) · `GetOrCreate("이름")`(클래스 이름)로 처음 참조할 때 생성 + `Initialize()`. `FPGameInstance::Tick`이 `Update(DeltaTime)`, `OpenLevel`이 `Reset()`, `Finalize`가 `Finalize()`를 전체 System에 전달 ([Effect System](#effect-system-fpeffectsystem)) |
+| `FPEffectRenderList` *(신규)* | `GetEffectRenderList()` | 이번 프레임에 그릴 Effect의 `FPEffectRenderData` 값 복사본 목록. 각 System이 `Submit()`으로 채우고, `Renderer::EffectRenderPass`가 읽은 뒤 프레임 끝에 `Clear()` |
 | `FPViewPortClient` | `GetViewPortClient()` | 예전 뷰포트 시스템의 객체. 생성은 되지만 지금은 `GetViewPortClient()`를 부르는 코드가 없음 ([뷰포트 시스템 제거](#뷰포트-시스템-제거)) |
 | `FPGameProjectSetting` | `GetGameProjectSetting()` | 윈도우 클래스/타이틀, 창 크기(기본 960×600), 클라이언트 영역 크기, Aspect, **MSAA / AF / FullScreen**(`GameSetting.json`에서 `ProjectSetting()`이 읽어 채움) |
 
@@ -498,7 +505,7 @@ sequenceDiagram
     participant Ren as Renderer
 
     Run->>Eng: PreInitialize()
-    Eng->>GI: Get() - SubSystem 18개 생성
+    Eng->>GI: Get() - SubSystem 20개 생성
     Eng->>Game: RegistProjectName()
     Note over Eng: CreateFPEWindow()<br/>Raw Input 등록
     Eng->>Ren: InitializeRenderer(hwnd)
@@ -555,6 +562,7 @@ void ForestPearlEngine::GameLoop()
         Render->CreateSceneCaptureList();  // RenderTarget에 비추는 가상 카메라 목록
         Render->CreatePlanarReflectionList();
         Render->CreateCascadeShadowRenderList();  // CastShadow인 Directional Light의 그림자 설정
+        EffectSystemManager->CollectRenderData(*EffectRenderList);  // 활성 Effect의 FPEffectRenderData 제출 (영구 목록이 아니라 매 프레임 새로 채움)
 
         Render->ClearDepthStencil();    // ④ Render Pass — 백버퍼 + 등록된 모든 DepthStencil을 미리 Clear
         Render->IBLBakeRenderPass();    // 대기 중인 IBL 굽기 요청 처리 (없으면 즉시 return)
@@ -566,6 +574,7 @@ void ForestPearlEngine::GameLoop()
         Render->NormalRenderPass();     // bNormal(F6)이 꺼져 있으면 즉시 return
         Render->UIRenderPass();
         Render->RenderTargetPresent();
+        EffectRenderList->Clear();      // 모든 Pass가 끝났으니 Effect 목록 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
     }
 }
 ```
@@ -579,7 +588,8 @@ flowchart TD
     B2 --> B3["World::Tick"]
     B3 --> B4["GameMode::Tick → Controller::Tick<br/>입력 큐 처리, ControlRotation 적용"]
     B4 --> B5["모든 Actor::Tick<br/>RootComponent::Tick 재귀 - 행렬 갱신"]
-    B5 --> R["③ Render List 생성<br/>Cam · PostProcess · Light · SkyLight · Mesh · Ocean · Gizmo · Normal · UI · SceneCapture · PlanarReflection · CascadeShadow"]
+    B5 --> B6["EffectSystemManager::Update<br/>등록된 모든 EffectSystem 시뮬레이션"]
+    B6 --> R["③ Render List 생성<br/>Cam · PostProcess · Light · SkyLight · Mesh · Ocean · Gizmo · Normal · UI · SceneCapture · PlanarReflection · CascadeShadow<br/>+ EffectSystemManager::CollectRenderData"]
     R --> C["④ ClearDepthStencil<br/>백버퍼 + 모든 DepthStencil Clear"]
     C --> IBL["IBLBakeRenderPass<br/>대기 중인 SphereMap의 Irradiance · Prefiltered Map 굽기"]
     IBL --> PD["PreDepthStencilRenderPass<br/>Opaque 메시 깊이 선기록 + CustomDepthStencil"]
@@ -589,7 +599,7 @@ flowchart TD
     PP --> G["GizmoRenderPass<br/>SceneRenderTarget(Mesh RT 또는 PostProcess RT)에 이어 그림 → Quad2D 합성"]
     G --> N["NormalRenderPass"]
     N --> E["UIRenderPass"]
-    E --> F["RenderTargetPresent - VSync"]
+    E --> F["RenderTargetPresent - VSync<br/>이후 EffectRenderList::Clear"]
     F --> A
 ```
 
@@ -697,6 +707,7 @@ void ForestPearlEngine::GameLoop()
         Render->CreateSceneCaptureList();   // RenderTarget에 비추는 가상 카메라 목록
         Render->CreatePlanarReflectionList();
         Render->CreateCascadeShadowRenderList();  // CastShadow인 Directional Light의 그림자 설정
+        EffectSystemManager->CollectRenderData(*EffectRenderList);  // 활성 Effect의 FPEffectRenderData 제출 (영구 목록이 아니라 매 프레임 새로 채움)
 
         Render->ClearDepthStencil();        // ④ Render Pass — 백버퍼 + 등록된 모든 DepthStencil Clear
         Render->IBLBakeRenderPass();        // IBL 굽기 요청이 있을 때만 동작
@@ -708,13 +719,14 @@ void ForestPearlEngine::GameLoop()
         Render->NormalRenderPass();
         Render->UIRenderPass();
         Render->RenderTargetPresent();
+        EffectRenderList->Clear();      // 모든 Pass가 끝났으니 Effect 목록 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
     }
 }
 ```
 
 ```mermaid
 flowchart LR
-    T["Tick<br/>게임 로직"] --> L["Render List 생성<br/>Cam · PostProcess · Light · SkyLight · Mesh · Ocean · Gizmo · Normal · UI · SceneCapture · PlanarReflection · CascadeShadow"]
+    T["Tick<br/>게임 로직 + EffectSystem Update"] --> L["Render List 생성<br/>Cam · PostProcess · Light · SkyLight · Mesh · Ocean · Gizmo · Normal · UI · SceneCapture · PlanarReflection · CascadeShadow<br/>+ EffectSystemManager::CollectRenderData"]
     L --> C["ClearDepthStencil"]
     C --> IBL["IBLBakeRenderPass"]
     IBL --> PD["PreDepthStencilRenderPass"]
@@ -734,6 +746,7 @@ flowchart LR
 | `SceneCaptureRenderPass` | `SceneCaptureList` (스냅샷) × Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 캡처 항목 → 메시(전체, `HiddenActors`는 건너뜀) → 서브 메시 | Object(캡처의 View/Proj로 재계산) · Light · Material — `MeshRenderPass`와 동일한 바인딩 코드 재사용 | 없음. 각 캡처 항목을 순서대로 자신의 RenderTarget에 그리고 끝나면 바로 `Resolve` ([SceneCapture](#scenecapture--rendertarget-mirror-데모) 참고) |
 | `MeshRenderPass` | Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 카메라 → 메시 → 서브 메시 (RenderTarget **하나**에 그림, 카메라마다 Resolve) | Object · **Light · Material** (Renderer가 구성, [Light · Normal](#per-pixel-light--normal-line)) | **서브 패스 순서(Sky → Opaque → Masked → Translucent)** 안에서 **카메라 거리 정렬**(Opaque · Masked 앞→뒤, Translucent 뒤→앞, Sky는 정렬 없음 — [Mesh 정렬](#mesh-정렬-카메라-거리)). Blend는 메시마다 Material의 [BlendState](#alpha-blend--blendstate), 끝에서 `BS_DEFAULT`로 복원. Rasterizer는 **메시마다** `SetRasterizerState(true, !TwoSided)` ([Two Sided](#two-sided-material)). 끝에서 `Quad2DRenderPass` 호출 ([RenderTarget 합성](#rendertarget-합성-quad2d--letterbox)) 카메라마다 `PlanarReflectionRenderPass` → **`UpdateCascadeShadowMaps`** 다음, Sky 뒤의 Opaque ~ Translucent를 **그림자를 지는 Directional Light 수만큼 반복**합니다([Cascade Shadow Map](#cascade-shadow-map-csm)) |
 | `OceanRenderPass` *(신규, Mesh · SceneCapture Pass 안에서 호출)* | `OceanRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라(캡처)마다 Mesh 서브 패스가 모두 끝난 뒤 1회 → Ocean 항목마다 `DrawIndexed` | Object(VS · PS `b0`) · Light(PS `b2`) · SkyLight(PS `b1`) · Material · **Ocean(VS · PS `b4`)** · CSM(PS `b13`) | 없음 ([Ocean](#ocean-gerstner-wave)) |
+| `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → Effect 항목마다 Quad 1장을 `DrawMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 즉시 그림 | Object(VS · PS `b0`) · Material의 `FXVertexCB`(VS) · `FXPixelCB`(PS) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
 | `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (반사 카메라 기준 거리 정렬 — Opaque · Masked 앞→뒤, Translucent 뒤→앞). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
 | `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → Cascade → 메시 (`CascadeShadowMap_N`의 Cascade 슬라이스 DSV에, 컬러 RT 없이 · PS 해제 · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²) | Object(`View = LightVP`, `Projection = 단위 행렬`) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움 캐스터는 Light 위치 기준 앞→뒤로 정렬해 그림 |
 | `PostProcessRenderPass` | `PostProcessList` (PostProcess Material이 걸린 활성 카메라) | `TRIANGLESTRIP` | PostProcess 항목 → Quad 1개(Material의 PS로 Mesh RT를 다시 그림) | Object(Quad2D MVP, VS · PS `b0`) · Material의 VS/PS 상수 버퍼 | 없음. 목록이 비어 있으면 **즉시 return**(Quad2D 호출도 안 함). 끝에서 `Quad2DRenderPass` 호출 — 자세한 내용은 [PostProcess](#postprocess-camera-단위) |
@@ -1943,6 +1956,104 @@ OceanComponent->SetWave(0, Wave);
 > - **격자보다 짧은 파장은 제대로 표현되지 않습니다.** 정점 간격은 `OceanPlaneSize / Cells`이고, 파장이 그 두 배보다 짧으면 모양이 깨집니다(계산상 DEMO_WATER는 간격 10인데 파장 14 · 7인 파도를 씀).
 > - `SetWave` · `SetWaterBumpParam`은 **인덱스 범위를 검사하지 않습니다.** `WaveCount` 안에 방향이 `(0, 0)`인 파도가 있으면 `normalize` 결과가 유효하지 않습니다.
 > - `SetWaterBumpTex` / `GetWaterBumpTex`로 저장한 이름은 **렌더러가 읽지 않습니다**(텍스처는 Material `Textures`로 지정). `WaterBumpParameter::MetersPerUV`와 `DeltaTime`을 읽는 셰이더도 아직 없습니다.
+
+#### Effect System (FPEffectSystem)
+
+Actor / Component에 **종속되지 않는** Effect(총구 섬광 · 연기 같은 빌보드 파티클) 전용 시스템입니다. 예전에는 파티클 한 장마다 `FPStaticMeshComponent`와 Material을 만들어야 했지만, 이제는 게임이 `FPEffectSystem`을 상속해 **자기만의 Pool과 수명 · 시뮬레이션**을 구현하고, 그릴 값만 `FPEffectRenderList`에 제출합니다. Effect를 일으킨 Actor가 사라져도 이미 발생한 Effect는 자기 수명이 끝날 때까지 System 안에서 계속 시뮬레이션됩니다.
+
+```mermaid
+flowchart TD
+    G["게임 코드<br/>EffectSystemManager->GetOrCreate&lt;T&gt;()->Fire(...)"] --> M["FPEffectSystemManager<br/>타입당 1개 소유 · 최초 참조 시 생성 + Initialize"]
+    M --> U["FPGameInstance::Tick<br/>World::Tick 뒤 Update(DeltaTime)<br/>위치 · 속도 · 수명만 갱신"]
+    U --> C["GameLoop: CollectRenderData(RenderList)<br/>살아 있는 Effect를 FPEffectRenderData로 Submit"]
+    C --> L["FPEffectRenderList<br/>값 복사본 (시뮬레이션과 독립)"]
+    L --> R["Renderer::EffectRenderPass<br/>MeshRenderPass 안, Ocean 뒤 · 카메라당 1회"]
+    R --> X["Clear()<br/>모든 Pass 종료 후"]
+```
+
+| 클래스 | 역할 |
+|---|---|
+| `FPEffectSystem` (`FPGameInstanceSubSystem` 상속, 추상) | `Initialize()`(최초 생성 시 1회, Material 등 리소스 준비) · `Update(DeltaTime)` = 0 · `CollectRenderData(FPEffectRenderList&)` = 0 · `Reset()` = 0(World 전환) · `Finalize()`(엔진 종료). **`Emit()`은 공용 가상 함수가 아닙니다** — 각 System이 자기 파라미터로 `Fire(...)` 같은 함수를 독립 구현 |
+| `FPEffectSystemManager` | `GetOrCreate<T>()`(권장, 반환 타입을 바로 사용) · `GetOrCreate(const std::string& ClassName)`(미등록이거나 생성 실패면 `nullptr`). 내부는 `unordered_map<type_index, unique_ptr<FPEffectSystem>>`라 같은 타입은 항상 하나. `Update` · `CollectRenderData` · `Reset` · `Finalize`는 전체 System에 순서대로 전달 |
+| `FPEffectRenderList` | `Submit(const FPEffectRenderData&)` · `GetRenderList()` · `Clear()`(`vector::clear`라 메모리는 재사용). 기존 `*RenderProxyList`(컴포넌트가 영구 등록)와 달리 **매 프레임 채우고 비우는** 목록 |
+| `FPGameProjectClassRegistry` | `RegisterEffectSystem<T>("이름")`(Instance는 만들지 않고 Factory만 등록, 중복 이름 · 중복 타입은 `assert`) · `CreateEffectSystem(이름)` · `CreateEffectSystem<T>()`(타입 → 이름 역조회) · `HasEffectSystemFactory` · `GetEffectSystemClassType` |
+| `FPEffectRenderData` (`FPRenderingCommon.h`) | `Position`(`FPVector3`) · `Axis` · `Size` · `Color`(`FPVector4`) · `Material`(`FPMaterialInterface*`) — 아래 표 |
+| 엔진 에셋 (`LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드) | `FXParticleVertexShader` · `FXParticlePixelShader` · `DefaultFXMaterial`(`TwoSided`, `Details: "Translucent"`, `BS_FX_ALPHA`) · `BS_FX_ALPHA`(표준 알파 블렌드 `SRC_ALPHA / INV_SRC_ALPHA`). 이전에는 DEMO_WATER_SHIP의 `KM/` 폴더에 있던 셰이더를 **엔진 공용으로 옮긴 것**이고 `ShaderResource/KM/FXParticle*` 4개 파일은 삭제됨 |
+
+**`FPEffectRenderData` 필드 규약** (셰이더 `FXVertexCB`(VS `b3`) · `FXPixelCB`(PS `b3`)로 그대로 올라감)
+
+| 필드 | 의미 |
+|---|---|
+| `Position` | 판 **가운데**의 월드 위치 |
+| `Axis` | `xyz` = 늘인 축(월드, 정규화), `w` = `0` 보통 빌보드 / `1` 늘인 빌보드 |
+| `Size` | `xy` = 가로 · 세로(늘인 빌보드는 길이 · 폭), `z` = 화면 안 회전(라디안), `w` = 예비 |
+| `Color` | RGB × 텍스처 + Alpha. 알파 블렌드는 `a`가 투명도, 더하기(Additive) 블렌드는 알파를 쓰지 않으므로 세기를 RGB에 곱해 넘김 |
+| `Material` | 공유 Material. 이 포인터는 **그 프레임의 모든 RenderPass가 끝날 때까지 유효**해야 함 |
+
+**빌보드 셰이더** — `Plane_StaticMesh`의 정점 위치는 쓰지 않고 **UV로 네 모서리를 다시 만듭니다**(메쉬 방향과 무관). `Axis.w = 0`이면 뷰 공간에서 `Size.xy` 크기의 판을 `Size.z`만큼 돌려 늘 카메라를 보게 하고, `Axis.w = 1`이면 판의 u축을 `Axis.xyz`에 고정한 채 v축만 카메라 쪽으로 돌립니다(카메라가 축 방향을 그대로 보면 `float3(0,1,0)`으로 대체). PS는 `텍스처 × Color`를 그대로 출력하며 **조명을 받지 않습니다**.
+
+**`Renderer::EffectRenderPass` 동작**
+
+| 항목 | 동작 |
+|---|---|
+| 그리는 시점 | `MeshRenderPass`에서 카메라마다 Sky · Opaque · Masked · Translucent · Ocean이 끝난 뒤 1회, `Resolve` 직전. SceneCapture · 평면 반사 · Cascade Shadow · PostProcess · Gizmo에는 그리지 않음 |
+| 정렬 | 모든 Effect를 카메라 위치와의 **거리 제곱 내림차순**(뒤→앞)으로 정렬. 서로 다른 EffectSystem의 Effect도 한 목록에서 섞여 정렬됨 |
+| 그리는 방식 | **즉시(Immediate)**: 항목마다 `Material->SetParameter(VS "FXVertexCB" "Axis"/"Size", PS "FXPixelCB" "Color")`로 값을 쓴 뒤 곧바로 `DrawMeshRenderItem(..., "DS_DEPTH_WRITE_OFF")`. 같은 Material을 여러 Effect가 공유해도 그릴 때마다 값을 새로 쓰므로 섞이지 않음 |
+| Material 설정 | `TwoSided` · `BlendState` · `Detail` · `bIsSky` · `bUsePlanarForwardReflections`와 셰이더 · 리소스 · 샘플러를 Material에서 읽음. `Material == nullptr`이면 건너뜀. 그림자는 드리우지 않음(`bCastShadow = false`) |
+| Quad Mesh | 엔진 에셋 `Plane_StaticMesh` 하나를 모든 Effect가 공유 |
+
+**수명 주기**
+
+| 시점 | 호출 |
+|---|---|
+| 처음 `GetOrCreate` | Factory로 생성 → `Initialize()` (Material은 여기서 `MakeMaterial`로 System당 1회 생성) |
+| 매 프레임 | `FPGameInstance::Tick`: `World::Tick` → `Update(DeltaTime)` / 게임 루프: Render List 생성 뒤 `CollectRenderData` → Render Pass → `FPEffectRenderList::Clear()` |
+| `OpenLevel`(이미 World가 있을 때) | World를 해제하기 **전에** `FPEffectRenderList::Clear()` + `Reset()` (남은 Effect가 해제된 리소스를 참조하지 않게) |
+| 엔진 종료 | `FPGameInstance::Finalize`가 `Finalize()` 후 Instance 해제 |
+
+**사용 방법**
+
+```cpp
+// 1) GameProjectLoader.cpp — 등록 (이름은 클래스 이름과 같게)
+ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
+
+// 2) EffectSystem 구현
+class CannonFireEffectSystem : public FPEffectSystem
+{
+public:
+    virtual void Initialize() override;                                   // Material 만들기
+    virtual void Update(float DeltaTime) override;                        // 위치 · 속도 · 수명만
+    virtual void CollectRenderData(FPEffectRenderList& RenderList) override;
+    virtual void Reset() override;                                        // World 전환 시 전부 끔
+    void Fire(const FPVector3& Pos, const FPVector3& Dir);                // 이 System만의 발생 함수
+};
+
+void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
+{
+    FPEffectRenderData Data;
+    Data.Position = p.Pos;
+    Data.Axis     = FPVector4(0.0f, 0.0f, 1.0f, 0.0f);             // 보통 빌보드
+    Data.Size     = FPVector4(size, size, p.Rot, 0.0f);
+    Data.Color    = FPVector4(r, g, b, a);
+    Data.Material = SmokeMaterial;                                  // System 수명 동안 유지되는 공유 Material
+    RenderList.Submit(Data);
+}
+
+// 3) 어디서든 사용
+auto* Manager = static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager());
+Manager->GetOrCreate<CannonFireEffectSystem>()->Fire(MuzzlePos, MuzzleDir);
+```
+
+> [!NOTE]
+> **Update(시뮬레이션)와 CollectRenderData(렌더 데이터 제출)는 일부러 분리**돼 있습니다. `Update`는 위치 · 속도 · 수명만 갱신하고, 크기 · 색처럼 그리기 위한 값은 `CollectRenderData`에서 계산합니다.
+
+> [!WARNING]
+> 코드를 읽어 확인한 현재 한계입니다(실행해서 확인하지 않음).
+> - **`GetOrCreate<T>()`는 `RegisterEffectSystem<T>`가 안 된 타입이면 `nullptr`을 돌려줍니다.** 호출하는 쪽에서 `nullptr`을 검사하세요(`CannonFireFX::Fire`는 검사함).
+> - **`Update`는 `World::Tick` 뒤, 모든 Actor의 `Tick`이 끝난 다음에 불립니다.** 같은 프레임에 `Fire()`를 부른 Effect는 다음 프레임이 아니라 **그 프레임의 `Update`부터** 진행됩니다.
+> - **엔진과 DEMO_WATER_SHIP이 같은 이름 `BS_FX_ALPHA`의 BlendState를 각각 로드합니다**(엔진 `BS_FX_ALPHA.json`, 데모 `KM/BS_FX_ALPHA.json`). `AddBlendStateData`가 이름 키로 덮어쓰므로 에러는 나지 않고 나중에 로드된 쪽이 남습니다. 내용이 같을 때만 문제가 없습니다.
+> - **더하기 블렌드(`KM/BS_FX_ADD`)는 엔진 에셋으로 옮겨지지 않았습니다.** 엔진에는 `BS_FX_ALPHA`만 있어, Additive Effect는 게임 쪽에서 BlendState를 직접 로드해야 합니다.
+> - **판 정렬은 Effect 단위(카메라 중심 거리)입니다.** 크기가 큰 판끼리는 정렬이 어긋날 수 있고, Opaque 깊이는 읽지만 쓰지는 않습니다(`DS_DEPTH_WRITE_OFF`).
 
 #### Normal Line
 
@@ -4411,6 +4522,7 @@ std::string ReturnStartLevel() { return "TriWorld"; }
 
 - 등록하는 클래스는 `FPObject`를 상속하고 **기본 생성자**가 있어야 합니다.
 - Level JSON · GameMode · StaticMesh JSON · `FPGameplayStatics`에서 이름으로 쓰는 클래스는 **모두** 등록해야 합니다.
+- **`FPEffectSystem` 계열은 별도 함수 `RegisterEffectSystem<T>("이름")`** 으로 등록합니다. `Register<T>`와 달리 `FPObject`가 아니라 `FPEffectSystem`을 상속해야 하고(`static_assert`), **같은 이름이나 같은 타입을 두 번 등록하면 `assert`로 멈춥니다**([Effect System](#effect-system-fpeffectsystem)).
 
 ### 2. GameMode — 사용할 Controller 지정
 
@@ -5009,7 +5121,7 @@ flowchart LR
 
 > 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **솔루션에는 포함돼 있지만 지금 엔진 참조는 [DEMO_WATER](#-demo-프로젝트--demo_water)** 이므로, 실행하려면 참조를 바꿔야 합니다. 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
 
-[Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트(파티클 없이 StaticMesh 빌보드로 구현)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
+[Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트([Effect System](#effect-system-fpeffectsystem)의 빌보드 파티클 + 점광원)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
 
 ### 실행
 
@@ -5033,7 +5145,7 @@ flowchart LR
 | `Frigate` | 1 | `FPActor` | StaticMesh × 41 (`Object_2`~`Object_42_StaticMesh`, `frigate.fbx`) | 범선 모델. [Frigate · Cannon · 발사 이펙트](#frigate--cannon--발사-이펙트) 참고 |
 | `Cannon` | 1 | `FPActor` | StaticMesh(`Canon_1_StaticMesh`, Scale 0.33) | 별도 대포(`Canon_T2.fbx`) 1정. 레벨의 `CannonSocket` 액터를 자기 총구로 붙여 씀 |
 | `CannonSocket` | 1 | `FPActor` | (메시 없음) | `Cannon01`의 총구 위치 · 방향(레벨 JSON의 월드 transform)만 제공하는 소켓 액터. 이름이 `"<Cannon 이름>_Muzzle"`이어야 짝이 맞음 |
-| `CannonFireFX` | 1 | `FPActor` | StaticMesh(Plane) 풀 | 연기 · 섬광 · 점광원 이펙트 풀. 레벨에 1개만 두고 모든 `Frigate` · `Cannon`이 공유. 연기 · 섬광 판은 모두 `SetCastShadow(false)`(그림자 제외)이고, `FX_Smoke` · `FX_MuzzleFront` · `FX_MuzzleSide` Material은 `Details: "Translucent"`(이전 `Masked`)라 Translucent 서브 패스에서 **카메라 거리 뒤→앞**으로 그려짐. 예전의 `SetPriority`(연기 100 · 섬광 110)는 삭제됨 |
+| `CannonFireFX` | 1 | `FPActor` | `FPPointLightComponent` 풀 | **점광원(동적 광원)만** 담당하는 월드 액터. 레벨에 1개만 두고 모든 `Frigate` · `Cannon`이 공유. 연기 · 섬광 Billboard는 더 이상 이 액터가 아니라 `CannonFireEffectSystem`([Effect System](#effect-system-fpeffectsystem))이 그리며, `FPStaticMeshComponent` · `MakeQuad` · `SetCastShadow(false)` 같은 판 관리 코드는 삭제됨 |
 | `CannonBall` | 1 | `FPActor` | StaticMesh(`Sphere_StaticMesh`) 풀 | 포탄(중력 낙하) 오브젝트 풀. `Frigate` · `Cannon`이 공유 |
 
 ### Water Material · Planar Reflection
@@ -5058,7 +5170,8 @@ flowchart LR
 | `Frigate::Fire(ESide)` | `ESide::All` / `Left`(모델 x < 0) / `Right`로 포구를 걸러 쏨. 쏠 때마다 `CannonFireFX::Fire(위치, 방향)` + `CannonBall::Launch(위치, 방향)`를 포구마다 호출하고 쏜 개수를 반환 |
 | `Cannon`(별도 대포) | `Canon_T2.fbx` 1정. `BeginPlay()`에서 이름이 `"<자기 이름>_Muzzle"`인 `CannonSocket`을 찾아 **지금 월드 위치를 유지한 채** 대포 메시에 붙이고(`AttachKeepWorld`), `Fire()` 시 그 소켓의 월드 transform만 읽어 같은 FireFX · Ball 풀을 씀 |
 | `Ship` 부착 | 둘 다 `BeginPlay()`에서 `"Ship"` 클래스 액터를 찾아 있으면 자신을 붙이지만, 이 데모의 레벨 JSON에는 `Ship` 액터가 없어 **둘 다 레벨에 놓인 위치에 고정**됨(조종 가능한 배가 있는 프로젝트로 그대로 포팅 가능하게 남겨 둔 경로) |
-| `CannonFireFX` | 연기(`Puff`, 최대 448칸) · 섬광(정면별 + 옆불꽃, 최대 40쌍) · 점광원(최대 40개)을 각각 고정 배열로 돌려쓰는 오브젝트 풀. `Fire(Pos, Dir, bLight)` 한 번에 연기 1개 + 섬광 1쌍(+ 빛 1개)을 비어 있는 칸에 배정 |
+| `CannonFireFX` | 점광원(최대 40개)만 고정 배열로 돌려씀. `Fire(Pos, Dir, bLight)`는 **연기 · 섬광을 `FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()->Fire(Pos, Dir)`에 위임**하고, `bLight`이면 총구 1m 앞에 점광원 1개(0.3초, 세기 15 → 0)를 배정 |
+| `CannonFireEffectSystem` *(신규)* | `FPEffectSystem` 상속. 연기(`Puff`, 최대 448칸) · 섬광(`Flash`, 최대 40쌍)을 고정 배열 Pool로 돌려씀. `Fire(Pos, Dir)` 한 번에 연기 12개 + 섬광 1쌍을 비어 있는 칸(섬광은 없으면 가장 오래된 칸)에 배정. `Update`는 위치 · 공기 저항 · 바람 · 수명, `CollectRenderData`는 크기 · 색(주황 → 회색, 빠르게 나타나 천천히 사라짐)을 계산해 Submit. 정면 별은 보통 빌보드, 옆 불꽃은 `Axis`를 포신 방향으로 고정한 늘인 빌보드. `Smoke` · `MuzzleFront` · `MuzzleSide` Material(`FX_Smoke_Material` 등)은 `Initialize()`에서 **System당 하나씩만** 만들어 모든 Puff · Flash가 공유. `GameProjectLoader`가 `RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem")`로 등록 |
 | `CannonBall` | 포탄도 고정 배열 풀(`Ball[]`). `Launch`로 발사(속도 20m/s, 중력 9.8m/s² 낙하 적용), 수면(`GROUND_Y = 0`, `AWater`의 y) 아래로 내려가거나 10초가 지나면 비활성화돼 재사용됨. 포탄마다 `AssetManager->MakeMaterial("DefaultMaterial")`로 **자신만의 Material 인스턴스**를 만들어 색(짙은 쇠색)을 입힘 — 엔진 `DefaultMaterial`을 직접 고치면 그걸 쓰는 다른 메시도 같이 바뀌기 때문 |
 | PBR Material | `Assets/Material/KM/frigate/`의 77개(기본 36 + Instance 41)가 PBR 파라미터로 바뀜. 기본 Material은 모두 `DefaultPBRPixelShader`, Instance는 39개가 `FrigatePBRPixelShader`(Albedo · Normal 텍스처), 텍스처가 없는 `CannonRope`(Object_9) · `Glass`(Object_17) 2개는 `DefaultPBRPixelShader`. 기본 Material의 값은 `Metallic 0` · `Specular 0.25` · `NormalStrength 2.0`. 깃발 · 돛(`Flag_01` · `Flag_02` · `Sail.002`)은 `TwoSided: true`. `LoadAssets()`는 `KM/FrigatePixelShader` 대신 `KM/FrigatePBRPixelShader`를 로드 |
 
@@ -5151,7 +5264,7 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 
 | 소유자 | 해제되지 않는 대상 | 현재 소멸자 |
 |---|---|---|
-| `FPGameInstance` | 생성자에서 `new`한 SubSystem 18개 | `= default` |
+| `FPGameInstance` | 생성자에서 `new`한 SubSystem 20개 | `= default` |
 | `FPOceanComponent` | `MakeMaterial`로 만든 Material(교체 전 것 포함), 격자 Mesh의 데이터 · GPU 버퍼 | Render List 등록만 해제 |
 | `FPWorld` | `GameActorList`의 모든 액터 | `= default`. `Finalize()` / `UnLoadData()`를 직접 호출해야만 삭제됨 |
 | `FPGameInstance::OpenLevel` | 이전 World의 액터 전부 | `World.reset()`만 호출하고 `Finalize()`를 호출하지 않음 |

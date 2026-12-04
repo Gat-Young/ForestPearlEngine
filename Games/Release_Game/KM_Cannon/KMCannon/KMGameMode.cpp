@@ -29,11 +29,15 @@ namespace
 	{
 		//  Duration  Next           Cam  CamBlend  Orbit  Sail  적보임  적AI
 		{ 0.0f, EPhase::LobbyToSail,   2, 2.0f, 10.0f, 0.0f, false, false },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
-		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 0.0f, false, false },	//P+2 LobbyToSail   : 카메라 이동
-		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false },	//P+3 Sail          : 배 이동
-		{ 4.0f, EPhase::Battle,        2, 0.0f,  0.0f, 5.0f, true,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
-		{ 0.0f, EPhase::Result,        0, 0.0f,  0.0f, 5.0f, true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
-		{ 0.0f, EPhase::ResultToLobby, 0, 0.0f,  0.0f, 0.0f, true,  false },	//P+6 Result        : 결과 화면, Enter → 로비로
+
+		{ 2.0f, EPhase::Sail,          0, 2.0f,  0.0f, 0.0f, false, false },	//P+2 LobbyToSail   : 카메라 이동
+		{ 0.0f, EPhase::SailToBattle,  0, 0.0f,  0.0f, 5.0f, false, false },	//P+3 Sail          : 배 이동
+
+		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
+		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
+
+		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false },	//P+6 Result        : 결과 화면, Enter → 로비로
+
 		{ 0.0f, EPhase::Lobby,         2, 1.0f,  0.0f, 0.0f, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = 로비
 	};
 	static_assert(sizeof(PHASE) / sizeof(PHASE[0]) == (int)EPhase::COUNT, "PHASE 표 줄 수 = EPhase 개수");

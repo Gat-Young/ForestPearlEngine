@@ -10,6 +10,8 @@ void Grid::Initialize()
 {
 	GridComponets = new FPGizmoGridComponent(this, "Grid");
 	SetRootComponent((FPSceneComponent*)GridComponets);
+
+	GridComponets->SetActive(false);
 }
 
 void Grid::BeginPlay()

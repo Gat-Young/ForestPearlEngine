@@ -1,12 +1,17 @@
 //
-// Water PixelShader
-// Builds a flowing distortion from BumpMap, uses it to sample the PlanarReflection
-// result (ReflectionTex), and blends that with WaterColor.
+// Water PixelShader (PBR)
+// BumpMap 높이로 흐르는 물결을 만들어
+//  1) 그 기울기로 노멀을 흔들어 PBR.hlsli(CalculatePBR)로 라이팅 (Cook-Torrance + IBL + Cascade Shadow)
+//  2) 같은 기울기로 PlanarReflection 결과(ReflectionTex)를 일그러뜨려 샘플링
+// 해서 둘을 ReflectionAmount × Fresnel 로 섞는다.
 
-//Shadow 운용 (DefaultPlanarReflectionPixelShader 참고 : 반사면도 Cascade Shadow를 드리우도록)
+//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//b1 : SkyLight, b2 : Light, b3 : Material (MaterialConstBuffer)
+#include "PBR.hlsli"
+
+//Shadow 운용
 #include "CascadeShadow.hlsli"
 
-//CalculateShadow에 필요한 mInverseView 용도
 cbuffer ObejctConstBuffer : register(b0)
 {
     matrix mWorld;
@@ -35,16 +40,17 @@ cbuffer ObejctConstBuffer : register(b0)
     matrix mInverseTranseposeWVP;
 };
 
-cbuffer WaterSettings : register(b3)
+//b3 은 PBR.hlsli 의 MaterialConstBuffer 가 쓰므로 b4 (엔진은 이름으로 찾아 BindPoint 에 묶음)
+cbuffer WaterSettings : register(b4)
 {
     float FlowOffset;
     float DistortionStrength;
     float Tiling;
     float ReflectionAmount;
-    float4 WaterColor;
+    float4 WaterColor;          //PBR BaseColor (Material.BaseColor 와 곱해짐)
 };
 
-//Bump map (R channel = height) driving the flowing distortion
+//Bump map (R channel = height) : 흐르는 물결 (노멀 + 반사 일그러짐)
 Texture2D BumpMap : register(t0);
 //Reflection RenderTarget captured by FPPlanarReflectionComponent
 Texture2D ReflectionTex : register(t1);
@@ -57,13 +63,14 @@ struct PSInput
     float4 pos : SV_POSITION;
     float4 posv : TEXCOORD1;
     float2 uv : TEXCOORD0;
+    float4 T : TEXCOORD2;
     float4 N : TEXCOORD3;
     float4 ReflectionClip : TEXCOORD4;
 };
 
 float4 PS_Main(PSInput input) : SV_TARGET
 {
-    float2 bumpUV = input.uv * Tiling + float2(FlowOffset, 0);
+    float2 bumpUV = input.uv * Tiling+ float2(FlowOffset, 0);
 
     uint width, height;
     BumpMap.GetDimensions(width, height);
@@ -72,17 +79,35 @@ float4 PS_Main(PSInput input) : SV_TARGET
     float center = BumpMap.Sample(BumpWrap, bumpUV).r;
     float right = BumpMap.Sample(BumpWrap, bumpUV + float2(texel.x, 0)).r;
     float down = BumpMap.Sample(BumpWrap, bumpUV + float2(0, texel.y)).r;
-    float2 offset = float2(right - center, down - center) * DistortionStrength;
+    float2 slope = float2(right - center, down - center);
 
-    //Perform the w-divide per pixel (correct projection without stretching)
+    //반사 : 기울기만큼 일그러뜨려 샘플링 (w 나누기는 픽셀마다 : 늘어짐 없이 정확한 투영)
     float2 NDC = input.ReflectionClip.xy / input.ReflectionClip.w;
     float2 ReflectionUV = float2(NDC.x * 0.5f + 0.5f, 0.5f - NDC.y * 0.5f);
+    float3 reflection = ReflectionTex.Sample(ReflectionClamp, ReflectionUV + slope * DistortionStrength).rgb;
 
-    float4 reflection = ReflectionTex.Sample(ReflectionClamp, ReflectionUV + offset);
+    //높이 기울기 → 탄젠트 공간 노멀 (0 ~ 1 로 인코딩). 세기는 Material.NormalStrength (CalculateBumpNormal 에서 xy 에 곱함)
+    float3 NormalTS = normalize(float3(-slope, 1.0f));
 
-    //반사면도 Cascade Shadow가 드리우도록 적용
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = WaterColor;// * 0.00001 + float4(1.0f, 1.0f, 1.0f, 1.0f);
+    SurfaceData.Normal = float4(NormalTS * 0.5f + 0.5f, 1.0f);
+    SurfaceData.Metallic = 1.0f;            //텍스처 없음 → 1 (실제 값 = Material 상수)
+    SurfaceData.Roughness = 1.0f;
+    SurfaceData.AmbientOcclusion = 1.0f;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    //Cascade Shadow : DirectLighting에만 곱해짐 (IBL/Emissive는 영향 없음)
     float Shadow = CalculateShadow(mul(mInverseView, input.posv), input.posv.z, input.N.xyz);
-    
-    float3 surface = lerp(WaterColor.rgb, reflection.rgb, saturate(ReflectionAmount)) * Shadow;
-    return float4(surface, 1.0f)*0.000001 + Shadow;
+    float4 Lit = CalculatePBR(SurfaceData, input.posv, input.N, input.T, mWV, mView, mInverseView, Shadow);
+
+    //반사 섞는 양 : 비스듬히 볼수록 많이 (Schlick, 물 F0 ≈ 0.02). ReflectionAmount = 최대치
+    //  ※ 물결 노멀이 아닌 면 노멀로 계산 : 물결마다 반사가 깜빡이지 않게
+    float NoV = saturate(dot(normalize(input.N.xyz), normalize(-input.posv.xyz)));
+    float Fresnel  = 0.02f + 0.98f * pow(1.0f - NoV, 5.0f);
+    float ReflectWeight = saturate(ReflectionAmount) * Fresnel;
+
+    //반사에도 그림자 (예전처럼 반사면에 Cascade Shadow가 드리움)
+    float3 surface = lerp(Lit.rgb, reflection * Shadow, ReflectWeight);
+    return float4(surface, 1.0f);
 }

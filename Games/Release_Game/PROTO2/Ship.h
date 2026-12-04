@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
@@ -120,6 +120,7 @@ public:
 		{  3.0f, { 0.0f,  9.0f, -19.0f }, { -5.0f, 0.0f, 0.0f } },	// V+1
 		{ 14.0f, { 0.0f, 12.0f, -19.0f }, {  5.0f, 0.0f, 0.0f } },	// V+2
 		{ 42.0f, { 0.0f,  8.0f,   0.0f }, { 12.0f, 0.0f, 0.0f } },	// V+3
+		{ 142.0f, { 0.0f,  8.0f,   0.0f }, { 12.0f, 0.0f, 0.0f } },	// V+4
 	};
 	bool SelectCameraPreset();			// V + 숫자가 눌려 있으면 그 위치로 → true
 	void ApplyCameraPreset(int Index);	// Index 번째 위치로 (0 = V+1)

@@ -28,7 +28,7 @@ namespace
 	const PhaseDesc PHASE[] =
 	{
 		//  Duration  Next           Cam  CamBlend  Orbit  Sail  적보임  적AI
-		{ 0.0f, EPhase::LobbyToSail,   2, 2.0f, 10.0f, 0.0f, false, false },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
+		{ 0.0f, EPhase::LobbyToSail,   3, 2.0f, 10.0f, 0.0f, false, false },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
 
 		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 0.0f, false, false },	//P+2 LobbyToSail   : 카메라 이동
 		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false },	//P+3 Sail          : 배 이동

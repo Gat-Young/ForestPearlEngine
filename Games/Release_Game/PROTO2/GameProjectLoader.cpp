@@ -9,7 +9,6 @@
 #include "Grid.h"
 #include "Ship.h"
 #include "UI.h"
-#include "Terrain.h"
 #include "KMCannon/Loader_KMCannon.h"
 
 void RegistProjectName()
@@ -39,7 +38,6 @@ void LoadClassRegist()
 	ClassRegistry->Register<UI>("UI");
 	ClassRegistry->Register<Grid>("Grid");
 	ClassRegistry->Register<Axis>("Axis");
-	ClassRegistry->Register<Terrain>("Terrain");
 
 	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · Frigate · EnemyShip · KMGameMode · CannonFireEffectSystem
 }
@@ -64,19 +62,6 @@ void LoadAssets()
 
 	Loader_KMCannon::LoadAssets();	//대포 모듈 : 대포 메쉬 + 발사 FX + 배 (Frigate01, PBR)
 
-	//Terrain
-	{
-		AssetLoader->LoadVertexShader("TerrainVertexShader.json", AssetOwner::User);
-		AssetLoader->LoadPixelShader("TerrainPixelShader.json", AssetOwner::User);
-
-		AssetLoader->LoadTexture("Terrain/lnd_micro16_dds.json", AssetOwner::User);
-		AssetLoader->LoadTexture("Terrain/Field_micro02_dds.json", AssetOwner::User);
-		AssetLoader->LoadTexture("Terrain/mask2_png.json", AssetOwner::User);
-
-		AssetLoader->LoadMaterial("Terrain/Terrain_Material.json", AssetOwner::User);
-
-		AssetLoader->LoadStaticMesh("Terrain/Terrain_StaticMesh.json", AssetOwner::User);
-	}
 }
 
 std::string ReturnStartLevel()

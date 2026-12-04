@@ -11,13 +11,49 @@
         "Parameters": [
             {
                 "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.08,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 8.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 0.0,
+                    "Material.Specular": 0.25
+                }
+            },
+            {
+                "Type": "PS",
                 "ConstantBuffer": "WaterSettings",
                 "Values": {
-                    "FlowOffset": [ 0.0 ],
-                    "DistortionStrength": [ 0.8 ],
-                    "Tiling": [ 2.0 ],
-                    "ReflectionAmount": [ 0.8 ],
-                    "WaterColor": [ 0.035, 0.18, 0.24, 1.0 ]
+                    "FlowOffset": [
+                        0.0
+                    ],
+                    "DistortionStrength": [
+                        0.8
+                    ],
+                    "Tiling": [
+                        2.0
+                    ],
+                    "ReflectionAmount": [
+                        0.8
+                    ],
+                    "WaterColor": [
+                        0.035,
+                        0.18,
+                        0.24,
+                        1.0
+                    ]
                 }
             }
         ],

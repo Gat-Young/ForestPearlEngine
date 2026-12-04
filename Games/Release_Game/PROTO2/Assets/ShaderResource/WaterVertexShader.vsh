@@ -45,6 +45,7 @@ struct VSOutput
     float4 pos : SV_POSITION;
     float4 posv : TEXCOORD1;
     float2 uv : TEXCOORD0;
+    float4 T : TEXCOORD2;
     float4 N : TEXCOORD3;
     float4 ReflectionClip : TEXCOORD4;
     float ClipDistance : SV_ClipDistance0;
@@ -64,10 +65,13 @@ VSOutput VS_Main(
     o.posv = mul(mWV, pos);
     o.uv = uv;
 
-    //Shadow의 ViewNormal로 사용 (CalculateShadow의 Slope-Scaled Bias 계산용)
+    //View 공간 Normal : PBR 라이팅 + Shadow의 Slope-Scaled Bias 계산용
     float4 N = float4(nrm.xyz, 0.0f);
     N = mul(mInverseTranseposeWV, N);
     o.N = float4(normalize(N.xyz), 0.0f);
+
+    //PBR 범프 노멀용 Tangent (View 공간, w = 손 방향)
+    o.T = float4(normalize(mul(mWV, float4(T.xyz, 0.0f)).xyz), T.w);
 
     float4 WorldPos = mul(mWorld, pos);
 

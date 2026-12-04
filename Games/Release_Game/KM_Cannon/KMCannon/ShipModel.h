@@ -23,12 +23,14 @@ class ShipModel : public FPActor
 protected:
 	ETeam MyTeam = ETeam::Player;					//붙은 주인으로 정해짐
 	std::vector<FPStaticMeshComponent*> Meshes;
+	FPVector3 BaseRotation = { 0, 0, 0 };			//붙을 때 주인 기준 회전 (SetRoll 은 이 위에 롤만 더함)
 
 public:
 	virtual void BeginPlay() override;
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bShown);
+	void SetRoll(float Degrees);					//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)
 
 	//모델마다 다름 : 쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true) = 0;		//해당 뱃전 일제 사격

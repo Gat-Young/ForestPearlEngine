@@ -4,6 +4,7 @@
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FTransform.h"
+#include "ForestPearlEngine/FPSceneComponent.h"
 #include <iostream>
 
 void ShipModel::BeginPlay()
@@ -36,6 +37,7 @@ void ShipModel::BeginPlay()
 	AttachToActor(Owner);
 	SetActorLocation(World.Location);
 	SetActorRotation(World.Rotation);
+	BaseRotation = RootComponent->GetRelativeRotation();	//주인 기준 회전 (SetRoll 이 이 위에 롤만 더함)
 	SetActorScale3D(World.Scale);
 
 	//모델의 위치값으로 잘 들어옴
@@ -46,6 +48,13 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 {
 	FTransform T = GetActorTransform();
 	return Rotate(Conjugate(T.QuaternionRotation), WorldPoint - T.Location);
+}
+
+//엔진 오일러 = 롤(z) 먼저 → 피치 → 요 : z 에 더하면 모델 자신의 앞뒤 축으로 기욺
+//※ SetActorRotation 은 월드 회전 → 배가 돌거나 움직이면 모델이 따로 놂. 주인 기준(Relative) 으로 넣어야 같이 감
+void ShipModel::SetRoll(float Degrees)
+{
+	RootComponent->SetRelativeRotation({ BaseRotation.x, BaseRotation.y, BaseRotation.z + Degrees });
 }
 
 void ShipModel::SetShown(bool bShown)

@@ -1,4 +1,5 @@
 ﻿#include "Ship.h"
+#include "KMCannon/ShipModel.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAController.h"
@@ -52,6 +53,8 @@ void Ship::ResetToStart()
 
 	ClearCameraTurn();
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
+	ShipRoll = 0.0f;
+	if (Model != nullptr) Model->SetRoll(0.0f);
 }
 
 // 카메라 요를 배 요 쪽으로 늦게 따라가게 (W A S D 회전량 CameraYawOffset 은 그대로 위에 얹힘)
@@ -91,6 +94,15 @@ void Ship::RecenterCamera(float DeltaTime)
 		CameraYawOffset = 0.0f;
 		bRecentering = false;
 	}
+}
+
+// ← → 누르는 동안 목표 롤 쪽으로, 놓으면 0 쪽으로 서서히. 모델만 기울어 카메라는 수평 유지
+void Ship::UpdateRoll(float DeltaTime)
+{
+	float Target = -TurnInput * ShipRollMax;	// 도는 쪽 바깥으로 기욺
+	TurnInput = 0.0f;							// 키를 놓으면 Move 가 안 불림 → 다음 프레임 목표 0
+	ShipRoll += (Target - ShipRoll) * (1.0f - expf(-ShipRollRate * DeltaTime));
+	if (Model != nullptr) Model->SetRoll(ShipRoll);
 }
 
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
@@ -212,6 +224,7 @@ void Ship::Tick()
 	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
 	FollowShipYaw(GetWorld()->GetGameTimer()->DeltaTime());
 	RecenterCamera(GetWorld()->GetGameTimer()->DeltaTime());
+	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	if (SailSpeed > 0.0f)
@@ -241,6 +254,7 @@ void Ship::Move(FInputValue Value)
 	FPVector3 Rot = GetActorRotation();
 	Rot.y += Value.X * ShipTurnSpeed * DeltaTime;
 	SetActorRotation(Rot);
+	TurnInput = Value.X;	// 롤 : Tick 의 UpdateRoll
 
 	// ↓ : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
 	if (Value.Y < 0.0f)

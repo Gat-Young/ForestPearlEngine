@@ -47,7 +47,7 @@ cbuffer WaterSettings : register(b4)
     float DistortionStrength;
     float Tiling;
     float ReflectionAmount;
-    float4 WaterColor;          //PBR BaseColor (Material.BaseColor 와 곱해짐)
+    float4 WaterColor; //PBR BaseColor (Material.BaseColor 와 곱해짐)
 };
 
 //Bump map (R channel = height) : 흐르는 물결 (노멀 + 반사 일그러짐)
@@ -70,7 +70,7 @@ struct PSInput
 
 float4 PS_Main(PSInput input) : SV_TARGET
 {
-    float2 bumpUV = input.uv * Tiling+ float2(FlowOffset, 0);
+    float2 bumpUV = input.uv * Tiling + float2(FlowOffset, 0);
 
     uint width, height;
     BumpMap.GetDimensions(width, height);
@@ -90,21 +90,23 @@ float4 PS_Main(PSInput input) : SV_TARGET
     float3 NormalTS = normalize(float3(-slope, 1.0f));
 
     PBRSurfaceData SurfaceData;
-    SurfaceData.BaseColor = WaterColor;// * 0.00001 + float4(1.0f, 1.0f, 1.0f, 1.0f);
+    SurfaceData.BaseColor = WaterColor; // * 0.00001 + float4(1.0f, 1.0f, 1.0f, 1.0f);
     SurfaceData.Normal = float4(NormalTS * 0.5f + 0.5f, 1.0f);
-    SurfaceData.Metallic = 1.0f;            //텍스처 없음 → 1 (실제 값 = Material 상수)
+    SurfaceData.Metallic = 1.0f; //텍스처 없음 → 1 (실제 값 = Material 상수)
     SurfaceData.Roughness = 1.0f;
     SurfaceData.AmbientOcclusion = 1.0f;
     SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
 
     //Cascade Shadow : DirectLighting에만 곱해짐 (IBL/Emissive는 영향 없음)
     float Shadow = CalculateShadow(mul(mInverseView, input.posv), input.posv.z, input.N.xyz);
+    Shadow = lerp(0.5f, 1.0f, Shadow); //그림자 최소 밝기 0.5 (0 = 새까맣게, 1 = 그림자 없음)
+    //Shadow =1.f;
     float4 Lit = CalculatePBR(SurfaceData, input.posv, input.N, input.T, mWV, mView, mInverseView, Shadow);
 
     //반사 섞는 양 : 비스듬히 볼수록 많이 (Schlick, 물 F0 ≈ 0.02). ReflectionAmount = 최대치
     //  ※ 물결 노멀이 아닌 면 노멀로 계산 : 물결마다 반사가 깜빡이지 않게
     float NoV = saturate(dot(normalize(input.N.xyz), normalize(-input.posv.xyz)));
-    float Fresnel  = 0.02f + 0.98f * pow(1.0f - NoV, 5.0f);
+    float Fresnel = 0.02f + 0.98f * pow(1.0f - NoV, 5.0f);
     float ReflectWeight = saturate(ReflectionAmount) * Fresnel;
 
     //반사에도 그림자 (예전처럼 반사면에 Cascade Shadow가 드리움)

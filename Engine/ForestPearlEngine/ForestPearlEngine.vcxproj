@@ -694,8 +694,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER_SHIP\DEMO_WATER_SHIP.vcxproj">
-      <Project>{1b1ffbf0-deaf-4634-9793-4a5770f71af9}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER\DEMO_WATER.vcxproj">
+      <Project>{6b1b7a10-c5bf-4591-801d-55c1a8cef3b7}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

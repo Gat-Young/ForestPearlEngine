@@ -1928,7 +1928,7 @@ OceanComponent->SetWave(0, Wave);
 |---|---|---|---|
 | 격자 | `SetCells` · `SetOceanPlaneSize` | `0` · `0` | 값이 바뀌면 Mesh를 다시 만듦. `Cells`가 `0`이거나 `16384`를 넘거나, 크기가 유한한 양수가 아니면 만들지 않음 |
 | 파도 | `SetWaveCount` · `SetWave(i, WaveParameter)` | `0` | 최대 8개(`MaxOceanWaves`). `dx` · `dz` · `Amplitude` · `Wavelength` · `Steepness` · `Phase` |
-| Bump UV | `SetWaterBumpParam(i, WaterBumpParameter)` | 모두 `0` | 최대 4개. `RepeatCount` · `ScrollSpeedU/V` · `MetersPerUV` — 커스텀 PS가 읽음 |
+| Bump UV | `SetWaterBumpParam(i, WaterBumpParameter)` | 모두 `0` | 최대 4개. `RepeatCount` · `ScrollSpeedU/V` — 커스텀 PS가 읽음 |
 | Material | `SetMaterial(FPMaterialInterface*)` | `DefaultOceanMaterial` | 텍스처 · 셰이더를 바꾸려면 Material을 교체 |
 | 표시 · 그림자 | `SetIsActive` · `SetCastShadow` | `true` · `true` | `CastShadow`는 아래 참고 |
 
@@ -1955,7 +1955,7 @@ OceanComponent->SetWave(0, Wave);
 > - **`SetCells` · `SetOceanPlaneSize`를 실행 중에 바꿀 때마다 GPU 버퍼가 남습니다.** `RemoveOceanMeshData`는 CPU 쪽 Mesh 데이터만 지웁니다. 컴포넌트가 사라질 때도 Mesh와 Material은 해제하지 않습니다.
 > - **격자보다 짧은 파장은 제대로 표현되지 않습니다.** 정점 간격은 `OceanPlaneSize / Cells`이고, 파장이 그 두 배보다 짧으면 모양이 깨집니다(계산상 DEMO_WATER는 간격 10인데 파장 14 · 7인 파도를 씀).
 > - `SetWave` · `SetWaterBumpParam`은 **인덱스 범위를 검사하지 않습니다.** `WaveCount` 안에 방향이 `(0, 0)`인 파도가 있으면 `normalize` 결과가 유효하지 않습니다.
-> - `SetWaterBumpTex` / `GetWaterBumpTex`로 저장한 이름은 **렌더러가 읽지 않습니다**(텍스처는 Material `Textures`로 지정). `WaterBumpParameter::MetersPerUV`와 `DeltaTime`을 읽는 셰이더도 아직 없습니다.
+> - `SetWaterBumpTex` / `GetWaterBumpTex`로 저장한 이름은 **렌더러가 읽지 않습니다**(텍스처는 Material `Textures`로 지정). `DeltaTime`을 읽는 셰이더도 아직 없습니다.
 
 #### Effect System (FPEffectSystem)
 

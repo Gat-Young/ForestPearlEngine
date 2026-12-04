@@ -82,6 +82,12 @@
     <None Include="Assets\TextureResource\OceanBump.png">
       <Filter>Assets</Filter>
     </None>
+    <None Include="Assets\Texture\DemoWaterSphereMap.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\DemoWaterSphereMap.jpg">
+      <Filter>Assets</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">

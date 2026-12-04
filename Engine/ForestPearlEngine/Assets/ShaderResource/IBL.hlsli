@@ -152,11 +152,17 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
     float3 SpecularFactor =
         F0 * EnvBRDF.x + F90 * EnvBRDF.y;
 
-    float3 Specular = Prefiltered * SpecularFactor;
+    // Approximate Energy Conservation
+    float3 kS = saturate(SpecularFactor);
 
-    float3 kD = (1.0f - F0) * (1.0f - Metallic);
-    float3 Ambient = (kD * Diffuse + Specular) * AO;
+    float3 kD = (1.0f - kS) * (1.0f - Metallic);
 
+    float3 DiffuseLighting = Irradiance * Albedo * kD;
+
+    float3 SpecularLighting = Prefiltered * SpecularFactor;
+
+    float3 Ambient = (DiffuseLighting + SpecularLighting) * AO;
+    
     return float4(Ambient, 1.0f);
 }
 

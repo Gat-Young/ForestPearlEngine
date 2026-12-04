@@ -130,7 +130,7 @@ float4 CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, fl
 
     //F0(수직 입사 반사율) : Direct Lighting과 IBL이 공통으로 쓰도록 여기서 한 번만 계산해서 전달
     float4 F0 = lerp(0.08 * Material.Specular, MaterialSurfaceData.BaseColor, MaterialSurfaceData.Metallic);
-
+    F0 = 0.02f;
     //PBR 결과
     float3 DirectLighting = 0.0f;
     float3 IndirectLighting = 0.0f;

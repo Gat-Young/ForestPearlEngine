@@ -4,6 +4,9 @@
 ASkyLight::ASkyLight()
 {
 	SkyLightComponent = new FPSkyLightComponent(this);
+
+	// CFA 복도 파노라마를 환경광(IBL)으로 사용
+	SkyLightComponent->SetSphereMap("DemoWaterSphereMap");
 	SkyLightComponent->SetLightIntnesity(1.0f);
 }
 

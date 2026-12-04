@@ -41,6 +41,9 @@ void LoadAssets()
 	AssetLoader->LoadPixelShader("BumpWaterPixelShader.json", AssetOwner::User);
 	AssetLoader->LoadTexture("OceanBump.json", AssetOwner::User);
 	AssetLoader->LoadMaterial("BumpWaterMaterial.json", AssetOwner::User);
+
+	// SkyLight(환경광/IBL) · SkySphere(배경)에 쓸 커스텀 SphereMap(2:1 Equirectangular)
+	AssetLoader->LoadTexture("DemoWaterSphereMap.json", AssetOwner::User);
 }
 
 std::string ReturnStartLevel()

@@ -131,6 +131,7 @@ void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
 		FrontData.Size = FPVector4(front, front, f.Rot, 0.0f);
 		FrontData.Color = Color;
 		FrontData.Material = MuzzleFrontMaterial;
+
 		RenderList.Submit(FrontData);
 
 		//옆 불꽃 : 늘인 빌보드, u 축 = 진행 방향. 판 가운데 = (총구 - 조금 뒤) + 반 길이

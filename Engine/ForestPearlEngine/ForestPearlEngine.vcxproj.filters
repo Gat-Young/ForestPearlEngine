@@ -136,6 +136,9 @@
     <Filter Include="Assets\ShaderResource\Common\Ocean">
       <UniqueIdentifier>{7c16efa3-cfb0-46af-8bdb-41db89260773}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\ShaderResource\Common\FX">
+      <UniqueIdentifier>{eedbd31d-c849-4504-af2c-2fd9a4f47364}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -749,6 +752,12 @@
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\IBLPrefilterConvolutionPixelShader.psh">
       <Filter>Assets\ShaderResource\Common\Lighting\PBR</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\FXParticlePixelShader.psh">
+      <Filter>Assets\ShaderResource\Common\FX</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\FXParticleVertexShader.vsh">
+      <Filter>Assets\ShaderResource\Common\FX</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

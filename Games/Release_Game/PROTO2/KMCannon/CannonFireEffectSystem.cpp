@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <algorithm>
 
-//보면서 조절할 값들 (기존 CannonFireFX의 값 그대로 이전)
+//보면서 조절할 값들 (xRef KM_Cannon 의 CannonFireFX 값 그대로)
 namespace
 {
 	const float MUZZLE_TIME = 0.1f;		//총구 불꽃 보이는 시간 (초)
@@ -15,10 +15,43 @@ namespace
 	const float SIDE_WIDTH = 2.25f;
 	const float SIDE_BACK = 0.3f;		//옆 불꽃 왼쪽 꽃잎을 총구 뒤로 이만큼
 
-	const int   SMOKE_BURST = 12;			//한 번 쏠 때 연기 수
 	const float SMOKE_ALPHA = 0.6f;		//연기 진하기
 
 	float Rand(float a, float b) { return a + (b - a) * (rand() / (float)RAND_MAX); }
+
+	using SmokeDesc = CannonFireEffectSystem::SmokeDesc;
+
+	//발사부 : 포신 방향으로 확 뿜어졌다가 공기 저항으로 멈추고 위로 퍼짐
+	const FPVector3 SMOKE_A(0.7f, 0.5f, 0.1f), SMOKE_B(0.6f, 0.6f, 0.6f);		//포구 연기 : 주황(불씨) → 회색
+	const SmokeDesc MUZZLE_SMOKE = { 12, 1.0f, 2.0f, 5.7f, 10.6f, SMOKE_A, SMOKE_B, 0.0f, 1.0f };
+
+	//착탄부 : 퍼프 모양 + 튀는 방향 + 빛
+	struct ImpactDesc
+	{
+		SmokeDesc Smoke;
+		float Up, Spread;		//위로 튀는 속도, 옆으로 퍼지는 속도 (m/s)
+		bool  bLight;			//섬광 빛 켤지
+	};
+
+	const FPVector3 DUST_A(0.45f, 0.35f, 0.25f), DUST_B(0.55f, 0.50f, 0.45f);	//흙먼지
+	const FPVector3 WATER_A(0.9f, 0.95f, 1.0f), WATER_B(0.8f, 0.85f, 0.9f);		//물보라
+	const ImpactDesc IMPACT[(int)AmmoType::COUNT][(int)SurfaceType::COUNT] =
+	{
+		//[탄 종류][표면] : 순서 = AmmoType × SurfaceType. 빠진 칸 = 0 = 아무것도 안 함
+		/*AmmoType - Round*/
+		{
+			  { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },		3.0f, 1.5f, false }	/*SurfaceType - Ground*/
+			, { { 12, 0.35f, 0.65f, 1.0f, 1.45f, WATER_A, WATER_B, 9.8f, 0.1f },	6.0f, 1.0f, false }	/*SurfaceType - Water*/
+			, {} /*Air*/
+		},
+	};
+
+	//꼬리부 : [탄 종류] 순서 = AmmoType. Count = 한 칸(TrailStep)마다 뿜는 수, 0 = 꼬리 없음
+	const FPVector3 TRAIL_A(1.0f, 0.15f, 0.05f), TRAIL_B(0.5f, 0.08f, 0.04f);	//빨강 → 어두운 빨강
+	const SmokeDesc TRAIL[(int)AmmoType::COUNT] =
+	{
+		{ 1, 0.25f, 0.35f, 0.4f, 0.6f, TRAIL_A, TRAIL_B, 0.0f, 0.3f },	//Round
+	};
 }
 
 void CannonFireEffectSystem::Initialize()
@@ -42,33 +75,60 @@ void CannonFireEffectSystem::Fire(const FPVector3& Pos, const FPVector3& Dir)
 	f->Dir = Dir;
 	f->Rot = Rand(0, 2 * PI);
 
-	//연기 : 포신 방향으로 확 뿜어졌다가 공기 저항으로 멈추고 위로 퍼짐
-	for (int i = 0; i < SMOKE_BURST; i++)
+	for (int i = 0; i < MUZZLE_SMOKE.Count; i++)
 	{
-		Puff* p = EmitSmoke(Pos + Dir * Rand(0.0f, 0.5f));
-		if (p == nullptr) return;
+		Puff* p = EmitSmoke(Pos + Dir * Rand(0.0f, 0.5f), MUZZLE_SMOKE);
 		p->Vel = Dir * Rand(1.5f, 5.0f) + FPVector3(Rand(-0.4f, 0.4f), Rand(0.2f, 0.8f), Rand(-0.4f, 0.4f));
-		p->Life = Rand(2.0f, 3.5f);
-		p->Size = Rand(0.5f, 0.9f);
 	}
 }
 
-CannonFireEffectSystem::Puff* CannonFireEffectSystem::EmitSmoke(const FPVector3& Pos)
+bool CannonFireEffectSystem::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos)
 {
-	for (Puff& p : Smoke)
+	const ImpactDesc& d = IMPACT[(int)Ammo][(int)Surface];
+	for (int i = 0; i < d.Smoke.Count; i++)
 	{
-		if (p.bLive) continue;
-		p.Pos = Pos;
-		p.Vel = FPVector3(Rand(-0.15f, 0.15f), Rand(0.8f, 1.2f), Rand(-0.15f, 0.15f));
-		p.Age = 0;
-		p.Life = Rand(3.5f, 5.5f);
-		p.Size = Rand(0.4f, 0.6f);
-		p.Rot = Rand(0, 2 * PI);			//저마다 다르게 돌려서 같은 그림 티 안 나게
-		p.Spin = Rand(-0.5f, 0.5f);
-		p.bLive = true;
-		return &p;
+		Puff* p = EmitSmoke(Pos, d.Smoke);
+		p->Vel = FPVector3(Rand(-d.Spread, d.Spread), Rand(0.5f, 1.0f) * d.Up, Rand(-d.Spread, d.Spread));
 	}
-	return nullptr;
+	return d.Smoke.Count > 0 && d.bLight;
+}
+
+void CannonFireEffectSystem::Trail(AmmoType Ammo, const FPVector3& Pos)
+{
+	const SmokeDesc& d = TRAIL[(int)Ammo];
+	for (int i = 0; i < d.Count; i++)
+	{
+		Puff* p = EmitSmoke(Pos, d);
+		p->Vel = FPVector3(Rand(-0.1f, 0.1f), Rand(0.0f, 0.2f), Rand(-0.1f, 0.1f));	//거의 제자리
+	}
+}
+
+//빈 칸 → 없으면 가장 많이 사라진 퍼프 (수명 비율이 제일 큰 것 = 거의 투명) 를 뺏음 → 새 이펙트가 항상 보임
+CannonFireEffectSystem::Puff* CannonFireEffectSystem::EmitSmoke(const FPVector3& Pos, const SmokeDesc& Desc)
+{
+	Puff* pick = &Smoke[0];
+	float most = -1.0f;
+	for (Puff& c : Smoke)
+	{
+		if (!c.bLive) { pick = &c; break; }
+		float t = c.Age / c.Life;
+		if (t > most) { most = t; pick = &c; }
+	}
+
+	Puff& p = *pick;
+	p.Pos = Pos;
+	p.Vel = FPVector3(0.0f, 0.0f, 0.0f);
+	p.Age = 0;
+	p.Life = Rand(Desc.LifeMin, Desc.LifeMax);
+	p.Size = Rand(Desc.SizeMin, Desc.SizeMax);
+	p.Rot = Rand(0, 2 * PI);			//저마다 다르게 돌려서 같은 그림 티 안 나게
+	p.Spin = Rand(-0.5f, 0.5f);
+	p.ColA = Desc.ColA;
+	p.ColB = Desc.ColB;
+	p.Gravity = Desc.Gravity;
+	p.WindScale = Desc.WindScale;
+	p.bLive = true;
+	return &p;
 }
 
 //Simulation만 수행 : 위치 · 속도 · 수명 갱신. 렌더링 파라미터(크기/색) 계산은 CollectRenderData에서 한다.
@@ -84,8 +144,9 @@ void CannonFireEffectSystem::Update(float DeltaTime)
 
 		p.Pos = p.Pos + p.Vel * DeltaTime;
 		p.Vel = p.Vel * drag;
-		p.Vel.x += 0.3f * DeltaTime;		//바람 : +X 로 조금씩 밀림
+		p.Vel = p.Vel + Wind * (p.WindScale * DeltaTime);	//바람 : 방향 · 세기는 Wind, 타는 정도는 퍼프마다
 		p.Vel.y += 0.3f * DeltaTime;		//뜨거운 연기는 위로
+		p.Vel.y -= p.Gravity * DeltaTime;	//흙 · 물보라는 떨어짐
 		p.Rot += p.Spin * DeltaTime;
 	}
 
@@ -102,15 +163,16 @@ void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
 		if (!p.bLive) continue;
 
 		float t = p.Age / p.Life;							//0 -> 1
-		float size = p.Size * (1 + 2.5f * t);				//점점 퍼짐
+		float size = p.Size * (1 + 5.5f * t);				//점점 퍼짐
 		float a = (std::min)(t * 5, 1.0f) * (1 - t);		//빨리 나타나서 천천히 사라짐
-		float k = (std::min)(t * 1.5f, 1.0f);				//주황(불씨) -> 회색(연기)
+		float k = (std::min)(t * 1.5f, 1.0f);				//시작색 -> 끝색
+		FPVector3 c = p.ColA + (p.ColB - p.ColA) * k;
 
 		FPEffectRenderData Data;
 		Data.Position = p.Pos;
 		Data.Axis = FPVector4(0.0f, 0.0f, 1.0f, 0.0f);					//보통 빌보드
 		Data.Size = FPVector4(size, size, p.Rot, 0.0f);
-		Data.Color = FPVector4(1.0f + (0.6f - 1.0f) * k, 0.5f + (0.6f - 0.5f) * k, 0.1f + (0.6f - 0.1f) * k, a * SMOKE_ALPHA);
+		Data.Color = FPVector4(c.x, c.y, c.z, a * SMOKE_ALPHA);
 		Data.Material = SmokeMaterial;
 
 		RenderList.Submit(Data);
@@ -131,7 +193,6 @@ void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
 		FrontData.Size = FPVector4(front, front, f.Rot, 0.0f);
 		FrontData.Color = Color;
 		FrontData.Material = MuzzleFrontMaterial;
-
 		RenderList.Submit(FrontData);
 
 		//옆 불꽃 : 늘인 빌보드, u 축 = 진행 방향. 판 가운데 = (총구 - 조금 뒤) + 반 길이

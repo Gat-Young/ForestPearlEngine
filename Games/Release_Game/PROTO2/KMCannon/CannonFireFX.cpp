@@ -11,7 +11,7 @@
 //보면서 조절할 값들 (Cena 값 그대로 시작)
 namespace
 {
-	const float FLASH_TIME = 0.3f;		//섬광 빛 시간
+	const float FLASH_TIME = 0.2f;		//섬광 빛 시간
 	const float FLASH_POWER = 15.0f;		//1 넘게 = 순간 과다 노출
 	const FPVector3 FLASH_COL(1.0f, 0.6f, 0.2f);
 
@@ -43,15 +43,37 @@ void CannonFireFX::BeginPlay()
 	SetActorScale3D({ 1.0f, 1.0f, 1.0f });
 }
 
+//연기 + 섬광 Billboard 담당 EffectSystem (Component/Material 생성 없음)
+static CannonFireEffectSystem* GetEffect()
+{
+	return static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<CannonFireEffectSystem>();
+}
+
 void CannonFireFX::Fire(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
 {
-	//연기 + 섬광 Billboard는 CannonFireEffectSystem에 위임 (Component/Material 생성 없음)
-	CannonFireEffectSystem* FireEffect =
-		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<CannonFireEffectSystem>();
-
+	CannonFireEffectSystem* FireEffect = GetEffect();
 	if (FireEffect != nullptr) FireEffect->Fire(Pos, Dir);
 
 	if (bLight) FlashLight(Pos + Dir * LIGHT_FORWARD);
+}
+
+void CannonFireFX::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos)
+{
+	CannonFireEffectSystem* FireEffect = GetEffect();
+	if (FireEffect != nullptr && FireEffect->Impact(Ammo, Surface, Pos))
+		FlashLight(Pos + FPVector3(0.0f, 0.5f, 0.0f));	//땅에 묻히지 않게 조금 위
+}
+
+void CannonFireFX::Trail(AmmoType Ammo, const FPVector3& Pos)
+{
+	CannonFireEffectSystem* FireEffect = GetEffect();
+	if (FireEffect != nullptr) FireEffect->Trail(Ammo, Pos);
+}
+
+void CannonFireFX::SetWind(const FPVector3& W)
+{
+	CannonFireEffectSystem* FireEffect = GetEffect();
+	if (FireEffect != nullptr) FireEffect->SetWind(W);
 }
 
 void CannonFireFX::FlashLight(const FPVector3& Pos)
@@ -69,14 +91,14 @@ void CannonFireFX::Tick()
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
 
 	//빛 : 남은 시간 비율만큼 세기 (power → 0), 다 되면 끔
+	//먼저 깎으면 한 프레임이 FLASH_TIME 보다 길 때 쏜 프레임에 바로 0 → 한 번도 안 보임 → 그린 뒤에 깎음
 	for (Light& l : Lights)
 	{
-		if (l.T <= 0) continue;
-		l.T -= dTime;
-		float k = (std::max)(l.T, 0.0f) / FLASH_TIME * FLASH_POWER;
+		if (l.T <= 0) { l.Comp->SetActive(false); continue; }		//지난 프레임에 다 됨 → 끔
+		float k = l.T / FLASH_TIME * FLASH_POWER;
 		FPVector4 LightColor = { FLASH_COL.x * k, FLASH_COL.y * k, FLASH_COL.z * k, 1.0f };
 		l.Comp->SetLightColor(LightColor);
-		if (l.T <= 0) l.Comp->SetActive(false);
+		l.T -= dTime;
 	}
 
 	__super::Tick();		//위치를 바꾼 뒤 : 루트 → 자식 행렬 계산

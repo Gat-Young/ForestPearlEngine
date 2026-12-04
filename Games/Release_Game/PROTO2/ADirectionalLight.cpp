@@ -8,7 +8,6 @@ ADirectionalLight::ADirectionalLight()
 	LightComponent->SetDirection(Dir);
 	LightComponent->SetShadowBias(0.45f);
 	LightComponent->SetStrength(3.0f);
-	
 }
 
 ADirectionalLight::~ADirectionalLight()
@@ -26,4 +25,21 @@ void ADirectionalLight::BeginPlay()
 void ADirectionalLight::Tick()
 {
 	__super::Tick();
+}
+
+void ADirectionalLight::SetDirectionalLightColor()
+{
+	NowLight++;
+	NowLight %= MaxLight;
+
+	//낮 · 노을 · 밤 · 새벽
+	static const FPVector4 Colors[] =
+	{
+		{ 1.0f, 1.0f, 1.0f, 1.0f },
+		{ 0.901961f, 0.501961f, 0.101961f, 1.0f },
+		{ 0.0f, 0.0f, 0.301961f, 1.0f },
+		{ 0.301961f, 0.301961f, 0.701961f, 1.0f },
+	};
+	FPVector4 LightColor = Colors[NowLight];
+	LightComponent->SetLightColor(LightColor);
 }

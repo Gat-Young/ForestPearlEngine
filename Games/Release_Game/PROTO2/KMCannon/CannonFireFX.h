@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
+#include "CannonBall.h"		//AmmoType, SurfaceType
 
 class FPSceneComponent;
 class FPPointLightComponent;
@@ -14,8 +15,8 @@ class FPPointLightComponent;
 //  - 대포가 Fire(총구 위치, 방향)를 부르면, 연기/섬광은 EffectSystem에 Emit만 위임하고
 //    이 액터는 기존처럼 점광원 풀만 돌려쓴다.
 //
-//  빛 : 점광원 LIGHT_MAX개를 돌려씀, 포구마다 1개 (총구 조금 앞), 0.3초 동안 세기 FLASH_POWER -> 0
-//       ponytail: 일제 사격 = 점광원 34개가 0.3초 동안 모든 픽셀에서 계산됨 (무거움). 느리면 뱃전마다 1개로 묶기
+//  빛 : 점광원 LIGHT_MAX개를 돌려씀, 포구마다 1개 (총구 조금 앞), FLASH_TIME초 동안 세기 FLASH_POWER -> 0
+//       ponytail: 일제 사격 = 점광원 34개가 FLASH_TIME초 동안 모든 픽셀에서 계산됨 (무거움). 느리면 뱃전마다 1개로 묶기
 //
 class CannonFireFX : public FPActor
 {
@@ -41,4 +42,13 @@ class CannonFireFX : public FPActor
 
 		//빛만 켬 (빈 칸, 없으면 가장 오래된 칸) : 일제 사격 때 뱃전 가운데에 한 번
 		void FlashLight(const FPVector3& Pos);
+
+		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → 연기는 EffectSystem, 필요하면 빛
+		void Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
+
+		//날아가는 포탄 꼬리 : CannonBall 이 TrailStep(m) 마다 한 번 (EffectSystem 에 위임)
+		void Trail(AmmoType Ammo, const FPVector3& Pos);
+
+		//바람 바꾸기 : 이미 떠 있는 연기도 다음 프레임부터 새 바람을 탐 (EffectSystem 에 위임)
+		void SetWind(const FPVector3& W);
 };

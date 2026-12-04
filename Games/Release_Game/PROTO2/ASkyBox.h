@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 
 class FPStaticMeshComponent;

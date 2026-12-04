@@ -1,0 +1,205 @@
+{
+  "gamemode": "KMGameMode",
+
+  "actors": [
+    {
+      "class": "AWater",
+      "name": "Water_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 2.5, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 250.0, "y": 250.0, "z": 250.0 }
+      }
+    },
+
+    {
+      "class": "ADirectionalLight",
+      "name": "DirectionalLight",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "ASkyLight",
+      "name": "SkyLight_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "ASkyBox",
+      "name": "SkyBox_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Terrain",
+      "name": "Ground",
+      "transform": {
+        "location": { "x": 0.0, "y": -0.5, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 128.0, "y": 1.0, "z": 128.0 }
+      }
+    },
+
+    {
+      "class": "Cannon",
+      "name": "Cannon01",
+      "transform": {
+        "location": { "x": 2.8, "y": 3.45, "z": -8.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 0.33, "y": 0.33, "z": 0.33 }
+      }
+    },
+
+    {
+      "class": "CannonSocket",
+      "name": "Cannon01_Muzzle",
+      "transform": {
+        "location": { "x": 2.8, "y": 3.4, "z": -8.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": -80.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "CannonFireFX",
+      "name": "CannonFireFX01",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "CannonBall",
+      "name": "CannonBall01",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Frigate",
+      "name": "Frigate01",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 180.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Frigate",
+      "name": "EnemyShip01_Frigate",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 60.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Frigate",
+      "name": "EnemyShip02_Frigate",
+      "transform": {
+        "location": { "x": 30.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 180.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Frigate",
+      "name": "EnemyShip03_Frigate",
+      "transform": {
+        "location": { "x": -30.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 180.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "EnemyShip",
+      "name": "EnemyShip01",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "EnemyShip",
+      "name": "EnemyShip02",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "EnemyShip",
+      "name": "EnemyShip03",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Axis",
+      "name": "SystemAxis",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Grid",
+      "name": "SystemGrid",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "UI",
+      "name": "SystemUI",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "Ship",
+      "name": "DEMO_Ship",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    }
+  ]
+}

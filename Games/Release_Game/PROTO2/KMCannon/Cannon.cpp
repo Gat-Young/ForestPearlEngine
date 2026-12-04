@@ -70,5 +70,5 @@ void Cannon::Fire()
 	FPVector3 Pos = World.Location;
 	FPVector3 Dir = Rotate(World.QuaternionRotation, MUZZLE_FORWARD).Normalize();
 	if (FireFX != nullptr) FireFX->Fire(Pos, Dir);
-	if (Balls != nullptr) Balls->Launch(Pos, Dir);
+	if (Balls != nullptr) Balls->Launch(Pos, Dir, ETeam::Enemy);	//지금 안 씀 (FireAll 부르는 곳 없음)
 }

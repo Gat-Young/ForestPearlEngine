@@ -1,20 +1,25 @@
-#include "GameController.h"
+﻿#include "GameController.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
-#include "ForestPearlEngine/Systems/InputSystem.h"
+#include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
-#include "ForestPearlEngine/FPWorld.h"
-#include "Cannon.h"
-#include "Frigate.h"
-#include <vector>
 
-namespace
-{
-	bool IsDown(USHORT Key)
-	{
-		FPInputSystem* Input = static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem());
-		return Input != nullptr && Input->bIsKeyDown(Key);
-	}
-}
+//Fill/ Cull을 위해 엔진을 가져온
+#include "ForestPearlEngine/ForestPearlEngine.h"
+
+//UI 처리
+#include "UI.h"
+#include "Axis.h"
+#include "Grid.h"
+
+//Directional Light 변경
+#include "ADirectionalLight.h"
+
+//계절 처리
+#include "Terrain.h"
+
+//KM
+
+#include <iostream>
 
 void GameController::Initialize()
 {
@@ -22,36 +27,54 @@ void GameController::Initialize()
 	FModifyInfo ModifyInfoD = { ESwizzle::XYZ , ENegative::Positive };
 	FModifyInfo ModifyInfoW = { ESwizzle::YZX , ENegative::Positive };
 	FModifyInfo ModifyInfoS = { ESwizzle::YZX , ENegative::Negative };
+	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
 
-	// Move (WASD)
-	GetInputComponent().AddMappingKey("IA_SetMovePlayer", 'W', ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMovePlayer", 'A', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMovePlayer", 'S', ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_SetMovePlayer", 'D', ModifyInfoD);
+	// 기획 키 배치 (GameFlow.html 3장)
+	//  화살표   : 배 이동             → Ship::Move (6단계에서 "항상 직진 + ←→ 회전" 으로 바뀜)
+	//  카메라 (W A S D · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
+	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_UP, ModifyInfoW);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_LEFT, ModifyInfoA);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_DOWN, ModifyInfoS);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_RIGHT, ModifyInfoD);
 
-	// Rotate Camera (IJKL)
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'I', ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'J', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'K', ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", 'L', ModifyInfoD);
+	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoD);
 
-	// Zoom Camera (Mouse Wheel)
-	GetInputComponent().AddMappingKey("IA_ZoomCamera", static_cast<USHORT>(CUSTOM_MOUSE_INPUT::MOUSE_WHEEL), ModifyInfoA);
+#ifdef _DEBUG
+	// 디버그 토글 : Debug 빌드에서만 등록 → 전시(Release) 빌드에서 관람객이 눌러도 아무 일 없음
+	GetInputComponent().AddMappingKey("IA_SetUITriangel", VK_F1, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetGrid", VK_F2, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetAxis", VK_F3, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetCullTriangel", VK_F4, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetDepthStencilBuffer", VK_F5, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetNormalLine", VK_F6, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
+	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F11, ModifyInfoTriger);	// 와이어프레임 : Space 는 발포용이라 F11 로 옮김 (F10 은 Windows 메뉴 키라 피함)
+#endif
 
-	// GamePad: L-Stick Move, R-Stick Camera Rotate, L/R Trigger Zoom In/Out
-	FModifyInfo ModifyInfoStick = { ESwizzle::XYZ , ENegative::Positive };
-	GetInputComponent().AddMappingKey("IA_SetMovePlayer", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoStick);
-	GetInputComponent().AddMappingKey("IA_SetMoveCamera", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RSTICK), ModifyInfoStick);
-	GetInputComponent().AddMappingKey("IA_ZoomCamera", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LEFT_TRIGER), ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_ZoomCamera", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RIGHT_TRIGER), ModifyInfoW);
+	//D-PAD LEFT/RIGHT Posses 전환
+	GetInputComponent().AddMappingKey("IA_NextActor", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_DPAD_RIGHT), ModifyInfoTriger); //RIGHT
+	GetInputComponent().AddMappingKey("IA_PrevActor", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_DPAD_LEFT), ModifyInfoTriger); //LEFT
 
-	// Fire Cannon: Enter alone fires every Cannon; Enter+1/2/3 fires a Frigate broadside (All/Left/Right)
-	FModifyInfo ModifyInfoTrigger = { ESwizzle::XYZ , ENegative::Positive };
-	GetInputComponent().AddMappingKey("IA_FireCannon", VK_RETURN, ModifyInfoTrigger);
-	GetInputComponent().AddMappingKey("IA_FireCannon", '1', ModifyInfoTrigger);
-	GetInputComponent().AddMappingKey("IA_FireCannon", '2', ModifyInfoTrigger);
-	GetInputComponent().AddMappingKey("IA_FireCannon", '3', ModifyInfoTrigger);
-	GetInputComponent().BindMethod("IA_FireCannon", this, EKeyState::Down, &GameController::FireCannon);
+	//Posses 바인딩
+	GetInputComponent().BindMethod("IA_NextActor", this, EKeyState::Down, &GameController::NextPawn);
+	GetInputComponent().BindMethod("IA_PrevActor", this, EKeyState::Down, &GameController::PrevPawn);
+
+	//Fill / Cull 바인딩
+	GetInputComponent().BindMethod("IA_SetFillTriangel", this, EKeyState::Down, &GameController::SetFillTriangel);
+	GetInputComponent().BindMethod("IA_SetCullTriangel", this, EKeyState::Down, &GameController::SetCullTriangle);
+
+	//UI
+	GetInputComponent().BindMethod("IA_SetUITriangel", this, EKeyState::Down, &GameController::SetActiveViewHelp);
+	GetInputComponent().BindMethod("IA_SetDepthStencilBuffer", this, EKeyState::Down, &GameController::SetActiveDepthStencilBuffer);
+	GetInputComponent().BindMethod("IA_SetGrid", this, EKeyState::Down, &GameController::SetGridOn);
+	GetInputComponent().BindMethod("IA_SetAxis", this, EKeyState::Down, &GameController::SetAxisOn);
+	GetInputComponent().BindMethod("IA_SetNormalLine", this, EKeyState::Down, &GameController::SetNormalLine);
+
+	//Direction Light 바인딩
+	GetInputComponent().BindMethod("IA_SetDirectionLightColor", this, EKeyState::Down, &GameController::SetDirectionalLight);
+
 
 	__super::Initialize();
 }
@@ -59,6 +82,8 @@ void GameController::Initialize()
 void GameController::BeginPlay()
 {
 	__super::BeginPlay();
+	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
+	ControllPawnSize = ControllPawn.size();
 }
 
 void GameController::Tick()
@@ -66,19 +91,146 @@ void GameController::Tick()
 	__super::Tick();
 }
 
-void GameController::FireCannon(FInputValue Value)
+void GameController::NextPawn(FInputValue value)
 {
-	if (!IsDown(VK_RETURN)) return;	//number key alone : do nothing
+	ControllPawnIndex++;
+	ControllPawnIndex %= ControllPawnSize;
+	Possess(ControllPawn[ControllPawnIndex]);
+}
 
-	Frigate::ESide Side = Frigate::ESide::All;
-	if (IsDown('2')) Side = Frigate::ESide::Left;
-	else if (IsDown('3')) Side = Frigate::ESide::Right;
+void GameController::PrevPawn(FInputValue value)
+{
+	ControllPawnIndex--;
+	if (ControllPawnIndex < 0)
+	{
+		ControllPawnIndex = ControllPawnSize - 1;
+	}
+	Possess(ControllPawn[ControllPawnIndex]);
+}
 
-	std::vector<FPActor*> Frigates;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "Frigate", Frigates);
-	for (FPActor* Actor : Frigates) static_cast<Frigate*>(Actor)->Fire(Side);
+void GameController::SetFillTriangel(FInputValue Value)
+{
+	bisFill = !bisFill;
+	std::cout << "Controller" << bisFill << "\n";
+	ForestPearlEngine::GetGameEngine().SetbFill(bisFill);
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetFill(Value);
+	}
+	ActorList.clear();
+}
 
-	std::vector<FPActor*> Cannons;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "Cannon", Cannons);
-	for (FPActor* Actor : Cannons) static_cast<Cannon*>(Actor)->Fire();
+void GameController::SetCullTriangle(FInputValue Value)
+{
+	bisCull = !bisCull;
+	ForestPearlEngine::GetGameEngine().SetbCull(bisCull);
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetCull(Value);
+	}
+	ActorList.clear();
+}
+
+void GameController::SetActiveViewHelp(FInputValue Value)
+{
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetActiveViewHelp(Value);
+	}
+	ActorList.clear();
+}
+
+void GameController::SetActiveDepthStencilBuffer(FInputValue Value)
+{
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetActiveDepthStencilBuffer(Value);
+	}
+	ActorList.clear();
+}
+
+void GameController::SetGridOn(FInputValue Value)
+{
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "Grid", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		Grid* GameGrid = static_cast<Grid*>(Actor);
+		GameGrid->SetActiveViewHelp(Value);
+	}
+	ActorList.clear();
+
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetGridOn(Value);
+	}
+	ActorList.clear();
+}
+
+void GameController::SetAxisOn(FInputValue Value)
+{
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "Axis", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		Axis* GameAxis = static_cast<Axis*>(Actor);
+		GameAxis->SetActiveViewHelp(Value);
+	}
+	ActorList.clear();
+
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetAxisOn(Value);
+	}
+	ActorList.clear();
+}
+
+void GameController::SetNormalLine(FInputValue Value)
+{
+	bNormal = !bNormal;
+	ForestPearlEngine::GetGameEngine().SetbNormal(bNormal);
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetNormalLine(Value);
+	}
+	ActorList.clear();
+}
+
+void GameController::SetDirectionalLight(FInputValue Value)
+{
+	std::vector<FPActor*> ActorList;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ADirectionalLight", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		ADirectionalLight* DirectionLight = static_cast<ADirectionalLight*>(Actor);
+		DirectionLight->SetDirectionalLightColor();
+	}
+	ActorList.clear();
+
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	for (FPActor* Actor : ActorList)
+	{
+		UI* GameUI = static_cast<UI*>(Actor);
+		GameUI->SetDirectionalLightColor(Value);
+	}
+	ActorList.clear();
 }

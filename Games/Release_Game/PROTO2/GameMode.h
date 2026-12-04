@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/FPAGameMode.h"
 
 class GameMode : public FPAGameMode

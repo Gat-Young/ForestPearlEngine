@@ -1,0 +1,59 @@
+﻿#pragma once
+#include "ForestPearlEngine/Object/Actor.h"
+#include "ForestPearlEngine/Define/FPMath.h"
+
+class FPSceneComponent;
+class FPStaticMeshComponent;
+class FPMaterialInterface;
+class CannonFireFX;
+
+//포탄 종류 : 순서 = CannonBall.cpp 의 AMMO 표 순서
+enum class AmmoType { Round, COUNT };
+
+//맞은 표면 : 순서 = CannonFireFX.cpp 의 IMPACT 표 열 순서
+enum class SurfaceType { Ground, Water, Air, COUNT };	//Air = 수명 끝 (공중에서 사라짐)
+
+//쏜 쪽 : 플레이어 · 적 모두 Frigate 로 쏘므로 클래스가 아니라 배마다 갖는 값 (연기 꼬리 = 적만, 나중에 피아 판정)
+enum class ETeam { Player, Enemy };
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// 포탄 : 총구에서 튀어나가 중력으로 포물선을 그리며 날아감
+//
+//  - 레벨 JSON 에 한 개 놓는 월드 액터 (CannonFireFX 와 같은 방식 : 월드 원점, 자식 상대 위치 = 월드 위치)
+//  - 대포가 Launch(총구 위치, 방향) 을 부름
+//  - 풀 : BALL_MAX 개를 돌려씀 (땅에 닿거나 수명 끝 → SetActive(false) → 다음 발사에 재사용)
+//
+//  매 프레임 (오일러 적분)
+//    v ← v + g·dt        (g = (0, -9.8, 0))
+//    p ← p + v·dt
+//
+class CannonBall : public FPActor
+{
+private:
+	struct Ball
+	{
+		FPStaticMeshComponent* Mesh = nullptr;
+		FPMaterialInterface* Material = nullptr;	//쏠 때 타입 색으로 바꿈 (포탄마다 따로)
+		AmmoType Type = AmmoType::Round;
+		ETeam Team = ETeam::Player;
+		FPVector3 Pos, Vel;		//위치, 속도 (m/s)
+		float Age = 0;			//쏜 뒤 지난 시간 (초)
+		float TrailDist = 0;	//지난 꼬리 퍼프 뒤로 날아간 거리 (m)
+		bool  bLive = false;
+	};
+
+	static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
+
+	FPSceneComponent* Root = nullptr;		//월드 원점
+	Ball Balls[BALL_MAX];
+	CannonFireFX* FireFX = nullptr;		//착탄 이펙트 (레벨에 놓인 월드 액터)
+
+public:
+	virtual void Initialize() override;
+	virtual void BeginPlay() override;
+	virtual void Tick() override;
+
+	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
+	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
+};

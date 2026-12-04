@@ -1,0 +1,186 @@
+#include "KMGameMode.h"
+#include "EnemyShip.h"
+#include "../Ship.h"
+#include "ForestPearlEngine/FPGameTimer.h"
+#include "ForestPearlEngine/FPWorld.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include <Windows.h>
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+	const float BATTLE_TIME = 120.0f;		//전투 시간 (초) : 끝나면 무승부
+	const int SCORE_HIT = 100;
+	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
+
+	//상태 표 : 순서 = EPhase = P+1 ~ P+7
+	struct PhaseDesc
+	{
+		float  Duration;		//0 = 시간으로 안 넘어감 (Enter · P키 · 전투 시간 대기)
+		EPhase Next;
+		int    Cam;				//도착 카메라 = Ship 카메라 프리셋 번호 (V+1 = 0)
+		float  CamBlend;		//지금 카메라(사용자가 돌리고 옮긴 그대로) → Cam 까지 걸리는 시간 (초). 0 = 상태 들어갈 때 바로 Cam
+		float  OrbitSpeed;		//카메라가 CameraPivot 중심으로 도는 요 속도 (도/초). 0 = 안 돎. 상태가 바뀌면 원래 방향으로
+		float  SailSpeed;		//배 앞으로 (m/s). 적 배는 플레이어를 따라 같이 감 (EnemyShip)
+		bool   bEnemyShown, bEnemyAI;
+	};
+	const PhaseDesc PHASE[] =
+	{
+		//  Duration  Next           Cam  CamBlend  Orbit  Sail  적보임  적AI
+		{ 0.0f, EPhase::LobbyToSail,   2, 2.0f, 10.0f, 0.0f, false, false },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
+
+		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 0.0f, false, false },	//P+2 LobbyToSail   : 카메라 이동
+		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false },	//P+3 Sail          : 배 이동
+
+		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
+		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
+
+		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false },	//P+6 Result        : 결과 화면, Enter → 로비로
+
+		{ 0.0f, EPhase::Lobby,         2, 1.0f,  0.0f, 0.0f, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = 로비
+	};
+	static_assert(sizeof(PHASE) / sizeof(PHASE[0]) == (int)EPhase::COUNT, "PHASE 표 줄 수 = EPhase 개수");
+
+	bool IsKeyHeld(int K) { return (GetAsyncKeyState(K) & 0x8000) != 0; }
+}
+
+void KMGameMode::Start()
+{
+	Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+
+	std::vector<FPActor*> Found;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "EnemyShip", Found);
+	for (FPActor* a : Found) Enemies.push_back(static_cast<EnemyShip*>(a));
+
+	SetPhase(EPhase::Lobby);
+}
+
+void KMGameMode::SetPhase(EPhase P)
+{
+	if (Player == nullptr) return;
+	const PhaseDesc& d = PHASE[(int)P];
+	State.Phase = P;
+	State.PhaseTime = 0;
+
+	//카메라 이동 출발 = 지금 보이는 그대로 (V+숫자 · 왼Shift 조정 · W A S D 회전 · 로비 회전 포함)
+	if (d.CamBlend > 0)
+	{
+		CamStart = Player->GetCamera();
+		Player->GetCameraTurn(TurnStartYaw, TurnStartPitch);
+		TurnStartYaw = remainderf(TurnStartYaw, 360.0f);	//로비에서 여러 바퀴 돌았어도 가까운 쪽으로 (-180 ~ 180)
+	}
+
+	switch (P)
+	{
+	case EPhase::Lobby:				//배는 지금 자리 그대로 (상태가 바뀌어도 위치는 안 되돌림. 처음 자리 = F9)
+		Player->PlayerState = {};
+		State.Result = EResult::None;
+		break;
+	case EPhase::Battle:
+		State.BattleTimeLeft = BATTLE_TIME;
+		State.Result = EResult::None;
+		break;
+	case EPhase::Result:
+		if (State.Result == EResult::None) State.Result = EResult::Draw;	//P+6 강제 = 판정 없음 → 무승부
+		break;
+	default: break;
+	}
+
+	if (d.CamBlend <= 0)
+	{
+		Player->ClearCameraTurn();	//W A S D 로 돌린 것 취소
+		Player->ApplyCameraPreset(d.Cam);
+	}
+	Player->SailSpeed = d.SailSpeed;
+
+	for (EnemyShip* e : Enemies)	//자리는 EnemyShip 이 플레이어를 따라가며 정함
+	{
+		e->SetShown(d.bEnemyShown);
+		e->SetAIActive(d.bEnemyAI);
+		if (P == EPhase::SailToBattle) e->BeginEntry(d.Duration);
+		else e->EndEntry();
+	}
+}
+
+void KMGameMode::Tick()
+{
+	if (!bStarted) { bStarted = true; Start(); }
+	if (Player == nullptr) { __super::Tick(); return; }
+
+	float dt = GetWorld()->GetGameTimer()->DeltaTime();
+	const PhaseDesc& d = PHASE[(int)State.Phase];
+	State.PhaseTime += dt;
+
+	if (State.PhaseTime - dt < d.CamBlend)	//카메라 이동 중 (끝 프레임 = t 1 까지 한 번 더)
+	{
+		float t = (std::min)(State.PhaseTime / d.CamBlend, 1.0f);
+		t = t * t * (3.0f - 2.0f * t);		//처음 · 끝 부드럽게
+		Player->BlendCamera(CamStart, d.Cam, t);
+		Player->SetCameraTurn(TurnStartYaw * (1 - t), TurnStartPitch * (1 - t));	//W A S D 회전도 0 으로
+	}
+	else if (d.OrbitSpeed != 0)				//로비 : 이동 끝난 뒤 카메라 요 회전
+	{
+		Player->AddCameraTurn(d.OrbitSpeed * dt);
+	}
+
+	if (State.Phase == EPhase::Battle)
+	{
+		State.BattleTimeLeft = (std::max)(State.BattleTimeLeft - dt, 0.0f);
+		// ponytail: 격침이 아직 없음 → Win (적 다 격침) · Lose (내 배 격침) 판정은 명중 판정이 생기면 여기에
+		if (State.BattleTimeLeft <= 0) EndBattle(EResult::Draw);
+	}
+	else if (d.Duration > 0 && State.PhaseTime >= d.Duration)
+	{
+		SetPhase(d.Next);
+	}
+
+	__super::Tick();
+}
+
+void KMGameMode::EndBattle(EResult R)
+{
+	State.Result = R;
+	SetPhase(EPhase::Result);
+}
+
+bool KMGameMode::OnKey()
+{
+	if (IsKeyHeld('P'))
+	{
+		for (int i = 0; i < (int)EPhase::COUNT; i++)
+			if (IsKeyHeld('1' + i)) { SetPhase((EPhase)i); break; }
+		return true;		//P 누른 채 숫자 = 상태 키 (대포 · 카메라 안 함)
+	}
+
+	bool bDigit = false;
+	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('1' + i);
+
+	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음)
+	if (IsKeyHeld(VK_RETURN) && !bDigit && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
+	{
+		SetPhase(PHASE[(int)State.Phase].Next);
+		return true;
+	}
+	return false;
+}
+
+void KMGameMode::OnShot(int Count)
+{
+	if (Player != nullptr) Player->PlayerState.Shots += Count;
+}
+
+void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
+{
+	if (Player == nullptr || Shooter != ETeam::Player || State.Phase != EPhase::Battle) return;	//적이 맞힌 건 점수 없음, 전투 때만
+	KMPlayerState& S = Player->PlayerState;
+	S.Hits++;
+	if (bCritical) S.CriticalHits++;
+	UpdateScore();
+}
+
+void KMGameMode::UpdateScore()
+{
+	KMPlayerState& S = Player->PlayerState;
+	S.Score = S.Hits * SCORE_HIT + S.CriticalHits * SCORE_CRITICAL_BONUS;
+}

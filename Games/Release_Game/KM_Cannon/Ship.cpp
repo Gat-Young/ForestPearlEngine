@@ -74,6 +74,25 @@ void Ship::StopFollowShipYaw()
 	CameraFollowYaw = Yaw;
 }
 
+// ↓ : 카메라 요(따라가기 + W A S D 회전량) 를 빠르게 배 정면으로. 다 오면 멈춤
+void Ship::RecenterCamera(float DeltaTime)
+{
+	if (!bRecentering || GetController() == nullptr)
+	{
+		return;
+	}
+	StopFollowShipYaw();	// 남은 따라가기를 CameraYawOffset 하나로 모음 → 이것만 0 으로 줄이면 됨
+	float Remain = remainderf(CameraYawOffset, 360.0f);
+	float Step = (fabsf(Remain) < 0.1f) ? -Remain : -Remain * (1.0f - expf(-CameraRecenterRate * DeltaTime));
+	AddControllerYawInput(Step);
+	CameraYawOffset = Remain + Step;
+	if (fabsf(CameraYawOffset) < 0.001f)
+	{
+		CameraYawOffset = 0.0f;
+		bRecentering = false;
+	}
+}
+
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
 void Ship::ClearCameraTurn()
 {
@@ -192,6 +211,7 @@ void Ship::Tick()
 
 	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
 	FollowShipYaw(GetWorld()->GetGameTimer()->DeltaTime());
+	RecenterCamera(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	if (SailSpeed > 0.0f)
@@ -222,7 +242,14 @@ void Ship::Move(FInputValue Value)
 	Rot.y += Value.X * ShipTurnSpeed * DeltaTime;
 	SetActorRotation(Rot);
 
-	// ↑ ↓ : 배 앞방향으로 앞뒤 (항해와 같은 앞 = +Z 기준)
+	// ↓ : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
+	if (Value.Y < 0.0f)
+	{
+		bRecentering = true;
+		return;
+	}
+
+	// ↑ : 배 앞방향으로 앞 (항해와 같은 앞 = +Z 기준)
 	float Yaw = Rot.y * 3.14159265f / 180.0f;
 	FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
 	float mov = 10.0f;
@@ -259,6 +286,7 @@ void Ship::CameraMove(FInputValue value)
 	if (value.X != 0.0f)
 	{
 		StopFollowShipYaw();
+		bRecentering = false;	// ↓ 로 돌아오던 것도 멈춤
 	}
 
 	AddControllerYawInput(YawDelta);

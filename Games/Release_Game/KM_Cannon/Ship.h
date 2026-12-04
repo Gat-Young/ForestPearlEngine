@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
@@ -43,6 +43,8 @@ private:
 	float CameraFollowYaw = 0.0f;	// 카메라가 지금 따라와 있는 배 요 (도)
 	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
 	void StopFollowShipYaw();		// A D 회전 : 남은 따라가기를 W A S D 회전량으로 넘기고 멈춤 (화면은 그대로)
+	bool bRecentering = false;		// ↓ 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (A D 로 취소)
+	void RecenterCamera(float DeltaTime);
 private:
 
 	//JosenShip Model
@@ -72,6 +74,7 @@ public:
 	// ← → 배 회전
 	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)
 	float CameraFollowRate = 2.0f;			// 카메라가 배 정면으로 따라오는 빠르기 (클수록 빨리. 1/초)
+	float CameraRecenterRate = 10.0f;		// ↓ : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
 public:
 	Ship() = default;
 	virtual void Initialize() override;

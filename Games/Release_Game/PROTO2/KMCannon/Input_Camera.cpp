@@ -18,6 +18,10 @@ void Input_Camera::Setup(FPInputComponent& Input, Ship* Pawn)
 	Input.AddMappingKey("IA_SetMoveCamera", 'D', ModifyInfoD);
 	Input.AddMappingKey("IA_SetMoveCamera", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RSTICK), ModifyInfoD);
 
+	//회전 : 마우스 이동 (기본 = 항상, ; 로 오른쪽 버튼 누른 채만 ↔ 항상)
+	Input.AddMappingKey("IA_MouseLook", static_cast<USHORT>(CUSTOM_MOUSE_INPUT::MOUSE_MOVE), Trigger);
+	Input.AddMappingKey("IA_ToggleMouseLookButton", VK_OEM_1, Trigger);	// ; 키
+
 	//거리 : 마우스 휠
 	Input.AddMappingKey("IA_ZoomCamera", static_cast<USHORT>(CUSTOM_MOUSE_INPUT::MOUSE_WHEEL), ModifyInfoA);
 
@@ -27,7 +31,9 @@ void Input_Camera::Setup(FPInputComponent& Input, Ship* Pawn)
 
 	// 2) Ship 함수 연결
 	Input.BindMethod("IA_SetMoveCamera", Pawn, EKeyState::Pressed, &Ship::CameraMove);
-	Input.BindMethod("IA_ZoomCamera", Pawn, EKeyState::Pressed, &Ship::CameraZoom);
+	Input.BindMethod("IA_MouseLook", Pawn, EKeyState::Pressed, &Ship::CameraMouseLook);
+	Input.BindMethod("IA_ToggleMouseLookButton", Pawn, EKeyState::Down, &Ship::ToggleMouseLookButton);
+	Input.BindMethod("IA_ZoomCamera",Pawn, EKeyState::Pressed, &Ship::CameraZoom);
 	Input.BindMethod("IA_ToggleCameraMode", Pawn, EKeyState::Down, &Ship::ToggleCameraMode);
 	Input.BindMethod("IA_ResetView", Pawn, EKeyState::Down, &Ship::ResetView);
 }

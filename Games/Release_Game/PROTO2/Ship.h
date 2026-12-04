@@ -70,6 +70,7 @@ public:
 	void ClearCameraTurn();					// W A S D 로 돌린 회전 취소
 	void GetCameraTurn(float& Yaw, float& Pitch) const { Yaw = CameraYawOffset; Pitch = CameraPitchOffset; }
 	void SetCameraTurn(float Yaw, float Pitch);	// W A S D 회전량을 이 값으로
+	void TurnCamera(float X, float Y);		// W A S D · 마우스 공통 : X = D 쪽 +, Y = W 쪽 + (도)
 	void AddCameraTurn(float YawDelta);		// 카메라를 CameraPivot 중심으로 요 회전 (W A S D 와 같은 방식 → ClearCameraTurn 이 취소)
 
 	// 게임 상태 (쓰는 곳 = KMGameMode)
@@ -91,7 +92,12 @@ public:
 
 	void Move(FInputValue value);
 	void CameraMove(FInputValue value);
+	void CameraMouseLook(FInputValue Value);	// 마우스 이동 → W A S D 와 같은 회전
+	void ToggleMouseLookButton(FInputValue Value);	// ; : 마우스 회전 = 그냥 이동 ↔ 오른쪽 버튼 누른 채만
 	void CameraZoom(FInputValue Value);
+
+	float MouseLookSpeed = 0.4f;	// 마우스 1픽셀당 회전 (도)
+	bool bMouseLookNeedsRButton = false;	// false = 마우스 움직이면 항상 회전 (기본) / true = 오른쪽 버튼 누른 동안만
 
 	// 스프링암 길이 제한 (왼Shift + ↑↓, 마우스 휠 공통)
 	float ArmLengthMin = 1.0f;		// 짧아지는 한계 : UI 숫자 보면서 정함

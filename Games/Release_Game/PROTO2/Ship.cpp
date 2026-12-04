@@ -288,16 +288,37 @@ void Ship::CameraMove(FInputValue value)
 	std::cout << "Input [ " << value.X << " : " << value.Y << " ]\n";
 
 	float mov = 50.0f;
-	float move_x = value.X * mov * (GetWorld()->GetGameTimer()->DeltaTime());
-	float move_y = value.Y * mov * (GetWorld()->GetGameTimer()->DeltaTime());
+	float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();
+	TurnCamera(value.X * mov * DeltaTime, value.Y * mov * DeltaTime);
+}
 
+void Ship::CameraMouseLook(FInputValue Value)
+{
+	// ; 로 고름 : 기본 = 그냥 움직여도 회전 / 켜면 오른쪽 버튼 누른 동안만
+	if (bMouseLookNeedsRButton && !IsKeyHeld(VK_RBUTTON))
+	{
+		return;
+	}
+
+	// Value = 이번 이벤트 픽셀 이동 (오른쪽 +, 아래 +). 마우스 위로 = W 와 같은 쪽
+	TurnCamera(Value.X * MouseLookSpeed, -Value.Y * MouseLookSpeed);
+}
+
+void Ship::ToggleMouseLookButton(FInputValue Value)
+{
+	bMouseLookNeedsRButton = !bMouseLookNeedsRButton;
+	std::cout << "MouseLook : " << (bMouseLookNeedsRButton ? "오른쪽 버튼 누른 채" : "항상") << "\n";
+}
+
+void Ship::TurnCamera(float move_x, float move_y)
+{
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
 	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
 
-	// A D : 사용자 회전이 우선 → 배 정면으로 따라가던 것 멈춤
-	if (value.X != 0.0f)
+	// A D · 마우스 좌우 : 사용자 회전이 우선 → 배 정면으로 따라가던 것 멈춤
+	if (move_x != 0.0f)
 	{
 		StopFollowShipYaw();
 		bRecentering = false;	// ↓ 로 돌아오던 것도 멈춤

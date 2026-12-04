@@ -243,6 +243,12 @@
     <ClInclude Include="FPGameProjectClassRegistry.h">
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="FPEffectSystem.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FPEffectSystemManager.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="FPGameTimer.h">
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
@@ -340,6 +346,9 @@
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
     <ClInclude Include="FPMeshRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="FPEffectRenderList.h">
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
     <ClInclude Include="FPTextRenderProxyList.h">
@@ -455,6 +464,12 @@
     <ClCompile Include="FPGameProjectClassRegistry.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="FPEffectSystem.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="FPEffectSystemManager.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="FPGameTimer.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
     </ClCompile>
@@ -528,6 +543,9 @@
       <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
     <ClCompile Include="FPMeshRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="FPEffectRenderList.cpp">
       <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
     <ClCompile Include="FPTextRenderProxyList.cpp">

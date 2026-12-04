@@ -9,6 +9,8 @@
 #include "Systems/InputSystem.h"
 #include "FPGameProjectSetting.h"
 #include "FPAssetManager.h"
+#include "FPEffectSystemManager.h"
+#include "FPEffectRenderList.h"
 #include <iostream>
 #include "MCLOG.h"
 #include "../ForestPearlEngine/Utility/FPSystemTimer.h"
@@ -174,6 +176,9 @@ void ForestPearlEngine::GameLoop()
         Render->CreatePlanarReflectionList();
         Render->CreateCascadeShadowRenderList();
 
+        //Effect Render Data 수집 : EffectSystemManager가 등록된 모든 EffectSystem의 CollectRenderData를 호출
+        static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->CollectRenderData(*static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList()));
+
         ///////////////////
         // Rendering
         // Render Pass의 개념으로 동작
@@ -190,6 +195,9 @@ void ForestPearlEngine::GameLoop()
         Render->NormalRenderPass();
         Render->UIRenderPass();
         Render->RenderTargetPresent();
+
+        //이번 프레임의 모든 관련 RenderPass가 끝났으므로 Effect Render List 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
+        static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList())->Clear();
     }
 
 }

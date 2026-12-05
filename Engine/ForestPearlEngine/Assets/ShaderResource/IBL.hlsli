@@ -144,16 +144,17 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
     float MipLevel = Roughness * (IBL_PREFILTER_MIP_COUNT - 1);
     float3 Prefiltered = PrefilteredMap.SampleLevel(IBLSampler, DirectionToEquirectUV(R), MipLevel).rgb;
 
+    float3 F = FresnelSchlickRoughness(NdotV, F0, Roughness);
+
     float2 EnvBRDF = BRDF_LUT.Sample(BRDFLUTSampler, float2(NdotV, Roughness)).rg;
 
-    //UE 방식 F90 근사로 Split-Sum 합성 (Direct Lighting의 UE_SchlickFresnel과 동일한 F0/F90 규칙)
+    //Specular IBL : 기존 UE 방식 F90 근사 Split-Sum (주석 처리) -> Roughness-aware Schlick Fresnel(F)로 교체
     float F90 = saturate(50.0f * F0.g);
+    float3 SpecularFactor = F0 * EnvBRDF.x + F90 * EnvBRDF.y;
+    //float3 SpecularFactor = F * EnvBRDF.x + EnvBRDF.y;
 
-    float3 SpecularFactor =
-        F0 * EnvBRDF.x + F90 * EnvBRDF.y;
-
-    // Approximate Energy Conservation
-    float3 kS = saturate(SpecularFactor);
+    //Diffuse IBL 에너지 분배 : FresnelSchlickRoughness(F)로 kS/kD를 구함
+    float3 kS = saturate(F);
 
     float3 kD = (1.0f - kS) * (1.0f - Metallic);
 
@@ -163,7 +164,10 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
 
     float3 Ambient = (DiffuseLighting + SpecularLighting) * AO;
     
-    return float4(Ambient, 1.0f);
+    
+    return float4(Ambient, 1.0f)*0.00000001 + float4(NdotV.xxx, 1.0f);
+    
+    //return float4(Ambient, 1.0f);
 }
 
 #endif

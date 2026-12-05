@@ -671,10 +671,22 @@ HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCou
 
 void RenderingDevice::ResolveRenderTarget(FPRenderTargetFormat& RenderTargetFormat, void* InRTTex, void* InResolveTex)
 {
-	// Resolve the MSAA (or plain) render target texture into its SRV-backed resolve texture; needed even when MSAA==1 because they are separate GPU resources.
+	// MSAA RT를 SRV용 Resolve Texture로 옮겨야 하므로(서로 다른 GPU 리소스) MSAA==1이어도 호출은 필요함
 	ID3D11Texture2D* RTTex = static_cast<ID3D11Texture2D*>(InRTTex);
 	ID3D11Texture2D* ResolveTex = static_cast<ID3D11Texture2D*>(InResolveTex);
-	DeviceContext->ResolveSubresource(ResolveTex, 0, RTTex, 0, FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat));
+
+	//실제 Sample Count를 확인해서, MSAA가 아니면(1) ResolveSubresource 대신 더 가벼운 CopyResource로 분기
+	D3D11_TEXTURE2D_DESC RTTexDesc = {};
+	RTTex->GetDesc(&RTTexDesc);
+
+	if (RTTexDesc.SampleDesc.Count > 1)
+	{
+		DeviceContext->ResolveSubresource(ResolveTex, 0, RTTex, 0, FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat));
+	}
+	else
+	{
+		DeviceContext->CopyResource(ResolveTex, RTTex);
+	}
 }
 
 HRESULT RenderingDevice::CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT MSAA, bool ShaderResource, FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex)

@@ -157,29 +157,13 @@ float4 PS_Main(
     float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
     
     float4 PBRColor = CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
-    
+
     return PBRColor;
     
-    //float3 Normal;
+    //디버그 : NdotV(보는 각도) 시각화. PBRColor는 거의 0으로 죽이고(0.000001) NdotV를 Grayscale로 덧붙임
+    float3 ViewDir = normalize(-posv.xyz);
+    float NdotV = saturate(dot(normalize(N.xyz), ViewDir));
 
-    //CalculateBumpNormal(SurfaceData.Normal, T, N.xyz, mWV, Material.NormalStrength, Normal);
+    return PBRColor * 0.000001f + float4(NdotV.xxx, 1.0f);
 
-    //float3 TestNormal = normalize(mul(mInverseView, float4(N.xyz, 0.0f)).xyz);
-    //return PBRColor * 0.000001 + float4(TestNormal * 0.5f + 0.5f, 1.0f);
-    
-    //float3 TestNormal = normalize(mul(mInverseView, float4(Normal.xyz, 0.0f)).xyz);
-    //return PBRColor * 0.000001 + float4(TestNormal.xyz, 1.0f);
-    
-    //return PBRColor * 0.000001 + TexNorm;
-    
-    //WaterFresnel.hlsli 참고 Fresnel 림(rim) : 보는 각도가 비스듬할수록(N·V가 작을수록) 수면이
-    //더 밝게 반짝이도록, 파도의 큰 흐름을 나타내는 Gerstner Normal(N) 기준으로 PBR 결과 위에 덧붙인다
-    //(Cook-Torrance Specular_BRDF 내부의 Fresnel과는 별개로, 수면 가장자리를 강조하는 추가 연출 효과)
-    //float3 ViewDir = normalize(-posv.xyz);
-    //float ViewFresnel = SchlickFresnel(dot(normalize(N.xyz), ViewDir), WaterF0);
-
-    //float3 FresnelTint = float3(0.65f, 0.8f, 0.85f);   //수평선 쪽 하늘빛이 비치는 느낌의 밝은 색
-    //float3 FinalColor = PBRColor.rgb + FresnelTint * ViewFresnel * 0.6f * Shadow;
-
-    //return float4(FinalColor, PBRColor.a);
 }

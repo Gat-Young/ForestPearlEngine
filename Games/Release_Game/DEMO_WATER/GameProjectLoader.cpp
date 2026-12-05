@@ -42,6 +42,10 @@ void LoadAssets()
 	AssetLoader->LoadTexture("OceanBump.json", AssetOwner::User);
 	AssetLoader->LoadMaterial("BumpWaterMaterial.json", AssetOwner::User);
 
+	// BRDF LUT 디버그 시각화 : 수면 위 Plane에 BRDF_LUT 텍스처를 그대로 띄워 보이기 위한 전용 Pixel Shader/Material
+	AssetLoader->LoadPixelShader("DebugBRDFLUTPixelShader.json", AssetOwner::User);
+	AssetLoader->LoadMaterial("DebugBRDFLUTMaterial.json", AssetOwner::User);
+
 	// SkyLight(환경광/IBL) · SkySphere(배경)에 쓸 커스텀 SphereMap(2:1 Equirectangular)
 	AssetLoader->LoadTexture("DemoWaterSphereMap.json", AssetOwner::User);
 }

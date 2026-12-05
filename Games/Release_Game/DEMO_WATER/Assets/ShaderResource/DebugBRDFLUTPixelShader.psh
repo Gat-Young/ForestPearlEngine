@@ -1,0 +1,38 @@
+//PBR.hlsli의 UE_SchlickFresnel()(이하 UE_F) 결과를 그대로 화면에 출력하는 디버그용 Pixel Shader
+//(Vertex Shader는 Engine의 DefaultVertexShader를 그대로 재사용한다)
+#include "PBR.hlsli"
+
+//Ocean(BumpWaterMaterial)과 동일한 F0 : F0 = lerp(0.08*Specular, BaseColor, Metallic), Metallic=0이라 F0 = 0.08*Specular
+static const float OceanSpecular = 1.00f;
+static const float4 OceanF0 = float4(0.08f, 0.08f, 0.08f, 1.0f) * OceanSpecular;
+
+//////////////////////////////////////////////////////////////////////////////
+//
+//! Pixel Shader Main : UE_F(UE_SchlickFresnel) 디버그 Pixel Shader 진입 함수.
+//
+//////////////////////////////////////////////////////////////////////////////
+
+float4 PS_Main(
+                float4 pos  : SV_POSITION,  //[입력] 투영좌표. Vertex Position(Model Space, 3D)
+                float4 col  : COLOR0,       //[입력] 정점색
+                float4 posv : TEXCOORD1,    //[입력] WorldView 변환된 pos
+                float2 uv   : TEXCOORD0,    //[입력] uv (Plane 전체 기준 0~1)
+                float4 T    : TEXCOORD2,    //[입력] WV 변환된 Tangent
+                float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 Normal
+                bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 뒷 메쉬 판단
+                ) : SV_TARGET
+{
+    if (!IsFrontFace)
+    {
+        N = -N;
+    }
+
+    float4 V = normalize(-posv); V.w = 0.0f;
+    float4 Normal = N; Normal.w = 0.0f; Normal = normalize(Normal);
+
+    //Ambient/IBL은 Half Vector가 없으므로, UE_SchlickFresnel의 H 자리에 Normal을 대신 넣어
+    //(dot(V,H) 대신 dot(V,N) = NdotV를 쓰는) Direct Lighting과 동일한 UE_F 수식을 그대로 재사용
+    float4 UE_F = UE_SchlickFresnel(OceanF0, V, Normal);
+
+    return float4(UE_F.rgb, 1.0f);
+}

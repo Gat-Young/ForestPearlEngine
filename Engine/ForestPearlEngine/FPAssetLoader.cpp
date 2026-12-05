@@ -253,7 +253,8 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 
 
 	//Material Parameter 정보 가져오기
-	const json& Groups = Material.at("Parameters");
+	//"Parameters"는 Textures/Samplers와 마찬가지로 선택 항목 (없으면 빈 배열로 취급)
+	const json Groups = Material.contains("Parameters") ? Material.at("Parameters") : json::array();
 
 	for (const json& Group : Groups)
 	{
@@ -934,7 +935,8 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 
 
 	//Material Parameter 정보 가져오기
-	const json& Groups = Material.at("Parameters");
+	//"Parameters"는 Textures/Samplers와 마찬가지로 선택 항목 (없으면 빈 배열로 취급)
+	const json Groups = Material.contains("Parameters") ? Material.at("Parameters") : json::array();
 
 	for (const json& Group : Groups)
 	{

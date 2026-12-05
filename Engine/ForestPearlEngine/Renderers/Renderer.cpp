@@ -1438,6 +1438,11 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
+	else if (AssetManager->HasDepthStencilArrayData("DefaultShadowMap"))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData("DefaultShadowMap").ShaderResourceView;
+	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
 	Device.PSSetShaderResources(123, 1, CSMTextureData);
 	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
@@ -1759,6 +1764,11 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
+	}
+	else if (AssetManager->HasDepthStencilArrayData("DefaultShadowMap"))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData("DefaultShadowMap").ShaderResourceView;
 	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
 	Device.PSSetShaderResources(123, 1, CSMTextureData);
@@ -2451,6 +2461,11 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
+	}
+	else if (AssetManager->HasDepthStencilArrayData("DefaultShadowMap"))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData("DefaultShadowMap").ShaderResourceView;
 	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
 	Device.PSSetShaderResources(123, 1, CSMTextureData);

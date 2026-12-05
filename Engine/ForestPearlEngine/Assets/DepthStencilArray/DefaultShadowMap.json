@@ -1,0 +1,11 @@
+{
+  "Name": "DefaultShadowMap",
+  "SizeX": 4,
+  "SizeY": 4,
+  "DepthStencilFormat": "D32F",
+  "ArraySize": 1,
+  "ClearDepth": 1.0,
+  "ClearStencil": 0,
+  "MSAA": 1,
+  "ShaderResource": true
+}

@@ -10,6 +10,9 @@
     <Filter Include="Assets">
       <UniqueIdentifier>{b3f5e5f1-3333-4a9c-9a1a-333333333334}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{b3f5e5f1-4444-4a9c-9a1a-444444444445}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ASkyLight.h">
@@ -25,6 +28,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ADirectionalLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ALightColorSphere.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Axis.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GameController.h">
@@ -50,6 +59,12 @@
     <ClCompile Include="ADirectionalLight.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ALightColorSphere.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Axis.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="GameController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -70,5 +85,34 @@
     <None Include="Assets\Material\PBRTestMaterial.json">
       <Filter>Assets</Filter>
     </None>
+    <None Include="Assets\Material\SubstanceSphereMaterial.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Shader\TexturedPBRPixelShader.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\SubstanceSphere_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_Metallic.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_Roughness.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_AO.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\ShaderResource\TexturedPBRPixelShader.psh">
+      <Filter>Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

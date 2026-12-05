@@ -70,6 +70,16 @@ void FPLightComponent::SetAttenuation(FPVector4& Attenuation)
 	LightConstantBuffer.Attenuation = Attenuation;
 }
 
+FPVector3 FPLightComponent::GetDirection() const
+{
+	return LightConstantBuffer.Direction;
+}
+
+FPVector4 FPLightComponent::GetLightColor() const
+{
+	return LightConstantBuffer.LightColor;
+}
+
 
 FPLightComponent::~FPLightComponent()
 {

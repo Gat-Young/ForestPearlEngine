@@ -38,4 +38,8 @@ class FPLightComponent : public FPLightComponentBase
 		void SetLightColor(FPVector4& LightColor);
 		void SetSpecular(FPVector4& Specular);
 		void SetAttenuation(FPVector4& Attenuation);
+
+		//외부에서 Direction/LightColor를 읽기 위한 Getter (마커 Actor가 매 Tick마다 추적할 때 사용)
+		FPVector3 GetDirection() const;
+		FPVector4 GetLightColor() const;
 };

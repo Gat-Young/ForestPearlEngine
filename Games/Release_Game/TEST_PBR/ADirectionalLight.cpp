@@ -4,10 +4,10 @@
 ADirectionalLight::ADirectionalLight()
 {
 	LightComponent = new FPDirectionalLightComponent(this);
-	FPVector3 Dir{ -0.43f, -0.64f, -0.64f };
+	FPVector3 Dir{ -1.0f, -1.0f, -1.0f };
 	LightComponent->SetDirection(Dir);
 	LightComponent->SetShadowBias(0.45f);
-	LightComponent->SetStrength(3.0f);
+	LightComponent->SetStrength(1.0f);
 }
 
 ADirectionalLight::~ADirectionalLight()

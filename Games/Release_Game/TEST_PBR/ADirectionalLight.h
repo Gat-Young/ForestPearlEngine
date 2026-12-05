@@ -16,4 +16,7 @@ public:
 	virtual void Initialize() override;
 	virtual void BeginPlay() override;
 	virtual void Tick() override;
+
+	// 다른 Actor가 현재 방향/색을 읽어갈 수 있도록 LightComponent를 공개
+	FPDirectionalLightComponent* GetLightComponent() const { return LightComponent; }
 };

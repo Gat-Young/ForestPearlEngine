@@ -1,0 +1,14 @@
+{
+    "Name": "SubstanceSphere_StaticMesh",
+    "NodeName": "sphere_sampleScene_1cm_SubstanceSphere",
+    "MeshData": [
+        {
+            "Path": "SubstanceSphere/sphere_sampleScene_1cm.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "SubstanceSphereMaterial"
+    }
+}

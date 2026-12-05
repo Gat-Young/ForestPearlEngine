@@ -11,11 +11,11 @@ void Input_Camera::Setup(FPInputComponent& Input, Ship* Pawn)
 	FModifyInfo Trigger = { ESwizzle::XYZ , ENegative::Positive };
 
 	// 1) 키 등록 : Pressed 바인딩은 "연결하는 순간" 등록된 키를 모아 두므로 반드시 먼저
-	//회전 : W A S D = YAW / PITCH
-	Input.AddMappingKey("IA_SetMoveCamera", 'W', ModifyInfoW);
-	Input.AddMappingKey("IA_SetMoveCamera", 'A', ModifyInfoA);
-	Input.AddMappingKey("IA_SetMoveCamera", 'S', ModifyInfoS);
-	Input.AddMappingKey("IA_SetMoveCamera", 'D', ModifyInfoD);
+	//회전 : ← → = YAW / ↑ ↓ = PITCH
+	Input.AddMappingKey("IA_SetMoveCamera", VK_UP, ModifyInfoW);
+	Input.AddMappingKey("IA_SetMoveCamera", VK_LEFT, ModifyInfoA);
+	Input.AddMappingKey("IA_SetMoveCamera", VK_DOWN, ModifyInfoS);
+	Input.AddMappingKey("IA_SetMoveCamera", VK_RIGHT, ModifyInfoD);
 	Input.AddMappingKey("IA_SetMoveCamera", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_RSTICK), ModifyInfoD);
 
 	//회전 : 마우스 이동 (기본 = 항상, ; 로 오른쪽 버튼 누른 채만 ↔ 항상)

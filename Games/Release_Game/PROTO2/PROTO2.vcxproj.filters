@@ -165,4 +165,50 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\ShaderResource\WaterVertexShader.vsh" />
+    <FxCompile Include="Assets\ShaderResource\WaterPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\BlenderCannonPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\BlenderShipPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\GameSetting\GameSetting.json" />
+    <None Include="Assets\Level\Proto2.json" />
+    <None Include="Assets\Model\KM\frigate\Camera.json" />
+    <None Include="Assets\Material\Water\Water_Material.json" />
+    <None Include="Assets\Material\Box\Box_Red_Material.json" />
+    <None Include="Assets\Material\Box\Box_Green_Material.json" />
+    <None Include="Assets\Material\Box\Box_Blue_Material.json" />
+    <None Include="Assets\Material\Box\Box_Orange_Material.json" />
+    <None Include="Assets\Shader\WaterVertexShader.json" />
+    <None Include="Assets\Shader\WaterPixelShader.json" />
+    <None Include="Assets\Texture\Water\WaterBump.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Red_StaticMesh.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Green_StaticMesh.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Blue_StaticMesh.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json" />
+    <None Include="Assets\RenderTarget\Water_RenderTarget.json" />
+    <None Include="Assets\DepthStencil\Water_DepthStencil.json" />
+    <None Include="Assets\Shader\KM\BlenderCannonPixelShader.json" />
+    <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
+    <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
+    <None Include="Assets\Shader\KM\FrigatePBRPixelShader.json" />
+    <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />
+    <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
+    <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
+    <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
+    <None Include="Assets\Material\KM\FX\FX_MuzzleFront_Material.json" />
+    <None Include="Assets\Material\KM\FX\FX_MuzzleSide_Material.json" />
+    <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_BaseColor_png.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_Normal_png.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_Metallic_png.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_Roughness_png.json" />
+    <None Include="Assets\Texture\KM\FX\FX_Smoke_dds.json" />
+    <None Include="Assets\Texture\KM\FX\FX_MuzzleFront_jpg.json" />
+    <None Include="Assets\Texture\KM\FX\FX_MuzzleSide_jpg.json" />
+    <None Include="Assets\Model\KM\frigate\Cannon_Muzzles.json" />
+  </ItemGroup>
 </Project>

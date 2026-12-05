@@ -24,7 +24,7 @@ struct FCameraPreset
 {
 	float ArmLength;	// 스프링암 길이
 	FPVector3 Pivot;	// 회전 중심 (CameraPivot 상대 위치 = 배 기준)
-	FPVector3 Rotation;	// 스프링암 상대 회전 (x = 위아래 기울기). W A S D 회전 위에 더해짐
+	FPVector3 Rotation;	// 스프링암 상대 회전 (x = 위아래 기울기). 화살표 회전 위에 더해짐
 };
 
 class Ship : public FPPawn
@@ -42,8 +42,8 @@ private:
 	// 카메라가 늦게 따라가는 배 요 : 컨트롤러 요 = CameraFollowYaw + CameraYawOffset
 	float CameraFollowYaw = 0.0f;	// 카메라가 지금 따라와 있는 배 요 (도)
 	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
-	void StopFollowShipYaw();		// A D 회전 : 남은 따라가기를 W A S D 회전량으로 넘기고 멈춤 (화면은 그대로)
-	bool bRecentering = false;		// ↓ 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (A D 로 취소)
+	void StopFollowShipYaw();		// ← → 회전 : 남은 따라가기를 화살표 회전량으로 넘기고 멈춤 (화면은 그대로)
+	bool bRecentering = false;		// S 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (← → 로 취소)
 	void RecenterCamera(float DeltaTime);
 
 	// ← → 누르는 동안 모델 롤 (놓으면 서서히 0)
@@ -67,11 +67,11 @@ private:
 public:
 	void ResetView(FInputValue Value);		// F9 → ResetToStart
 	void ResetToStart();					// 배 · 카메라 처음 상태
-	void ClearCameraTurn();					// W A S D 로 돌린 회전 취소
+	void ClearCameraTurn();					// 화살표 로 돌린 회전 취소
 	void GetCameraTurn(float& Yaw, float& Pitch) const { Yaw = CameraYawOffset; Pitch = CameraPitchOffset; }
-	void SetCameraTurn(float Yaw, float Pitch);	// W A S D 회전량을 이 값으로
-	void TurnCamera(float X, float Y);		// W A S D · 마우스 공통 : X = D 쪽 +, Y = W 쪽 + (도)
-	void AddCameraTurn(float YawDelta);		// 카메라를 CameraPivot 중심으로 요 회전 (W A S D 와 같은 방식 → ClearCameraTurn 이 취소)
+	void SetCameraTurn(float Yaw, float Pitch);	// 화살표 회전량을 이 값으로
+	void TurnCamera(float X, float Y);		// 화살표 · 마우스 공통 : X = → 쪽 +, Y = ↑ 쪽 + (도)
+	void AddCameraTurn(float YawDelta);		// 카메라를 CameraPivot 중심으로 요 회전 (화살표 와 같은 방식 → ClearCameraTurn 이 취소)
 
 	// 게임 상태 (쓰는 곳 = KMGameMode)
 	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
@@ -80,7 +80,7 @@ public:
 	// ← → 배 회전
 	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)
 	float CameraFollowRate = 2.0f;			// 카메라가 배 정면으로 따라오는 빠르기 (클수록 빨리. 1/초)
-	float CameraRecenterRate = 10.0f;		// ↓ : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
+	float CameraRecenterRate = 10.0f;		// S : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
 	float ShipRollMax = 8.0f;				// ← → 누르는 동안 기우는 각도 (도). 반대로 기울면 부호 바꾸기
 	float ShipRollRate = 2.0f;				// 기울고 · 원복하는 빠르기 (1/초). 작을수록 묵직
 
@@ -92,7 +92,7 @@ public:
 
 	void Move(FInputValue value);
 	void CameraMove(FInputValue value);
-	void CameraMouseLook(FInputValue Value);	// 마우스 이동 → W A S D 와 같은 회전
+	void CameraMouseLook(FInputValue Value);	// 마우스 이동 → 화살표 와 같은 회전
 	void ToggleMouseLookButton(FInputValue Value);	// ; : 마우스 회전 = 그냥 이동 ↔ 오른쪽 버튼 누른 채만
 	void CameraZoom(FInputValue Value);
 
@@ -105,19 +105,19 @@ public:
 	float ArmZoomSpeed = 20.0f;		// 초당 길이 변화량
 
 	// 회전 중심 이동 (왼Shift + QWEASD)
-	float PivotMoveSpeed = 5.0f;	// 초당 이동량
+	float PivotMoveSpeed = 15.0f;	// 초당 이동량
 
 	float GetArmLength() const;
 	FPVector3 GetPivotLocation() const;	// 회전 중심 (CameraPivot 상대 위치)
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
 	void AdjustPivot(float DeltaTime);	// 왼Shift + QWEASD 로 회전 중심 이동
 
-	// 카메라 모드 (Tab 전환 : W A S D 회전 방향만 바뀌고 위치는 그대로)
+	// 카메라 모드 (Tab 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::FirstPerson;
-	float CameraTurnSign[2] = { 1.0f, -1.0f };	// W A S D 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
+	float CameraTurnSign[2] = { 1.0f, -1.0f };	// 화살표 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
 	void ToggleCameraMode(FInputValue Value);
 
-	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 W A S D 회전 방향만 다름)
+	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 화살표 회전 방향만 다름)
 	//   줄을 늘리면 V+4, V+5 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
 	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (Frigate::BeginPlay 가 읽어 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
 	//   값 찾기 : 왼Shift + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기

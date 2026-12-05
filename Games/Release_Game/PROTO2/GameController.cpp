@@ -28,13 +28,13 @@ void GameController::Initialize()
 	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
 
 	// 기획 키 배치 (GameFlow.html 3장)
-	//  화살표   : 배 이동             → Ship::Move (6단계에서 "항상 직진 + ←→ 회전" 으로 바뀜)
-	//  카메라 (W A S D · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
+	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · S 카메라 정면으로)
+	//  카메라 (화살표 · 마우스 · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
 	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_UP, ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_LEFT, ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_DOWN, ModifyInfoS);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", VK_RIGHT, ModifyInfoD);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'W', ModifyInfoW);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'A', ModifyInfoA);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'S', ModifyInfoS);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'D', ModifyInfoD);
 
 	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoD);

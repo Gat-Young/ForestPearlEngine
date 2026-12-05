@@ -1,4 +1,4 @@
-﻿#include "Ship.h"
+#include "Ship.h"
 #include "KMCannon/ShipModel.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
@@ -57,7 +57,7 @@ void Ship::ResetToStart()
 	if (Model != nullptr) Model->SetRoll(0.0f);
 }
 
-// 카메라 요를 배 요 쪽으로 늦게 따라가게 (W A S D 회전량 CameraYawOffset 은 그대로 위에 얹힘)
+// 카메라 요를 배 요 쪽으로 늦게 따라가게 (화살표 회전량 CameraYawOffset 은 그대로 위에 얹힘)
 void Ship::FollowShipYaw(float DeltaTime, bool bSnap)
 {
 	if (GetController() == nullptr)
@@ -77,7 +77,7 @@ void Ship::StopFollowShipYaw()
 	CameraFollowYaw = Yaw;
 }
 
-// ↓ : 카메라 요(따라가기 + W A S D 회전량) 를 빠르게 배 정면으로. 다 오면 멈춤
+// S : 카메라 요(따라가기 + 화살표 회전량) 를 빠르게 배 정면으로. 다 오면 멈춤
 void Ship::RecenterCamera(float DeltaTime)
 {
 	if (!bRecentering || GetController() == nullptr)
@@ -181,7 +181,7 @@ void Ship::Initialize()
 		SpringArm->SetRelativeRotation({ 12.0f, 0.0f, 0.0f });
 	}
 
-	SpringArm->bUsePawnControlRotation = true;	// ★ 컨트롤러 회전(W A S D → CameraMove) 을 따라 돎. 없으면 회전 키가 안 먹음
+	SpringArm->bUsePawnControlRotation = true;	// ★ 컨트롤러 회전(화살표 → CameraMove) 을 따라 돎. 없으면 회전 키가 안 먹음
 
 	PlayerCamera = new FPCameraComponent(this);
 	PlayerCamera->SetupAttachment(SpringArm);
@@ -193,7 +193,7 @@ void Ship::Initialize()
 
 	Controller->GetInputComponent().BindMethod("IA_SetMoveTriangel", this, EKeyState::Pressed, &Ship::Move);
 
-	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (W A S D · 휠 · Tab · F9)
+	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (화살표 · 휠 · Tab · F9)
 	Input_KMCannon::Setup(Controller->GetInputComponent(), this, &Ship::CannonInput);	//대포 키 등록 + 연결 (Enter + 1 ~ 6)
 	Weapons.Init(GetWorld());
 	Controller->Possess(this);
@@ -239,31 +239,29 @@ void Ship::Tick()
 
 void Ship::Move(FInputValue Value)
 {
-	// 왼Shift 누른 채 ↑↓ : 배를 움직이지 않고 스프링암 길이만 조절
+	// 왼Shift 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 배 안 움직임
 	if (IsLShiftDown())
 	{
-		// ↑ = Value.Y +1 → 짧아짐 / ↓ = -1 → 길어짐
-		AddArmLength(-Value.Y * ArmZoomSpeed * GetWorld()->GetGameTimer()->DeltaTime());
 		return;
 	}
 
 	//std::cout << "Actor Move [ " << GetActorLocation().x << " : " << GetActorLocation().y << " : " << GetActorLocation().z << " ]\n";
 	float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();
 
-	// ← → : 배 요 회전 (→ = 오른쪽으로). 카메라는 Tick 의 FollowShipYaw 가 늦게 따라감
+	// A D : 배 요 회전 (D = 오른쪽으로). 카메라는 Tick 의 FollowShipYaw 가 늦게 따라감
 	FPVector3 Rot = GetActorRotation();
 	Rot.y += Value.X * ShipTurnSpeed * DeltaTime;
 	SetActorRotation(Rot);
 	TurnInput = Value.X;	// 롤 : Tick 의 UpdateRoll
 
-	// ↓ : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
+	// S : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
 	if (Value.Y < 0.0f)
 	{
 		bRecentering = true;
 		return;
 	}
 
-	// ↑ : 배 앞방향으로 앞 (항해와 같은 앞 = +Z 기준)
+	// W : 배 앞방향으로 앞 (항해와 같은 앞 = +Z 기준)
 	float Yaw = Rot.y * 3.14159265f / 180.0f;
 	FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
 	float mov = 10.0f;
@@ -272,9 +270,11 @@ void Ship::Move(FInputValue Value)
 
 void Ship::CameraMove(FInputValue value)
 {
-	// 왼Shift 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 카메라 회전 안 함
+	// 왼Shift 누른 채 ↑↓ : 카메라를 돌리지 않고 스프링암 길이만 조절
 	if (IsLShiftDown())
 	{
+		// ↑ = Value.Y +1 → 짧아짐 / ↓ = -1 → 길어짐
+		AddArmLength(-value.Y * ArmZoomSpeed * GetWorld()->GetGameTimer()->DeltaTime());
 		return;
 	}
 
@@ -300,7 +300,7 @@ void Ship::CameraMouseLook(FInputValue Value)
 		return;
 	}
 
-	// Value = 이번 이벤트 픽셀 이동 (오른쪽 +, 아래 +). 마우스 위로 = W 와 같은 쪽
+	// Value = 이번 이벤트 픽셀 이동 (오른쪽 +, 아래 +). 마우스 위로 = ↑ 와 같은 쪽
 	TurnCamera(Value.X * MouseLookSpeed, -Value.Y * MouseLookSpeed);
 }
 
@@ -317,11 +317,11 @@ void Ship::TurnCamera(float move_x, float move_y)
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
 
-	// A D · 마우스 좌우 : 사용자 회전이 우선 → 배 정면으로 따라가던 것 멈춤
+	// ← → · 마우스 좌우 : 사용자 회전이 우선 → 배 정면으로 따라가던 것 멈춤
 	if (move_x != 0.0f)
 	{
 		StopFollowShipYaw();
-		bRecentering = false;	// ↓ 로 돌아오던 것도 멈춤
+		bRecentering = false;	// S 로 돌아오던 것도 멈춤
 	}
 
 	AddControllerYawInput(YawDelta);
@@ -369,15 +369,15 @@ void Ship::AdjustPivot(float DeltaTime)
 
 	float Step = PivotMoveSpeed * DeltaTime;
 	FPVector3 Pivot = CameraPivot->GetRelativeLocation();
-	Pivot.x += Axis('A', 'Q') * Step;	// 증가 / 감소 (좌우)  //Pivot.x += Axis('Q', 'A') * Step;	// Q 증가 / A 감소 (좌우)
+	Pivot.x += Axis('D', 'A') * Step;	// 증가 / 감소 (좌우)  //Pivot.x += Axis('Q', 'A') * Step;	// Q 증가 / A 감소 (좌우)
 	Pivot.y += Axis('W', 'S') * Step;	// 올림 / 내림 (높이)
-	Pivot.z += Axis('D', 'E') * Step;	// 증가 / 감소 (앞뒤)  //Pivot.z += Axis('E', 'D') * Step;	// E 증가 / D 감소 (앞뒤)
+	Pivot.z += Axis('E', 'Q') * Step;	// 증가 / 감소 (앞뒤)  //Pivot.z += Axis('E', 'D') * Step;	// E 증가 / D 감소 (앞뒤)
 
 	CameraPivot->SetRelativeLocation(Pivot);
 }
 void Ship::ToggleCameraMode(FInputValue Value)
 {
-	// 모드만 바꿈 (W A S D 회전 방향 · V + 숫자 위치 표가 바뀜). 카메라 위치는 V + 숫자 로
+	// 모드만 바꿈 (화살표 회전 방향 · V + 숫자 위치 표가 바뀜). 카메라 위치는 V + 숫자 로
 	CameraMode = (CameraMode == ECameraMode::ThirdPerson) ? ECameraMode::FirstPerson : ECameraMode::ThirdPerson;
 }
 
@@ -442,8 +442,8 @@ void Ship::BlendCamera(const FCameraPreset& A, int To, float t)
 	}
 	const FCameraPreset& B = CameraPresets[To];
 	ApplyCamera({ A.ArmLength + (B.ArmLength - A.ArmLength) * t,
-	              A.Pivot + (B.Pivot - A.Pivot) * t,
-	              A.Rotation + (B.Rotation - A.Rotation) * t });
+				  A.Pivot + (B.Pivot - A.Pivot) * t,
+				  A.Rotation + (B.Rotation - A.Rotation) * t });
 }
 
 void Ship::SetCameraPresets(const std::vector<FCameraPreset>& Presets)

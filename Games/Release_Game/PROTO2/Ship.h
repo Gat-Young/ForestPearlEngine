@@ -133,6 +133,7 @@ public:
 	void ApplyCamera(const FCameraPreset& P);
 	FPVector3 GetLookTarget() const;	// 카메라가 보는 쪽 먼 점 (Space 사격 목표)
 	FCameraPreset GetCamera() const;	// 지금 카메라 (길이 · 회전 중심 · 스프링암 회전)
+	FPVector3 GetArmWorldRotation() const;	// 스프링암 실제(월드) 회전 (GetComponentRotation)
 	void BlendCamera(const FCameraPreset& From, int To, float t);	// 컷씬 : From → To 번 위치 사이 t (0 ~ 1)
 	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
 

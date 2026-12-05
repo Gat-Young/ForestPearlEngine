@@ -20,6 +20,7 @@ private:
 	//UI 요소들
 	FPTextComponent* FPSText;
 	FPTextComponent* CameraInfoText;	// 스프링암 길이 + 회전 중심 위치
+	FPTextComponent* CameraRotText;		// 카메라 회전 (프리셋 회전 · 화살표 회전 · 스프링암 실제 회전)
 
 	//게임 상태 (KMGameMode 를 읽기만)
 	bool bResultShow = false;			// 결과 상태일 때만

@@ -159,7 +159,7 @@ void Ship::Initialize()
 	SpringArm = new FPSpringArmComponent(this);
 	SpringArm->SetupAttachment(CameraPivot);
 	SpringArm->SetRelativeLocation({ 0.0f, 0.0f, 0.0f });	// 꼭 0 (위 설명)
-	SpringArm->AddRelativeRotation({ 12.0f, 0.f, 0.0f });
+	SpringArm->SetRelativeRotation({ 12.0f, 0.f, 0.0f });
 	SpringArm->TargetArmLength = 42.0f;
 	ArmLengthMax = SpringArm->TargetArmLength + 100.f;	// 길어지는 한계 = 지금 길이
 	//SpringArm->AddRelativeRotation({ 0.0f, -19.0f, 0.0f });
@@ -432,6 +432,11 @@ FPVector3 Ship::GetLookTarget() const
 FCameraPreset Ship::GetCamera() const
 {
 	return { SpringArm->TargetArmLength, CameraPivot->GetRelativeLocation(), SpringArm->GetRelativeTransform().Rotation };
+}
+
+FPVector3 Ship::GetArmWorldRotation() const
+{
+	return SpringArm->GetComponentRotation();
 }
 
 void Ship::BlendCamera(const FCameraPreset& A, int To, float t)

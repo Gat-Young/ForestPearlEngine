@@ -180,12 +180,19 @@ void UI::ShowCameraInfo()
 		return;
 	}
 
-	FPVector3 Pivot = PlayerShip->GetPivotLocation();
-	TCHAR text[128];
-	_stprintf_s(text, _T("[%s] Arm=%.1f (min %.1f / max %.1f)   Pivot=(%.1f, %.1f, %.1f)"),
+	// Arm · Pivot · Rotation = Camera.json 프리셋에 그대로 옮겨 적는 값. Turn = 화살표 · 마우스로 그 위에 더 돌린 양 (요, 피치)
+	FCameraPreset Cam = PlayerShip->GetCamera();
+	float TurnYaw, TurnPitch;
+	PlayerShip->GetCameraTurn(TurnYaw, TurnPitch);
+	FPVector3 ArmRot = PlayerShip->GetArmWorldRotation();	// 실제로 보는 방향 (월드)
+	TCHAR text[256];
+	_stprintf_s(text, _T("[%s] Arm=%.1f (min %.1f / max %.1f)   Pivot=(%.1f, %.1f, %.1f)   Rotation=(%.1f, %.1f, %.1f)   Turn=(%.1f, %.1f)   SpringArm=(%.1f, %.1f, %.1f)"),
 		(PlayerShip->CameraMode == ECameraMode::FirstPerson) ? _T("1인칭") : _T("3인칭"),
-		PlayerShip->GetArmLength(), PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
-		Pivot.x, Pivot.y, Pivot.z);
+		Cam.ArmLength, PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
+		Cam.Pivot.x, Cam.Pivot.y, Cam.Pivot.z,
+		Cam.Rotation.x, Cam.Rotation.y, Cam.Rotation.z,
+		TurnYaw, TurnPitch,
+		ArmRot.x, ArmRot.y, ArmRot.z);
 	CameraInfoText->SetTextData(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
 }
 

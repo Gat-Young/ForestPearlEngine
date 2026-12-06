@@ -2,7 +2,7 @@
     "Material": {
         "Name": "bottom_Object_17_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "DefaultPBRPixelShader",
+        "PixelShader": "FrigatePBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

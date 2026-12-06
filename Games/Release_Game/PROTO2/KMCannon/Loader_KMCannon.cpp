@@ -120,4 +120,44 @@ void Loader_KMCannon::LoadAssets()
 		for (int i = Frigate::MESH_FIRST; i <= Frigate::MESH_LAST; ++i)
 			AssetLoader->LoadStaticMesh("KM/frigate/Object_" + std::to_string(i) + "_StaticMesh.json", AssetOwner::User);
 	}
+	//배 (turtleship.fbx) : 0단계 임시 목록. 1단계에서 폴더 자동 로드로 바뀜
+	{
+		static const char* Textures[] =
+		{
+			"Bottom", "Dark_metal", "Door_handle", "Head_metal", "Paddle",
+			"Sail", "Wood_dark", "Wood_light", "Wood_middle", "Wood_window",
+		};
+		for (const char* T : Textures)
+		{
+			AssetLoader->LoadTexture(std::string("KM/turtleship/") + T + "_baseColor_png.json", AssetOwner::User);
+			AssetLoader->LoadTexture(std::string("KM/turtleship/") + T + "_normal_png.json", AssetOwner::User);
+		}
+
+		static const char* Materials[] =
+		{
+			"bottom_Object_7_StaticMesh_MaterialInstance.json",
+			"door_handle_Object_9_StaticMesh_MaterialInstance.json",
+			"head_metal_Object_11_StaticMesh_MaterialInstance.json",
+			"wood_light_Object_13_StaticMesh_MaterialInstance.json",
+			"wood_light_Object_15_StaticMesh_MaterialInstance.json",
+			"bottom_Object_17_StaticMesh_MaterialInstance.json",
+			"paddle_Object_19_StaticMesh_MaterialInstance.json",
+			"wood_light_Object_21_StaticMesh_MaterialInstance.json",
+			"sail_Object_22_StaticMesh_MaterialInstance.json",
+			"wood_light_Object_24_StaticMesh_MaterialInstance.json",
+			"sail_Object_25_StaticMesh_MaterialInstance.json",
+			"dark_metal_Object_27_StaticMesh_MaterialInstance.json",
+			"wood_dark_Object_29_StaticMesh_MaterialInstance.json",
+			"wood_light_Object_31_StaticMesh_MaterialInstance.json",
+			"wood_middle_Object_33_StaticMesh_MaterialInstance.json",
+			"wood_window_Object_35_StaticMesh_MaterialInstance.json",
+		};
+		for (const char* M : Materials)
+			AssetLoader->LoadMaterial(std::string("KM/turtleship/") + M, AssetOwner::User);
+
+		//메쉬 파일 이름은 그대로 (Object_7_StaticMesh.json), 안의 "Name" 만 turtleship_ 접두사 (frigate 와 이름 겹침 방지)
+		//Icosphere 는 머티리얼이 없는 보조 오브젝트라 안 읽음
+		for (int i : Frigate::TURTLE_MESH_IDS)
+			AssetLoader->LoadStaticMesh("KM/turtleship/Object_" + std::to_string(i) + "_StaticMesh.json", AssetOwner::User);
+	}
 }

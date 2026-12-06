@@ -2,7 +2,7 @@
     "Material": {
         "Name": "head_metal_Object_11_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "DefaultPBRPixelShader",
+        "PixelShader": "FrigatePBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

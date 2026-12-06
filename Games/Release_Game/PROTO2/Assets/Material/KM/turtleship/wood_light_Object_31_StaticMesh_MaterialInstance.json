@@ -2,7 +2,7 @@
     "Material": {
         "Name": "wood_light_Object_31_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "DefaultPBRPixelShader",
+        "PixelShader": "FrigatePBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

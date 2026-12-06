@@ -2,7 +2,7 @@
     "Material": {
         "Name": "dark_metal_Material",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "DefaultPBRPixelShader",
+        "PixelShader": "FrigatePBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

@@ -1,9 +1,9 @@
 {
-    "Name": "Object_24_StaticMesh",
+    "Name": "turtleship_Object_24_StaticMesh",
     "NodeName": "turtleship_Object_24",
     "MeshData": [
         {
-            "Path": "turtleship/turtleship.fbx",
+            "Path": "KM/turtleship/turtleship.fbx",
             "Topology": "TRIANGLELIST"
         }
     ],

@@ -97,7 +97,7 @@ public:
 	void CameraZoom(FInputValue Value);
 
 	float MouseLookSpeed = 0.4f;	// 마우스 1픽셀당 회전 (도)
-	bool bMouseLookNeedsRButton = false;	// false = 마우스 움직이면 항상 회전 (기본) / true = 오른쪽 버튼 누른 동안만
+	bool bMouseLookNeedsRButton = true;	// false = 마우스 움직이면 항상 회전 (기본) / true = 오른쪽 버튼 누른 동안만
 
 	// 스프링암 길이 제한 (왼Shift + ↑↓, 마우스 휠 공통)
 	float ArmLengthMin = 1.0f;		// 짧아지는 한계 : UI 숫자 보면서 정함

@@ -1484,12 +1484,12 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
 	ClipCB.ReflectionViewProj = ReflectionViewProj;
+	ClipCB.ReflectionWeight = ReflectionWeight;
 	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
-	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, b12)
-	RenderingData::PlanarReflectionWeightConstBuffer ReflectionWeightCB;
-	ReflectionWeightCB.ReflectionWeight = ReflectionWeight;
-	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ReflectionWeightCB), 0, sizeof(RenderingData::PlanarReflectionWeightConstBuffer));
+	//Specular IBL과 Planar Reflection을 섞는 가중치도 같은 버퍼(ClipPlanarReflectionConstBuffer)에 담겨 전달됨
+	//(Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩)
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
 	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 
@@ -1829,12 +1829,13 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 	ClipCB.GlobalClipPlane = ClipPlane;
 	ClipCB.ClipPlaneEnabled = bClipPlaneEnabled ? 1 : 0;
 	ClipCB.ReflectionViewProj = ReflectionViewProj;
+	ClipCB.ReflectionWeight = ReflectionWeight;
 	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
-	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, b12, Material이 아니라 반사 컴포넌트가 공급)
-	RenderingData::PlanarReflectionWeightConstBuffer ReflectionWeightCB;
-	ReflectionWeightCB.ReflectionWeight = ReflectionWeight;
-	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ReflectionWeightCB), 0, sizeof(RenderingData::PlanarReflectionWeightConstBuffer));
+	//Specular IBL과 Planar Reflection을 섞는 가중치(ReflectionWeight, Material이 아니라 반사 컴포넌트가 공급)도
+	//같은 버퍼(ClipPlanarReflectionConstBuffer)에 담겨 전달됨
+	//(Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩)
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
 	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 
@@ -2529,11 +2530,11 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 
 	RenderingData::ClipPlanarReflectionConstBuffer OceanClipCB;
 	OceanClipCB.ReflectionViewProj = OceanReflectionViewProj;
+	OceanClipCB.ReflectionWeight = OceanReflectionWeight;
 	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&OceanClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
-	RenderingData::PlanarReflectionWeightConstBuffer OceanReflectionWeightCB;
-	OceanReflectionWeightCB.ReflectionWeight = OceanReflectionWeight;
-	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&OceanReflectionWeightCB), 0, sizeof(RenderingData::PlanarReflectionWeightConstBuffer));
+	//Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&OceanClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
 	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 

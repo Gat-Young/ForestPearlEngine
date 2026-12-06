@@ -2,10 +2,16 @@
 //
 // Planar Reflection 계산 전용 (FPPlanarReflectionComponent가 캡처한 RenderTarget을 사용)
 // - PBR과 동일한 F0 계산식을 그대로 가진다 (PBRMaterialData.hlsli의 Material을 그대로 사용)
-// - Planar Reflection은 별도 함수로 계산하고, PBR.hlsli(CalculatePBR)에서
-//   Specular IBL과 서로 보완하는 반사광으로 합쳐서 사용한다
-// - ReflectionWeight는 Material이 아니라 반사 컴포넌트(FPPlanarReflectionComponent)가 공급하며,
-//   Pixel Shader 고정 슬롯 b12에 바인딩된다
+// - 이 파일은 Fresnel이 적용된 Planar Reflection 색상만 돌려준다
+//   PBR.hlsli(CalculatePBR)은 IBL/Planar Reflection을 계산하지 않으므로, 이 색상과
+//   IBL.hlsli(CalculateIBL)의 결과를 ReflectionWeight로 섞는 합성은 CalculatePlanarReflectionColor를
+//   직접 호출하는 Pixel Shader가 담당한다
+// - GlobalClipPlane/ClipPlaneEnabled/ReflectionViewProj는 VS의 ClipPlanarReflectionConstantBuffer(b13)와
+//   동일한 레이아웃이며, ReflectionWeight도 Material이 아니라 반사 컴포넌트(FPPlanarReflectionComponent)가
+//   값을 채워서 같은 버퍼를 Pixel Shader에도 공급한다
+// - Pixel Shader 쪽은 b13이 아니라 b12에 바인딩된다 (CascadeShadow.hlsli의 CascadeShadowConstBuffer가
+//   이미 Pixel Shader b13을 쓰고 있어서, VS와 같은 슬롯 번호를 쓰면 같은 Pixel Shader 안에서 두
+//   cbuffer가 register(b13)을 두고 충돌한다)
 //
 //
 
@@ -19,14 +25,23 @@
 Texture2D PlanarReflectionTex : register(t122);
 SamplerState PlanarReflectionSampler : register(s12);
 
-//반사 컴포넌트가 공급하는 반사 가중치 (Material이 아니라 PlanarReflectionComponent가 값을 채움, 고정 슬롯 b12)
-cbuffer PlanarReflectionConstBuffer : register(b12)
+//Planar Reflection Clip Plane / ReflectionViewProj / ReflectionWeight 상수 버퍼
+//VS의 동명 버퍼(b13)와 같은 레이아웃에 ReflectionWeight를 추가로 담아 함께 보내지만,
+//Pixel Shader에서는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 고정 슬롯 b12에 바인딩한다
+//(ReflectionWeight는 Material이 아니라 PlanarReflectionComponent가 값을 채움)
+//cbuffer 멤버는 HLSL에서 전역 심볼이 되므로, LightData.hlsli의 LightConstBuffer가 이미 쓰는
+//"Padding"과 이름이 겹치지 않도록 이 버퍼의 패딩 필드는 ClipPlanarReflectionPadding으로 둔다
+cbuffer ClipPlanarReflectionConstantBuffer : register(b12)
 {
+    float4 GlobalClipPlane;
+    uint ClipPlaneEnabled;
+    float3 ClipPlanarReflectionPadding;
+    matrix ReflectionViewProj;
     float ReflectionWeight;
-    float3 PlanarReflectionPadding;
+    float3 ReflectionWeightPadding;
 };
 
-//PBR.hlsli의 F0 계산식(CalculatePBR 132줄)과 동일한 공식
+//PBR.hlsli의 F0 계산식(CalculatePBR 내부)과 동일한 공식
 float4 CalculatePlanarReflectionF0(float4 BaseColor, float Metallic)
 {
     return lerp(0.08f * Material.Specular, BaseColor, Metallic);
@@ -42,10 +57,10 @@ float3 SamplePlanarReflection(float4 ReflectionClip)
     return PlanarReflectionTex.Sample(PlanarReflectionSampler, ReflectionUV).rgb;
 }
 
-//Specular IBL과 Planar Reflection을 서로 보완하는 반사광으로 합성한다.
-//Planar Reflection 쪽에도 PBR과 동일한 F0 기반 Fresnel을 적용해서 Specular IBL과 톤을 맞추고,
-//ReflectionWeight(반사 컴포넌트 공급)만큼만 Planar Reflection으로 섞는다 (Specular IBL을 완전히 대체하지 않음)
-float3 CombinePlanarReflection(float3 SpecularIBL, float4 ReflectionClip, float3 WorldNormal, float3 WorldViewDir, float4 BaseColor, float Metallic)
+//Planar Reflection 색상에 PBR과 동일한 F0 기반 Fresnel을 적용해서 Specular IBL과 톤을 맞춘다.
+//IBL과의 합성(ReflectionWeight로 섞는 것)은 이 함수가 하지 않고, 이 함수와 CalculateIBL을
+//각각 독립적으로 호출하는 Pixel Shader가 담당한다
+float3 CalculatePlanarReflectionColor(float4 ReflectionClip, float3 WorldNormal, float3 WorldViewDir, float4 BaseColor, float Metallic)
 {
     float4 F0 = CalculatePlanarReflectionF0(BaseColor, Metallic);
 
@@ -53,9 +68,7 @@ float3 CombinePlanarReflection(float3 SpecularIBL, float4 ReflectionClip, float3
     float F90 = saturate(50.0f * F0.g);
     float3 Fresnel = F0.rgb + (float3(F90, F90, F90) - F0.rgb) * pow(1.0f - NdotV, 5.0f);
 
-    float3 PlanarColor = SamplePlanarReflection(ReflectionClip) * Fresnel;
-
-    return lerp(SpecularIBL, PlanarColor, saturate(ReflectionWeight));
+    return SamplePlanarReflection(ReflectionClip) * Fresnel;
 }
 
 #endif

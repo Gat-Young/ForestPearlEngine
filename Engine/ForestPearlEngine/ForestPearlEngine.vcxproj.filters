@@ -139,6 +139,12 @@
     <Filter Include="Assets\ShaderResource\Common\FX">
       <UniqueIdentifier>{eedbd31d-c849-4504-af2c-2fd9a4f47364}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\ShaderResource\Common\Material">
+      <UniqueIdentifier>{31589a88-4a00-491d-9d0b-66f7cd1e0b2e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\ShaderResource\Common\PlanarReflection">
+      <UniqueIdentifier>{b3ddc438-bc04-4b73-97b6-f3c4c926dbc5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -696,6 +702,15 @@
     </None>
     <None Include="Assets\Shader\IBLPrefilterConvolutionPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\PBRMaterialData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\PlanarReflection.hlsli">
+      <Filter>Assets\ShaderResource\Common\PlanarReflection</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

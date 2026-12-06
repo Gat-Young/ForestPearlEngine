@@ -83,5 +83,15 @@ float4 PS_Main(
     //Cascade Shadow : DirectLighting에만 곱해지도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
     float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
 
-    return CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow, float4(0.0f, 0.0f, 0.0f, 1.0f));
+    float3 DirectLighting, Emissive;
+    float Alpha;
+    CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow, DirectLighting, Emissive, Alpha);
+
+    //IBL과 Planar Reflection은 CalculatePBR과 동일한 원본 Surface 데이터를 그대로 넘겨받아서 각각 독립적으로 계산
+    float3 IBL = CalculatePBRIBL(SurfaceData, posv, N, T, mWV, mView, mInverseView);
+    float3 PlanarReflection = CalculatePBRPlanarReflection(SurfaceData, posv, N, T, mWV, mView, mInverseView, float4(0.0f, 0.0f, 0.0f, 1.0f));
+
+    float3 IndirectLighting = lerp(IBL, PlanarReflection, saturate(ReflectionWeight)) * LightColor.rgb * LightIntensity;
+
+    return float4(DirectLighting + IndirectLighting + Emissive, Alpha);
 }

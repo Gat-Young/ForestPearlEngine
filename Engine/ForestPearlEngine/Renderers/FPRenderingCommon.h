@@ -992,6 +992,9 @@ struct PlanarReflectionProxy
 	//Reflection Plane / Matrix
 	FPVector4* Plane = nullptr;
 	FPMatrix* ReflectionMatrix = nullptr;
+
+	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, Pixel Shader b12)
+	float* ReflectionWeight = nullptr;
 };
 
 struct UIContextProxy
@@ -1302,6 +1305,14 @@ namespace RenderingData
 		FPMatrix ReflectionViewProj;
 	};
 
+	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, 고정 슬롯 b12, Pixel Shader)
+	//Material이 아니라 FPPlanarReflectionComponent(반사 컴포넌트)가 값을 공급한다
+	struct alignas(16) PlanarReflectionWeightConstBuffer
+	{
+		float ReflectionWeight = 0.0f;
+		float Padding[3] = {};
+	};
+
 	//IBL PrefilteredMap 굽기용 : 밉 레벨마다 바뀌는 Roughness (IBLPrefilterConvolutionPixelShader.psh, b1)
 	struct alignas(16) IBLPrefilterConstBuffer
 	{
@@ -1309,11 +1320,12 @@ namespace RenderingData
 		float Padding[3] = {};
 	};
 
-	//RenderTarget 이름별로 캐싱된 ReflectionMatrix/Plane (Renderer::PlanarReflectionCache 참고)
+	//RenderTarget 이름별로 캐싱된 ReflectionMatrix/Plane/ReflectionWeight (Renderer::PlanarReflectionCache 참고)
 	struct PlanarReflectionCacheData
 	{
 		FPMatrix ReflectionMatrix;
 		FPVector4 Plane;
+		float ReflectionWeight = 1.0f;
 	};
 
 	struct LightRenderItem
@@ -1457,6 +1469,7 @@ namespace RenderingData
 
 		FPVector4 Plane;
 		FPMatrix ReflectionMatrix;
+		float ReflectionWeight = 1.0f;
 	};
 
 	struct GizmoRenderItemCompare

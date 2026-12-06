@@ -7,7 +7,7 @@
         "BlendState": "BS_ADD",
         "Details": "Opaque",
         "bIsSky": false,
-        "bUsePlanarForwardReflections": false,
+        "bUsePlanarForwardReflections": true,
         "Parameters": [
             {
                 "Type": "PS",
@@ -30,6 +30,12 @@
             "Parameter": "BumpTex",
             "Asset": "Default_Texture512",
             "TextureType": "Texture2D"
+          },
+          {
+            "Type": "PS",
+            "Parameter": "PlanarReflectionTex",
+            "Asset": "Ocean_RenderTarget",
+            "TextureType": "RenderTargetTexture2D"
           }
         ],
         "Samplers": [
@@ -37,6 +43,11 @@
                 "Type": "PS",
                 "Parameter": "BumpWrap",
                 "SamplerType": "Filter_Bi_Linear_Sampler_Wrap"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "PlanarReflectionSampler",
+                "SamplerType": "Filter_Bi_Linear_Sampler_CLAMP"
             }
         ]
     }

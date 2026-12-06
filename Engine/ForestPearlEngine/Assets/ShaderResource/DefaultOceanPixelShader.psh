@@ -74,5 +74,5 @@ float4 PS_Main(
     //Cascade Shadow : DirectLighting에만 곱해지도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
     float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
 
-    return CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
+    return CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow, float4(0.0f, 0.0f, 0.0f, 1.0f));
 }

@@ -10,6 +10,8 @@
 #include "BumpMapping.hlsli"
 #include "LightData.hlsli"
 #include "IBL.hlsli"
+#include "PBRMaterialData.hlsli"
+#include "PlanarReflection.hlsli"
 
 #define     PI                  3.14159265359f
 
@@ -26,27 +28,7 @@ struct PBRSurfaceData
     float3 Emissive;
 };
 
-//상수 버퍼로 넘겨받을 구조체 (64B)
-struct MATERIAL
-{
-    float4 BaseColor;
-    
-    float Metallic;
-    float Roughness;
-    float AmbientOcclusion;
-    float NormalStrength;
-    
-    float3 Emissive;
-    float EmissiveIntensity;
-    
-    float Specular;
-    float3 Padding;
-};
-
-cbuffer MaterialConstBuffer : register(b3)
-{
-    MATERIAL Material;
-};
+//MATERIAL 구조체 / MaterialConstBuffer(b3)는 PBRMaterialData.hlsli로 분리됨 (LightData.hlsli와 동일한 패턴)
 
 //SkyLight 상수버퍼 (PixelLight.hlsli와 동일, IBL 간접광에 색상/강도를 곱하는 용도)
 cbuffer SkyLightConstantBuffer : register(b1)
@@ -109,7 +91,7 @@ float G_CookTorrance(float NoV, float NoL, float NoH, float VoH);
 //해당 구조체에 TextureMap을 통한 값 정보를 담아서 보낸다.
 //없다면 모든 값을 1로하여 보낸다.
 //Shadow : CascadeShadow에서 계산된 값으로, DirectLighting에만 곱해서 적용한다 (IBL/Emissive는 그대로 유지한다)
-float4 CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float Shadow)
+float4 CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float Shadow, float4 ReflectionClip = float4(0.0f, 0.0f, 0.0f, 1.0f))
 {
     PBRSurfaceData MaterialSurfaceData;
     MaterialSurfaceData.BaseColor = InPBRSurfaceData.BaseColor * Material.BaseColor;
@@ -162,7 +144,13 @@ float4 CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, fl
     float3 ViewDir = normalize(-posv.xyz);
     float3 WorldViewDir = normalize(mul(mInverseView, float4(ViewDir, 0.0f)).xyz);
 
-    IndirectLighting += CalculateIBL(WorldNormal, WorldViewDir, MaterialSurfaceData.BaseColor.rgb, MaterialSurfaceData.Roughness, MaterialSurfaceData.Metallic, MaterialSurfaceData.AmbientOcclusion, F0.rgb).rgb * LightColor.rgb * LightIntensity;
+    float3 SpecularIBL = CalculateIBL(WorldNormal, WorldViewDir, MaterialSurfaceData.BaseColor.rgb, MaterialSurfaceData.Roughness, MaterialSurfaceData.Metallic, MaterialSurfaceData.AmbientOcclusion, F0.rgb).rgb;
+
+    //Specular IBL과 Planar Reflection(PlanarReflection.hlsli, 반사 컴포넌트가 ReflectionWeight 공급)을
+    //서로 보완하는 반사광으로 합성 (ReflectionWeight가 0이면 Specular IBL 그대로 유지됨)
+    float3 CombinedReflection = CombinePlanarReflection(SpecularIBL, ReflectionClip, WorldNormal, WorldViewDir, MaterialSurfaceData.BaseColor, MaterialSurfaceData.Metallic);
+
+    IndirectLighting += CombinedReflection * LightColor.rgb * LightIntensity;
 
     //Emissive(자체 발광)는 조명 계산과 무관하게 그대로 더함
     float3 OutLighting = DirectLighting * Shadow + IndirectLighting + MaterialSurfaceData.Emissive;

@@ -120,6 +120,7 @@ float4 PS_Main(
                 float2 uv   : TEXCOORD0,    //[입력] uv (Ocean 전체 평면 기준 0~1)
                 float4 T    : TEXCOORD2,    //[입력] WV 변환된 Tangent (Gerstner Wave 기준 계산)
                 float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 Normal (Gerstner Wave 기준 계산)
+                float4 ReflectionClip : TEXCOORD4,  //[입력] VS에서 ReflectionViewProj로 계산한 반사 카메라 클립좌표 (w는 미분할)
                 bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 뒷 메쉬 판단
                 ) : SV_TARGET
 {
@@ -156,7 +157,8 @@ float4 PS_Main(
     //Cascade Shadow : DirectLighting에만 적용되도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
     float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
     
-    float4 PBRColor = CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
+    //Specular IBL과 Planar Reflection(반사 컴포넌트가 ReflectionWeight 공급)을 PBR.hlsli 내부에서 합성
+    float4 PBRColor = CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow, ReflectionClip);
 
     return PBRColor;
 

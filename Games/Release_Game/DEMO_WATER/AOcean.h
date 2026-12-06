@@ -3,6 +3,7 @@
 
 class FPOceanComponent;
 class FPStaticMeshComponent;
+class FPPlanarReflectionComponent;
 
 class AOcean : public FPActor
 {
@@ -11,6 +12,9 @@ private:
 
 	// 수면 위에 떠 있는, Ocean보다 작은 Plane (Material은 Ocean과 동일한 BumpWaterMaterial)
 	FPStaticMeshComponent* FloatingPlane;
+
+	// Ocean이 반사면으로서 주변 장면을 캡처하는 반사 컴포넌트 (ALake와 동일한 패턴)
+	FPPlanarReflectionComponent* ReflectionComponent;
 
 	bool bBumpEnabled = true;
 	bool bBumpTextureEnabled = true;

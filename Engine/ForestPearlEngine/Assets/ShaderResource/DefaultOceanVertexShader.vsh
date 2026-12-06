@@ -34,6 +34,15 @@ cbuffer ObejctConstBuffer : register(b0)
     matrix mInverseTranseposeWVP;
 };
 
+//Planar Reflection Clip Plane / ReflectionViewProj 상수 버퍼 (고정 슬롯 b13, Ocean 자신의 반사 소비용)
+cbuffer ClipPlanarReflectionConstantBuffer : register(b13)
+{
+    float4 GlobalClipPlane;
+    uint ClipPlaneEnabled;
+    float3 Padding;
+    matrix ReflectionViewProj;
+};
+
 //VS 출력 구조체 (DefaultOceanPixelShader.psh의 PS_Main 입력과 1:1 대응)
 struct VSOutput
 {
@@ -43,6 +52,7 @@ struct VSOutput
     float2 uv   : TEXCOORD0;
     float4 T    : TEXCOORD2;
     float4 N    : TEXCOORD3;
+    float4 ReflectionClip : TEXCOORD4;
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -124,6 +134,10 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     o.uv = VSuv;
     o.T = VST;
     o.N = VSN;
+
+    //반사 카메라의 View*Projection으로 반사 RenderTarget 샘플링용 클립좌표 계산 (w로 나누지 않고 PS에서 나눔)
+    float4 WorldPos = mul(mWorld, DisplacedPos);
+    o.ReflectionClip = mul(ReflectionViewProj, WorldPos);
 
     return o;
 }

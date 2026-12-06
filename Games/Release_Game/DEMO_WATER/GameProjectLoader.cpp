@@ -36,6 +36,11 @@ void LoadAssets()
 {
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
 
+	// Ocean Planar Reflection : Ocean이 반사면으로서 주변 장면을 캡처하는 RenderTarget / DepthStencil
+	// (BumpWaterMaterial이 PlanarReflectionTex로 참조하므로 Material보다 먼저 로드)
+	AssetLoader->LoadRenderTargetTexture2D("Ocean_RenderTarget.json", AssetOwner::User);
+	AssetLoader->LoadDepthStencil("Ocean_DepthStencil.json", AssetOwner::User);
+
 	// Bump Water : Ocean에 Bump 텍스처를 적용하기 위한 전용 Pixel Shader/Texture/Material
 	// (Vertex Shader는 Engine의 DefaultOceanVertexShader를 그대로 재사용)
 	AssetLoader->LoadPixelShader("BumpWaterPixelShader.json", AssetOwner::User);

@@ -1,6 +1,7 @@
 #include "AOcean.h"
 #include "ForestPearlEngine/FPOceanComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
+#include "ForestPearlEngine/FPPlanarReflectionComponent.h"
 #include "ForestPearlEngine/Renderers/FPRenderingCommon.h"
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
@@ -39,6 +40,20 @@ void AOcean::Initialize()
 	PlaneMaterial->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.EmissiveIntensity", 1.0f);
 	PlaneMaterial->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.Specular", 1.0f);
 	FloatingPlane->SetMaterial(PlaneMaterial);
+
+	// 반사 평면/행렬 계산용 컴포넌트. Forward(로컬 +Z)가 평면의 법선이 되므로,
+	// 수면(위 방향, 로컬 +Y)과 일치하도록 90도 회전해서 사용 (ALake와 동일한 패턴)
+	ReflectionComponent = new FPPlanarReflectionComponent(this);
+	ReflectionComponent->SetupAttachment(RootComponent);
+	ReflectionComponent->SetRelativeRotation({ -90.0f, 0.0f, 0.0f });
+
+	std::string OceanReflectionRenderTarget = "Ocean_RenderTarget";
+	std::string OceanReflectionDepthStencil = "Ocean_DepthStencil";
+	ReflectionComponent->SetRenderTarget(OceanReflectionRenderTarget);
+	ReflectionComponent->SetDepthStencil(OceanReflectionDepthStencil);
+
+	// Ocean 자신과 FloatingPlane은 반사 대상(RenderList)에서 제외
+	ReflectionComponent->AddHiddenActor(this);
 }
 
 void AOcean::SetBumpEnabled(bool bEnabled)

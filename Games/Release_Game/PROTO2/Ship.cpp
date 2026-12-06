@@ -225,6 +225,7 @@ void Ship::Tick()
 	FollowShipYaw(GetWorld()->GetGameTimer()->DeltaTime());
 	RecenterCamera(GetWorld()->GetGameTimer()->DeltaTime());
 	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
+	UpdateShipSwitch();
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	//  X : 정지 상태 (W 누르면 Move 에서 풀림)
@@ -240,6 +241,29 @@ void Ship::Tick()
 	}
 
 	__super::Tick();
+}
+
+void Ship::UpdateShipSwitch()
+{
+	// ← → 는 카메라 입력(Pressed)이라 매 프레임 들어옴 → 여기서 "막 눌린 순간" 만 잡음
+	int Dir = 0;
+	if (IsLShiftDown())
+	{
+		if (IsKeyHeld(VK_RIGHT)) Dir = +1;
+		else if (IsKeyHeld(VK_LEFT)) Dir = -1;
+	}
+	bool bPrev = bShipSwitchHeld;
+	bShipSwitchHeld = (Dir != 0);
+	if (Dir == 0 || bPrev || Model == nullptr)
+		return;
+
+	// 로비에서만 (GameMode 없는 레벨은 항상 허용)
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	if (Mode != nullptr && Mode->GetState().Phase != EPhase::Lobby)
+		return;
+
+	Model->NextShipType(Dir);	// 메쉬 · 포구 · Camera.json 함께 바뀜
+	std::cout << "[Ship] ship type : " << Model->GetShipType() << std::endl;
 }
 
 void Ship::Move(FInputValue Value)
@@ -279,7 +303,7 @@ void Ship::Move(FInputValue Value)
 
 void Ship::CameraMove(FInputValue value)
 {
-	// 왼Shift 누른 채 ↑↓ : 카메라를 돌리지 않고 스프링암 길이만 조절
+	// 왼Shift 누른 채 ↑↓ : 카메라를 돌리지 않고 스프링암 길이만 조절 (← → 는 배 바꾸기 = UpdateShipSwitch, 여기선 무시)
 	if (IsLShiftDown())
 	{
 		// ↑ = Value.Y +1 → 짧아짐 / ↓ = -1 → 길어짐

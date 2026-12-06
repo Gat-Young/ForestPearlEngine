@@ -1,5 +1,6 @@
 #include "KMGameMode.h"
 #include "EnemyShip.h"
+#include "ShipModel.h"
 #include "../Ship.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
@@ -7,6 +8,7 @@
 #include <Windows.h>
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 
 namespace
 {
@@ -107,6 +109,7 @@ void KMGameMode::Tick()
 {
 	if (!bStarted) { bStarted = true; Start(); }
 	if (Player == nullptr) { __super::Tick(); return; }
+	UpdateEnemySwitch();
 
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	const PhaseDesc& d = PHASE[(int)State.Phase];
@@ -142,6 +145,29 @@ void KMGameMode::EndBattle(EResult R)
 {
 	State.Result = R;
 	SetPhase(EPhase::Result);
+}
+
+void KMGameMode::UpdateEnemySwitch()
+{
+	// OnKey 는 대포 입력 때만 불려서 매 프레임 확인하려고 Tick 에서
+	int Dir = 0;
+	if (IsKeyHeld(VK_LSHIFT))
+	{
+		if (IsKeyHeld(VK_OEM_PERIOD)) Dir = +1;		// .
+		else if (IsKeyHeld(VK_OEM_COMMA)) Dir = -1;	// ,
+	}
+	bool bPrev = bEnemySwitchHeld;
+	bEnemySwitchHeld = (Dir != 0);
+	if (Dir == 0 || bPrev)
+		return;
+
+	for (EnemyShip* e : Enemies)
+	{
+		ShipModel* M = e->GetModel();
+		if (M == nullptr) continue;
+		M->NextShipType(Dir);
+		std::cout << "[GameMode] enemy ship type : " << M->GetShipType() << std::endl;
+	}
 }
 
 bool KMGameMode::OnKey()

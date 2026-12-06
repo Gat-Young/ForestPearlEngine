@@ -15,6 +15,7 @@ class EnemyShip;
 //  - 레벨 JSON "gamemode": "KMGameMode"
 //  - World 가 GameMode 를 액터보다 먼저 BeginPlay 함 → 첫 Tick 에서 Start
 //  - P + 1 ~ 7 = 그 상태로 강제 SET (초기값으로). Enter = 로비 → 시작, 결과 → 로비로
+//  - 왼Shift + , . = 적 배 종류 이전 · 다음 (테스트용, 상태 상관없이 적 전부)
 //
 class KMGameMode : public GameMode
 {
@@ -22,6 +23,7 @@ class KMGameMode : public GameMode
 	Ship* Player = nullptr;
 	std::vector<EnemyShip*> Enemies;
 	bool bStarted = false;
+	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
@@ -30,6 +32,7 @@ class KMGameMode : public GameMode
 	void Start();
 	void EndBattle(EResult R);
 	void UpdateScore();
+	void UpdateEnemySwitch();			//왼Shift + , . : 적 배 종류 바꾸기
 
 public:
 	virtual void Tick() override;

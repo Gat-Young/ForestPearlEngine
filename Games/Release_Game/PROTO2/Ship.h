@@ -76,6 +76,7 @@ public:
 	// 게임 상태 (쓰는 곳 = KMGameMode)
 	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
 	float SailSpeed = 0.0f;					// 항해 속도 (m/s) : 상태마다 KMGameMode 가 정함
+	bool bSailStopped = false;				// X = 정지 (항해 멈춤) · W = 다시 항해
 
 	// ← → 배 회전
 	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)

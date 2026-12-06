@@ -227,7 +227,12 @@ void Ship::Tick()
 	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
-	if (SailSpeed > 0.0f)
+	//  X : 정지 상태 (W 누르면 Move 에서 풀림)
+	if (IsKeyHeld('X'))
+	{
+		bSailStopped = true;
+	}
+	if (SailSpeed > 0.0f && !bSailStopped)
 	{
 		float Yaw = GetActorRotation().y * 3.14159265f / 180.0f;
 		FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
@@ -261,7 +266,11 @@ void Ship::Move(FInputValue Value)
 		return;
 	}
 
-	// W : 배 앞방향으로 앞 (항해와 같은 앞 = +Z 기준)
+	// W : 배 앞방향으로 앞 (항해와 같은 앞 = +Z 기준). 정지 상태면 다시 자동 항해
+	if (Value.Y > 0.0f)
+	{
+		bSailStopped = false;
+	}
 	float Yaw = Rot.y * 3.14159265f / 180.0f;
 	FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
 	float mov = 10.0f;

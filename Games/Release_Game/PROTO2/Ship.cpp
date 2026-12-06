@@ -226,6 +226,7 @@ void Ship::Tick()
 	RecenterCamera(GetWorld()->GetGameTimer()->DeltaTime());
 	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
 	UpdateShipSwitch();
+	UpdateCameraSave();
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	//  X : 정지 상태 (W 누르면 Move 에서 풀림)
@@ -264,6 +265,26 @@ void Ship::UpdateShipSwitch()
 
 	Model->NextShipType(Dir);	// 메쉬 · 포구 · Camera.json 함께 바뀜
 	std::cout << "[Ship] ship type : " << Model->GetShipType() << std::endl;
+}
+
+void Ship::UpdateCameraSave()
+{
+	bool bPrev = bCameraSaveHeld;
+	bCameraSaveHeld = IsKeyHeld(VK_RSHIFT) && IsKeyHeld('V');
+	if (!bCameraSaveHeld || bPrev || Model == nullptr)
+		return;
+	if (CurrentPreset < 0 || CurrentPreset >= static_cast<int>(CameraPresets.size()))
+		return;
+
+	// 길이 · 회전 중심 · 위아래 기울기(x) 만 지금 값으로. 좌우(y) · 롤(z) 은 화살표로 잠깐 돌린 값이 섞이므로 원래 값 유지
+	FCameraPreset Now = GetCamera();
+	FCameraPreset& Slot = CameraPresets[CurrentPreset];
+	Slot.ArmLength = Now.ArmLength;
+	Slot.Pivot = Now.Pivot;
+	Slot.Rotation.x = Now.Rotation.x;
+
+	Model->SaveCameraPresets(CameraPresets);
+	std::cout << "[Ship] camera saved : " << Model->GetShipType() << " V+" << (CurrentPreset + 1) << std::endl;
 }
 
 void Ship::Move(FInputValue Value)
@@ -440,6 +461,7 @@ void Ship::ApplyCameraPreset(int Index)
 		return;
 	}
 
+	CurrentPreset = Index;
 	ApplyCamera(CameraPresets[Index]);
 }
 

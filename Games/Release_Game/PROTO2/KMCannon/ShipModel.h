@@ -82,6 +82,7 @@ public:
 	bool SetShipType(const std::string& Id);	//없는 id = false (그대로)
 	void NextShipType(int Dir);					//+1 다음 · -1 이전, 끝을 넘으면 반대 끝으로
 	const std::string& GetShipType() const;
+	void SaveCameraPresets(const std::vector<FCameraPreset>& Presets);	//지금 종류의 카메라 위치표 교체 + Model/KM/<id>/Camera.json 덮어쓰기
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);

@@ -79,6 +79,8 @@ public:
 	bool bSailStopped = false;				// X = 정지 (항해 멈춤) · W = 다시 항해
 	bool bShipSwitchHeld = false;			// 왼Shift + ← → 이전 프레임에 눌려 있었나 (누른 순간 한 번만 배 바꾸기)
 	void UpdateShipSwitch();				// 왼Shift + ← → : 배 종류 이전 · 다음 (로비에서만)
+	bool bCameraSaveHeld = false;			// 오른Shift + C 이전 프레임에 눌려 있었나 (누른 순간 한 번만 저장)
+	void UpdateCameraSave();				// 오른Shift + C : 지금 카메라를 마지막 V+숫자 자리에 덮어쓰고 Camera.json 저장
 
 	// ← → 배 회전
 	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)
@@ -131,6 +133,7 @@ public:
 		{ 42.0f, { 0.0f,  8.0f,   0.0f }, { 12.0f, 0.0f, 0.0f } },	// V+3
 		{ 142.0f, { 0.0f,  8.0f,   0.0f }, { 12.0f, 0.0f, 0.0f } },	// V+4
 	};
+	int CurrentPreset = 0;				// 마지막으로 고른 위치 번호 (0 = V+1). 오른Shift + C 가 이 자리에 저장
 	bool SelectCameraPreset();			// V + 숫자가 눌려 있으면 그 위치로 → true
 	void ApplyCameraPreset(int Index);	// Index 번째 위치로 (0 = V+1)
 	void ApplyCamera(const FCameraPreset& P);

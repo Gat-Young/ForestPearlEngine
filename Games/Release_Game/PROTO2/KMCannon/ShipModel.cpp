@@ -112,6 +112,37 @@ void ShipModel::LoadMuzzles(const std::string& Id, Variant& Out)
 	std::cout << "[ShipModel] " << Id << " cannon sides : " << Sides << ", FireAt half angle = " << 180 / (Sides > 0 ? Sides : 4) << " deg" << std::endl;
 }
 
+//FCameraPreset 목록 → Camera.json (사람이 고치기 쉽게 한 줄에 하나)
+void ShipModel::SaveCameraPresets(const std::vector<FCameraPreset>& Presets)
+{
+	Variants[Current].Camera = Presets;		//배를 바꿨다 돌아와도 유지
+
+	std::string Path = FPPathManager::Get().GetAssetPath("Model/KM/" + GetShipType() + "/Camera.json");
+	std::ofstream File(Path, std::ios::trunc);
+	if (!File)
+	{
+		std::cout << "[ShipModel] camera save failed : " << Path << std::endl;
+		return;
+	}
+
+	auto Vec = [](const FPVector3& V)
+	{
+		char Buf[96];
+		snprintf(Buf, sizeof(Buf), "[%.2f, %.2f, %.2f]", V.x, V.y, V.z);
+		return std::string(Buf);
+	};
+	File << "{\n  \"Presets\": [\n";
+	for (size_t i = 0; i < Presets.size(); ++i)
+	{
+		char Len[32];
+		snprintf(Len, sizeof(Len), "%.2f", Presets[i].ArmLength);
+		File << "    { \"ArmLength\": " << Len << ", \"Pivot\": " << Vec(Presets[i].Pivot)
+			<< ", \"Rotation\": " << Vec(Presets[i].Rotation) << " }" << (i + 1 < Presets.size() ? "," : "") << "\n";
+	}
+	File << "  ]\n}\n";
+	std::cout << "[ShipModel] camera saved : " << Path << std::endl;
+}
+
 //Camera.json 의 "Presets" 배열 → FCameraPreset 목록 (n 번째 = V+n, 인칭 상관없음)
 static std::vector<FCameraPreset> ReadCameraPresets(const std::string& Id)
 {

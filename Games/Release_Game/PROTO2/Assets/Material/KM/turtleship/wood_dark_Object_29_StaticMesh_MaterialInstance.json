@@ -50,12 +50,7 @@
         "Samplers": [
             {
                 "Type": "PS",
-                "Parameter": "DiffuseColor",
-                "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
-            },
-            {
-                "Type": "PS",
-                "Parameter": "NormalMap",
+                "Parameter": "Smpler",
                 "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
             }
         ]

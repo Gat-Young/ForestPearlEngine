@@ -39,7 +39,7 @@ void LoadClassRegist()
 	ClassRegistry->Register<Grid>("Grid");
 	ClassRegistry->Register<Axis>("Axis");
 
-	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · Frigate · EnemyShip · KMGameMode · CannonFireEffectSystem
+	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · ShipModel · EnemyShip · KMGameMode · CannonFireEffectSystem
 }
 
 void LoadAssets()
@@ -60,7 +60,7 @@ void LoadAssets()
 	//Water Material Load
 	AssetLoader->LoadMaterial("Water/Water_Material.json", AssetOwner::User);
 
-	Loader_KMCannon::LoadAssets();	//대포 모듈 : 대포 메쉬 + 발사 FX + 배 (Frigate01, PBR)
+	Loader_KMCannon::LoadAssets();	//대포 모듈 : 대포 메쉬 + 발사 FX + 배 (Ships.json 의 종류들, PBR)
 
 }
 

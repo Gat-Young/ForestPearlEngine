@@ -119,7 +119,7 @@ public:
 
 	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 화살표 회전 방향만 다름)
 	//   줄을 늘리면 V+4, V+5 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
-	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (Frigate::BeginPlay 가 읽어 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
+	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (ShipModel 이 배 종류를 고를 때 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
 	//   값 찾기 : 왼Shift + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
 	std::vector<FCameraPreset> CameraPresets =
 	{
@@ -137,7 +137,7 @@ public:
 	void BlendCamera(const FCameraPreset& From, int To, float t);	// 컷씬 : From → To 번 위치 사이 t (0 ~ 1)
 	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
 
-	// 배 모델 : 레벨의 모델(Frigate …) 이 BeginPlay 에서 붙으며 알려 줌 (ShipModel::BeginPlay)
+	// 배 모델 : 레벨의 ShipModel 이 BeginPlay 에서 붙으며 알려 줌 (ShipModel::BeginPlay)
 	ShipModel* Model = nullptr;
 	void SetModel(ShipModel* M) { Model = M; }
 	ShipModel* GetModel() const { return Model; }

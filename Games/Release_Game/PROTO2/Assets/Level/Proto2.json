@@ -83,7 +83,7 @@
     },
 
     {
-      "class": "Frigate",
+      "class": "ShipModel",
       "name": "Frigate01",
       "transform": {
         "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
@@ -93,7 +93,7 @@
     },
 
     {
-      "class": "Frigate",
+      "class": "ShipModel",
       "name": "EnemyShip01_Frigate",
       "transform": {
         "location": { "x": 0.0, "y": 0.0, "z": 60.0 },
@@ -103,7 +103,7 @@
     },
 
     {
-      "class": "Frigate",
+      "class": "ShipModel",
       "name": "EnemyShip02_Frigate",
       "transform": {
         "location": { "x": 30.0, "y": 0.0, "z": 0.0 },
@@ -113,7 +113,7 @@
     },
 
     {
-      "class": "Frigate",
+      "class": "ShipModel",
       "name": "EnemyShip03_Frigate",
       "transform": {
         "location": { "x": -30.0, "y": 0.0, "z": 0.0 },

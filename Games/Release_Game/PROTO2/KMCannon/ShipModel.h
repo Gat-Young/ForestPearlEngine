@@ -3,39 +3,94 @@
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
 #include "CannonBall.h"		//ETeam
+#include "../Ship.h"		//FCameraPreset
+#include <string>
 #include <vector>
 
+class FPSceneComponent;
 class FPStaticMeshComponent;
+class CannonFireFX;
+
+//배 종류 하나 = Assets 폴더 이름 (id) 하나
+//  Model/KM/<id>/Camera.json · Cannon_Muzzles.json, StaticMesh · Material · Texture/KM/<id>/
+struct FShipType
+{
+	std::string Id;							//폴더 이름 (frigate, turtleship …)
+	std::vector<std::string> MeshFiles;		//StaticMesh/KM/<id>/ 안 메쉬 json 파일 이름 (로더가 읽음)
+	std::vector<std::string> MeshNames;		//그 안의 "Name" (컴포넌트가 이 이름으로 메쉬를 찾음)
+};
 
 //////////////////////////////////////////////////////////////////////////////
 //
-// 배 모델 공통 부모 (Frigate, 나중의 다른 배) : 주인(Ship / EnemyShip) 이 모델 종류를 몰라도 시킬 수 있게
+// 배 모델 : 레벨 JSON "class": "ShipModel". 배 종류(frigate, turtleship …)는 코드가 아니라 데이터(폴더)로 구분
+//
+//  - 배 목록 = Assets/Model/KM/Ships.json 의 "Ships" (순서 = 선택 순서, 처음 = 첫 줄)
+//  - Initialize 에서 모든 종류의 메쉬를 미리 만들고 지금 종류만 보임 → SetShipType / NextShipType 로 바꿈
+//  - 포구 · 카메라 위치도 종류마다 따로 (Cannon_Muzzles.json · Camera.json)
 //
 //  BeginPlay 에서 주인을 찾아 붙음 (레벨에 적은 월드 transform 유지)
 //    이름이 "<EnemyShip 이름>_..." → 그 EnemyShip (적)   예) EnemyShip01_Frigate → EnemyShip01
 //    아니면                        → Ship (플레이어)
 //
-//  ※ 자식 BeginPlay 맨 앞에서 __super::BeginPlay()
-//  ※ 자식은 Initialize 에서 메쉬를 Meshes 에 넣음 → SetShown 이 켜고 끔
+//  ponytail: 배 종류 × 배 척수 만큼 메쉬 컴포넌트가 생김. 종류가 수십 개가 되면 바꿀 때 만드는 방식으로
+//  ※ 특정 배만의 기능이 생기면 그때 자식 클래스를 만들고 Fire · FireAt 등을 덮어씀
 //
 class ShipModel : public FPActor
 {
+public:
+	static const std::vector<FShipType>& GetShipTypes();	//Ships.json + 메쉬 폴더 (처음 한 번 읽음)
+
 protected:
-	ETeam MyTeam = ETeam::Player;					//붙은 주인으로 정해짐
-	std::vector<FPStaticMeshComponent*> Meshes;
-	FPVector3 BaseRotation = { 0, 0, 0 };			//붙을 때 주인 기준 회전 (SetRoll 은 이 위에 롤만 더함)
+	struct Muzzle
+	{
+		FPVector3 Pos;			//배 모델 기준 위치 (엔진 축)
+		FPQuaternion Rot;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Y
+	};
+
+	//종류 하나의 실제 데이터
+	struct Variant
+	{
+		std::vector<FPStaticMeshComponent*> Meshes;
+		std::vector<Muzzle> Muzzles;
+		float FireArc = 0.707f;					//FireAt : cos(반각). 포가 향한 방향 수로 정함 : 4방향 = cos 45°, 2방향 = cos 90°
+		std::vector<FCameraPreset> Camera;		//플레이어일 때 Ship 에 넘김 (비면 Ship 기본값)
+	};
+
+	FPSceneComponent* Root = nullptr;
+	std::vector<Variant> Variants;				//GetShipTypes() 와 같은 순서
+	int Current = 0;							//지금 종류
+	bool bShown = true;
+
+	ETeam MyTeam = ETeam::Player;				//붙은 주인으로 정해짐
+	Ship* PlayerOwner = nullptr;				//플레이어 배일 때 주인 (종류 바꾸면 카메라 값 넘김)
+	FPVector3 BaseRotation = { 0, 0, 0 };		//붙을 때 주인 기준 회전 (SetRoll 은 이 위에 롤만 더함)
+	CannonFireFX* FireFX = nullptr;
+	CannonBall* Balls = nullptr;
+
+	const Variant& Cur() const { return Variants[Current]; }
+	static void LoadMuzzles(const std::string& Id, Variant& Out);	//Model/KM/<id>/Cannon_Muzzles.json → Out.Muzzles · Out.FireArc
+	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
+	void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight);	//포구 하나 : 이펙트 + 포탄
+	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
+	void SelectVariant(int Index);				//보이는 메쉬 바꾸기 + 플레이어면 카메라 값
 
 public:
+	virtual void Initialize() override;
 	virtual void BeginPlay() override;
 
-	ETeam GetTeam() const { return MyTeam; }
-	void SetShown(bool bShown);
-	void SetRoll(float Degrees);					//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)
+	//배 종류 : 플레이어(LShift + ← →) · 적(전투 데이터) 모두 이걸로
+	bool SetShipType(const std::string& Id);	//없는 id = false (그대로)
+	void NextShipType(int Dir);					//+1 다음 · -1 이전, 끝을 넘으면 반대 끝으로
+	const std::string& GetShipType() const;
 
-	//모델마다 다름 : 쏜 개수 반환
-	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true) = 0;		//해당 뱃전 일제 사격
-	virtual int FireAt(const FPVector3& Target, bool bLight = false) = 0;	//Target 쪽을 볼 수 있는 포만. 0 = 그쪽에 포 없음
-	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight) = 0;	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
+	ETeam GetTeam() const { return MyTeam; }
+	void SetShown(bool bInShown);
+	void SetRoll(float Degrees);				//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)
+
+	//쏜 개수 반환
+	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)
+	virtual int FireAt(const FPVector3& Target, bool bLight = false);		//Target 쪽을 볼 수 있는 포만 (수평 ±반각 + 경계 겹침). 0 = 그쪽에 포 없음
+	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
 
 	FPVector3 ToLocal(const FPVector3& WorldPoint);	//월드 점 → 모델 기준 (모델 위치 · 회전을 뺌). x < 0 = 왼쪽, +z = 앞
 };

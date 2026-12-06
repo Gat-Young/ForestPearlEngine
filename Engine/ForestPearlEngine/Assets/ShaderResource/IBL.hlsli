@@ -165,9 +165,9 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
     float3 Ambient = (DiffuseLighting + SpecularLighting) * AO;
     
     
-    return float4(Ambient, 1.0f)*0.00000001 + float4(NdotV.xxx, 1.0f);
+    //return float4(Ambient, 1.0f)*0.00000001 + float4(NdotV.xxx, 1.0f);
     
-    //return float4(Ambient, 1.0f);
+    return float4(Ambient, 1.0f);
 }
 
 #endif

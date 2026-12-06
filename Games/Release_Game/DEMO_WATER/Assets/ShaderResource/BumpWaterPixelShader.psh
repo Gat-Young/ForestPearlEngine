@@ -159,11 +159,5 @@ float4 PS_Main(
     float4 PBRColor = CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
 
     return PBRColor;
-    
-    //디버그 : NdotV(보는 각도) 시각화. PBRColor는 거의 0으로 죽이고(0.000001) NdotV를 Grayscale로 덧붙임
-    float3 ViewDir = normalize(-posv.xyz);
-    float NdotV = saturate(dot(normalize(N.xyz), ViewDir));
-
-    return PBRColor * 0.000001f + float4(NdotV.xxx, 1.0f);
 
 }

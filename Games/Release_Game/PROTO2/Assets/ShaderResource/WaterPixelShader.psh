@@ -107,8 +107,8 @@ float4 PS_Main(PSInput input) : SV_TARGET
     //  ※ 물결 노멀이 아닌 면 노멀로 계산 : 물결마다 반사가 깜빡이지 않게
     float NoV = saturate(dot(normalize(input.N.xyz), normalize(-input.posv.xyz)));
     float Fresnel = 0.02f + 0.98f * pow(1.0f - NoV, 5.0f);
-    float ReflectWeight = saturate(ReflectionAmount) * Fresnel;
-
+    float ReflectWeight = saturate(ReflectionAmount) * Fresnel + 0.01;
+   
     //반사에도 그림자 (예전처럼 반사면에 Cascade Shadow가 드리움)
     float3 surface = lerp(Lit.rgb, reflection * Shadow, ReflectWeight);
     return float4(surface, 1.0f);

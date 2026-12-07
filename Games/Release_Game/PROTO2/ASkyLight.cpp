@@ -19,6 +19,11 @@ void ASkyLight::BeginPlay()
 {
 }
 
+void ASkyLight::SetSphereMap(const std::string& Name)
+{
+	SkyLightComponent->SetSphereMap(Name);
+}
+
 void ASkyLight::Tick()
 {
 	__super::Tick();

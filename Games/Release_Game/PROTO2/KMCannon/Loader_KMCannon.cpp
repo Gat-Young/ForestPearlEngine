@@ -66,6 +66,12 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleSide_Material.json", AssetOwner::User);
 	}
 
+	//하늘 : F12 로 바꾸는 SphereMap (Equirectangular, 2:1) · 스카이박스 재질 (ASkyBox · ASkyLight)
+	{
+		AssetLoader->LoadTexture("KM/Sky/Sky_Trapdoor_jpg.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/Sky/Sky_Trapdoor_Material.json", AssetOwner::User);
+	}
+
 	//배 : Ships.json 의 종류마다 폴더 통째로 (Texture · Material · StaticMesh/KM/<id>/)
 	//  배 추가 = 폴더 넣고 Ships.json 에 한 줄. 코드는 안 고침
 	{

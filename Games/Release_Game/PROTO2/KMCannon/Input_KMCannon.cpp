@@ -40,6 +40,7 @@ void Input_KMCannon::AddMappings(FPInputComponent& Input)
 	for (const Shot& S : SHOTS)
 		Input.AddMappingKey(IA_NAME, S.Key, Trigger);
 	Input.AddMappingKey(IA_NAME, '7', Trigger);	//P+7 용 (발사 표엔 없음 → Enter+7 = 아무것도 안 함)
+	Input.AddMappingKey(IA_NAME, '8', Trigger);	//P+8 용 : 다음 전투 (KMGameMode::OnKey)
 }
 
 //Enter 나 숫자가 눌린 순간 : 지금 눌려 있는 키 조합으로 판단 (Enter 만, 숫자만 = 아무것도 안 함)

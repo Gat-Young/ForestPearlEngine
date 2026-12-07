@@ -5,10 +5,13 @@
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "ForestPearlEngine/Utility/FPPathManager.h"
+#include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
 #include <Windows.h>
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <fstream>
 
 namespace
 {
@@ -54,8 +57,39 @@ void KMGameMode::Start()
 	std::vector<FPActor*> Found;
 	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "EnemyShip", Found);
 	for (FPActor* a : Found) Enemies.push_back(static_cast<EnemyShip*>(a));
+	std::sort(Enemies.begin(), Enemies.end(), [](EnemyShip* A, EnemyShip* B) { return A->GetName() < B->GetName(); });	//찾은 순서는 보장 안 됨
+	EnemyCount = (int)Enemies.size();
 
+	LoadBattles();
 	SetPhase(EPhase::Lobby);
+}
+
+void KMGameMode::LoadBattles()
+{
+	std::ifstream File(FPPathManager::Get().GetAssetPath("Model/KM/Battles.json"));
+	nlohmann::json Json = File ? nlohmann::json::parse(File, nullptr, false) : nlohmann::json(nlohmann::json::value_t::discarded);
+	if (Json.is_discarded() || !Json.contains("Battles"))
+	{
+		std::cout << "[GameMode] Battles.json not found / parse failed → 레벨 그대로" << std::endl;
+		return;
+	}
+	for (const nlohmann::json& B : Json["Battles"])
+		Battles.push_back(B.value("Enemies", std::vector<std::string>()));
+	State.BattleCount = (int)Battles.size();
+}
+
+void KMGameMode::ApplyBattle()
+{
+	if (Battles.empty()) return;	//파일 없음 = 레벨 · 왼Shift + , . 로 바꾼 그대로
+	const std::vector<std::string>& Ids = Battles[State.BattleIndex];
+	EnemyCount = (std::min)((int)Ids.size(), (int)Enemies.size());
+	for (int i = 0; i < EnemyCount; i++)
+	{
+		ShipModel* M = Enemies[i]->GetModel();
+		if (M != nullptr && !M->SetShipType(Ids[i]))
+			std::cout << "[GameMode] Battles.json : 없는 배 종류 " << Ids[i] << " (Ships.json 확인)" << std::endl;
+	}
+	std::cout << "[GameMode] battle " << State.BattleIndex + 1 << " / " << State.BattleCount << " : enemies " << EnemyCount << std::endl;
 }
 
 void KMGameMode::SetPhase(EPhase P)
@@ -96,10 +130,14 @@ void KMGameMode::SetPhase(EPhase P)
 	}
 	Player->SailSpeed = d.SailSpeed;
 
-	for (EnemyShip* e : Enemies)	//자리는 EnemyShip 이 플레이어를 따라가며 정함
+	if (P == EPhase::SailToBattle) ApplyBattle();	//적 등장 직전에 이번 전투 배 종류 · 수
+
+	for (int i = 0; i < (int)Enemies.size(); i++)	//자리는 EnemyShip 이 플레이어를 따라가며 정함
 	{
-		e->SetShown(d.bEnemyShown);
-		e->SetAIActive(d.bEnemyAI);
+		EnemyShip* e = Enemies[i];
+		bool bIn = i < EnemyCount;					//이번 전투에 안 나오는 적 = 숨김 · AI 끔
+		e->SetShown(d.bEnemyShown && bIn);
+		e->SetAIActive(d.bEnemyAI && bIn);
 		if (P == EPhase::SailToBattle) e->BeginEntry(d.Duration);
 		else e->EndEntry();
 	}
@@ -176,6 +214,11 @@ bool KMGameMode::OnKey()
 	{
 		for (int i = 0; i < (int)EPhase::COUNT; i++)
 			if (IsKeyHeld('1' + i)) { SetPhase((EPhase)i); break; }
+		if (IsKeyHeld('8') && State.BattleCount > 0)	//P+8 : 다음 전투 (끝 → 처음) 바로 등장
+		{
+			State.BattleIndex = (State.BattleIndex + 1) % State.BattleCount;
+			SetPhase(EPhase::SailToBattle);
+		}
 		return true;		//P 누른 채 숫자 = 상태 키 (대포 · 카메라 안 함)
 	}
 

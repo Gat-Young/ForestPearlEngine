@@ -16,12 +16,15 @@ class EnemyShip;
 //  - World 가 GameMode 를 액터보다 먼저 BeginPlay 함 → 첫 Tick 에서 Start
 //  - P + 1 ~ 7 = 그 상태로 강제 SET (초기값으로). Enter = 로비 → 시작, 결과 → 로비로
 //  - 왼Shift + , . = 적 배 종류 이전 · 다음 (테스트용, 상태 상관없이 적 전부)
+//  - 전투마다 적 배 종류 · 수 = Assets/Model/KM/Battles.json (적 등장 = SailToBattle 때 입힘). P+8 = 다음 전투
 //
 class KMGameMode : public GameMode
 {
 	KMGameState State;
 	Ship* Player = nullptr;
-	std::vector<EnemyShip*> Enemies;
+	std::vector<EnemyShip*> Enemies;		//이름 순 (EnemyShip01, 02 …) = Battles.json "Enemies" 순서
+	std::vector<std::vector<std::string>> Battles;	//전투마다 적 배 종류 id
+	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
 	bool bStarted = false;
 	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 
@@ -33,6 +36,8 @@ class KMGameMode : public GameMode
 	void EndBattle(EResult R);
 	void UpdateScore();
 	void UpdateEnemySwitch();			//왼Shift + , . : 적 배 종류 바꾸기
+	void LoadBattles();					//Battles.json → Battles
+	void ApplyBattle();					//State.BattleIndex 전투의 적 종류 · 수 입힘
 
 public:
 	virtual void Tick() override;

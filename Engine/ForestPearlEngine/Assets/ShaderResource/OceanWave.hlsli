@@ -57,10 +57,10 @@ struct WaveParameter
 //DefaultOcean 셰이더는 BumpTexture를 아직 쓰지 않아 미사용이며, OceanConstructBuffer의 레이아웃을 맞추기 위해서만 선언한다
 struct WaterBumpParameter
 {
-    float MetersPerUV;
     float RepeatCount;
     float ScrollSpeedU;
     float ScrollSpeedV;
+    float Padding;              //MetersPerUV 제거 후에도 배열(WaterBumpParamP) 16Byte 정리을 위한 Padding (FPRenderingCommon.h에서듄 1:1 유지)
 };
 
 #define OCEAN_MAX_WAVES 8

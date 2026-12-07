@@ -1,0 +1,6 @@
+{
+    "Name": "SubstanceSphere_AO",
+    "Path": "SubstanceSphere/sphere_Mixed_AO.png",
+    "Type": "WIC",
+    "CubeMap": false
+}

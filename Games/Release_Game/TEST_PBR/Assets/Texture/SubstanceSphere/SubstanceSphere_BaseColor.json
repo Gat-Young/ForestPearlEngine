@@ -1,0 +1,6 @@
+{
+    "Name": "SubstanceSphere_BaseColor",
+    "Path": "SubstanceSphere/sphere_Base_Color.png",
+    "Type": "WIC",
+    "CubeMap": false
+}

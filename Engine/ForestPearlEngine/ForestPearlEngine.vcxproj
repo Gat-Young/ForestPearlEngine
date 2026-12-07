@@ -301,7 +301,10 @@
     <None Include="Assets\ShaderResource\LambertLight.hlsli" />
     <None Include="Assets\ShaderResource\LightData.hlsli" />
     <None Include="Assets\ShaderResource\PBR.hlsli" />
+    <None Include="Assets\ShaderResource\PBRMaterialData.hlsli" />
     <None Include="Assets\ShaderResource\PixelLight.hlsli" />
+    <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli" />
+    <None Include="Assets\ShaderResource\PlanarReflection.hlsli" />
     <None Include="Assets\ShaderResource\VertexLight.hlsli" />
     <None Include="Assets\ShaderResource\NormalCalculate.hlsli" />
     <None Include="Assets\ShaderResource\SpecularBlinPhong.hlsli" />
@@ -694,8 +697,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\PROTO2\PROTO2.vcxproj">
-      <Project>{d2134238-0863-4405-a4e2-381bb49ed619}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\DEMO_WATER\DEMO_WATER.vcxproj">
+      <Project>{6b1b7a10-c5bf-4591-801d-55c1a8cef3b7}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -1145,6 +1145,8 @@ void Renderer::CreatePlanarReflectionList()
 
 			RenderPlanarReflectionItem.Plane = *(PlanarReflectionItem.Plane);
 			RenderPlanarReflectionItem.ReflectionMatrix = *(PlanarReflectionItem.ReflectionMatrix);
+			RenderPlanarReflectionItem.ReflectionWeight = *(PlanarReflectionItem.ReflectionWeight);
+			RenderPlanarReflectionItem.FresnelBias = *(PlanarReflectionItem.FresnelBias);
 
 			this->PlanarReflectionList.push_back(RenderPlanarReflectionItem);
 		}
@@ -1194,7 +1196,7 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		std::vector<RenderingData::CascadeShadowConstBuffer> ShadowList = UpdateCascadeShadowMaps(ReflectedCamera);
 
 		//이 RenderTarget의 ReflectionMatrix/Plane을 캐싱 (샘플링하는 forward-reflection Material이 이름으로 조회)
-		PlanarReflectionCache[PlanarReflectionItem.RenderTarget] = { PlanarReflectionItem.ReflectionMatrix, PlanarReflectionItem.Plane };
+		PlanarReflectionCache[PlanarReflectionItem.RenderTarget] = { PlanarReflectionItem.ReflectionMatrix, PlanarReflectionItem.Plane, PlanarReflectionItem.ReflectionWeight, PlanarReflectionItem.FresnelBias };
 
 		Device.OMSetRenderTargets(1, RTData.RenderTargetView, DSData.DepthStencilView);
 		Device.ClearRenderTargetView(RTData.RenderTargetView, (float*)&RTInfo.ClearColor);
@@ -1234,21 +1236,21 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 			{
 				const RenderingData::MeshRenderItem& RenderItem = OpaqueRenderList[Index];
 				if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
-				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_ON", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), ShadowItem, (unsigned int)ShadowIndex);
+				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_ON", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), 0.0f, 0.0f, ShadowItem, (unsigned int)ShadowIndex);
 			}
 
 			for (size_t Index : MaskedSortedIndex)
 			{
 				const RenderingData::MeshRenderItem& RenderItem = MaskedRenderList[Index];
 				if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
-				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_ON", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), ShadowItem, (unsigned int)ShadowIndex);
+				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_ON", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), 0.0f, 0.0f, ShadowItem, (unsigned int)ShadowIndex);
 			}
 
 			for (size_t Index : TranslucentSortedIndex)
 			{
 				const RenderingData::MeshRenderItem& RenderItem = TranslucentRenderList[Index];
 				if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
-				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), ShadowItem, (unsigned int)ShadowIndex);
+				DrawMeshRenderItem(RenderItem, ReflectedCamera, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, true, true, PlanarReflectionItem.Plane, FPMatrix(), 0.0f, 0.0f, ShadowItem, (unsigned int)ShadowIndex);
 			}
 		}
 
@@ -1315,7 +1317,7 @@ HRESULT Renderer::InitializeRenderer(HWND hwnd)
 	return hr;
 }
 
-void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::SceneCaptureItem& CaptureItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, const FPMatrix& ReflectionViewProj, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
+void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::SceneCaptureItem& CaptureItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, const FPMatrix& ReflectionViewProj, float ReflectionWeight, float FresnelBias, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
 	RenderingData::MVPConstBuffer MVPCB;
 
@@ -1438,6 +1440,11 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
+	else if (AssetManager->HasDepthStencilArrayData("DefaultShadowMap"))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData("DefaultShadowMap").ShaderResourceView;
+	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
 	Device.PSSetShaderResources(123, 1, CSMTextureData);
 	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
@@ -1478,7 +1485,14 @@ void Renderer::DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& Ren
 	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
 	ClipCB.ReflectionViewProj = ReflectionViewProj;
+	ClipCB.ReflectionWeight = ReflectionWeight;
+	ClipCB.FresnelBias = FresnelBias;
 	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+	//Specular IBL과 Planar Reflection을 섞는 가중치도 같은 버퍼(ClipPlanarReflectionConstBuffer)에 담겨 전달됨
+	//(Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩)
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
 	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 
 	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
@@ -1631,7 +1645,7 @@ void Renderer::CalculateViewPortSize(float Width, float Height, float& OutTopLef
 	OutTopLeftY = (Height - OutHeight) * 0.5f;
 }
 
-void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, UINT StencilRef, bool bDisablePixelShader, bool bFlipCull, bool bClipPlaneEnabled, const FPVector4& ClipPlane, const FPMatrix& ReflectionViewProj, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
+void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, UINT StencilRef, bool bDisablePixelShader, bool bFlipCull, bool bClipPlaneEnabled, const FPVector4& ClipPlane, const FPMatrix& ReflectionViewProj, float ReflectionWeight, float FresnelBias, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
 	RenderingData::MVPConstBuffer MVPCB;
 
@@ -1760,6 +1774,11 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
+	else if (AssetManager->HasDepthStencilArrayData("DefaultShadowMap"))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData("DefaultShadowMap").ShaderResourceView;
+	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
 	Device.PSSetShaderResources(123, 1, CSMTextureData);
 	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
@@ -1812,7 +1831,15 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 	ClipCB.GlobalClipPlane = ClipPlane;
 	ClipCB.ClipPlaneEnabled = bClipPlaneEnabled ? 1 : 0;
 	ClipCB.ReflectionViewProj = ReflectionViewProj;
+	ClipCB.ReflectionWeight = ReflectionWeight;
+	ClipCB.FresnelBias = FresnelBias;
 	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+	//Specular IBL과 Planar Reflection을 섞는 가중치(ReflectionWeight, Material이 아니라 반사 컴포넌트가 공급)도
+	//같은 버퍼(ClipPlanarReflectionConstBuffer)에 담겨 전달됨
+	//(Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩)
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
 	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 
 	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
@@ -1982,11 +2009,11 @@ void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 		if (RenderItem.bCustomDepthStencil)
 		{
-			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON_STENCIL_ON", (UINT)RenderItem.StencilRefValue, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
+			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON_STENCIL_ON", (UINT)RenderItem.StencilRefValue, false, false, false, FPVector4(), FPMatrix(), 0.0f, 0.0f, ShadowItem, ShadowIndex);
 		}
 		else
 		{
-			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
+			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), FPMatrix(), 0.0f, 0.0f, ShadowItem, ShadowIndex);
 		}
 	}
 }
@@ -1997,7 +2024,7 @@ void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
 	{
-		DrawMeshRenderItem(MaskedRenderList[Index], CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
+		DrawMeshRenderItem(MaskedRenderList[Index], CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), FPMatrix(), 0.0f, 0.0f, ShadowItem, ShadowIndex);
 	}
 }
 
@@ -2007,14 +2034,17 @@ void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, F
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, CamItem, false);
 	for (size_t Index : SortedIndex)
 	{
-		DrawMeshRenderItem(TranslucentRenderList[Index], CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), FPMatrix(), ShadowItem, ShadowIndex);
+		DrawMeshRenderItem(TranslucentRenderList[Index], CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), FPMatrix(), 0.0f, 0.0f, ShadowItem, ShadowIndex);
 	}
 }
 
-FPMatrix Renderer::ComputePlanarReflectionViewProj(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
+FPMatrix Renderer::ComputePlanarReflectionViewProj(const std::vector<FPReflectionResourceInfo>& Resources, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, float& OutReflectionWeight, float& OutFresnelBias)
 {
-	//해당 이름으로 캐싱된 ReflectionMatrix/Plane이 있는, RenderTarget 타입의 바인딩된 PS 텍스처를 탐색
-	for (const FPReflectionResourceInfo& TextureItem : RenderItem.Resources)
+	OutReflectionWeight = 0.0f;
+	OutFresnelBias = 0.0f;
+
+	//해당 이름으로 캐시된 ReflectionMatrix/Plane/ReflectionWeight가 있는, RenderTarget 타입으로 바인딩된 PS 텍스처를 탐색
+	for (const FPReflectionResourceInfo& TextureItem : Resources)
 	{
 		if (TextureItem.TextureType != RenderTargetTexture2D) continue;
 
@@ -2024,12 +2054,15 @@ FPMatrix Renderer::ComputePlanarReflectionViewProj(const RenderingData::MeshRend
 
 		FPRenderTargetTexture2DInfo& RTInfo = AssetManager->GetRenderTargetTexture2DInfoData(TextureItem.AssetName);
 
-		//이 RenderTarget을 캡처할 때 쓴 화면비 보정 Projection과 동일하게 맞춰, 텍스처 내용과 UV가 일치하도록 함
+		//이 RenderTarget이 캡처될 때 쓴 화면비와 같은 Projection을 재구성해서 만듦, 텍스처 샘플링 UV와 일치하도록 함
 		DirectX::XMFLOAT4X4 ProjFloat;
 		DirectX::XMStoreFloat4x4(&ProjFloat, CamItem.Projection.Matrix);
 		float RTAspect = (float)RTInfo.SizeX / (float)RTInfo.SizeY;
 		ProjFloat._11 = ProjFloat._22 / RTAspect;
 		FPMatrix AspectCorrectedProj = FPMatrix(DirectX::XMLoadFloat4x4(&ProjFloat));
+
+		OutReflectionWeight = CacheIt->second.ReflectionWeight;
+		OutFresnelBias = CacheIt->second.FresnelBias;
 
 		return CacheIt->second.ReflectionMatrix * CamItem.View * AspectCorrectedProj;
 	}
@@ -2044,15 +2077,17 @@ void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem&
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionOpaqueRenderList[Index];
-		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, ReflectionWeight, FresnelBias);
 
 		if (RenderItem.bCustomDepthStencil)
 		{
-			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON_STENCIL_ON", (UINT)RenderItem.StencilRefValue, false, false, false, FPVector4(), ReflectionViewProj, ShadowItem, ShadowIndex);
+			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON_STENCIL_ON", (UINT)RenderItem.StencilRefValue, false, false, false, FPVector4(), ReflectionViewProj, ReflectionWeight, FresnelBias, ShadowItem, ShadowIndex);
 		}
 		else
 		{
-			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), ReflectionViewProj, ShadowItem, ShadowIndex);
+			DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), ReflectionViewProj, ReflectionWeight, FresnelBias, ShadowItem, ShadowIndex);
 		}
 	}
 }
@@ -2064,8 +2099,10 @@ void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem&
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionMaskedRenderList[Index];
-		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
-		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), ReflectionViewProj, ShadowItem, ShadowIndex);
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, ReflectionWeight, FresnelBias);
+		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_ON", 0, false, false, false, FPVector4(), ReflectionViewProj, ReflectionWeight, FresnelBias, ShadowItem, ShadowIndex);
 	}
 }
 
@@ -2076,8 +2113,10 @@ void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::Camer
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionmTranslucentRenderList[Index];
-		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
-		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), ReflectionViewProj, ShadowItem, ShadowIndex);
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, ReflectionWeight, FresnelBias);
+		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, "DS_DEPTH_WRITE_OFF", 0, false, false, false, FPVector4(), ReflectionViewProj, ReflectionWeight, FresnelBias, ShadowItem, ShadowIndex);
 	}
 }
 
@@ -2088,8 +2127,10 @@ void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData:
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionOpaqueRenderList[Index];
-		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
-		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON", ReflectionViewProj);
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, ReflectionWeight, FresnelBias);
+		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON", ReflectionViewProj, ReflectionWeight, FresnelBias);
 	}
 }
 
@@ -2100,8 +2141,10 @@ void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData:
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionMaskedRenderList[Index];
-		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
-		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON", ReflectionViewProj);
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, ReflectionWeight, FresnelBias);
+		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_ON", ReflectionViewProj, ReflectionWeight, FresnelBias);
 	}
 }
 
@@ -2112,8 +2155,10 @@ void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const Renderin
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::MeshRenderItem& RenderItem = PlanarReflectionmTranslucentRenderList[Index];
-		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem, CamItem, AssetManager);
-		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_WRITE_OFF", ReflectionViewProj);
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		FPMatrix ReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, ReflectionWeight, FresnelBias);
+		DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, "DS_DEPTH_WRITE_OFF", ReflectionViewProj, ReflectionWeight, FresnelBias);
 	}
 }
 
@@ -2452,6 +2497,11 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
+	else if (AssetManager->HasDepthStencilArrayData("DefaultShadowMap"))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData("DefaultShadowMap").ShaderResourceView;
+	}
 	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
 	Device.PSSetShaderResources(123, 1, CSMTextureData);
 	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData("Filter_Shadow_Comparison_Sampler").SamplerStateData);
@@ -2484,6 +2534,21 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	MVPCB.InverseTranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVPMatrix);
 
 	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+
+	//Ocean 자신이 반사면으로서 소비하는 Planar Reflection (반사 컴포넌트가 ReflectionTex/ReflectionWeight를 공급, b13/b12)
+	float OceanReflectionWeight = 0.0f;
+	float OceanFresnelBias = 0.0f;
+	FPMatrix OceanReflectionViewProj = ComputePlanarReflectionViewProj(RenderItem.Resources, CamItem, AssetManager, OceanReflectionWeight, OceanFresnelBias);
+
+	RenderingData::ClipPlanarReflectionConstBuffer OceanClipCB;
+	OceanClipCB.ReflectionViewProj = OceanReflectionViewProj;
+	OceanClipCB.ReflectionWeight = OceanReflectionWeight;
+	OceanClipCB.FresnelBias = OceanFresnelBias;
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&OceanClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+	//Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&OceanClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
 	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 
 	//Ocean 전용 Wave/WaterBump/DeltaTime 상수버퍼 (b4) : 추후 실제 Gerstner VS/PS 셰이더의 register(b4)와 맞춰야 함

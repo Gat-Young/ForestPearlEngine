@@ -126,9 +126,11 @@ void FPOceanComponent::MakeOceanGrid()
 		{
 			const uint32_t a = z * Side + x, b = a + 1, c = a + Side, d = c + 1;
 
-			// cross(c-a, b-a)가 +Y를 향하도록(수면 위쪽을 바라보는) winding
-			MeshData.Index.push_back({ a, c, b });
-			MeshData.Index.push_back({ b, c, d });
+			// D3D는 좌손(LH) 좌표계라 월드 공간 외적(RH 기준)이 아니라 화면 공간 Winding으로 앞면이 결정됨
+			// FrontCounterClockwise=true(RS_SOLID/RS_CULLBACK) 기준, 카메라가 위에서 내려다볼 때
+			// 수면 위쪽(+Y)을 바라보는 면이 앞면(IsFrontFace=true)이 되도록 Index 순서를 뒤집음
+			MeshData.Index.push_back({ a, b, c });
+			MeshData.Index.push_back({ b, d, c });
 		}
 	}
 

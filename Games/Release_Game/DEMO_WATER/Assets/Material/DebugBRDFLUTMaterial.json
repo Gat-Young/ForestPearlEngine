@@ -1,0 +1,12 @@
+{
+    "Material": {
+        "Name": "DebugBRDFLUTMaterial",
+        "VertexShader": "DefaultVertexShader",
+        "PixelShader": "DebugBRDFLUTPixelShader",
+        "TwoSided": true,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false
+    }
+}

@@ -188,7 +188,32 @@ float4 PS_Main(
 
     //Cascade Shadow : DirectLighting에만 적용되도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
     //ViewNormal로 Gerstner Wave 정점 Normal(N) 대신 위에서 구한 Bump 기반 BumpNormalVS를 사용
-    float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, BumpNormalVS);
+    float4 WorldPos = mul(mInverseView, posv);
+
+    //Shadow 샘플링용 World Normal (mInverseView는 회전만 가진 행렬이라 방향 벡터 변환에도 그대로 사용 가능)
+    float3 WorldNormal = normalize(mul(mInverseView, float4(BumpNormalVS, 0.0f)).xyz);
+
+    //Shadow Position Distortion (CascadeShadow.hlsli) : ShadowDistortionStrength는 상수버퍼가 아니라
+    //이 셰이더 코드에서 직접 값을 넘겨준다. 아래 4개 중 실제로는 1개만 활성화하고 나머지는 주석으로 둔다.
+    const float ShadowDistortionStrength = 0.05f;
+
+    //1) Normal 기준 왜곡된 ShadowPosition (현재 활성화)
+    WorldPos = CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength);
+
+    //2) 높이맵(BumpTex) 기준 왜곡된 ShadowPosition (NormalCenter : 위에서 이미 샘플링해둔 높이값을 그대로 전달)
+    //WorldPos = CalculateHeightMapDistortedShadowPosition(WorldPos, NormalCenter, WorldNormal, ShadowDistortionStrength);
+
+    //3) Normal + 높이맵(BumpTex)을 모두 적용한 Full Position Distortion (NormalCenter : 위에서 이미 샘플링해둔 높이값을 그대로 전달)
+    //WorldPos = CalculateFullDistortedShadowPosition(WorldPos, WorldNormal, NormalCenter, ShadowDistortionStrength, ShadowDistortionStrength);
+
+    float Shadow = CalculateShadow(WorldPos, posv.z, BumpNormalVS);
+
+    //4) 높이맵(BumpTex) 기준 Self-Shadowing (Shadow 결과에 곱해서 사용)
+    //NormalBumpUV = uv * NormalBumpParam.RepeatCount이므로, uv가 1 움직일 때 NormalBumpUV는 RepeatCount만큼 움직임
+    //(Texel 크기가 아니라 RepeatCount를 넘겨야 함)
+    //float3 LightDirectionWorld = normalize(mul(mInverseView, float4(LightDirectionView, 0.0f)).xyz);
+    //float HeightSelfShadow = CalculateHeightMapSelfShadow(BumpTex, BumpWrap, NormalBumpUV, NormalCenter, LightDirectionWorld, float2(NormalBumpParam.RepeatCount, NormalBumpParam.RepeatCount), 1.0f, 1.0f, 8);
+    //Shadow *= HeightSelfShadow;
 
     //직접광(PBR)은 CalculatePBR에서 구하고, IBL / Planar Reflection은 CalculatePBR과 동일한 원본
     //Surface 데이터를 그대로 넘겨받는 CalculatePBRIBL / CalculatePBRPlanarReflection으로 각각

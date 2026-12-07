@@ -102,8 +102,33 @@ float4 PS_Main(PSInput input) : SV_TARGET
 
     //Cascade Shadow : DirectLighting에만 적용되도록 CalculatePBR에 그대로 전달 (IBL/Planar Reflection/Emissive는 영향받지 않음.
     //DefaultOceanPixelShader/BumpWaterPixelShader와 동일하게 Shadow를 반사에는 곱하지 않는다)
-    float Shadow = CalculateShadow(mul(mInverseView, input.posv), input.posv.z, BumpNormalVS);
+    float4 WorldPos = mul(mInverseView, input.posv);
+
+    //Shadow 샘플링용 World Normal (mInverseView는 회전만 가진 행렬이라 방향 벡터 변환에도 그대로 사용 가능.
+    //PBRMaterialData.hlsli에서 WorldNormal을 구할 때와 동일한 방식)
+    float3 WorldNormal = normalize(mul(mInverseView, float4(BumpNormalVS, 0.0f)).xyz);
+
+    //Shadow Position Distortion (CascadeShadow.hlsli) : ShadowDistortionStrength는 상수버퍼가 아니라
+    //이 셰이더 코드에서 직접 값을 넘겨준다. 아래 4개 중 실제로는 1개만 활성화하고 나머지는 주석으로 둔다.
+    const float ShadowDistortionStrength = 0.05f;
+
+    //1) Normal 기준 왜곡된 ShadowPosition (현재 활성화)
+    WorldPos = CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength);
+
+    //2) 높이맵(BumpMap) 기준 왜곡된 ShadowPosition (center : 위에서 이미 샘플링해둔 높이값을 그대로 전달)
+    //WorldPos = CalculateHeightMapDistortedShadowPosition(WorldPos, center, WorldNormal, ShadowDistortionStrength);
+
+    //3) Normal + 높이맵(BumpMap)을 모두 적용한 Full Position Distortion (center : 위에서 이미 샘플링해둔 높이값을 그대로 전달)
+    //WorldPos = CalculateFullDistortedShadowPosition(WorldPos, WorldNormal, center, ShadowDistortionStrength, ShadowDistortionStrength);
+
+    float Shadow = CalculateShadow(WorldPos, input.posv.z, BumpNormalVS);
     Shadow = lerp(0.5f, 1.0f, Shadow); //그림자 최소 밝기 0.5 (0 = 새까맣게, 1 = 그림자 없음)
+
+    //4) 높이맵(BumpMap) 기준 Self-Shadowing (Shadow 결과에 곱해서 사용)
+    //bumpUV = input.uv * Tiling이므로, input.uv가 1 움직일 때 bumpUV는 Tiling만큼 움직임 (texel 크기가 아니라 Tiling을 넘겨야 함)
+    //float3 LightDirectionWorld = normalize(mul(mInverseView, float4(LightDirectionView, 0.0f)).xyz);
+    //float HeightSelfShadow = CalculateHeightMapSelfShadow(BumpMap, BumpWrap, bumpUV, center, LightDirectionWorld, float2(Tiling, Tiling), 1.0f, 1.0f, 8);
+    //Shadow *= HeightSelfShadow;
 
     //직접광(PBR)은 CalculatePBR에서 구하고, IBL / Planar Reflection은 CalculatePBR과 동일한 원본
     //Surface 데이터를 그대로 넘겨받는 CalculatePBRIBL / CalculatePBRPlanarReflection으로 각각 독립적으로 계산

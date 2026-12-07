@@ -289,8 +289,8 @@ void Ship::UpdateCameraSave()
 
 void Ship::Move(FInputValue Value)
 {
-	// 왼Shift 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 배 안 움직임
-	if (IsLShiftDown())
+	// 왼Ctrl 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 배 안 움직임
+	if (IsKeyHeld(VK_LCONTROL))
 	{
 		return;
 	}
@@ -410,7 +410,7 @@ void Ship::AddArmLength(float Delta)
 
 void Ship::AdjustPivot(float DeltaTime)
 {
-	if (IsLShiftDown() == false)
+	if (IsKeyHeld(VK_LCONTROL) == false)
 	{
 		return;
 	}

@@ -109,13 +109,13 @@ public:
 	float ArmLengthMax = 0.0f;		// 길어지는 한계 : Initialize 에서 처음 길이(42)로 채움
 	float ArmZoomSpeed = 20.0f;		// 초당 길이 변화량
 
-	// 회전 중심 이동 (왼Shift + QWEASD)
+	// 회전 중심 이동 (왼Ctrl + QWEASD)
 	float PivotMoveSpeed = 15.0f;	// 초당 이동량
 
 	float GetArmLength() const;
 	FPVector3 GetPivotLocation() const;	// 회전 중심 (CameraPivot 상대 위치)
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
-	void AdjustPivot(float DeltaTime);	// 왼Shift + QWEASD 로 회전 중심 이동
+	void AdjustPivot(float DeltaTime);	// 왼Ctrl + QWEASD 로 회전 중심 이동
 
 	// 카메라 모드 (Tab 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::FirstPerson;
@@ -125,7 +125,7 @@ public:
 	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 화살표 회전 방향만 다름)
 	//   줄을 늘리면 V+4, V+5 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
 	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (ShipModel 이 배 종류를 고를 때 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
-	//   값 찾기 : 왼Shift + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
+	//   값 찾기 : 왼Ctrl + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
 	std::vector<FCameraPreset> CameraPresets =
 	{
 		{  3.0f, { 0.0f,  9.0f, -19.0f }, { -5.0f, 0.0f, 0.0f } },	// V+1

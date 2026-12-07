@@ -99,7 +99,7 @@ void KMGameMode::SetPhase(EPhase P)
 	State.Phase = P;
 	State.PhaseTime = 0;
 
-	//카메라 이동 출발 = 지금 보이는 그대로 (V+숫자 · 왼Shift 조정 · W A S D 회전 · 로비 회전 포함)
+	//카메라 이동 출발 = 지금 보이는 그대로 (V+숫자 · Shift 조정 · W A S D 회전 · 로비 회전 포함)
 	if (d.CamBlend > 0)
 	{
 		CamStart = Player->GetCamera();

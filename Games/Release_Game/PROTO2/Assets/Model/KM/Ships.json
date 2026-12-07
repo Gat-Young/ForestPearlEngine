@@ -1,3 +1,6 @@
 {
-  "Ships": [ "turtleship","frigate"]
+  "Ships": [
+    { "Id": "turtleship", "Offset": [0.0, 1.2, 0.0] },
+    { "Id": "frigate",    "Offset": [0.0, 0.0, 0.0] }
+  ]
 }

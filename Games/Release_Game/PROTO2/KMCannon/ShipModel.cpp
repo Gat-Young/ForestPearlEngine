@@ -43,7 +43,12 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 	for (const nlohmann::json& J : Json["Ships"])
 	{
 		FShipType T;
-		T.Id = J.get<std::string>();
+		T.Id = J.value("Id", std::string());
+		if (J.contains("Offset"))
+		{
+			const nlohmann::json& O = J["Offset"];
+			T.Offset = { O[0].get<float>(), O[1].get<float>(), O[2].get<float>() };
+		}
 
 		//메쉬 = StaticMesh/KM/<id>/ 안의 json 전부. 머티리얼이 없는 보조 오브젝트(Icosphere 등)는 뺌
 		std::filesystem::path Dir = FPPathManager::Get().GetAssetPath("StaticMesh/KM/" + T.Id);
@@ -179,10 +184,12 @@ void ShipModel::Initialize()
 		{
 			FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, Name);
 			Mesh->SetupAttachment(Root);
+			Mesh->SetRelativeLocation(T.Offset);
 			Mesh->SetActive(false);
 			V.Meshes.push_back(Mesh);
 		}
 		LoadMuzzles(T.Id, V);
+		for (Muzzle& M : V.Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
 		V.Camera = ReadCameraPresets(T.Id);
 		Variants.push_back(V);
 	}

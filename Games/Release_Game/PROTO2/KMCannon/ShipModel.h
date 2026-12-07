@@ -18,6 +18,7 @@ struct FShipType
 	std::string Id;							//폴더 이름 (frigate, turtleship …)
 	std::vector<std::string> MeshFiles;		//StaticMesh/KM/<id>/ 안 메쉬 json 파일 이름 (로더가 읽음)
 	std::vector<std::string> MeshNames;		//그 안의 "Name" (컴포넌트가 이 이름으로 메쉬를 찾음)
+	FPVector3 Offset;						//Ships.json "Offset" : 배 모델 기준 위치 보정 (엔진 축, Y 위). 메쉬 · 포구에 같이 더함
 };
 
 //////////////////////////////////////////////////////////////////////////////

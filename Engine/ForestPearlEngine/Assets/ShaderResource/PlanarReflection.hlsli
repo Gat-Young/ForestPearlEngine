@@ -1,7 +1,7 @@
 //////////////////////////////////
 //
 // Planar Reflection 계산 전용 (FPPlanarReflectionComponent가 캡처한 RenderTarget을 사용)
-// - PBR과 동일한 F0 계산식을 그대로 가진다 (PBRMaterialData.hlsli의 Material을 그대로 사용)
+// - F0은 PBRMaterialData.hlsli(CalculatePBRWorldData)가 계산한 값을 그대로 받아서 쓴다 (PBR과 동일한 공식을 공유)
 // - 이 파일은 Fresnel이 적용된 Planar Reflection 색상만 돌려준다
 //   PBR.hlsli(CalculatePBR)은 IBL/Planar Reflection을 계산하지 않으므로, 이 색상과
 //   IBL.hlsli(CalculateIBL)의 결과를 ReflectionWeight로 섞는 합성은 CalculatePlanarReflectionColor를
@@ -19,6 +19,7 @@
 #define PLANAR_REFLECTION_HLSLI
 
 //F0 계산에 필요한 Material(Metallic/Roughness/Specular/BaseColor)을 PBR과 동일하게 공유
+//PBRSurfaceData / CalculateMaterialSurfaceData / CalculatePBRWorldData(F0 포함)도 PBRMaterialData.hlsli에 있음
 #include "PBRMaterialData.hlsli"
 
 //FPPlanarReflectionComponent가 캡처한 반사 RenderTarget (고정 슬롯 t122 / s12)
@@ -38,14 +39,10 @@ cbuffer ClipPlanarReflectionConstantBuffer : register(b12)
     float3 ClipPlanarReflectionPadding;
     matrix ReflectionViewProj;
     float ReflectionWeight;
-    float3 ReflectionWeightPadding;
+    //Fresnel 보정값 : PlanarReflectionComponent가 값을 채움 (0 = 보정 없음, CalculatePlanarReflectionColor에서 사용)
+    float FresnelBias;
+    float2 ReflectionWeightPadding;
 };
-
-//PBR.hlsli의 F0 계산식(CalculatePBR 내부)과 동일한 공식
-float4 CalculatePlanarReflectionF0(float4 BaseColor, float Metallic)
-{
-    return lerp(0.08f * Material.Specular, BaseColor, Metallic);
-}
 
 //VS에서 ReflectionViewProj로 계산해 넘겨준, 아직 나누지 않은 Clip좌표(ReflectionClip)로
 //반사 RenderTarget을 샘플링 (DefaultPlanarReflectionPixelShader.psh와 동일한 방식)
@@ -60,15 +57,27 @@ float3 SamplePlanarReflection(float4 ReflectionClip)
 //Planar Reflection 색상에 PBR과 동일한 F0 기반 Fresnel을 적용해서 Specular IBL과 톤을 맞춘다.
 //IBL과의 합성(ReflectionWeight로 섞는 것)은 이 함수가 하지 않고, 이 함수와 CalculateIBL을
 //각각 독립적으로 호출하는 Pixel Shader가 담당한다
-float3 CalculatePlanarReflectionColor(float4 ReflectionClip, float3 WorldNormal, float3 WorldViewDir, float4 BaseColor, float Metallic)
+//F0은 CalculatePBRWorldData(PBRMaterialData.hlsli)가 계산한 값을 그대로 받는다 (중복 계산 방지)
+//FresnelBias(b12, PlanarReflectionComponent가 값을 채움)는 pow(1-NdotV, 5) 항에 더해져서, 0보다 크면
+//정면(NdotV=1)에서도 반사가 더 뚜렷하게 보이도록 Fresnel 전체를 끌어올린다 (0이면 기존과 동일)
+float3 CalculatePlanarReflectionColor(float4 ReflectionClip, float3 WorldNormal, float3 WorldViewDir, float4 F0, float FresnelBias)
 {
-    float4 F0 = CalculatePlanarReflectionF0(BaseColor, Metallic);
-
     float NdotV = saturate(dot(normalize(WorldNormal), normalize(WorldViewDir)));
     float F90 = saturate(50.0f * F0.g);
-    float3 Fresnel = F0.rgb + (float3(F90, F90, F90) - F0.rgb) * pow(1.0f - NdotV, 5.0f);
+    float3 Fresnel = saturate(F0.rgb + (float3(F90, F90, F90) - F0.rgb) * pow(saturate(1.0f - NdotV), 5.0f) + FresnelBias);
 
     return SamplePlanarReflection(ReflectionClip) * Fresnel;
+}
+
+//Planar Reflection도 IBL과 마찬가지로 CalculatePBR과 동일한 원본 Surface 데이터를 그대로 넘겨받아서,
+//CalculateMaterialSurfaceData/CalculatePBRWorldData(PBRMaterialData.hlsli)를 동일하게 거치고 난 뒤
+//위 CalculatePlanarReflectionColor를 호출한다
+float3 CalculatePBRPlanarReflection(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float4 ReflectionClip)
+{
+    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(InPBRSurfaceData, T, nrm.xyz, mWV);
+    PBRWorldData WorldData = CalculatePBRWorldData(MaterialSurfaceData, posv, mInverseView);
+
+    return CalculatePlanarReflectionColor(ReflectionClip, WorldData.WorldNormal, WorldData.WorldViewDir, WorldData.F0, FresnelBias);
 }
 
 #endif

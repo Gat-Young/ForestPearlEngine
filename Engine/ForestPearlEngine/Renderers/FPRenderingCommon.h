@@ -995,6 +995,7 @@ struct PlanarReflectionProxy
 
 	//Specular IBL°ú Planar ReflectionÀ» ¼¯´Â °¡ÁßÄ¡ (PlanarReflection.hlsli, Pixel Shader b12)
 	float* ReflectionWeight = nullptr;
+	float* FresnelBias = nullptr;
 };
 
 struct UIContextProxy
@@ -1306,7 +1307,8 @@ namespace RenderingData
 		float Padding[3] = {};
 		FPMatrix ReflectionViewProj;
 		float ReflectionWeight = 0.0f;
-		float ReflectionWeightPadding[3] = {};
+		float FresnelBias = 0.0f;
+		float ReflectionWeightPadding[2] = {};
 	};
 
 	//IBL PrefilteredMap ±Á±â¿ë : ¹Ó ·¹º§¸¶´Ù ¹Ù²î´Â Roughness (IBLPrefilterConvolutionPixelShader.psh, b1)
@@ -1322,6 +1324,7 @@ namespace RenderingData
 		FPMatrix ReflectionMatrix;
 		FPVector4 Plane;
 		float ReflectionWeight = 1.0f;
+		float FresnelBias = 0.0f;
 	};
 
 	struct LightRenderItem
@@ -1466,6 +1469,7 @@ namespace RenderingData
 		FPVector4 Plane;
 		FPMatrix ReflectionMatrix;
 		float ReflectionWeight = 1.0f;
+		float FresnelBias = 0.0f;
 	};
 
 	struct GizmoRenderItemCompare

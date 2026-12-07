@@ -13,9 +13,13 @@
 //    보는 각도가 비스듬할수록 밝아지는 Fresnel 림(rim)을 추가로 덧붙여 수면 특유의 Fresnel Lighting 느낌을 보강한다
 //    (PBR의 Cook-Torrance Specular_BRDF 내부 Fresnel과는 별개의, 수면 가장자리를 강조하는 추가 연출 효과)
 
-//PBR 계산에 필요함 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//PBR 계산에 필요함 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
 #include "PBR.hlsli"
+
+//IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)
+#include "IBL.hlsli"
+#include "PlanarReflection.hlsli"
 
 //Shadow 계산용
 #include "CascadeShadow.hlsli"

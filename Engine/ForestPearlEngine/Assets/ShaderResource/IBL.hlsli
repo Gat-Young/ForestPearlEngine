@@ -1,6 +1,9 @@
 #ifndef IBL_HLSLI
 #define IBL_HLSLI
 
+//CalculatePBRIBL이 필요로 하는 Material/PBRSurfaceData, CalculateMaterialSurfaceData, CalculatePBRWorldData
+#include "PBRMaterialData.hlsli"
+
 #define IBL_PI 3.14159265359f
 
 //IBL 텍스처 세트
@@ -168,6 +171,19 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
     //return float4(Ambient, 1.0f)*0.00000001 + float4(NdotV.xxx, 1.0f);
     
     return float4(Ambient, 1.0f);
+}
+
+//IBL도 CalculatePBR과 동일하게 원본 Surface 데이터(InPBRSurfaceData, posv, nrm, T, mWV, mView, mInverseView)를
+//그대로 넘겨받아서, CalculateMaterialSurfaceData/CalculatePBRWorldData(PBRMaterialData.hlsli)를
+//동일하게 거치고 난 뒤 위 CalculateIBL을 호출한다
+//(PBRSurfaceData를 필요로 해서 PBR.hlsli가 아니라 여기로 옮겼다 : PBR.hlsli -> IBL.hlsli는
+//이미 있는 include 방향이라 순환이 생기지 않는다)
+float3 CalculatePBRIBL(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView)
+{
+    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(InPBRSurfaceData, T, nrm.xyz, mWV);
+    PBRWorldData WorldData = CalculatePBRWorldData(MaterialSurfaceData, posv, mInverseView);
+
+    return CalculateIBL(WorldData.WorldNormal, WorldData.WorldViewDir, MaterialSurfaceData.BaseColor.rgb, MaterialSurfaceData.Roughness, MaterialSurfaceData.Metallic, MaterialSurfaceData.AmbientOcclusion, WorldData.F0.rgb).rgb;
 }
 
 #endif

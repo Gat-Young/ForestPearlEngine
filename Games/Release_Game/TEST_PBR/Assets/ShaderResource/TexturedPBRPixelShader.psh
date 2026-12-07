@@ -3,9 +3,13 @@
 //전부 텍스처에서 샘플링한다 (FBXToStaticMeshPBRJsonTranslator가 뽑아주는 Material 상수는
 //텍스처 값에 곱해지는 배율로 쓰이므로, Material json 쪽에서 1.0으로 맞춰 사용할 것)
 
-//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//PBR 라이팅 연산 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
 #include "PBR.hlsli"
+
+//IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)
+#include "IBL.hlsli"
+#include "PlanarReflection.hlsli"
 
 //Shadow 운용
 #include "CascadeShadow.hlsli"

@@ -4,9 +4,13 @@
 //텍스처가 없다고 가정하는 버전 : Material 상수 버퍼 값만으로 PBRSurfaceData를 채운다
 //(텍스처가 필요한 머티리얼은 전용 Pixel Shader를 따로 만들어 사용한다)
 
-//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//PBR 라이팅 연산 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
 #include "PBR.hlsli"
+
+//IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)
+#include "IBL.hlsli"
+#include "PlanarReflection.hlsli"
 
 //Shadow 운용
 #include "CascadeShadow.hlsli"

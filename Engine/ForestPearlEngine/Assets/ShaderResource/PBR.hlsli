@@ -7,28 +7,16 @@
 #ifndef PBR_HLSLI
 #define PBR_HLSLI
 
-#include "BumpMapping.hlsli"
 #include "LightData.hlsli"
-#include "IBL.hlsli"
 #include "PBRMaterialData.hlsli"
-#include "PlanarReflection.hlsli"
 
 #define     PI                  3.14159265359f
 
-//셰이더 내부에서 사용할 구조체
-//Texture 사용시 각각의 Texture를 Sampling한 정보를 넣을 것, 없을 경우 1
-//Normal의 경우만 미사용시 float4(0.5f, 0.5f, 1.0f, 1.0f)를 넘길 것
-struct PBRSurfaceData
-{
-    float4 BaseColor;                           //BaseColor <- Albedo, Diffuse 
-    float4 Normal;
-    float Metallic;
-    float Roughness;
-    float AmbientOcclusion;
-    float3 Emissive;
-};
-
 //MATERIAL 구조체 / MaterialConstBuffer(b3)는 PBRMaterialData.hlsli로 분리됨 (LightData.hlsli와 동일한 패턴)
+//PBRSurfaceData / CalculateMaterialSurfaceData / CalculatePBRWorldData도 PBRMaterialData.hlsli에 있음
+//(IBL.hlsli(CalculatePBRIBL)/PlanarReflection.hlsli(CalculatePBRPlanarReflection)도 함께 참조하는 공통 계층)
+//PBR.hlsli는 Direct Lighting만 담당하므로 IBL.hlsli/PlanarReflection.hlsli는 모른다 : 이 둘을 쓰는 Pixel
+//Shader가 PBR.hlsli와 별도로 직접 include해서 CalculatePBRIBL/CalculatePBRPlanarReflection을 호출한다
 
 //SkyLight 상수버퍼 (PixelLight.hlsli와 동일, IBL 간접광에 색상/강도를 곱하는 용도)
 cbuffer SkyLightConstantBuffer : register(b1)
@@ -38,10 +26,10 @@ cbuffer SkyLightConstantBuffer : register(b1)
 };
 
 //조명 계산 함수
-void DirLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting, inout float3 OutIndirectLighting);
-void PointLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting, inout float3 OutIndirectLighting);
-void SpotLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting, inout float3 OutIndirectLighting);
-void RectLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting, inout float3 OutIndirectLighting);
+void DirLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting);
+void PointLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting);
+void SpotLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting);
+void RectLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting);
 
 
 //BRDF 연산 : 광원 종류와 무관한 순수 재질 응답 (N/V/L은 전부 같은 공간이어야 함, 광원별 연산은 DirLight/PointLight가 담당)
@@ -95,48 +83,31 @@ float G_CookTorrance(float NoV, float NoL, float NoH, float VoH);
 void CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float Shadow,
     out float3 OutDirectLighting, out float3 OutEmissive, out float OutAlpha)
 {
-    PBRSurfaceData MaterialSurfaceData;
-    MaterialSurfaceData.BaseColor = InPBRSurfaceData.BaseColor * Material.BaseColor;
+    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(InPBRSurfaceData, T, nrm.xyz, mWV);
+    PBRWorldData WorldData = CalculatePBRWorldData(MaterialSurfaceData, posv, mInverseView);
+    float4 F0 = WorldData.F0;
 
-    float3 Normal;
-
-    CalculateBumpNormal(InPBRSurfaceData.Normal, T, nrm.xyz, mWV, Material.NormalStrength, Normal);
-
-    MaterialSurfaceData.Normal = float4(Normal, 0.0f);
-
-    MaterialSurfaceData.Metallic = saturate(InPBRSurfaceData.Metallic * Material.Metallic);
-
-    MaterialSurfaceData.Roughness = saturate(InPBRSurfaceData.Roughness * Material.Roughness);
-
-    MaterialSurfaceData.AmbientOcclusion = saturate(InPBRSurfaceData.AmbientOcclusion * Material.AmbientOcclusion);
-
-    MaterialSurfaceData.Emissive = InPBRSurfaceData.Emissive * Material.Emissive * Material.EmissiveIntensity;
-
-    //F0(수직 입사 반사율) : Direct Lighting 전용으로 여기서 계산
-    float4 F0 = lerp(0.08 * Material.Specular, MaterialSurfaceData.BaseColor, MaterialSurfaceData.Metallic);
     //직접광(PBR) 결과
     float3 DirectLighting = 0.0f;
-    float3 IndirectLighting = 0.0f;
-
 
     for (uint i = 0; i < min(LightCnt, (uint) Light_MAX); ++i)
     {
         switch (Light[i].LightType)
         {
             case LightType_Direction:
-                DirLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting, IndirectLighting);
+                DirLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting);
                 break;
 
             case LightType_Point:
-                PointLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting, IndirectLighting);
+                PointLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting);
                 break;
 
             case LightType_Spot:
-                //SpotLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting, IndirectLighting);
+                //SpotLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting);
                 break;
 
             case LightType_Rect:
-                //RectLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting, IndirectLighting);
+                //RectLight(MaterialSurfaceData, posv, MaterialSurfaceData.Normal, mView, Light[i], F0, DirectLighting);
                 break;
         }
     }
@@ -148,59 +119,10 @@ void CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, floa
     OutAlpha = MaterialSurfaceData.BaseColor.a;
 }
 
-//IBL도 CalculatePBR과 동일하게 원본 Surface 데이터(InPBRSurfaceData, posv, nrm, T, mWV, mView, mInverseView)를
-//그대로 넘겨받아서, CalculatePBR 내부와 동일한 Material 반영/BumpNormal/World Space 변환/F0 계산을
-//독립적으로 다시 수행한 뒤 IBL.hlsli(CalculateIBL)을 호출한다 (CalculatePBR과 서로 호출하지 않는 별개 경로)
-float3 CalculatePBRIBL(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView)
-{
-    PBRSurfaceData MaterialSurfaceData;
-    MaterialSurfaceData.BaseColor = InPBRSurfaceData.BaseColor * Material.BaseColor;
+//CalculatePBRIBL은 IBL.hlsli, CalculatePBRPlanarReflection은 PlanarReflection.hlsli에 있다
+//(PBR.hlsli는 이 둘을 include하지 않으므로, 호출하는 Pixel Shader가 직접 include해야 한다)
 
-    float3 Normal;
-
-    CalculateBumpNormal(InPBRSurfaceData.Normal, T, nrm.xyz, mWV, Material.NormalStrength, Normal);
-
-    MaterialSurfaceData.Normal = float4(Normal, 0.0f);
-
-    MaterialSurfaceData.Metallic = saturate(InPBRSurfaceData.Metallic * Material.Metallic);
-
-    MaterialSurfaceData.Roughness = saturate(InPBRSurfaceData.Roughness * Material.Roughness);
-
-    MaterialSurfaceData.AmbientOcclusion = saturate(InPBRSurfaceData.AmbientOcclusion * Material.AmbientOcclusion);
-
-    float4 F0 = lerp(0.08 * Material.Specular, MaterialSurfaceData.BaseColor, MaterialSurfaceData.Metallic);
-
-    float3 WorldNormal = normalize(mul(mInverseView, float4(MaterialSurfaceData.Normal.xyz, 0.0f)).xyz);
-    float3 ViewDir = normalize(-posv.xyz);
-    float3 WorldViewDir = normalize(mul(mInverseView, float4(ViewDir, 0.0f)).xyz);
-
-    return CalculateIBL(WorldNormal, WorldViewDir, MaterialSurfaceData.BaseColor.rgb, MaterialSurfaceData.Roughness, MaterialSurfaceData.Metallic, MaterialSurfaceData.AmbientOcclusion, F0.rgb).rgb;
-}
-
-//Planar Reflection도 IBL과 마찬가지로 CalculatePBR과 동일한 원본 Surface 데이터를 그대로 넘겨받아서,
-//CalculatePBR 내부와 동일한 연산을 독립적으로 다시 수행한 뒤 PlanarReflection.hlsli
-//(CalculatePlanarReflectionColor)를 호출한다
-float3 CalculatePBRPlanarReflection(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float4 ReflectionClip)
-{
-    PBRSurfaceData MaterialSurfaceData;
-    MaterialSurfaceData.BaseColor = InPBRSurfaceData.BaseColor * Material.BaseColor;
-
-    float3 Normal;
-
-    CalculateBumpNormal(InPBRSurfaceData.Normal, T, nrm.xyz, mWV, Material.NormalStrength, Normal);
-
-    MaterialSurfaceData.Normal = float4(Normal, 0.0f);
-
-    MaterialSurfaceData.Metallic = saturate(InPBRSurfaceData.Metallic * Material.Metallic);
-
-    float3 WorldNormal = normalize(mul(mInverseView, float4(MaterialSurfaceData.Normal.xyz, 0.0f)).xyz);
-    float3 ViewDir = normalize(-posv.xyz);
-    float3 WorldViewDir = normalize(mul(mInverseView, float4(ViewDir, 0.0f)).xyz);
-
-    return CalculatePlanarReflectionColor(ReflectionClip, WorldNormal, WorldViewDir, MaterialSurfaceData.BaseColor, MaterialSurfaceData.Metallic);
-}
-
-void DirLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting, inout float3 OutIndirectLighting)
+void DirLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting)
 {
     //광원별 연산 : Directional Light는 L이 고정 방향(월드 스페이스 Direction -> 뷰 스페이스로 변환)
     float4 N = nrm; N.w = 0; N = normalize(N);
@@ -220,7 +142,7 @@ void DirLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix m
 
     OutDirectLighting += (Diffuse.rgb * DiffuseRadiance + Specular.rgb * SpecularRadiance) * NoL * LightData.LightColor.rgb;
 }
-void PointLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting, inout float3 OutIndirectLighting)
+void PointLight(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, matrix mView, LIGHT LightData, float4 F0, inout float3 OutDirectLighting)
 {
     //광원별 연산 : Point Light는 위치 기반 L + 거리 감쇠
     float4 ViewLightPosition = mul(mView, LightData.LightPosition);

@@ -4,9 +4,13 @@
 //(참고 : TextureLesson.hlsl의 PSFresnelLighting. 그 Fresnel/BlinnPhong 조명 계산은
 // PBR.hlsli의 Cook-Torrance/UE Fresnel BRDF와 IBL.hlsli의 CalculateIBL로 대체해서 PBR 파이프라인을 그대로 탄다)
 
-//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//PBR 라이팅 연산 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
 #include "PBR.hlsli"
+
+//IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)
+#include "IBL.hlsli"
+#include "PlanarReflection.hlsli"
 
 //Shadow 운용
 #include "CascadeShadow.hlsli"

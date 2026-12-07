@@ -15,6 +15,10 @@ class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 		//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, Pixel Shader b12로 전달됨). Material이 아니라 이 컴포넌트가 값을 공급한다
 		float ReflectionWeight = 1.0f;
 
+		//Planar Reflection Fresnel 보정값 (PlanarReflection.hlsli, Pixel Shader b12로 ReflectionWeight와 함께 전달됨)
+		//CalculatePlanarReflectionColor의 pow(1-NdotV, 5) 항에 더해져서, 0보다 크면 정면에서도 반사가 더 강하게 보이도록 끌어올린다
+		float FresnelBias = 0.0f;
+
 		virtual void CalculateTransformBranch() override;
 
 		//현재 위치 / Forward 방향을 기준으로 Plane, ReflectionMatrix 갱신
@@ -41,4 +45,8 @@ class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 		//Specular IBL과 Planar Reflection을 섞는 가중치 (0 = Specular IBL만 사용, 1 = Planar Reflection으로 완전히 대체)
 		void SetReflectionWeight(float InReflectionWeight) { ReflectionWeight = InReflectionWeight; }
 		float GetReflectionWeight() const { return ReflectionWeight; }
+
+		//Planar Reflection Fresnel 보정값 (0 = 보정 없음)
+		void SetFresnelBias(float InFresnelBias) { FresnelBias = InFresnelBias; }
+		float GetFresnelBias() const { return FresnelBias; }
 };

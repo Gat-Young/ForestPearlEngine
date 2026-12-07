@@ -805,10 +805,10 @@ static constexpr uint32_t MaxBumpTexSize = 4;
 //WaterBumpParameter: WaterBump 텍스처 샘플링에 쓰이는 UV 파라미터
 struct WaterBumpParameter
 {
-	float MetersPerUV = 0.0f;
 	float RepeatCount = 0.0f;
 	float ScrollSpeedU = 0.0f;
 	float ScrollSpeedV = 0.0f;
+	float Padding = 0.0f;				//MetersPerUV 제거 후에도 OceanWave.hlsli의 16Byte 배열 정리을 위한 Padding
 };
 
 //OceanConstructBuffer: Ocean 셰이더 상수 버퍼로 전달되는 파라미터
@@ -992,6 +992,10 @@ struct PlanarReflectionProxy
 	//Reflection Plane / Matrix
 	FPVector4* Plane = nullptr;
 	FPMatrix* ReflectionMatrix = nullptr;
+
+	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, Pixel Shader b12)
+	float* ReflectionWeight = nullptr;
+	float* FresnelBias = nullptr;
 };
 
 struct UIContextProxy
@@ -1293,13 +1297,18 @@ namespace RenderingData
 		DirectX::XMMATRIX InverseTranseposeWVPMatrix;
 	};
 
-	//Planar Reflection Clip Plane 상수 버퍼 (고정 슬롯 b13)
+	//Planar Reflection Clip Plane / ReflectionViewProj / ReflectionWeight 상수 버퍼 (고정 슬롯 b13, VS/PS 공용)
+	//ReflectionWeight는 Material이 아니라 FPPlanarReflectionComponent(반사 컴포넌트)가 값을 공급하며,
+	//이 버퍼에 함께 담겨서 VS와 PS의 b13 슬롯 양쪽으로 보내진다
 	struct alignas(16) ClipPlanarReflectionConstBuffer
 	{
 		FPVector4 GlobalClipPlane = FPVector4(0.0f, 0.0f, 0.0f, 0.0f);
 		unsigned int ClipPlaneEnabled = 0;
 		float Padding[3] = {};
 		FPMatrix ReflectionViewProj;
+		float ReflectionWeight = 0.0f;
+		float FresnelBias = 0.0f;
+		float ReflectionWeightPadding[2] = {};
 	};
 
 	//IBL PrefilteredMap 굽기용 : 밉 레벨마다 바뀌는 Roughness (IBLPrefilterConvolutionPixelShader.psh, b1)
@@ -1309,11 +1318,13 @@ namespace RenderingData
 		float Padding[3] = {};
 	};
 
-	//RenderTarget 이름별로 캐싱된 ReflectionMatrix/Plane (Renderer::PlanarReflectionCache 참고)
+	//RenderTarget 이름별로 캐싱된 ReflectionMatrix/Plane/ReflectionWeight (Renderer::PlanarReflectionCache 참고)
 	struct PlanarReflectionCacheData
 	{
 		FPMatrix ReflectionMatrix;
 		FPVector4 Plane;
+		float ReflectionWeight = 1.0f;
+		float FresnelBias = 0.0f;
 	};
 
 	struct LightRenderItem
@@ -1457,6 +1468,8 @@ namespace RenderingData
 
 		FPVector4 Plane;
 		FPMatrix ReflectionMatrix;
+		float ReflectionWeight = 1.0f;
+		float FresnelBias = 0.0f;
 	};
 
 	struct GizmoRenderItemCompare

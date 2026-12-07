@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{b3f5e5f1-1111-4a9c-9a1a-111111111112}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{b3f5e5f1-2222-4a9c-9a1a-222222222223}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{b3f5e5f1-3333-4a9c-9a1a-333333333334}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{b3f5e5f1-4444-4a9c-9a1a-444444444445}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ASkyLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ASkySphere.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ASphere.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="AFreeCam.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ADirectionalLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ALightColorSphere.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Axis.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GameController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GameMode.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ASkyLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ASkySphere.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ASphere.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AFreeCam.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ADirectionalLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ALightColorSphere.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Axis.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameMode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProjectLoader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\GameSetting\GameSetting.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Level\TestPBR.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\PBRTestMaterial.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\SubstanceSphereMaterial.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Shader\TexturedPBRPixelShader.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\SubstanceSphere_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_Metallic.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_Roughness.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_AO.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\SubstanceSphere\SubstanceSphere_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\ShaderResource\TexturedPBRPixelShader.psh">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+  </ItemGroup>
+</Project>

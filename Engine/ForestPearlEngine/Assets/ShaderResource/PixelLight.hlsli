@@ -27,20 +27,8 @@ cbuffer SkyLightConstantBuffer : register(b1)
     float LightIntensity;
 };
 
-struct MATERIAL
-{
-    float4 BaseColor;
-    float4 Diffuse;
-    float4 Ambient;
-    float4 Specular;
-    float4 Roughness;
-    float4 Emissive;
-};
-
-cbuffer MaterialConstBuffer : register(b3)
-{
-    MATERIAL Material;
-};
+//MATERIAL 구조체 / MaterialConstBuffer(b3)는 PixelLightMaterialData.hlsli로 분리됨 (LightData.hlsli와 동일한 패턴)
+#include "PixelLightMaterialData.hlsli"
 
 //조명 처리 함수.
 void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient);

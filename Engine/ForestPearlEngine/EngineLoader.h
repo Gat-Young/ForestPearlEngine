@@ -22,6 +22,9 @@ void LoadEngineAssets()
 	//PlanarReflection DepthStencil BuiltIn Load
 	AssetLoader->LoadBuiltInDepthStencil("DefaultPlanarReflectionDepthStencil.json");
 
+	//Default Shadow Map (Engine 리소스, JSON Load) : ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우를 위한 대체 리소스
+	AssetLoader->LoadDepthStencilArray("DefaultShadowMap.json", AssetOwner::Engine);
+
 	//BuiltIn RenderTarget Load
 	AssetLoader->LoadBuiltInRenderTargetTexture2D("MeshRenderPass_RenderTargetTexture2D-BuiltIn.json");
 	AssetLoader->LoadBuiltInRenderTargetTexture2D("GizmoRenderPass_RenderTargetTexture2D-BuiltIn.json");

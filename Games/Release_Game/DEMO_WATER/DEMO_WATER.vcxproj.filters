@@ -82,9 +82,20 @@
     <None Include="Assets\TextureResource\OceanBump.png">
       <Filter>Assets</Filter>
     </None>
+    <None Include="Assets\Texture\DemoWaterSphereMap.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\DemoWaterSphereMap.jpg">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\DebugBRDFLUTMaterial.json" />
+    <None Include="Assets\Shader\DebugBRDFLUTPixelShader.json" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DebugBRDFLUTPixelShader.psh">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>

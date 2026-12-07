@@ -1934,6 +1934,10 @@ void FPAssetManager::MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
+
+	//생성 직후 Info에 설정된 ClearDepth/ClearStencil 값으로 Clear해, 아직 한 번도 그려지지 않은 상태에서도 초기 Depth 값이 보장되도록 함
+	RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilResource.DepthStencilView, DepthStecilInfo.ClearDepth, (UINT8)DepthStecilInfo.ClearStencil);
+
 	DepthStencilData[DepthStecilInfo.Name] = DepthStencilResource;
 }
 
@@ -2031,6 +2035,13 @@ void FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencil
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayViews(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArraySRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayStencilSRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
+
+	//생성 직후 Info에 설정된 ClearDepth/ClearStencil 값으로 Clear해, 아직 한 번도 그려지지 않은 상태에서도 초기 Depth 값이 보장되도록 함
+	for (void* DepthStencilView : DepthStencilResource.DepthStencilView)
+	{
+		RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
+	}
+
 	DepthStencilArrayData[DepthStencilArrayInfo.Name] = DepthStencilResource;
 }
 

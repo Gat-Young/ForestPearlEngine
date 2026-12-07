@@ -27,10 +27,15 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick() override;
 
+	// F11 토글용 : 현재 BumpWater(AWater)와 Ocean(AOcean) 중 하나만 보이도록 함
+	void SetWaterVisible(bool bVisible);
+	bool GetWaterVisible() const { return bWaterVisible; }
+
 private:
 	void ApplyWaterParameters();
 
 	FPStaticMeshComponent* Surface = nullptr;
 	FPPlanarReflectionComponent* Reflection = nullptr;
 	double FlowPhase = 0.0;
+	bool bWaterVisible = true;
 };

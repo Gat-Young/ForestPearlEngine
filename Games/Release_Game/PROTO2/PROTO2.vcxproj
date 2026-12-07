@@ -23,6 +23,7 @@
     <ClInclude Include="ASkyBox.h" />
     <ClInclude Include="ASkyLight.h" />
     <ClInclude Include="AWater.h" />
+    <ClInclude Include="AOcean.h" />
     <ClInclude Include="Axis.h" />
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameMode.h" />
@@ -49,6 +50,7 @@
     <ClCompile Include="ASkyBox.cpp" />
     <ClCompile Include="ASkyLight.cpp" />
     <ClCompile Include="AWater.cpp" />
+    <ClCompile Include="AOcean.cpp" />
     <ClCompile Include="Axis.cpp" />
     <ClCompile Include="GameController.cpp" />
     <ClCompile Include="GameMode.cpp" />
@@ -88,6 +90,11 @@
     <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json" />
     <None Include="Assets\RenderTarget\Water_RenderTarget.json" />
     <None Include="Assets\DepthStencil\Water_DepthStencil.json" />
+    <None Include="Assets\RenderTarget\Ocean_RenderTarget.json" />
+    <None Include="Assets\DepthStencil\Ocean_DepthStencil.json" />
+    <None Include="Assets\Shader\BumpWaterPixelShader.json" />
+    <None Include="Assets\Texture\OceanBump.json" />
+    <None Include="Assets\Material\BumpWaterMaterial.json" />
     <None Include="Assets\Shader\KM\BlenderCannonPixelShader.json" />
     <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
@@ -123,6 +130,19 @@
       <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\WaterPixelShader.psh">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">PS_Main</EntryPointName>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">PS_Main</EntryPointName>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
+      <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>

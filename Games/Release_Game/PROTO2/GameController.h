@@ -21,6 +21,12 @@ class GameController : public FPAController
 
 		int SeasonCnt = 0;
 
+		// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글. true면 Ocean을 보여줌
+		bool bShowOcean = false;
+
+		// F10 : Ocean을 평평하게(Bump/Wave Off) 토글
+		bool bOceanFlat = false;
+
 	public :
 		virtual void Initialize() override;
 		virtual void BeginPlay() override;
@@ -39,5 +45,11 @@ class GameController : public FPAController
 		void SetAxisOn(FInputValue Value);
 
 		void SetDirectionalLight(FInputValue Value);
+
+		// F11 : BumpWater(AWater) <-> Ocean(AOcean) 토글
+		void ToggleWaterOcean(FInputValue Value);
+
+		// F10 : Ocean을 평평하게 토글
+		void ToggleOceanFlat(FInputValue Value);
 
 };

@@ -66,7 +66,7 @@
             },
             {
                 "Type": "PS",
-                "Parameter": "ReflectionTex",
+                "Parameter": "PlanarReflectionTex",
                 "Asset": "Water_RenderTarget",
                 "TextureType": "RenderTargetTexture2D"
             }
@@ -79,7 +79,7 @@
             },
             {
                 "Type": "PS",
-                "Parameter": "ReflectionClamp",
+                "Parameter": "PlanarReflectionSampler",
                 "SamplerType": "Filter_Bi_Linear_Sampler_CLAMP"
             }
         ]

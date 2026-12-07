@@ -50,6 +50,16 @@ void AWater::ApplyWaterParameters()
 	Material.SetParameter(FPShaderType::PS, "WaterSettings", "WaterColor", Settings.WaterColor);
 }
 
+void AWater::SetWaterVisible(bool bVisible)
+{
+	bWaterVisible = bVisible;
+
+	Surface->SetActive(bVisible);
+
+	//숨겨진 동안은 반사 캡처도 멈춰서 불필요한 Scene Capture 비용을 줄임
+	Reflection->SetActive(bVisible);
+}
+
 void AWater::Tick()
 {
 	const float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();

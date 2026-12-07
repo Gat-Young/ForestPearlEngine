@@ -14,6 +14,9 @@
 //Directional Light 변경
 #include "ADirectionalLight.h"
 
+//BumpWater(AWater) <-> Ocean(AOcean) 토글, Ocean 평평화 토글
+#include "AWater.h"
+#include "AOcean.h"
 
 //KM
 
@@ -48,8 +51,16 @@ void GameController::Initialize()
 	GetInputComponent().AddMappingKey("IA_SetDepthStencilBuffer", VK_F5, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetNormalLine", VK_F6, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F11, ModifyInfoTriger);	// 와이어프레임 : Space 는 발포용이라 F11 로 옮김 (F10 은 Windows 메뉴 키라 피함)
+	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10/F11은 Ocean/BumpWater 토글·평평화용으로 써서 F12 로 옮김
 #endif
+
+	// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글 (전시 중에도 쓰는 기능이라 Debug 전용이 아님)
+	GetInputComponent().AddMappingKey("IA_ToggleWaterOcean", VK_F11, ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_ToggleWaterOcean", this, EKeyState::Down, &GameController::ToggleWaterOcean);
+
+	// F10 : Ocean을 평평하게(Bump/Wave Off) 토글
+	GetInputComponent().AddMappingKey("IA_ToggleOceanFlat", VK_F10, ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_ToggleOceanFlat", this, EKeyState::Down, &GameController::ToggleOceanFlat);
 
 	//D-PAD LEFT/RIGHT Posses 전환
 	GetInputComponent().AddMappingKey("IA_NextActor", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_DPAD_RIGHT), ModifyInfoTriger); //RIGHT
@@ -82,6 +93,23 @@ void GameController::BeginPlay()
 	__super::BeginPlay();
 	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
 	ControllPawnSize = ControllPawn.size();
+
+	// 시작 상태 : 현재 쓰이던 BumpWater(AWater)를 보여주고, 새로 추가된 Ocean(AOcean)은 숨김 (F11로 토글)
+	std::vector<FPActor*> WaterActors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AWater", WaterActors);
+	for (FPActor* Actor : WaterActors)
+	{
+		static_cast<AWater*>(Actor)->SetWaterVisible(!bShowOcean);
+	}
+	WaterActors.clear();
+
+	std::vector<FPActor*> OceanActors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", OceanActors);
+	for (FPActor* Actor : OceanActors)
+	{
+		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
+	}
+	OceanActors.clear();
 }
 
 void GameController::Tick()
@@ -211,6 +239,40 @@ void GameController::SetNormalLine(FInputValue Value)
 		GameUI->SetNormalLine(Value);
 	}
 	ActorList.clear();
+}
+
+void GameController::ToggleWaterOcean(FInputValue Value)
+{
+	bShowOcean = !bShowOcean;
+
+	std::vector<FPActor*> WaterActors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AWater", WaterActors);
+	for (FPActor* Actor : WaterActors)
+	{
+		static_cast<AWater*>(Actor)->SetWaterVisible(!bShowOcean);
+	}
+	WaterActors.clear();
+
+	std::vector<FPActor*> OceanActors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", OceanActors);
+	for (FPActor* Actor : OceanActors)
+	{
+		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
+	}
+	OceanActors.clear();
+}
+
+void GameController::ToggleOceanFlat(FInputValue Value)
+{
+	bOceanFlat = !bOceanFlat;
+
+	std::vector<FPActor*> OceanActors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", OceanActors);
+	for (FPActor* Actor : OceanActors)
+	{
+		static_cast<AOcean*>(Actor)->SetBumpEnabled(!bOceanFlat);
+	}
+	OceanActors.clear();
 }
 
 void GameController::SetDirectionalLight(FInputValue Value)

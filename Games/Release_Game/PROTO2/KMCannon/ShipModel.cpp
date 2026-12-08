@@ -288,9 +288,9 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 
 //엔진 오일러 = 롤(z) 먼저 → 피치 → 요 : z 에 더하면 모델 자신의 앞뒤 축으로 기욺
 //※ SetActorRotation 은 월드 회전 → 배가 돌거나 움직이면 모델이 따로 놂. 주인 기준(Relative) 으로 넣어야 같이 감
-void ShipModel::SetRoll(float Degrees)
+void ShipModel::SetRoll(float Degrees, float Pitch)
 {
-	RootComponent->SetRelativeRotation({ BaseRotation.x, BaseRotation.y, BaseRotation.z + Degrees });
+	RootComponent->SetRelativeRotation({ BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Degrees });
 }
 
 int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)

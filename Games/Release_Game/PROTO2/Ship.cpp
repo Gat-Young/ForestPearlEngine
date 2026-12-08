@@ -54,6 +54,7 @@ void Ship::ResetToStart()
 	ClearCameraTurn();
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
 	ShipRoll = 0.0f;
+	ShipPitch = 0.0f;
 	if (Model != nullptr) Model->SetRoll(0.0f);
 }
 
@@ -96,13 +97,18 @@ void Ship::RecenterCamera(float DeltaTime)
 	}
 }
 
-// ← → 누르는 동안 목표 롤 쪽으로, 놓으면 0 쪽으로 서서히. 모델만 기울어 카메라는 수평 유지
+// ← → 누르는 동안 목표 롤 쪽으로, W 누르는 동안 목표 피치 쪽으로, 놓으면 0 쪽으로 서서히. 모델만 기울어 카메라는 수평 유지
 void Ship::UpdateRoll(float DeltaTime)
 {
 	float Target = -TurnInput * ShipRollMax;	// 도는 쪽 바깥으로 기욺
 	TurnInput = 0.0f;							// 키를 놓으면 Move 가 안 불림 → 다음 프레임 목표 0
 	ShipRoll += (Target - ShipRoll) * (1.0f - expf(-ShipRollRate * DeltaTime));
-	if (Model != nullptr) Model->SetRoll(ShipRoll);
+
+	float PitchTarget = bForwardInput ? ShipPitchMax : 0.0f;	// W : 앞머리 들림
+	bForwardInput = false;
+	ShipPitch += (PitchTarget - ShipPitch) * (1.0f - expf(-ShipPitchRate * DeltaTime));
+
+	if (Model != nullptr) Model->SetRoll(ShipRoll, ShipPitch);
 }
 
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
@@ -315,6 +321,7 @@ void Ship::Move(FInputValue Value)
 	if (Value.Y > 0.0f)
 	{
 		bSailStopped = false;
+		bForwardInput = true;	// 피치 : Tick 의 UpdateRoll
 	}
 	float Yaw = Rot.y * 3.14159265f / 180.0f;
 	FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));

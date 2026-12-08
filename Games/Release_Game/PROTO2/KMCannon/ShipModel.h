@@ -87,7 +87,7 @@ public:
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
-	void SetRoll(float Degrees);				//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)
+	void SetRoll(float Degrees, float Pitch = 0.0f);	//모델만 앞뒤 축(롤) · 좌우 축(피치)으로 기울임 (주인 · 카메라는 그대로)
 
 	//쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)

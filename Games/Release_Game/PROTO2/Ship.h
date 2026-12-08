@@ -49,6 +49,8 @@ private:
 	// ← → 누르는 동안 모델 롤 (놓으면 서서히 0)
 	float TurnInput = 0.0f;			// 이번 프레임 ← → 값 (Move 가 채우고 Tick 이 쓰고 0)
 	float ShipRoll = 0.0f;			// 지금 롤 (도)
+	bool bForwardInput = false;		// 이번 프레임 W 눌림 (Move 가 채우고 Tick 이 쓰고 false)
+	float ShipPitch = 0.0f;			// 지금 피치 (도). W 누르는 동안 앞머리 들림
 	void UpdateRoll(float DeltaTime);
 private:
 
@@ -88,6 +90,8 @@ public:
 	float CameraRecenterRate = 10.0f;		// S : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
 	float ShipRollMax = 8.0f;				// ← → 누르는 동안 기우는 각도 (도). 반대로 기울면 부호 바꾸기
 	float ShipRollRate = 2.0f;				// 기울고 · 원복하는 빠르기 (1/초). 작을수록 묵직
+	float ShipPitchMax = 1.0f;				// W 누르는 동안 앞머리 드는 각도 (도).
+	float ShipPitchRate = 2.0f;				// 들리고 · 원복하는 빠르기 (1/초)
 
 public:
 	Ship() = default;

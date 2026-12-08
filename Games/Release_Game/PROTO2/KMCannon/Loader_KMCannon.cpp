@@ -94,6 +94,7 @@ void Loader_KMCannon::LoadAssets()
 	{
 		AssetLoader->LoadPixelShader("KM/FrigatePBRPixelShader.json", AssetOwner::User);	//배 PBR 재질 공용 (DiffuseColor · NormalMap)
 		AssetLoader->LoadPixelShader("KM/TurtlePBRPixelShader.json", AssetOwner::User);	//거북선 PBR 재질 (+ MetallicRoughness : G = 러프니스, B = 메탈릭)
+		AssetLoader->LoadPixelShader("KM/R8AlbedoPBRPixelShader.json", AssetOwner::User);	//흑백(R8) baseColor 용 : R 을 RGB 로 펼침
 
 		//폴더 안 파일 이름들 (Assets 기준 Dir, 끝이 Suffix 인 것만)
 		auto ListFiles = [](const std::string& Dir, const std::string& Suffix)

@@ -2,7 +2,7 @@
     "Material": {
         "Name": "door_handle_Object_9_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "TurtlePBRPixelShader",
+        "PixelShader": "R8AlbedoPBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

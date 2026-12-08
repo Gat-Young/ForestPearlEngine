@@ -1,0 +1,90 @@
+//R8 Albedo PBR Pixel Shader (TurtlePBRPixelShader 복사) : baseColor 가 흑백(8bit Gray) PNG 인 머티리얼용
+//WIC 가 흑백 PNG 를 DXGI_FORMAT_R8_UNORM (R 채널 하나) 으로 올리므로 R 값을 RGB 로 펼쳐(.rrr) 쓴다
+//PBR.hlsli(CalculatePBR)을 사용하며, FBXToStaticMeshPBRJsonTranslator 툴이 생성하는
+//Material Parameter 이름(DiffuseColor/NormalMap)과 그대로 일치시킨다
+//MetallicRoughness 는 glTF 규칙 : G = Roughness, B = Metallic (R 은 쓰지 않음, AO/Emissive 는 Material 상수만 사용)
+//최종값 = 텍스처 × Material 상수 (PBR.hlsli) → 텍스처 값 그대로 쓰려면 Material.Metallic / Material.Roughness = 1
+
+//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//b1 : SkyLight, b2 : Light, b3 : Material
+#include "PBR.hlsli"
+
+//Shadow 운용
+#include "CascadeShadow.hlsli"
+
+//상수 버퍼
+cbuffer ObejctConstBuffer : register(b0)
+{
+    matrix mWorld;
+    matrix mInverseWorld;
+    matrix mTranseposeWorld;
+    matrix mInverseTranseposeWorld;
+
+    matrix mView;
+    matrix mInverseView;
+    matrix mTranseposeView;
+    matrix mInverseTranseposeView;
+
+    matrix mProj;
+    matrix mInverseProj;
+    matrix mTranseposeProj;
+    matrix mInverseTranseposeProj;
+
+    matrix mWV;
+    matrix mInverseWV;
+    matrix mTranseposeWV;
+    matrix mInverseTranseposeWV;
+
+    matrix mWVP;
+    matrix mInverseWVP;
+    matrix mTranseposeWVP;
+    matrix mInverseTranseposeWVP;
+
+};
+
+//////////////////////////////////////////////////////////////////////////////
+//
+//! Pixel Shader Main : 픽셀 셰이더 메인 함수.
+//
+//////////////////////////////////////////////////////////////////////////////
+
+//PBR 머티리얼 텍스처 : 엔진에서 공급됨, 레지스터 직접 지정 (Material json에 Textures 항목이 없으면 AssetManager가 기본 텍스처를 대신 바인딩)
+Texture2D DiffuseColor : register(t0);  //Albedo / BaseColor
+Texture2D NormalMap    : register(t1);  //Tangent Space Normal Map
+Texture2D MetallicRoughness : register(t2);  //G = Roughness, B = Metallic
+
+//텍스처 샘플러 : 세 텍스처가 같은 필터링을 쓰므로 하나만 공유 (직접지정) 기본값은 s0
+SamplerState Smpler : register(s0);
+
+float4 PS_Main(
+                float4 pos  : SV_POSITION,  //[입력] 정점좌표. Vertex Position(Model Space, 3D)
+                float4 col  : COLOR0,       //[입력] 정점색. Vertex Color
+                float4 posv : TEXCOORD1,    //[입력] WorldView 변환된 pos
+                float2 uv   : TEXCOORD0,    //[입력] uv
+                float4 T    : TEXCOORD2,    //[입력] WV변환된 Tangent
+                float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 normal
+                bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 앞 뒷면 판단
+                ) : SV_TARGET
+{
+    if (!IsFrontFace)
+    {
+        N = -N;
+    }
+    
+    float4 textDiff = DiffuseColor.Sample(Smpler, uv);
+
+    //텍스처 샘플링 : PBR.hlsli의 PBRSurfaceData 규칙대로 채운다 (AO/Emissive는 텍스처가 없으므로 1로 간주)
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = float4(textDiff.rrr, 1.0f) * col;  //R8 : R 만 값이 있고 G/B = 0 이므로 R 을 RGB 로 복사
+    SurfaceData.Normal = NormalMap.Sample(Smpler, uv);
+    float4 MR = MetallicRoughness.Sample(Smpler, uv);
+    SurfaceData.Metallic = 1;//    MR.b;
+    SurfaceData.Roughness = 1;//    MR.g;
+    SurfaceData.AmbientOcclusion = 1.0f;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    //Cascade Shadow : DirectLighting에만 곱해지도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
+    float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
+
+    return CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
+}

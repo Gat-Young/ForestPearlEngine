@@ -1,6 +1,6 @@
 {
   "Ships": [
-    { "Id": "turtleship", "Offset": [0.0, 1.2, 0.0] },
-    { "Id": "frigate",    "Offset": [0.0, 0.0, 0.0] }
+    { "Id": "turtleship", "Offset": [0.0, 1.2, 0.0], "BowTexture": "ShipBowWaveFoamWideC", "BowWidth": 1.0, "BowAhead": -0.06, "FoamSideOn": true, "FoamSide": 0.26, "FoamSideBack": -0.1, "FoamCenterBack": 0.0 },
+    { "Id": "frigate",    "Offset": [0.0, 0.0, 0.0], "BowTexture": "ShipBowWaveFoam",      "BowWidth": 1.8, "BowAhead": -0.03, "FoamSideOn": true, "FoamSide": 0.25, "FoamSideBack": 0.0, "FoamCenterBack": 0.0 }
   ]
 }

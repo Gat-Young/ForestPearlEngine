@@ -34,6 +34,7 @@
     <ClInclude Include="KMCannon\CannonBall.h" />
     <ClInclude Include="KMCannon\CannonFireEffectSystem.h" />
     <ClInclude Include="KMCannon\CannonFireFX.h" />
+    <ClInclude Include="KMCannon\ShipWakeFX.h" />
     <ClInclude Include="KMCannon\EnemyAI.h" />
     <ClInclude Include="KMCannon\EnemyShip.h" />
     <ClInclude Include="KMCannon\Input_Camera.h" />
@@ -61,6 +62,7 @@
     <ClCompile Include="KMCannon\CannonBall.cpp" />
     <ClCompile Include="KMCannon\CannonFireEffectSystem.cpp" />
     <ClCompile Include="KMCannon\CannonFireFX.cpp" />
+    <ClCompile Include="KMCannon\ShipWakeFX.cpp" />
     <ClCompile Include="KMCannon\EnemyAI.cpp" />
     <ClCompile Include="KMCannon\EnemyShip.cpp" />
     <ClCompile Include="KMCannon\Input_Camera.cpp" />
@@ -96,6 +98,13 @@
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
+    <None Include="Assets\Shader\KM\ShipWakePixelShader.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoam_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamC_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamWideC_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\SeaFoamParticle_png.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_Bow_Material.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_Foam_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleFront_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleSide_Material.json" />
     <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json" />
@@ -175,6 +184,19 @@
       <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">PS_Main</EntryPointName>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">PS_Main</EntryPointName>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
+      <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakePixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>

@@ -3,6 +3,9 @@
 #include "CannonFireFX.h"
 #include "CannonBall.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
+#include "ForestPearlEngine/FPStaticMesh.h"
+#include "ForestPearlEngine/FPAssetManager.h"
+#include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FTransform.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -44,6 +47,13 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 	{
 		FShipType T;
 		T.Id = J.value("Id", std::string());
+		T.BowTexture = J.value("BowTexture", std::string("ShipBowWaveFoam"));
+		T.BowWidth = J.value("BowWidth", T.BowWidth);
+		T.BowAhead = J.value("BowAhead", T.BowAhead);
+		T.FoamSideOn = J.value("FoamSideOn", T.FoamSideOn);
+		T.FoamSide = J.value("FoamSide", T.FoamSide);
+		T.FoamSideBack = J.value("FoamSideBack", T.FoamSideBack);
+		T.FoamCenterBack = J.value("FoamCenterBack", T.FoamCenterBack);
 		if (J.contains("Offset"))
 		{
 			const nlohmann::json& O = J["Offset"];
@@ -273,11 +283,38 @@ const std::string& ShipModel::GetShipType() const
 	return Current < (int)Types.size() ? Types[Current].Id : None;
 }
 
+const FShipType& ShipModel::GetCurrentType() const
+{
+	static const FShipType None;
+	const std::vector<FShipType>& Types = GetShipTypes();
+	return Current < (int)Types.size() ? Types[Current] : None;
+}
+
 void ShipModel::SetShown(bool bInShown)
 {
 	bShown = bInShown;
 	if (!Variants.empty())
 		for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
+}
+
+FPBoxSphereBounds ShipModel::GetHullBounds() const
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	const std::vector<FShipType>& Types = GetShipTypes();
+	FPBoxSphereBounds Out = { FPVector3(0, 0, 0), FPVector3(1, 1, 1), 1.0f };
+	if (Current >= (int)Types.size()) return Out;
+
+	bool bFirst = true;
+	for (const std::string& Name : Types[Current].MeshNames)
+	{
+		FPStaticMesh* Mesh = AssetManager->GetStaticMeshData(Name);
+		if (Mesh == nullptr) continue;
+		FPBoxSphereBounds B = Mesh->GetBounds();
+		B.Origin = B.Origin + Types[Current].Offset;	//메쉬 컴포넌트도 Offset 만큼 옮겨져 있음
+		Out = bFirst ? B : CombineBounds(Out, B);
+		bFirst = false;
+	}
+	return Out;
 }
 
 FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)

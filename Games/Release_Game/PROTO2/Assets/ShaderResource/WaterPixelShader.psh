@@ -83,8 +83,12 @@ float4 PS_Main(PSInput input) : SV_TARGET
     float down = BumpMap.Sample(BumpWrap, bumpUV + float2(0, texel.y)).r;
     float2 slope = float2(right - center, down - center);
 
+    //Normal용 기울기(도함수)는 texel 크기로 나눠서 텍스처 해상도와 무관하게 만든다
+    //(reflection에 쓰는 slope는 DistortionStrength가 이미 이 raw 스케일 기준으로 맞춰져 있으므로 그대로 둔다)
+    float2 normalSlope = slope / texel;
+
     //높이 기울기 → 탄젠트 공간 노멀 (0 ~ 1 로 인코딩). 세기는 Material.NormalStrength (CalculateBumpNormal 에서 xy 에 곱함)
-    float3 NormalTS = normalize(float3(-slope, 1.0f));
+    float3 NormalTS = normalize(float3(-normalSlope, 1.0f));
 
     PBRSurfaceData SurfaceData;
     SurfaceData.BaseColor = WaterColor; // * 0.00001 + float4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -110,7 +114,7 @@ float4 PS_Main(PSInput input) : SV_TARGET
 
     //Shadow Position Distortion (CascadeShadow.hlsli) : ShadowDistortionStrength는 상수버퍼가 아니라
     //이 셰이더 코드에서 직접 값을 넘겨준다. 아래 4개 중 실제로는 1개만 활성화하고 나머지는 주석으로 둔다.
-    const float ShadowDistortionStrength = 0.05f;
+    const float ShadowDistortionStrength = 0.5f;
 
     //1) Normal 기준 왜곡된 ShadowPosition (현재 활성화)
     WorldPos = CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength);

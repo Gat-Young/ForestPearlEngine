@@ -31,6 +31,7 @@
 [VS 설정](#visual-studio-설정) ·
 [사용 가이드](#-콘텐츠-프로그래머-가이드) ·
 [Demo](#-demo-프로젝트--tri_world) ·
+[Demo (PROTO2)](#-demo-프로젝트--proto2) ·
 [Demo (Water Ship)](#-demo-프로젝트--demo_water_ship) ·
 [Demo (Ocean)](#-demo-프로젝트--demo_water) ·
 [Dev (TEST_PBR)](#-dev-테스트-프로젝트--test_pbr) ·
@@ -53,7 +54,7 @@
 | 🧵 | **Bump Mapping (Normal Map) · Tangent 생성** | FBX 로딩 시 `FPAssetManager::GenerateTangents`가 코너별 UV 면 탄젠트를 구해 **인접 삼각형끼리 각도 가중 평균 + Gram-Schmidt 직교화**로 부드럽게 섞은 뒤 5번째 정점 스트림(`TANGENT_VERTEX`, Input Slot 4)으로 추가. VS가 View 공간 Tangent/Normal(`T`/`N`)을 만들어 넘기면 `BumpMapping.hlsli::CalculateBumpNormal`이 TBN 행렬로 노멀 맵(`TexBumpMap`)을 View 공간 노멀로 바꿔 `CalculateLight`에 그대로 사용. `DwarfPixelShader` · 신규 `ToonLinkPixelShader`가 적용 |
 | 🧪 | **[PBR (Metallic / Roughness)](#pbr-metallic--roughness)** | Blinn-Phong 경로(`PixelLight.hlsli`)와 **별개의** 물리 기반 셰이딩 경로. `PBR.hlsli::CalculatePBR`은 Lambert Diffuse + Cook-Torrance Specular(GGX D · Schlick-GGX G · UE 방식 Fresnel) + Directional · Point 라이트 + 노멀 맵 세기(`NormalStrength`) + CSM 그림자로 **직접광만** 계산하고, 간접광(아래 IBL · [Planar Reflection과 연동](#pbr-연동--planarreflectionhlsli--reflectionweight))은 `IBL.hlsli`의 `CalculatePBRIBL`과 `PlanarReflection.hlsli`의 `CalculatePBRPlanarReflection`이 따로 계산해 셰이더가 `ReflectionWeight`로 직접 `lerp`합니다(*파일까지 분리*, Planar Reflection의 Fresnel은 `FresnelBias`로 보정 가능). 엔진 기본 셰이더 `DefaultPBRPixelShader`(텍스처 없이 Material 상수만), DEMO_WATER_SHIP의 `FrigatePBRPixelShader`(Albedo · Normal 텍스처), TEST_PBR의 `TexturedPBRPixelShader`(Substance Painter 텍스처 5장)가 사용 |
 | ☀️ | **[IBL (Image Based Lighting)](#ibl-image-based-lighting)** | `FPSkyLightComponent`의 SphereMap에서 **Irradiance Map(128×64) · Prefiltered Map(1024×512, Mip 6단계)** 을 GPU로 구워(새 `IBLBakeRenderPass`) PBR의 간접광으로 사용. **BRDF LUT(512×512, `RG16F`)** 는 부팅 때 한 번만 구움. PS `t124 ~ t127` · `s14` · `s15`를 엔진이 사용 |
-| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금 엔진 참조는 DEMO_WATER_SHIP이라 실행하려면 참조를 바꿔야 함) |
+| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금은 솔루션에서 빠져 있어 실행하려면 프로젝트를 다시 추가하고 엔진 참조를 바꿔야 함). **[PROTO2](#-demo-프로젝트--proto2)** 의 `AOcean`도 같은 Ocean을 쓰며 F11로 기존 평면 물(`AWater`)과 전환, F10으로 평평하게 만듦 |
 | ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬해 즉시 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
 | 🌐 | **[Environment Mapping (Sky Light · Sphere Map)](#environment-mapping-sky-light--sphere-map)** | `FPSkyLightComponent`가 지정한 **SphereMap(Equirectangular, 가로:세로 2:1 위경도) 2D 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`Texture2D`** t127 · `EnvSampler` s15 = `Filter_Tri_Linear_Sampler_SphereMap`, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌린 뒤 `atan2` · `acos`로 **위경도 UV**로 바꿔 `SampleLevel`로 읽고, `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌. 커밋 `669a7bc`에서 **큐브맵(`TextureCube`) → SphereMap(`Texture2D`)** 으로 바뀌었고 예전 MatCap 주석 블록은 삭제됨. 기본 환경맵은 엔진 에셋 **`DefaultSphereMap`**(8192×4096 JPG, WIC 로드 시 Mip 자동 생성)이며, 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`DefaultSphereMap`). 컴포넌트의 함수 · 필드 이름은 `SetCubeMap` / `CubeMap`에서 **`SetSphereMap` / `SphereMap`** (기본값 `DefaultSphereMap`)으로 바뀌었고, 같은 SphereMap에서 [IBL](#ibl-image-based-lighting) 텍스처도 구움. 실행 중 교체는 `ASkyLight::SetEnvironmentMap(이름)`(Tri_World). 예전 <kbd>F9</kbd> 환경맵 토글과 엔진 기본 큐브맵 `rustig_koppie_puresky_2k`는 **삭제됨** |
 | 🌌 | **[SkyBox](#skybox)** | 배경에 **SphereMap(Equirectangular) 환경맵을 화면 전체로** 그리는 엔진 기본 에셋(`SkyBoxQuad_StaticMesh` · `DefaultSkyBoxMaterial` · `DefaultSkyBoxQuadVertex/PixelShader` · `DefaultSphereMap`, `LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드). 전용 컴포넌트 없이 **일반 StaticMesh**로 `MeshRenderPass`의 **Sky 서브 패스**에서 가장 먼저 그려지며, VS가 클립 공간 Quad를 변환 없이 출력하면서 `mInverseProj` · `mInverseView`로 **픽셀별 월드 방향**을 만들고 PS가 그 방향을 위경도 UV로 바꿔 `Texture2D`를 샘플. Material은 `"bIsSky": true` · `BS_DEFAULT`(`bIsSky`가 `SkyBoxRenderList`로 분류하는 기준). 환경맵은 `GetMaterial().SetNamedTexture(PS, "EnvTex", 이름, Texture2D)`로 교체하며, Tri_World에서는 `ASkyBox::SetEnvironmentMap(이름)`이 이 호출을 감쌈(타입이 `CubeMap` → `Texture2D`로 고쳐짐). 데모: `ASkyBox`(Tri_World) |
@@ -75,7 +76,7 @@
 | 📐 | **[투영 모드 전환 (Perspective ↔ Orthographic)](#투영-모드-perspective--orthographic)** | `FPCameraComponent` · `FPSceneCaptureComponent2D`가 `ProjectionMode`(`Perspective` / `Orthographic`)와 `OrthoWidth`를 가지며, `SetProjectionMode(Mode)`로 바꾸면 Projection 행렬을 **즉시 다시 계산**합니다(Tick에서도 매 프레임 다시 계산). Tri_World는 <kbd>]</kbd>로 메인 카메라, <kbd>[</kbd>로 거울(`AMirror`)의 캡처 카메라를 토글 |
 | 🔢 | **[Mesh 정렬 (카메라 거리)](#mesh-정렬-카메라-거리)** | 메시의 `Priority` · `SetPriority()`가 **삭제**되고, 각 Pass가 그릴 때 **카메라 위치 ↔ 메시 Bounds 중심 거리**로 정렬합니다. Opaque · Masked · Pre-Depth는 **앞→뒤**(Early-Z 효율), Translucent는 **뒤→앞**(알파 블렌딩 순서), Shadow Map은 Light 위치 기준 앞→뒤. 기즈모 · UI는 계속 `Priority` |
 | 🧾 | **Render Proxy** | 컴포넌트 → 렌더러 포인터 묶음의 이름이 `RenderItem` 등에서 **`RenderProxy`** 등으로, 목록 SubSystem이 `FP…RenderProxyList`로 바뀌고 **`unique_ptr` 보관**으로 포인터가 안정해졌습니다 ([렌더러에 전달되는 데이터](#렌더러에-전달되는-데이터)) |
-| 🌑 | **[Cascade Shadow Map (CSM)](#cascade-shadow-map-csm)** | `FPDirectionalLightComponent`가 생성 시 `CascadeShadowMap_N`(`D32F` **DepthStencil Array**, 기본 4장 × 2048²)을 만들고 새 SubSystem `FPCascadeShadowRenderProxyList`에 그림자 설정을 등록합니다. Renderer는 **카메라 · 평면 반사 · SceneCapture마다** 시야 절두체를 Cascade로 나눠(Log/Uniform 보간) Cascade별 Light 직교 View/Projection을 계산하고(Bounding Sphere + Texel Snapping) `bCastShadow` 메시를 깊이만 그립니다. PS는 `CascadeShadow.hlsli::CalculateShadow`(`b13` · `t123` · `s13`(예전 `t126` · `s14`), 3×3 PCF · Cascade Blending · 거리 Fade Out · Slope-Scaled Bias)로 Diffuse · Specular를 어둡게 합니다. 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`와 Tri_World PS 6종이 적용됨 |
+| 🌑 | **[Cascade Shadow Map (CSM)](#cascade-shadow-map-csm)** | `FPDirectionalLightComponent`가 생성 시 `CascadeShadowMap_N`(`D32F` **DepthStencil Array**, 기본 4장 × 2048²)을 만들고 새 SubSystem `FPCascadeShadowRenderProxyList`에 그림자 설정을 등록합니다. Renderer는 **카메라 · 평면 반사 · SceneCapture마다** 시야 절두체를 Cascade로 나눠(Log/Uniform 보간) Cascade별 Light 직교 View/Projection을 계산하고(Bounding Sphere + Texel Snapping) `bCastShadow` 메시를 깊이만 그립니다. PS는 `CascadeShadow.hlsli::CalculateShadow`(`b13` · `t123` · `s13`(예전 `t126` · `s14`), 3×3 PCF · Cascade Blending · 거리 Fade Out · Slope-Scaled Bias)로 Diffuse · Specular를 어둡게 합니다. 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`와 Tri_World PS 6종이 적용됨. 이어서 샘플 위치를 미리 밀어 주는 **Shadow Position Distortion** 함수 4종(`CalculateNormalDistortedShadowPosition` 등)과 높이맵 Self-Shadow 함수가 `CascadeShadow.hlsli`에 추가돼 [PROTO2](#-demo-프로젝트--proto2)의 물 셰이더가 사용 |
 | 🎚️ | **[SamplerState JSON 에셋](#samplerstate-json-에셋)** | 하드코딩이던 `FPSamplerType` 열거형(36종)과 `RenderingDevice::CreateSamplers()`가 사라지고, Sampler가 **JSON 에셋**(`Assets/SamplerState/`, 엔진 기본 38종)이 됐습니다. Material JSON의 `SamplerType`은 이제 **SamplerState 에셋 이름**(문자열)이며, 기존 이름(`Filter_Tri_Linear_Sampler_Wrap` 등)은 같은 이름의 JSON이 있어 그대로 동작합니다 |
 | 📦 | **[Bounds (AABB · BoxSphereBounds)](#bounds-aabb--boxspherebounds)** | FBX 로딩 때 메시 정점으로 **AABB**를 계산해 `FPStaticMesh`에 넣고, `FPSceneComponent` · `FPActor` · `FPWorld`에 `GetBounds()`(호출 시 즉시 재계산한 월드 `FPBoxSphereBounds`)가 생겼습니다. 현재 엔진 안에서 이 값을 쓰는 곳(컬링 등)은 아직 없습니다 |
 | 🧭 | **Normal Line 디버그** | 별도 `NormalRenderPass`. 정점 1개를 인스턴스 1개로 `DrawInstanced`해 노멀 선(초록)을 그림 (`F6`) |
@@ -105,8 +106,9 @@ ForestPearlEngine/
 ├── Games/
 │   └── Release_Game/              # 엔진 현재 버전과 연결되는 게임 프로젝트
 │       ├── Tri_World/             #   메인 Demo 프로젝트 (폴더는 남아 있지만 **솔루션과 엔진 참조에서 빠짐** — "실행할 게임 바꾸기" 참고). 이전의 `Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle` 더미 프로젝트는 **삭제됨**
-│       ├── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. Frigate는 PBR Material 사용, 대포 연기 · 섬광은 [Effect System](#effect-system-fpeffectsystem))
-│       ├── DEMO_WATER/            #   Ocean(Gerstner Wave) 데모 (솔루션에 포함, 지금은 엔진 참조가 아님)
+│       ├── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (폴더와 `.vcxproj`는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. Frigate는 PBR Material 사용, 대포 연기 · 섬광은 [Effect System](#effect-system-fpeffectsystem))
+│       ├── DEMO_WATER/            #   Ocean(Gerstner Wave) 데모 (폴더는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**)
+│       ├── PROTO2/                #   ★ 대포 모듈(KM_Cannon 포팅) + Ocean 프로토타입 (솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. [PROTO2](#-demo-프로젝트--proto2) 참고)
 │       └── TEST_PBR/              #   ★ PBR 머티리얼 확인용 Dev 테스트 프로젝트(신규). 폴더는 Release_Game 아래지만 .sln에서는 **`Dev` 솔루션 폴더**에 속함([TEST_PBR](#-dev-테스트-프로젝트--test_pbr) 참고)
 ├── Tool/
 │   ├── DXTexViewer/                # DxTex.exe — 이미지 → DDS 변환·확인 도구 (d3dx9 DLL 포함)
@@ -118,7 +120,7 @@ ForestPearlEngine/
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
-    └── Release/                   #   DEMO_WATER_SHIP.exe + Assets/ (엔진이 참조하는 게임 이름)
+    └── Release/                   #   PROTO2.exe + Assets/ (엔진이 참조하는 게임 이름)
 ```
 
 ### Engine/ForestPearlEngine
@@ -258,7 +260,7 @@ Engine/ForestPearlEngine/
 │       ├── LambertLight.hlsli        # LambertLight() 계산 함수 (Lambert, max(dot(N,L),0))
 │       ├── SpecularBlinPhong.hlsli   # SpecularBlinPhongLight() 계산 함수
 │       ├── BumpMapping.hlsli         # CalculateBumpNormal() — Tangent Space 노멀 맵을 View 공간 노멀로 변환 (`NormalStrength` 인자)
-│       ├── CascadeShadow.hlsli       # CalculateShadow() — Cascade Shadow Map 샘플링 (PS `b13` · `t123` · `s13`)
+│       ├── CascadeShadow.hlsli       # CalculateShadow() — Cascade Shadow Map 샘플링 (PS `b13` · `t123` · `s13`) + Shadow Position Distortion 4종 · CalculateHeightMapSelfShadow() ([셰이더](#셰이더--cascadeshadowhlsli))
 │       ├── LightData.hlsli           # LIGHT 구조체 · LightConstBuffer(b2) — PixelLight.hlsli와 PBR.hlsli가 공유
 │       ├── PixelLightMaterialData.hlsli # MATERIAL 구조체 · MaterialConstBuffer(b3) — PixelLight.hlsli 전용 (LightData.hlsli와 같은 분리 패턴)
 │       ├── PBR.hlsli                 # CalculatePBR() — **직접광만** 계산 (IBL · Planar Reflection은 IBL.hlsli · PlanarReflection.hlsli로 이동, include도 하지 않음). `LightData.hlsli` · `PBRMaterialData.hlsli`를 include ([PBR](#pbr-metallic--roughness))
@@ -2401,6 +2403,8 @@ flowchart TD
 | 리소스 | `Texture2DArray<float> CascadeShadowMap : register(t123)`, `SamplerComparisonState ShadowSampler : register(s13)`, `cbuffer CascadeShadowConstBuffer : register(b13)` — 모두 **PS 쪽 엔진 예약**([상수 버퍼](#상수-버퍼)) |
 | `CalculateShadow(WorldPos, ViewDepth, ViewNormal)` | `CastShadow == 0` · `CascadeCount == 0`이면 `1`(그림자 없음). `ViewDepth`로 `CascadeFar[i]`를 넘지 않는 첫 Cascade를 고르고, `NdotL`로 Slope-Scaled Bias를 더해(최대 3배, Peter-Panning 방지) 샘플합니다. Cascade 끝의 `CascadeTransitionFraction` 구간에서는 다음 Cascade와 `lerp`, `DynamicShadowDistance` 이후는 `1`, 그 앞의 `ShadowDistanceFadeoutFraction` 구간은 서서히 `1`로 |
 | `SampleCascadeShadow` | `mLightViewProj[i]`로 UV · 깊이를 구해 범위 밖이면 `1`. Bias를 `CascadeDepthRange`로 나눠 깊이에서 빼고, **3×3 PCF**(`SampleCmpLevelZero` 9탭 평균, 텍셀 크기는 `GetDimensions`로 조회) |
+| Shadow Position Distortion | `CalculateShadow`에 넘길 `WorldPos`를 **샘플하기 전에 미리 밀어 주는** 함수들(Terracing · Self-Shadowing 완화용). `ShadowDistortionStrength`는 상수 버퍼가 아니라 **호출하는 셰이더 코드가 직접 값을 넘김**. ① `CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, Strength)` — `WorldPos + normalize(N) × Strength` ② `CalculateHeightMapDistortedShadowPosition(WorldPos, Height, WorldNormal, Strength)` — `N × (Height × Strength)`(`Height`는 호출부가 높이맵을 샘플한 0~1 값) ③ `CalculateFullDistortedShadowPosition(WorldPos, WorldNormal, Height, NormalStrength, HeightStrength)` — ①과 ②를 연달아 적용 |
+| `CalculateHeightMapSelfShadow` | 높이맵 레이마칭 Self-Shadow. `(HeightMap, HeightMapSampler, UV, SurfaceHeight, LightDirectionWorld, UVPerWorldUnit, HeightScale, MaxDistance, StepCount)`로 표면에서 빛 쪽으로 `StepCount`번 걸으며 높이맵이 광선보다 높으면 `0`(그림자), 아니면 `1`. 빛이 수평선 아래(`LightDir.y <= 0.001`)이거나 `StepCount == 0`이면 `1`. UV를 `[0,1]`로 자르지 않고 Sampler 설정(Wrap)을 따름. **PROTO2의 물 셰이더는 ①만 활성화**하고 ② · ③ · Self-Shadow 호출은 주석으로 남겨 둠 |
 | 호출 방법 | `CalculateLight(...)` 다음에 `float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);` → `DiffuseLit *= Shadow; SpecularLit *= Shadow;`(Ambient · Emissive는 그대로) |
 | 적용된 셰이더 | 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`(반사 색에 곱함, 이를 위해 `b0` cbuffer 선언 추가), Tri_World `BoxPixelShader` · `DwarfPixelShader` · `TerrainPixelShader` · `ToonLinkPixelShader` · `TreePixelShader` · `WindmillWingBody`. Bump 셰이더(Dwarf · ToonLink)도 노멀 맵이 아니라 **정점 노멀 `N`**으로 Bias를 계산 |
 | 커스텀 PS | 그림자를 받으려면 `#include "CascadeShadow.hlsli"`와 위 호출을 직접 넣어야 합니다. PS의 `b13` · `t123` · `s13`은 Material용으로 쓰지 마세요. 리플렉션이 `CascadeShadowMap` · `ShadowSampler`를 Material 리소스로 잡아 빈 이름으로 먼저 덮어쓰지만, 엔진이 그 뒤에 다시 바인딩합니다 |
@@ -2520,7 +2524,7 @@ flowchart TD
 | HLSL | `PlanarReflection.hlsli`(PBR의 F0 · 월드 노멀 계산을 공유하는 `PBRMaterialData.hlsli`를 include) — 고정 슬롯 `PlanarReflectionTex`(`t122`) · `PlanarReflectionSampler`(`s12`)로 반사 RT를 선언하고, `CalculatePlanarReflectionColor(ReflectionClip, WorldNormal, WorldViewDir, F0, FresnelBias)`가 `w`로 나눈 UV로 RT를 샘플한 뒤 `saturate(F0 + (F90 − F0) · pow(saturate(1 − NdotV), 5) + FresnelBias)`만큼 Fresnel을 곱해 돌려줌(`FresnelBias = 0`이면 기존과 동일). F0은 `CalculatePBRWorldData`가 계산한 값을 **인자로 받으며** `CalculatePlanarReflectionF0`는 삭제됨 |
 | 합성 | `PlanarReflection.hlsli::CalculatePBRPlanarReflection`이(`CalculateMaterialSurfaceData` · `CalculatePBRWorldData`로 구한 F0 · 월드 노멀 · 뷰 방향을 넘겨) 위 함수를 호출하고, PBR 픽셀 셰이더가 `lerp(CalculatePBRIBL(...), CalculatePBRPlanarReflection(...), saturate(ReflectionWeight))`로 **직접** 섞음(엔진이 자동으로 섞지 않음) — `ReflectionWeight = 0`이면 IBL만, `1`이면 평면 반사로 완전히 대체 |
 | Material 쪽 설정 | `PlanarReflectionTex`를 가리킬 RT도 **Material JSON의 `Textures[]`에 `"TextureType": "RenderTargetTexture2D"`로 직접 적어야** 함(위 Tri_World 경로의 `ReflectionTex`와 같은 방식, 슬롯 번호만 `t122`로 고정) — `bUsePlanarForwardReflections: true`로 같은 `PlanarReflection*RenderList` 분류를 그대로 공유 |
-| 데모 | [DEMO_WATER](#-demo-프로젝트--demo_water)의 `AOcean` — `BumpWaterMaterial`에 `PlanarReflectionTex: "Ocean_RenderTarget"` 텍스처와 `bUsePlanarForwardReflections: true`를 추가하고, `AOcean`이 만든 `FPPlanarReflectionComponent`(기본 `ReflectionWeight = 1.0` · `FresnelBias = 0.0`, 코드에서 따로 바꾸지 않음)로 반사 RT를 캡처 |
+| 데모 | [DEMO_WATER](#-demo-프로젝트--demo_water)의 `AOcean` — `BumpWaterMaterial`에 `PlanarReflectionTex: "Ocean_RenderTarget"` 텍스처와 `bUsePlanarForwardReflections: true`를 추가하고, `AOcean`이 만든 `FPPlanarReflectionComponent`(기본 `ReflectionWeight = 1.0` · `FresnelBias = 0.0`, 코드에서 따로 바꾸지 않음. [PROTO2](#-demo-프로젝트--proto2)의 `AOcean`은 `SetReflectionWeight(0.8)` · `SetFresnelBias(0.0f)`로 값을 직접 지정)로 반사 RT를 캡처 |
 
 > [!NOTE]
 > 두 Planar Reflection 경로는 **완전히 분리**되어 있습니다 — `DefaultPlanarReflectionPixelShader`(Tri_World `ALake`)는 `ReflectionWeight`를 전혀 읽지 않고 반사 RT를 그대로 출력하며, PBR 경로(`PlanarReflection.hlsli`)는 Fresnel을 곱하고 IBL과 가중 평균합니다. 같은 씬에 두 방식의 반사면이 있어도 서로 영향을 주지 않습니다.
@@ -4287,12 +4291,12 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 |---|---|---|---|
 | `Engine/ForestPearlEngine` | Static Library | → **게임 프로젝트** | HLSL 컴파일(FxCompile) 포함 |
 | `Runners/Runner` | Application (Console) | → `ForestPearlEngine` | `DirectXTK.lib` 링크, 패키징 타깃 |
-| `Games/Release_Game/DEMO_WATER` | Static Library | — | Include 경로 `$(SolutionDir)Engine`. 솔루션에는 있지만 엔진이 참조하지 않음 |
-| `Games/Release_Game/DEMO_WATER_SHIP` | Static Library | — | **엔진이 현재 참조** |
+| `Games/Release_Game/PROTO2` | Static Library | — | **엔진이 현재 참조.** Include 경로 `$(SolutionDir)Engine`, 솔루션의 `Release` 폴더 |
+| `Games/Release_Game/DEMO_WATER` · `DEMO_WATER_SHIP` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음) |
 | `Games/Release_Game/Tri_World` | Static Library | — | **솔루션에서 제외됨**(폴더와 `Tri_World.vcxproj`는 남아 있음) |
 | `Tool/FBXToStaticMeshJsonTranslator` · `FBXToStaticMeshPBRJsonTranslator` | Application (Console) | — | 에셋 변환 도구 |
 
-빌드 순서는 **DEMO_WATER.lib → ForestPearlEngine.lib → Runner.exe** 입니다.
+빌드 순서는 **PROTO2.lib → ForestPearlEngine.lib → Runner.exe** 입니다.
 엔진 프로젝트가 게임 프로젝트를 참조하므로, 게임이 구현한 Hook 함수가 최종 실행 파일에 함께 링크됩니다.
 
 ### 외부 라이브러리
@@ -4452,7 +4456,7 @@ flowchart TD
 
 ```text
 x64/Release/
-├── DEMO_WATER_SHIP.exe
+├── PROTO2.exe
 └── Assets/
     ├── Font/
     ├── Level/
@@ -4472,10 +4476,10 @@ x64/Release/
 3. 게임의 `RegistProjectName()`에서 `FPPathManager::Get().Initialize("<이름>")`을 폴더 이름과 같게 지정합니다.
 4. `Assets/GameSetting/GameSetting.json`을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameSetting("GameSetting.json")`을 호출합니다 ([GameSetting](#gamesetting) 참고). 파일이 없으면 `FPGameProjectSetting::ProjectSetting()`이 `nullptr`인 `FPGameSettingData`를 참조해 죽습니다.
 
-> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `DEMO_WATER_SHIP`과 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
+> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `PROTO2`와 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
 
 > [!NOTE]
-> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) · **`TEST_PBR`**([PBR Dev 테스트](#-dev-테스트-프로젝트--test_pbr)) 폴더가 있습니다. `ForestPearlEngine.sln`에 포함된 게임은 **`DEMO_WATER_SHIP` · `DEMO_WATER` · `TEST_PBR`**(단, `TEST_PBR`는 `Release`가 아니라 **`Dev` 솔루션 폴더**에 속함). `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `DEMO_WATER_SHIP.vcxproj` 하나**라서 그대로 빌드하면 `DEMO_WATER_SHIP.exe`가 만들어집니다. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(`Tri_World`는 `Tri_World.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
+> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) · **`PROTO2`**(대포 모듈 + Ocean 프로토타입) · **`TEST_PBR`**([PBR Dev 테스트](#-dev-테스트-프로젝트--test_pbr)) 폴더가 있습니다. `ForestPearlEngine.sln`에 포함된 게임은 **`PROTO2` · `TEST_PBR`**(단, `TEST_PBR`는 `Release`가 아니라 **`Dev` 솔루션 폴더**에 속함)이고, `Tri_World` · `DEMO_WATER_SHIP` · `DEMO_WATER`는 폴더만 남아 있습니다. `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `PROTO2.vcxproj` 하나**라서 그대로 빌드하면 `PROTO2.exe`가 만들어집니다. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(솔루션에 없는 게임은 `.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
 
 ---
 
@@ -4993,7 +4997,7 @@ SamplerState Smpler    : register(s0);
 
 ## 🎬 Demo 프로젝트 — Tri_World
 
-> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [PROTO2](#-demo-프로젝트--proto2)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 장면에서 확인하는 데모입니다.
 
@@ -5176,9 +5180,104 @@ flowchart LR
 
 ---
 
+## 🎬 Demo 프로젝트 — PROTO2
+
+> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다. 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
+
+플레이어 배(`Ship`)를 조종해 항해하며 적 배와 포격전을 벌이는 한 판(**Lobby → 항해 → 전투 → 결과**)이 `KMGameMode`의 상태 머신으로 진행됩니다. 배 종류 · 전투 구성은 코드가 아니라 **JSON 데이터**로 정합니다.
+
+### 실행
+
+| 방법 | 절차 |
+|---|---|
+| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/PROTO2.exe` |
+| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
+
+> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`, `Hz: 60`, `FullScreen: false` ([GameSetting](#gamesetting) 참고).
+
+### 씬 구성 (`Assets/Level/Proto2.json`, `"gamemode": "KMGameMode"`)
+
+| 클래스 | 수 | 베이스 | 설명 |
+|---|:-:|---|---|
+| `AWater` | 1 | `FPActor` | `y = 2.5`, Scale 250의 평면 물. `Water_Material`(`WaterPixelShader`) + `FPPlanarReflectionComponent`. **시작할 때 보이는 쪽** (`SetWaterVisible`) |
+| `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 100 · `OceanPlaneSize` 1000, Gerstner Wave 3개) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
+| `ADirectionalLight` · `ASkyLight` · `ASkyBox` | 1 | `FPActor` | 빛 방향 `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`, `SetStrength(3.0f)`. `ASkyBox`는 <kbd>F8</kbd>로 기본 하늘(`DefaultSkyBoxMaterial` · `DefaultSphereMap`) ↔ **Trapdoor 360° 이미지**(`Sky_Trapdoor_Material` · `Sky_Trapdoor_jpg`)를 바꾸며 `ASkyLight`의 SphereMap도 함께 교체 |
+| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. 모델은 `ShipModel`이 이름 규칙으로 와서 붙음 |
+| `ShipModel` × 4 | 4 | `FPActor` | 배 **모델**. `Frigate01`(플레이어), `EnemyShip01_Frigate` · `EnemyShip02_Frigate` · `EnemyShip03_Frigate`(적). 이름이 `"<EnemyShip 이름>_..."`이면 그 `EnemyShip`에, 아니면 `Ship`에 붙음 |
+| `EnemyShip` × 3 | 3 | `FPActor` | 적 배 **몸통**. 자리는 `플레이어 배 위치 + 레벨에서의 상대 위치`를 매 프레임 따라가고(진형 유지, 회전은 따라가지 않음), `EnemyAI`를 가짐. 전투 때만 보이고 AI가 켜짐 |
+| `Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` | 각 1 | `FPActor` | 별도 대포 1정과 소켓(`Cannon01_Muzzle`), 점광원 풀, 포탄 풀. DEMO_WATER_SHIP과 같은 구조 — 연기 · 섬광은 `CannonFireEffectSystem`([Effect System](#effect-system-fpeffectsystem)) |
+| `UI` · `Grid` · `Axis` | 각 1 | `FPActor` | 화면 텍스트(FPS · 카메라 숫자 · 상태 · 전투 시간 · 결과 점수) 와 디버그용 Grid · Axis |
+
+### 배 · 전투 데이터 (`Assets/Model/KM/`)
+
+| 파일 | 내용 |
+|---|---|
+| `Ships.json` | `{"Ships": ["turtleship", "frigate"]}` — **배 종류 목록**이자 선택 순서. 종류마다 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`). **배를 추가하려면 폴더를 넣고 이 파일에 한 줄 추가**하며 코드는 고치지 않음 |
+| `<id>/Cannon_Muzzles.json` | 종류마다 다른 포구 위치 · 회전(배 모델 기준 로컬)과 사격 각도(`FireArc`) |
+| `<id>/Camera.json` | 종류마다 다른 카메라 프리셋 표. 오른쪽 <kbd>Shift</kbd> + <kbd>V</kbd>로 지금 카메라를 덮어써 저장 |
+| `Battles.json` | 전투마다 적 배 종류 · 수(`{"Enemies": ["frigate", "frigate", "frigate"]}` 등 3전투). 적 배는 `SailToBattle` 때 이 목록의 종류로 바뀜. 파일이 없으면 레벨 그대로 |
+
+`Loader_KMCannon::LoadAssets()`가 `ShipModel::GetShipTypes()`(= `Ships.json` + 메쉬 폴더)로 **종류별 Texture · `*_MaterialInstance.json` · StaticMesh를 폴더째 자동 로드**하고, `ShipModel::Initialize()`가 **모든 종류의 메쉬를 미리 만들어 두되 지금 종류만 보이게** 합니다(`SetShipType` / `NextShipType`로 교체 — 종류 × 배 수만큼 메쉬 컴포넌트가 생김). `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `ShipModel` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
+
+### 게임 흐름 — `KMGameMode`
+
+`EPhase`(`Lobby` · `LobbyToSail` · `Sail` · `SailToBattle` · `Battle` · `Result` · `ResultToLobby`)를 표(`PHASE[]`)로 정의하고, 상태마다 카메라 프리셋 · 이동 시간 · 요 회전 속도 · 항해 속도 · 적 표시 여부 · 적 AI 여부를 정합니다. 레벨의 `GameMode`는 액터보다 먼저 `BeginPlay`하므로 **첫 `Tick`에서 `Start()`**(플레이어 · 적 수집, `Battles.json` 로드, `Lobby` 진입)가 실행됩니다.
+
+| 상태 | 키 | 카메라 | 배 | 적 |
+|---|:-:|---|---|---|
+| `Lobby` | P+1 | V+4 위치로 2초 이동 후 요 회전 10°/초 | 정지 | 숨김 |
+| `LobbyToSail` | P+2 | V+2 위치로 2초 이동, 2초 뒤 `Sail` | 정지 | 숨김 |
+| `Sail` | P+3 | V+2 | 5 m/s 항해 | 숨김 |
+| `SailToBattle` | P+4 | V+2 | 5 m/s | 4초 동안 등장 이동(`BeginEntry`) 후 `Battle` |
+| `Battle` | P+5 | V+2 | 5 m/s | 보임 + AI 사격, **120초** 뒤 `Result`(현재 판정은 **무승부**만) |
+| `Result` | P+6 | V+2 | 정지 | 보임, 결과 화면(점수 · 쏜 수 · 맞힌 수 · 크리티컬 · 명중률) |
+| `ResultToLobby` | P+7 | V+3 위치로 1초 이동 | 정지 | 숨김 |
+
+- <kbd>Enter</kbd>만: `Lobby` → `LobbyToSail`, `Result` → `ResultToLobby`(= P+7과 같음). <kbd>P</kbd>를 누른 채 <kbd>1</kbd>~<kbd>7</kbd>은 **그 상태로 강제 이동**(초기값으로), <kbd>P</kbd>+<kbd>8</kbd>은 **다음 전투**(`Battles.json` 순환)로 바로 등장.
+- 카메라 이동은 **지금 보이는 카메라(사용자가 돌리고 옮긴 그대로)에서 목표 프리셋까지** smoothstep(`t²(3−2t)`)으로 보간(`Ship::BlendCamera`)하고, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 돌린 화살표 회전량도 0으로 되돌립니다.
+- 점수는 `OnHit(Shooter, bCritical)`에서 **명중 100점, 크리티컬은 +200점**이며 플레이어가 `Battle` 중에 맞힌 것만 셉니다. 격침 판정이 아직 없어 `Win` / `Lose`는 쓰이지 않고(코드에 `ponytail` 주석), 시간이 끝나면 `Draw`입니다.
+- 표의 `ResultToLobby`는 `Duration`이 `0`이라 코드상 시간이 지나도 자동으로 `Lobby`로 넘어가지 않습니다(주석은 "시간 끝 = 로비"). P+1로 돌아가야 합니다.
+
+### 조작법
+
+| 키 | 동작 |
+|:-:|---|
+| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | 배 조작(`GameController` 등록, `Ship::Move`): <kbd>A</kbd> <kbd>D</kbd> = 배 요 회전(45°/초, 누르는 동안 최대 8° 기울어짐), <kbd>W</kbd> = 앞으로(10 m/s, 정지 상태 해제), <kbd>S</kbd> = 카메라를 빠르게 배 정면으로(배는 뒤로 가지 않음). 왼쪽 스틱도 같은 동작 |
+| <kbd>X</kbd> / <kbd>W</kbd> | 항해 정지 / 다시 항해 |
+| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> · 마우스 | 카메라 회전(Yaw · Pitch). 마우스는 기본적으로 **움직이면 항상 회전**하고 <kbd>;</kbd>로 "오른쪽 버튼 누른 동안만" ↔ "항상" 토글. 오른쪽 스틱도 회전 |
+| 마우스 휠 | 카메라 줌(SpringArm 길이, 최소 1 ~ 최대 42) |
+| <kbd>Tab</kbd> | 3인칭 ↔ 1인칭(화살표 회전 방향 부호만 바뀌고 위치는 그대로) |
+| <kbd>V</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 카메라 프리셋 위치로 이동(현재 4개: V+1 ~ V+4, 배 종류의 `Camera.json`이 우선) |
+| 왼 <kbd>Shift</kbd> + <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Q</kbd><kbd>E</kbd> / + <kbd>↑</kbd><kbd>↓</kbd> | 카메라 회전 중심(`CameraPivot`) 이동 / 스프링암 길이 조절(UI 숫자를 보며 프리셋 값을 찾는 용도). 이 동안엔 배가 움직이지 않음 |
+| 오른 <kbd>Shift</kbd> + <kbd>V</kbd> | 지금 카메라를 마지막으로 고른 프리셋 자리에 덮어쓰고 `Camera.json`에 저장 |
+| 왼 <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> | 플레이어 배 종류 이전 / 다음(**`Lobby`에서만**) |
+| 왼 <kbd>Shift</kbd> + <kbd>,</kbd> <kbd>.</kbd> | 적 배 종류 이전 / 다음(테스트용, 상태 상관없이 적 전부) |
+| <kbd>Enter</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 사격(`Sail` · `Battle`에서만): 1 = 전체, 2 = 왼쪽 뱃전, 3 = 오른쪽 뱃전(**빛 켬**), 4 · 5 · 6 = 같은 뱃전을 빛 없이 |
+| <kbd>Space</kbd> | 카메라가 보는 쪽을 볼 수 있는 포만 발사(빛 없음, `FireAt`) |
+| <kbd>F8</kbd> | 하늘(스카이박스 + 스카이라이트) 교체 |
+| <kbd>F9</kbd> | 배 · 카메라를 처음 상태로(`ResetView`) |
+| <kbd>F10</kbd> | Ocean을 평평하게(Bump · Wave 끔) ↔ 원래대로 (`AOcean::SetBumpEnabled`) |
+| <kbd>F11</kbd> | 평면 물(`AWater`) ↔ Ocean(`AOcean`) 전환 (Debug 전용이 아님) |
+| **Debug 빌드 전용** <kbd>F1</kbd>~<kbd>F7</kbd> · <kbd>F12</kbd> | F1 도움말 UI · F2 Grid · F3 Axis · F4 Cull · F5 DepthStencil 확인 · F6 노멀 선 · F7 빛 색 변경 · F12 와이어프레임(F10 · F11을 물 토글에 쓰면서 F12로 이동). Release(전시) 빌드에는 등록되지 않음 |
+| 게임패드 D-PAD ← → | `ControllPawn` 전환(`Possess`, 지금은 `Ship` 하나뿐) |
+
+### 물 셰이더 — `WaterPixelShader` · `BumpWaterPixelShader`
+
+두 PS 모두 PBR · IBL · Planar Reflection · CSM을 같이 쓰며(`PBR.hlsli` → `IBL.hlsli` → `PlanarReflection.hlsli` → `CascadeShadow.hlsli` 순으로 include) 같은 방식으로 다시 정리됐습니다.
+
+| 항목 | 내용 |
+|---|---|
+| 노멀 세기 | 높이 기울기 `(right − center, down − center)`를 **`Texel` 크기로 나눈 도함수**(`NormalDerivative = NormalSlope / Texel`)로 Tangent Space 노멀을 만들어 **텍스처 해상도와 무관**하게 함. 반사 왜곡에 쓰는 raw 기울기는 `ReflectionDistortionScale`(0.8) 등이 이 스케일 기준이라 그대로 둠. 세기는 Material의 `NormalStrength`로(`BumpWaterMaterial` · `Water_Material` 모두 현재 `0.05`) |
+| 그림자 | `CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength)`로 `WorldPos`를 미리 밀고(`WaterPixelShader` `0.5`, `BumpWaterPixelShader` `1.5`), `CalculateShadow`의 Slope-Scaled Bias는 정점 노멀이 아니라 **Bump 노멀**로 계산. ② · ③ · `CalculateHeightMapSelfShadow`는 주석으로 남음 ([셰이더 — CascadeShadow.hlsli](#셰이더--cascadeshadowhlsli)) |
+| 반사 | `CalculatePBRPlanarReflection(..., DistortedReflectionClip)` — `ReflectionClip.xy`에 `2 · w · (Offset.x, −Offset.y)`를 더해 반사 UV를 흔든 뒤 IBL과 `ReflectionWeight`로 섞음([PBR 연동](#pbr-연동--planarreflectionhlsli--reflectionweight)) |
+
+> `GameController`는 시작할 때 `BumpWater`(`AWater`)만 켜 두고 `Ocean`(`AOcean`)은 숨긴 채, <kbd>F11</kbd>로 맞바꿉니다.
+
+---
+
 ## 🎬 Demo 프로젝트 — DEMO_WATER_SHIP
 
-> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다. 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
+> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [PROTO2](#-demo-프로젝트--proto2)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
 
 [Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트([Effect System](#effect-system-fpeffectsystem)의 빌보드 파티클 + 점광원)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
 
@@ -5186,8 +5285,8 @@ flowchart LR
 
 | 방법 | 절차 |
 |---|---|
-| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/DEMO_WATER_SHIP.exe` |
-| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
+| 패키지 실행 | `DEMO_WATER_SHIP`을 솔루션에 추가하고 엔진의 `ProjectReference`를 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER_SHIP.exe` |
+| 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > 그래픽 옵션은 `Assets/GameSetting/GameSetting.json`에서 `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
 
@@ -5252,7 +5351,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER
 
-> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **솔루션에는 포함돼 있지만 지금 엔진 참조는 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)** 이므로, 실행하려면 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있고 엔진 참조는 [PROTO2](#-demo-프로젝트--proto2)** 이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 하늘(SkyBox Quad) · 태양광 · Gerstner Wave 바다를 놓고 자유 비행 카메라로 둘러보는 장면입니다.
 
@@ -5260,7 +5359,7 @@ flowchart LR
 
 | 방법 | 절차 |
 |---|---|
-| 패키지 실행 | 엔진의 `ProjectReference`를 `DEMO_WATER`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER.exe` |
+| 패키지 실행 | `DEMO_WATER`를 솔루션에 추가하고 엔진의 `ProjectReference`를 `DEMO_WATER`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.

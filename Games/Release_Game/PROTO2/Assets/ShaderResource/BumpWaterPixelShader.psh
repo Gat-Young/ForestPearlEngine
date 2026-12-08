@@ -155,7 +155,11 @@ float4 PS_Main(
     float NormalDown = BumpTex.Sample(BumpWrap, NormalBumpUV + float2(0, Texel.y)).r;
     float2 NormalSlope = float2(NormalRight - NormalCenter, NormalDown - NormalCenter);
 
-    float3 NormalTS = normalize(float3(-NormalSlope, 1.0f));
+    //Normal용 기울기(도함수)는 Texel 크기로 나눠서 텍스처 해상도와 무관하게 만든다
+    //(reflection에 쓰는 NormalSlope는 ReflectionDistortionScale이 이미 이 raw 스케일 기준으로 맞춰져 있으므로 그대로 둔다)
+    float2 NormalDerivative = NormalSlope / Texel;
+
+    float3 NormalTS = normalize(float3(-NormalDerivative, 1.0f));
 
     //기존 Dual-Layer Bump Gradient 기반 Normal 계산 (주석 처리 : 위 WaterPixelShader 방식으로 대체)
     //const float BumpScale = 8.0f;
@@ -195,7 +199,7 @@ float4 PS_Main(
 
     //Shadow Position Distortion (CascadeShadow.hlsli) : ShadowDistortionStrength는 상수버퍼가 아니라
     //이 셰이더 코드에서 직접 값을 넘겨준다. 아래 4개 중 실제로는 1개만 활성화하고 나머지는 주석으로 둔다.
-    const float ShadowDistortionStrength = 0.05f;
+    const float ShadowDistortionStrength = 1.5f;
 
     //1) Normal 기준 왜곡된 ShadowPosition (현재 활성화)
     WorldPos = CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength);

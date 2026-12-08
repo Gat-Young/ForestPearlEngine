@@ -59,6 +59,9 @@ void LoadEngineAssets()
 	AssetLoader->LoadPixelShader("IBLIrradianceConvolutionPixelShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("IBLPrefilterConvolutionPixelShader.json", AssetOwner::Engine);
 
+	//UI(FPImage) 전용 Pixel Shader (Vertex Shader는 DefaultQuad2DVertexShader 재사용)
+	AssetLoader->LoadPixelShader("DefaultUIImagePixelShader.json", AssetOwner::Engine);
+
 	//StaticMesh Load
 	AssetLoader->LoadStaticMesh("Cube_StaticMesh.json", AssetOwner::Engine);
 	AssetLoader->LoadStaticMesh("Sphere_StaticMesh.json", AssetOwner::Engine);
@@ -77,6 +80,7 @@ void LoadEngineAssets()
 	AssetLoader->LoadMaterial("DefaultPBRMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultOceanMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultFXMaterial.json", AssetOwner::Engine);
+	AssetLoader->LoadMaterial("DefaultUIImageMaterial.json", AssetOwner::Engine);
 
 	//DepthStencilState Load
 	AssetLoader->LoadDepthStencilState("DS_DEPTH_ON.json", AssetOwner::Engine);

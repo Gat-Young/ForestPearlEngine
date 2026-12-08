@@ -184,6 +184,7 @@ float4 PS_Main(
 
     PBRSurfaceData SurfaceData;
     SurfaceData.BaseColor = col;
+    //SurfaceData.Normal = float4(0.5f, 0.5f, 1.0f, 1.0f);
     SurfaceData.Normal = TexNorm;
     SurfaceData.Metallic = 1.0f;
     SurfaceData.Roughness = 1.0f;

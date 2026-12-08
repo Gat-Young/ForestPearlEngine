@@ -193,6 +193,7 @@ void ForestPearlEngine::GameLoop()
         Render->PostProcessRenderPass();                    //MeshRenderPass °á°ú -> PostProcess Material -> BackBuffer (Quad2D)
         Render->GizmoRenderPass();
         Render->NormalRenderPass();
+        Render->ScreenSpaceCanvasRenderPass();
         Render->UIRenderPass();
         Render->RenderTargetPresent();
 

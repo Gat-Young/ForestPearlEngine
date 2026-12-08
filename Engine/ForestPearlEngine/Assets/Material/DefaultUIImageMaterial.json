@@ -1,0 +1,37 @@
+{
+    "Material": {
+        "Name": "DefaultUIImageMaterial",
+        "VertexShader": "DefaultQuad2DVertexShader",
+        "PixelShader": "DefaultUIImagePixelShader",
+        "TwoSided": true,
+        "BlendState": "BS_FX_ALPHA",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "UIConstantBuffer",
+                "Values": {
+                    "TintColor": [1.0, 1.0, 1.0, 1.0],
+                    "Opacity": 1.0
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "TexDiff",
+                "Asset": "Default_Texture512",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "Smpler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
+            }
+        ]
+    }
+}

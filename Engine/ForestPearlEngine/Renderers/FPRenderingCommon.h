@@ -1167,6 +1167,25 @@ namespace RenderingData
 		std::basic_string<TCHAR> msg;
 	};
 
+	//FPImage 하나를 Canvas RenderTarget에 그리기 위한 Draw 단위 데이터
+	//Mesh의 RenderingData::MeshRenderItem과 동일하게, Material의 Reflection 결과를 프레임마다 값으로 복사해 사용한다
+	struct WidgetDrawItem
+	{
+		bool Active = true;
+
+		FPMatrix WorldMatrix;
+
+		std::string VertexShaderPath;
+		std::string PixelShaderPath;
+		std::string BlendState;
+
+		std::vector<FPReflectionResourceInfo> Resources;
+		std::vector<FPReflectionSamplerInfo> Samplers;
+
+		FPConstantBufferRenderData VertexConstBuffer;
+		FPConstantBufferRenderData PixelConstBuffer;
+	};
+
 	struct alignas(16) FPSkyLightDataItem
 	{
 		FPVector4 LightColor;

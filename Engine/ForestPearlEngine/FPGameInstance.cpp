@@ -18,6 +18,7 @@
 #include "FPPlanarReflectionRenderProxyList.h"
 #include "FPCascadeShadowRenderProxyList.h"
 #include "FPOceanRenderProxyList.h"
+#include "FPCanvasRenderProxyList.h"
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
 
@@ -43,6 +44,7 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::OceanRenderList)] = new FPOceanRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CanvasRenderList)] = new FPCanvasRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectRenderList)] = new FPEffectRenderList();
 
@@ -156,6 +158,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetOceanRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::OceanRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetCanvasRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::CanvasRenderList);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetEffectSystemManager()

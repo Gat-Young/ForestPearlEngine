@@ -58,12 +58,12 @@
             }
         ],
         "Textures": [
-            {
-                "Type": "PS",
-                "Parameter": "BumpMap",
-                "Asset": "WaterBump",
-                "TextureType": "Texture2D"
-            },
+          {
+            "Type": "PS",
+            "Parameter": "BumpMap",
+            "Asset": "OceanBump",
+            "TextureType": "Texture2D"
+          },
             {
                 "Type": "PS",
                 "Parameter": "PlanarReflectionTex",

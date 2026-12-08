@@ -14,6 +14,7 @@ namespace RenderingData
 	struct NormalRenderItem;
 	struct CameraItem;
 	struct UIContextItem;
+	struct WidgetDrawItem;
 	struct GizmoRenderItemCompare;
 	struct LightRenderItem;
 	struct FPSkyLightRenderItem;
@@ -109,6 +110,12 @@ class Renderer
 		//Quad2D Render
 		//Quad Mesh에 지정된 InRenderTarget을 BackBuffer로 Draw 
 		void Quad2DRenderPass(std::string& InRenderTarget);
+
+		//Canvas RenderTarget에 그려둔 UI(WidgetDrawItem)를 BackBuffer에 Alpha Blend로 합성 (Quad2DRenderPass는 Opaque 합성이라 재사용하지 않음)
+		void CompositeCanvasToBackBuffer(const std::string& InRenderTarget);
+
+		//Canvas RenderTarget에 WidgetDrawItem 하나를 그린다 (MeshRenderPass의 DrawMeshRenderItem과 동일한 구조, Camera 없이 Canvas 크기 기준 Ortho 사용)
+		void DrawWidgetItem(const RenderingData::WidgetDrawItem& Item, FPAssetManager* AssetManager, float CanvasWidth, float CanvasHeight);
 
 		//IBL 굽기용 Quad2D 패스 (BackBuffer가 아닌, 자체적으로 만든 RenderTarget/MipChain RenderTarget에 그림)
 		void BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName);
@@ -234,6 +241,9 @@ class Renderer
 		void NormalRenderPass();
 
 		void UIRenderPass();
+
+		//Screen Space UI : FPCanvasRenderProxyList에 등록된 Root Canvas들을 각자의 RenderTarget에 그린 뒤 BackBuffer에 합성
+		void ScreenSpaceCanvasRenderPass();
 
 		HRESULT Finalize();
 

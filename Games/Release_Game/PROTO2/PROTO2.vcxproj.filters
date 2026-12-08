@@ -60,6 +60,9 @@
     <ClInclude Include="KMCannon\ShipWakeFX.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\EnemyAI.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -140,6 +143,9 @@
     <ClCompile Include="KMCannon\ShipWakeFX.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\EnemyAI.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -172,7 +178,7 @@
     <FxCompile Include="Assets\ShaderResource\KM\BlenderShipPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
-    <FxCompile Include="Assets\ShaderResource\KM\ShipWakePixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\GameSetting\GameSetting.json" />
@@ -200,7 +206,7 @@
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
-    <None Include="Assets\Shader\KM\ShipWakePixelShader.json" />
+    <None Include="Assets\Shader\KM\ShipWakeVertexShader.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoam_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamC_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamWideC_png.json" />

@@ -5,6 +5,7 @@
 #include "CannonFireEffectSystem.h"
 #include "CannonBall.h"
 #include "ShipWakeFX.h"
+#include "ShipWakeEffectSystem.h"
 #include "ShipModel.h"
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include <filesystem>
@@ -30,6 +31,7 @@ void Loader_KMCannon::RegisterClasses()
 
 	//Custom EffectSystem : 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
 	ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
+	ClassRegistry->RegisterEffectSystem<ShipWakeEffectSystem>("ShipWakeEffectSystem");	//배 물거품 (ShipWakeFX 가 씀)
 }
 
 //★ 모듈 에셋은 종류별 폴더 안의 KM 하위 폴더에 있음 (Assets/Texture/KM, Assets/Material/KM ...)
@@ -70,7 +72,7 @@ void Loader_KMCannon::LoadAssets()
 
 	//배 물거품 (ShipWakeFX) : 뱃머리 V자 판 · 고물 거품 조각. 텍스처 원본 = TextureResource/ShipWake
 	{
-		AssetLoader->LoadPixelShader("KM/ShipWakePixelShader.json", AssetOwner::User);	//빛 계산 없음, 텍스처 × 색 (BS_FX_ADD)
+		AssetLoader->LoadVertexShader("KM/ShipWakeVertexShader.json", AssetOwner::User);	//수면에 눕힌 판. Pixel = Engine 공용 FXParticlePixelShader (BS_FX_ADD)
 		//텍스처 = Texture/KM/ShipWake/ 안 json 전부 (뱃머리 텍스처는 배마다 Ships.json "BowTexture" 로 고름)
 		std::error_code Err;
 		for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath("Texture/KM/ShipWake"), Err))

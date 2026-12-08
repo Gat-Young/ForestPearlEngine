@@ -35,6 +35,7 @@
     <ClInclude Include="KMCannon\CannonFireEffectSystem.h" />
     <ClInclude Include="KMCannon\CannonFireFX.h" />
     <ClInclude Include="KMCannon\ShipWakeFX.h" />
+    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h" />
     <ClInclude Include="KMCannon\EnemyAI.h" />
     <ClInclude Include="KMCannon\EnemyShip.h" />
     <ClInclude Include="KMCannon\Input_Camera.h" />
@@ -63,6 +64,7 @@
     <ClCompile Include="KMCannon\CannonFireEffectSystem.cpp" />
     <ClCompile Include="KMCannon\CannonFireFX.cpp" />
     <ClCompile Include="KMCannon\ShipWakeFX.cpp" />
+    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp" />
     <ClCompile Include="KMCannon\EnemyAI.cpp" />
     <ClCompile Include="KMCannon\EnemyShip.cpp" />
     <ClCompile Include="KMCannon\Input_Camera.cpp" />
@@ -98,7 +100,7 @@
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
-    <None Include="Assets\Shader\KM\ShipWakePixelShader.json" />
+    <None Include="Assets\Shader\KM\ShipWakeVertexShader.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoam_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamC_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamWideC_png.json" />
@@ -196,15 +198,15 @@
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
       <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
     </FxCompile>
-    <FxCompile Include="Assets\ShaderResource\KM\ShipWakePixelShader.psh">
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
-      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">PS_Main</EntryPointName>
-      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">PS_Main</EntryPointName>
-      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
-      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">VS_Main</EntryPointName>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">VS_Main</EntryPointName>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
       <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>

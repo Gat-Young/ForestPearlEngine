@@ -6,7 +6,6 @@
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/FPGameTimer.h"
-#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include <algorithm>
 #include <cmath>
 
@@ -39,9 +38,6 @@ void AWater::Initialize()
 
 void AWater::BeginPlay()
 {
-	//배 물거품 판은 물 바로 위에 붙어 있어서 반사에 찍히면 겹쳐 보임 → 반사에서 뺌
-	FPActor* Wake = FPGameplayStatics::GetActorOfClass(GetWorld(), "ShipWakeFX");
-	if (Wake != nullptr) Reflection->AddHiddenActor(Wake);
 }
 
 void AWater::ApplyWaterParameters()

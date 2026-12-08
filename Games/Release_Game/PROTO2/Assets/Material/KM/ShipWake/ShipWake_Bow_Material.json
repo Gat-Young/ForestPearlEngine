@@ -1,18 +1,26 @@
 {
     "Material": {
         "Name": "ShipWake_Bow_Material",
-        "VertexShader": "DefaultVertexShader",
-        "PixelShader": "ShipWakePixelShader",
+        "VertexShader": "ShipWakeVertexShader",
+        "PixelShader": "FXParticlePixelShader",
         "TwoSided": true,
         "BlendState": "BS_FX_ADD",
         "DepthStencilState": "DS_DEPTH_WRITE_OFF",
         "Details": "Translucent",
         "Parameters": [
             {
-                "Type": "PS",
-                "ConstantBuffer": "WakeSettings",
+                "Type": "VS",
+                "ConstantBuffer": "FXVertexCB",
                 "Values": {
-                    "WakeColor": [ 0.9, 0.95, 1.0, 0.0 ]
+                    "Axis": [ 0.0, 0.0, 1.0, 0.0 ],
+                    "Size": [ 1.0, 1.0, 0.0, 0.0 ]
+                }
+            },
+            {
+                "Type": "PS",
+                "ConstantBuffer": "FXPixelCB",
+                "Values": {
+                    "Color": [ 1.0, 1.0, 1.0, 1.0 ]
                 }
             }
         ],

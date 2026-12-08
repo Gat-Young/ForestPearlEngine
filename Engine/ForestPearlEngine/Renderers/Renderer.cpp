@@ -27,6 +27,9 @@
 #include "../FPCanvasRenderProxyList.h"
 #include "../FPCanvasPanel.h"
 #include "../FPImage.h"
+#include "../FPWidgetComponent.h"
+#include "../FPWidgetComponentRenderProxyList.h"
+#include "../FTransform.h"
 
 //맘에 안들기는 하는 데 우선..
 #include "../Object/Actor.h"
@@ -2824,7 +2827,7 @@ void Renderer::CompositeCanvasToBackBuffer(const std::string& InRenderTarget)
 	SetRasterizerState(AssetManager, bFill, false);
 
 	//Canvas RenderTarget의 투명 영역이 뒤쪽 화면을 가리지 않도록 Alpha Blend로 합성 (Quad2DRenderPass는 Opaque 합성이라 재사용하지 않음)
-	Device.OMSetBlendState(AssetManager->GetBlendStateData("BS_FX_ALPHA").BlendStateData);
+	Device.OMSetBlendState(AssetManager->GetBlendStateData("BS_PREMULT_ALPHA").BlendStateData);
 
 	Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
 
@@ -2868,6 +2871,171 @@ void Renderer::CompositeCanvasToBackBuffer(const std::string& InRenderTarget)
 	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
 }
 
+void Renderer::RenderCanvasToRenderTarget(FPCanvasPanel* Canvas)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	FPVector2 CanvasSize = Canvas->GetCanvasSize();
+	if (CanvasSize.x <= 0.0f || CanvasSize.y <= 0.0f) return;
+
+	for (FPWidget* Child : Canvas->GetChildrenSortedByZOrder())
+	{
+		if (!Child->GetVisibility()) continue;
+
+		if (FPCanvasPanel* ChildCanvas = dynamic_cast<FPCanvasPanel*>(Child))
+		{
+			RenderCanvasToRenderTarget(ChildCanvas);
+		}
+	}
+
+	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(Canvas->GetRenderTargetName());
+
+	for (int i = 0; i < 14; ++i)
+	{
+		Device.VSSetConstantBuffers(i, 1);
+		Device.PSSetConstantBuffers(i, 1);
+	}
+
+	Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
+
+	FPVector4 ClearColor = Canvas->GetClearColor();
+	Device.ClearRenderTargetView(RTData.RenderTargetView, (float*)&ClearColor);
+
+	SetRasterizerState(AssetManager, true, false);
+	Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData("DS_DEPTH_OFF").DepthStencilData);
+	Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+	Device.SetViewPort(0.0f, 0.0f, CanvasSize.x, CanvasSize.y, 0.0f, 1.0f);
+
+	for (const RenderingData::WidgetDrawItem& Item : Canvas->GetDrawItems())
+	{
+		if (!Item.Active) continue;
+		DrawWidgetItem(Item, AssetManager, CanvasSize.x, CanvasSize.y);
+	}
+
+	for (const RenderingData::WidgetTextDrawItem& TextItem : Canvas->GetTextDrawItems())
+	{
+		if (!TextItem.Active || TextItem.Text.empty()) continue;
+
+		FontBatch->Begin();
+
+		XMFLOAT4 TextColor = { TextItem.Color.x, TextItem.Color.y, TextItem.Color.z, TextItem.Color.w };
+		XMFLOAT2 TextPosition = { TextItem.Position.x, TextItem.Position.y };
+		XMFLOAT2 TextOrigin = { 0.0f, 0.0f };
+		Font->DrawString(FontBatch, TextItem.Text.c_str(), TextPosition, XMLoadFloat4(&TextColor), 0.0f, TextOrigin, TextItem.Scale);
+
+		FontBatch->End();
+	}
+}
+
+void Renderer::DrawWidgetComponentItem(FPWidgetComponent* Component, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
+{
+	FPCanvasPanel* Widget = Component->GetWidget();
+	if (Widget == nullptr) return;
+
+	FPMaterialInterface* Material = Component->GetOrCreateMaterial();
+	if (Material == nullptr) return;
+
+	Material->SetNamedTexture(FPShaderType::PS, "TexDiff", Widget->GetRenderTargetName(), RenderTargetTexture2D, 0);
+
+	FPBlendStateData& BlendStateData = AssetManager->GetBlendStateData(*(Material->GetBlendState()));
+	Device.OMSetBlendState(BlendStateData.BlendStateData);
+
+	FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData("DS_DEPTH_ON");
+	Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData);
+
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader(*(Material->GetVertexShader()));
+	Device.IASetInputLayout(std::get<2>(VertexShaderData));
+	Device.VSSetShader(std::get<0>(VertexShaderData));
+
+	std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader(*(Material->GetPixelShader()));
+	Device.PSSetShader(std::get<0>(PixelShaderData));
+
+	FTransform ComponentTransform = Component->GetComponentTransform();
+	FPVector2 WidgetSize = Component->GetWidgetSize();
+	FPVector2 Pivot = Component->GetPivot();
+
+	FPVector2 CenterOffset = { WidgetSize.x * (0.5f - Pivot.x), WidgetSize.y * (0.5f - Pivot.y) };
+
+	FPMatrix ScaleWidget = MatrixScaling(FPVector3(WidgetSize.x, WidgetSize.y, 1.0f));
+	FPMatrix TranslatePivot = MatrtixTranslation(CenterOffset.x, CenterOffset.y, 0.0f);
+	FPMatrix WorldMatrix = ScaleWidget * TranslatePivot * ComponentTransform.ScaleMatrix * ComponentTransform.RotationMatrix * ComponentTransform.LocationMatrix;
+
+	RenderingData::MVPConstBuffer MVPCB;
+
+	MVPCB.WorldMatrix = WorldMatrix.Matrix;
+	MVPCB.InverseWorldMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WorldMatrix);
+	MVPCB.TranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.WorldMatrix);
+	MVPCB.InverseTranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWorldMatrix);
+
+	MVPCB.ViewMatrix = CamItem.View.Matrix;
+	MVPCB.InverseViewMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ViewMatrix);
+	MVPCB.TranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.ViewMatrix);
+	MVPCB.InverseTranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseViewMatrix);
+
+	MVPCB.ProjMatrix = CamItem.Projection.Matrix;
+	MVPCB.InverseProjMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ProjMatrix);
+	MVPCB.TranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.ProjMatrix);
+	MVPCB.InverseTranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseProjMatrix);
+
+	MVPCB.WVMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix;
+	MVPCB.InverseWVMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVMatrix);
+	MVPCB.TranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.WVMatrix);
+	MVPCB.InverseTranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVMatrix);
+
+	MVPCB.WVPMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix * MVPCB.ProjMatrix;
+	MVPCB.InverseWVPMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVPMatrix);
+	MVPCB.TranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.WVPMatrix);
+	MVPCB.InverseTranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVPMatrix);
+
+	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+
+	for (const FPConstantBufferInfo& ConstantBufferInfo : Material->GetVertexConstantBufferRenderData()->ConstantBuffers)
+	{
+		Device.UpdateVertexShaderSubresource(ConstantBufferInfo.Slot, Material->GetVertexConstantBufferRenderData()->Buffer.data(), ConstantBufferInfo.Offset, ConstantBufferInfo.Size);
+	}
+	for (const FPConstantBufferInfo& ConstantBufferInfo : Material->GetPixelConstantBufferRenderData()->ConstantBuffers)
+	{
+		Device.UpdatePixelShaderSubresource(ConstantBufferInfo.Slot, Material->GetPixelConstantBufferRenderData()->Buffer.data(), ConstantBufferInfo.Offset, ConstantBufferInfo.Size);
+	}
+
+	for (const FPReflectionResourceInfo& TextureItem : Material->GetReflectionData()->Resources)
+	{
+		void* TextureData = nullptr;
+		if (TextureItem.TextureType == Texture2D) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == Texture2DArray) { TextureData = AssetManager->GetTextureArrayData(TextureItem.AssetName).TextureArraySRV; }
+		if (TextureItem.TextureType == RenderTargetTexture2D) { TextureData = AssetManager->GetRenderTargetData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == DepthStencilTexture2D) { TextureData = AssetManager->GetDepthStencilData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == StencilTexture2D) { TextureData = AssetManager->GetDepthStencilData(TextureItem.AssetName).StencilShaderResourceView; }
+		if (TextureItem.TextureType == CubeMap) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+
+		Device.PSSetShaderResources(TextureItem.Slot, 1, TextureData);
+	}
+
+	for (const FPReflectionSamplerInfo& SamplerItem : Material->GetReflectionData()->Samplers)
+	{
+		Device.PSSetSamplers(SamplerItem.Slot, 1, AssetManager->GetSamplerStateData(SamplerItem.SamplerType).SamplerStateData);
+	}
+
+	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer("Quad2D");
+	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer("Quad2D");
+	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer("Quad2D");
+	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer("Quad2D");
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer("Quad2D");
+	FPVertexBufferData TangentVB = AssetManager->GetTangentVertexBuffer("Quad2D");
+
+	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+	Device.IASetVertexBuffers(1, 1, NormalVB.VertexBuffer, &(NormalVB.Stride), &(NormalVB.Offset));
+	Device.IASetVertexBuffers(2, 1, ColorVB.VertexBuffer, &(ColorVB.Stride), &(ColorVB.Offset));
+	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+	Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
+	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+}
+
 void Renderer::ScreenSpaceCanvasRenderPass()
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -2884,32 +3052,7 @@ void Renderer::ScreenSpaceCanvasRenderPass()
 		Canvas->ArrangeChildren();
 		Canvas->CreateRenderData();
 
-		FPVector2 CanvasSize = Canvas->GetCanvasSize();
-		if (CanvasSize.x <= 0.0f || CanvasSize.y <= 0.0f) continue;
-
-		FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(Canvas->GetRenderTargetName());
-
-		for (int i = 0; i < 14; ++i)
-		{
-			Device.VSSetConstantBuffers(i, 1);
-			Device.PSSetConstantBuffers(i, 1);
-		}
-
-		Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
-
-		FPVector4 ClearColor = Canvas->GetClearColor();
-		Device.ClearRenderTargetView(RTData.RenderTargetView, (float*)&ClearColor);
-
-		SetRasterizerState(AssetManager, true, false);
-		Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData("DS_DEPTH_OFF").DepthStencilData);
-		Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
-		Device.SetViewPort(0.0f, 0.0f, CanvasSize.x, CanvasSize.y, 0.0f, 1.0f);
-
-		for (const RenderingData::WidgetDrawItem& Item : Canvas->GetDrawItems())
-		{
-			if (!Item.Active) continue;
-			DrawWidgetItem(Item, AssetManager, CanvasSize.x, CanvasSize.y);
-		}
+		RenderCanvasToRenderTarget(Canvas);
 	}
 
 	//2단계 : 각 RootCanvas의 RenderTarget을 BackBuffer에 Alpha Blend로 합성
@@ -2922,6 +3065,59 @@ void Renderer::ScreenSpaceCanvasRenderPass()
 
 		std::string RenderTargetName = Canvas->GetRenderTargetName();
 		CompositeCanvasToBackBuffer(RenderTargetName);
+	}
+}
+
+void Renderer::WorldSpaceWidgetRenderPass()
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	FPWidgetComponentRenderProxyList* WidgetComponentRenderList = static_cast<FPWidgetComponentRenderProxyList*>(FPGameInstance::Get().GetWidgetComponentRenderList());
+	std::vector<FPWidgetComponent*>& WidgetComponentList = WidgetComponentRenderList->GetRenderList();
+
+	if (WidgetComponentList.empty()) return;
+	if (CameraList.empty()) return;
+
+	for (FPWidgetComponent* Component : WidgetComponentList)
+	{
+		if (Component == nullptr || !Component->GetActive()) continue;
+
+		FPCanvasPanel* Widget = Component->GetWidget();
+		if (Widget == nullptr) continue;
+
+		Widget->SetCanvasSize(Component->GetDrawSize());
+		Widget->ArrangeChildren();
+		Widget->CreateRenderData();
+
+		RenderCanvasToRenderTarget(Widget);
+	}
+
+	FPRenderTargetTexture2DInfo& RTInfo = AssetManager->GetBuiltInRenderTargetTexture2DInfoData(SceneRenderTarget);
+	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(SceneRenderTarget);
+	FPDepthStencilData& BackBufferDepthStencilData = AssetManager->GetDepthStencilData("BackBufferDepthStencil");
+
+	float ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight;
+	CalculateViewPortSize((float)RTInfo.SizeX, (float)RTInfo.SizeY, ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight);
+
+	for (RenderingData::CameraItem& CamItem : CameraList)
+	{
+		for (int i = 0; i < 14; ++i)
+		{
+			Device.VSSetConstantBuffers(i, 1);
+			Device.PSSetConstantBuffers(i, 1);
+		}
+
+		Device.OMSetRenderTargets(1, RTData.RenderTargetView, BackBufferDepthStencilData.DepthStencilView);
+		Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+		SetRasterizerState(AssetManager, true, false);
+		Device.SetViewPort(ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight, 0.0f, 1.0f);
+
+		for (FPWidgetComponent* Component : WidgetComponentList)
+		{
+			if (Component == nullptr || !Component->GetActive()) continue;
+			if (Component->GetWidget() == nullptr) continue;
+
+			DrawWidgetComponentItem(Component, CamItem, AssetManager);
+		}
 	}
 }
 

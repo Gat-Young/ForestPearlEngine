@@ -4,6 +4,7 @@
 // <처리 순서>
 // 1. 텍스처 색상 샘플링
 // 2. TintColor/Opacity 적용
+// 3. RGB에 최종 Alpha를 곱해 Premultiplied Alpha로 출력 (Canvas 합성 규칙, BS_PREMULT_ALPHA Blend State와 짝)
 
 //공용 행렬 (DefaultQuad2DVertexShader와 동일한 규약, 이 Shader에서는 사용하지 않음)
 cbuffer ObejctConstBuffer : register(b0)
@@ -68,6 +69,7 @@ float4 PS_Main(
 
     col = tex * TintColor;
     col.a *= Opacity;
+    col.rgb *= col.a;
 
     return col;
 }

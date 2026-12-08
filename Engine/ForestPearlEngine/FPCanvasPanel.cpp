@@ -1,5 +1,6 @@
 ﻿#include "FPCanvasPanel.h"
 #include "FPImage.h"
+#include "FPTextBlock.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include "FPCanvasRenderProxyList.h"
@@ -19,6 +20,8 @@ FPCanvasPanel::FPCanvasPanel()
 FPCanvasPanel::~FPCanvasPanel()
 {
 	UnregisterAsRootCanvas();
+
+	if (bOwnsMaterial && Material != nullptr) { delete Material; Material = nullptr; }
 }
 
 void FPCanvasPanel::RegisterAsRootCanvas()
@@ -174,13 +177,58 @@ void FPCanvasPanel::CreateRenderData()
 		LastCreatedRTSize = CanvasSize;
 	}
 
-	//ZOrder 순으로 정렬된 Image Child들의 DrawItems를 다시 채운다 (하위 Canvas 합성은 이후 Phase에서 구현)
+	//ZOrder 순으로 정렬된 Image/중첩 Canvas/TextBlock Child들의 DrawItems(TextDrawItems)를 다시 채운다
 	DrawItems.clear();
+	TextDrawItems.clear();
+
+	//Material과 WorldMatrix로부터 WidgetDrawItem 하나를 구성 (Image Child와 중첩 Canvas Child가 공통으로 사용)
+	auto MakeDrawItem = [this](FPMaterialInterface* ChildMaterial, const FPMatrix& WorldMatrix)
+	{
+		RenderingData::WidgetDrawItem DrawItem;
+		DrawItem.WorldMatrix = WorldMatrix;
+		DrawItem.VertexShaderPath = *(ChildMaterial->GetVertexShader());
+		DrawItem.PixelShaderPath = *(ChildMaterial->GetPixelShader());
+		DrawItem.BlendState = *(ChildMaterial->GetBlendState());
+		DrawItem.Resources = ChildMaterial->GetReflectionData()->Resources;
+		DrawItem.Samplers = ChildMaterial->GetReflectionData()->Samplers;
+		DrawItem.VertexConstBuffer = *(ChildMaterial->GetVertexConstantBufferRenderData());
+		DrawItem.PixelConstBuffer = *(ChildMaterial->GetPixelConstantBufferRenderData());
+		DrawItems.push_back(std::move(DrawItem));
+	};
 
 	std::vector<FPWidget*> SortedChildren = GetChildrenSortedByZOrder();
 	for (FPWidget* Child : SortedChildren)
 	{
 		if (!Child->GetVisibility()) continue;
+
+		//중첩 Canvas : 자신의 RenderTarget/DrawItems를 먼저 준비하고, 그 RenderTarget을 샘플링하는 Quad로 이 Canvas에 합류시킨다
+		if (FPCanvasPanel* ChildCanvas = dynamic_cast<FPCanvasPanel*>(Child))
+		{
+			ChildCanvas->CreateRenderData();
+			ChildCanvas->CreateSelfTextureRenderData();
+
+			FPMaterialInterface* ChildCanvasMaterial = ChildCanvas->GetMaterial();
+			if (ChildCanvasMaterial == nullptr) continue;
+
+			MakeDrawItem(ChildCanvasMaterial, ChildCanvas->GetCachedWorldMatrix());
+			continue;
+		}
+
+		//TextBlock : Material/Mesh 없이 SpriteFont로 그릴 별도의 WidgetTextDrawItem을 채운다
+		if (FPTextBlock* ChildText = dynamic_cast<FPTextBlock*>(Child))
+		{
+			ChildText->CreateRenderData();
+
+			RenderingData::WidgetTextDrawItem TextItem;
+			TextItem.Position = ChildText->GetCachedScreenPosition();
+			TextItem.Color = ChildText->GetColor();
+			TextItem.Color.w *= ChildText->GetRenderOpacity();
+			TextItem.Scale = ChildText->GetFontScale();
+			TextItem.Text = ChildText->GetText();
+
+			TextDrawItems.push_back(std::move(TextItem));
+			continue;
+		}
 
 		FPImage* ChildImage = dynamic_cast<FPImage*>(Child);
 		if (ChildImage == nullptr) continue;
@@ -190,16 +238,26 @@ void FPCanvasPanel::CreateRenderData()
 		FPMaterialInterface* ChildMaterial = ChildImage->GetMaterial();
 		if (ChildMaterial == nullptr) continue;
 
-		RenderingData::WidgetDrawItem DrawItem;
-		DrawItem.WorldMatrix = ChildImage->GetCachedWorldMatrix();
-		DrawItem.VertexShaderPath = *(ChildMaterial->GetVertexShader());
-		DrawItem.PixelShaderPath = *(ChildMaterial->GetPixelShader());
-		DrawItem.BlendState = *(ChildMaterial->GetBlendState());
-		DrawItem.Resources = ChildMaterial->GetReflectionData()->Resources;
-		DrawItem.Samplers = ChildMaterial->GetReflectionData()->Samplers;
-		DrawItem.VertexConstBuffer = *(ChildMaterial->GetVertexConstantBufferRenderData());
-		DrawItem.PixelConstBuffer = *(ChildMaterial->GetPixelConstantBufferRenderData());
-
-		DrawItems.push_back(std::move(DrawItem));
+		MakeDrawItem(ChildMaterial, ChildImage->GetCachedWorldMatrix());
 	}
+}
+
+void FPCanvasPanel::CreateSelfTextureRenderData()
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	if (Material == nullptr)
+	{
+		//중첩 Canvas는 이미 Premultiplied Alpha로 기록된 자신의 RenderTarget을 그대로 샘플링하므로,
+		//FPImage용 DefaultUIImageMaterial(추가로 한 번 더 Premultiply)이 아닌 전용 DefaultUICanvasMaterial을 사용한다
+		Material = AssetManager->MakeMaterial("DefaultUICanvasMaterial", true);
+		bOwnsMaterial = true;
+	}
+	if (Material == nullptr) return;
+
+	//Opacity만 RenderOpacity를 반영 (TintColor는 Canvas 합성에는 쓰지 않음)
+	Material->SetParameter(FPShaderType::PS, "UIConstantBuffer", "Opacity", GetRenderOpacity());
+	Material->SetNamedTexture(FPShaderType::PS, "TexDiff", RenderTargetName, RenderTargetTexture2D, 0);
+
+	CachedWorldMatrix = GetLayoutTransformMatrix();
 }

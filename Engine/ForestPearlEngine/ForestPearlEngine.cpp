@@ -190,6 +190,7 @@ void ForestPearlEngine::GameLoop()
         Render->PreDepthStencilRenderPass();
         Render->SceneCaptureRenderPass();                   //Object를 그리기 전 반드시 먼저 수행
         Render->MeshRenderPass();
+        Render->WorldSpaceWidgetRenderPass();
         Render->PostProcessRenderPass();                    //MeshRenderPass 결과 -> PostProcess Material -> BackBuffer (Quad2D)
         Render->GizmoRenderPass();
         Render->NormalRenderPass();

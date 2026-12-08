@@ -321,6 +321,15 @@
     <ClInclude Include="FPImage.h">
       <Filter>Widget</Filter>
     </ClInclude>
+    <ClInclude Include="FPTextBlock.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPWidgetComponent.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPWidgetComponentRenderProxyList.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
     <ClInclude Include="Renderers\FPConstantBufferCommon.h">
       <Filter>Renderers</Filter>
     </ClInclude>
@@ -548,6 +557,15 @@
     <ClCompile Include="FPImage.cpp">
       <Filter>Widget</Filter>
     </ClCompile>
+    <ClCompile Include="FPTextBlock.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPWidgetComponent.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPWidgetComponentRenderProxyList.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
     <ClCompile Include="FPStaticMesh.cpp">
       <Filter>RenderAsset</Filter>
     </ClCompile>
@@ -670,6 +688,12 @@
     <None Include="Assets\Material\DefaultUIImageMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
+    <None Include="Assets\Material\DefaultUICanvasMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\DefaultWidgetComponentMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
     <None Include="Assets\ShaderResource\LambertLight.hlsli">
       <Filter>Assets\ShaderResource\Common\Lighting</Filter>
     </None>
@@ -686,6 +710,9 @@
       <Filter>Assets\Shader\PS</Filter>
     </None>
     <None Include="Assets\Shader\DefaultUIImagePixelShader.json">
+      <Filter>Assets\Shader\PS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultUICanvasPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
     </None>
     <None Include="Assets\Shader\DefaultGizmoVertexShader.json">
@@ -760,6 +787,9 @@
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultUIImagePixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultUICanvasPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultOceanPixelShader.psh">

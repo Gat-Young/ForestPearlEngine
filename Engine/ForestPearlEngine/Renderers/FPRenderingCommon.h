@@ -1186,6 +1186,18 @@ namespace RenderingData
 		FPConstantBufferRenderData PixelConstBuffer;
 	};
 
+	//FPTextBlock 하나를 Canvas RenderTarget에 SpriteFont/SpriteBatch로 그리기 위한 Draw 데이터, Position은 Canvas 좌상단 기준 Pixel 좌표
+	struct WidgetTextDrawItem
+	{
+		bool Active = true;
+
+		FPVector2 Position;
+		FPVector4 Color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		float Scale = 1.0f;
+
+		std::basic_string<TCHAR> Text;
+	};
+
 	struct alignas(16) FPSkyLightDataItem
 	{
 		FPVector4 LightColor;

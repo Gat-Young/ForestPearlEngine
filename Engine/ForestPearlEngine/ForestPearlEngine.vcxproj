@@ -196,6 +196,9 @@
     <ClInclude Include="FPCanvasPanel.h" />
     <ClInclude Include="FPCanvasRenderProxyList.h" />
     <ClInclude Include="FPImage.h" />
+    <ClInclude Include="FPTextBlock.h" />
+    <ClInclude Include="FPWidgetComponent.h" />
+    <ClInclude Include="FPWidgetComponentRenderProxyList.h" />
     <ClInclude Include="FPOceanComponent.h" />
     <ClInclude Include="FPOceanRenderProxyList.h" />
     <ClInclude Include="FPMeshNormalRenderProxyList.h" />
@@ -277,6 +280,9 @@
     <ClCompile Include="FPCanvasPanel.cpp" />
     <ClCompile Include="FPCanvasRenderProxyList.cpp" />
     <ClCompile Include="FPImage.cpp" />
+    <ClCompile Include="FPTextBlock.cpp" />
+    <ClCompile Include="FPWidgetComponent.cpp" />
+    <ClCompile Include="FPWidgetComponentRenderProxyList.cpp" />
     <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
     <ClCompile Include="FPOceanComponent.cpp" />
     <ClCompile Include="FPOceanRenderProxyList.cpp" />
@@ -297,7 +303,10 @@
     <ClCompile Include="FPTextComponent.cpp" />
     <ClCompile Include="FPTextRenderProxyList.cpp" />
     <ClCompile Include="FPTexture2DArray.cpp" />
-    <ClCompile Include="Utility\FPGameplayStatics.cpp" />
+    <ClCompile Include="Utility\FPGameplayStatics.cpp">
+      <IntrinsicFunctions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</IntrinsicFunctions>
+      <IntrinsicFunctions Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</IntrinsicFunctions>
+    </ClCompile>
     <ClCompile Include="Utility\FPPathManager.cpp" />
     <ClCompile Include="Utility\FPSystemTimer.cpp" />
   </ItemGroup>
@@ -306,6 +315,8 @@
     <None Include="Assets\Material\DefaultPBRMaterial.json" />
     <None Include="Assets\Material\DefaultOceanMaterial.json" />
     <None Include="Assets\Material\DefaultUIImageMaterial.json" />
+    <None Include="Assets\Material\DefaultUICanvasMaterial.json" />
+    <None Include="Assets\Material\DefaultWidgetComponentMaterial.json" />
     <None Include="Assets\ShaderResource\BumpMapping.hlsli" />
     <None Include="Assets\ShaderResource\CascadeShadow.hlsli" />
     <None Include="Assets\ShaderResource\IBL.hlsli" />
@@ -325,6 +336,7 @@
     <None Include="Assets\Shader\DefaultPixelShader.json" />
     <None Include="Assets\Shader\DefaultPBRPixelShader.json" />
     <None Include="Assets\Shader\DefaultUIImagePixelShader.json" />
+    <None Include="Assets\Shader\DefaultUICanvasPixelShader.json" />
     <None Include="Assets\Shader\DefaultVertexShader.json" />
     <None Include="Assets\Shader\DefaultOceanVertexShader.json" />
     <None Include="Assets\Shader\DefaultOceanPixelShader.json" />
@@ -501,6 +513,24 @@
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultUIImagePixelShader.psh">
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">PS_Main</EntryPointName>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultUICanvasPixelShader.psh">
       <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">PS_Main</EntryPointName>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>

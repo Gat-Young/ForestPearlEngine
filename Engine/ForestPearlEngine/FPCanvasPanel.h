@@ -9,7 +9,7 @@
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 //절대 위치와 Anchor 기반의 Layout을 담당하는 Panel Widget
 //Layout 계산 결과(LayoutSize)에 맞는 RenderTarget을 확보하고, 자식 FPImage를 그 RenderTarget에 렌더링한다
-//하위 Canvas 합성(Canvas 계층 Rendering)은 이후 Phase에서 구현하며, 여기서는 Image Child만 처리한다
+//중첩(Nested)된 하위 Canvas는 Root로 등록하지 않고, 부모 Canvas가 그 RenderTarget을 샘플링하는 Quad로 합성한다
 class FPCanvasPanel : public FPPanelWidget
 {
 	protected:
@@ -31,8 +31,17 @@ class FPCanvasPanel : public FPPanelWidget
 		//이번 프레임에 그릴 Image Child들의 Draw 데이터 (ZOrder로 정렬된 상태로 채워짐)
 		std::vector<RenderingData::WidgetDrawItem> DrawItems;
 
+		//이번 프레임에 그릴 TextBlock Child들의 Draw 데이터 (DrawItems와 별도로 관리, DrawItems를 모두 그린 뒤에 그려진다)
+		std::vector<RenderingData::WidgetTextDrawItem> TextDrawItems;
+
 		//RenderTarget을 실제로 만들었을 때의 CanvasSize, CanvasSize가 바뀔 때만 RenderTarget을 재생성하기 위한 캐시
 		FPVector2 LastCreatedRTSize = { -1.0f, -1.0f };
+
+		//중첩 Canvas가 자신의 RenderTarget을 샘플링하는 Quad로 그려지기 위해 쓰는 Material을 직접 만들었는지 여부 (소멸 시 해제 책임)
+		bool bOwnsMaterial = false;
+
+		//중첩 Canvas가 부모 Canvas에 Quad로 합류할 때 사용하는 최종 World Matrix (CreateSelfTextureRenderData에서 갱신)
+		FPMatrix CachedWorldMatrix;
 
 	public:
 		FPCanvasPanel();
@@ -66,8 +75,14 @@ class FPCanvasPanel : public FPPanelWidget
 		//하위 Canvas가 있다면 그 Canvas의 CanvasSize도 함께 갱신 (§5.1 : 하위 Canvas 크기는 부모 Layout 결과를 사용)
 		void ArrangeChildren();
 
-		//CanvasSize에 맞는 RenderTarget을 확보하고, Image Child들의 DrawItems를 ZOrder 순으로 다시 채운다
+		//CanvasSize에 맞는 RenderTarget을 확보하고, Image/중첩 Canvas Child들의 DrawItems를 ZOrder 순으로 다시 채운다
 		void CreateRenderData() override;
 
+		//중첩 Canvas 자신을 부모 Canvas 안에서 자신의 RenderTarget을 샘플링하는 Quad로 그리기 위한 Material/WorldMatrix 준비 (RootCanvas는 호출되지 않음)
+		void CreateSelfTextureRenderData();
+
+		const FPMatrix& GetCachedWorldMatrix() const { return CachedWorldMatrix; }
+
 		const std::vector<RenderingData::WidgetDrawItem>& GetDrawItems() const { return DrawItems; }
+		const std::vector<RenderingData::WidgetTextDrawItem>& GetTextDrawItems() const { return TextDrawItems; }
 };

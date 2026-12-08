@@ -29,6 +29,7 @@ enum class GameInstanceSubSystemName : size_t
 	CascadeShadowRenderList,
 	OceanRenderList,
 	CanvasRenderList,
+	WidgetComponentRenderList,
 	EffectSystemManager,
 	EffectRenderList,
 
@@ -87,6 +88,7 @@ class FPGameInstance : public FPObject
 		FPGameInstanceSubSystem* GetCascadeShadowRenderList();
 		FPGameInstanceSubSystem* GetOceanRenderList();
 		FPGameInstanceSubSystem* GetCanvasRenderList();
+		FPGameInstanceSubSystem* GetWidgetComponentRenderList();
 		FPGameInstanceSubSystem* GetEffectSystemManager();
 		FPGameInstanceSubSystem* GetEffectRenderList();
 	

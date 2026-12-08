@@ -4,7 +4,7 @@
         "VertexShader": "DefaultQuad2DVertexShader",
         "PixelShader": "DefaultUIImagePixelShader",
         "TwoSided": true,
-        "BlendState": "BS_FX_ALPHA",
+        "BlendState": "BS_PREMULT_ALPHA",
         "Details": "Opaque",
         "bIsSky": false,
         "bUsePlanarForwardReflections": false,

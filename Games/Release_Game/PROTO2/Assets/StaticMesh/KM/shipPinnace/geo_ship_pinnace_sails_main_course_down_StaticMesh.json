@@ -1,0 +1,14 @@
+{
+    "Name": "shipPinnace_geo_ship_pinnace_sails_main_course_down_StaticMesh",
+    "NodeName": "shipPinnace_geo_ship_pinnace_sails_main_course_down",
+    "MeshData": [
+        {
+            "Path": "KM/shipPinnace/shipPinnace.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "ship_pinnace_sails_geo_ship_pinnace_sails_main_course_down_StaticMesh_MaterialInstance"
+    }
+}

@@ -27,6 +27,8 @@ class KMGameMode : public GameMode
 	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
 	bool bStarted = false;
 	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
+	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
+	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};

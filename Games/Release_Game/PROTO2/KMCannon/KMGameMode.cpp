@@ -1,4 +1,4 @@
-#include "KMGameMode.h"
+﻿#include "KMGameMode.h"
 #include "EnemyShip.h"
 #include "ShipModel.h"
 #include "../Ship.h"
@@ -153,6 +153,11 @@ void KMGameMode::Tick()
 	const PhaseDesc& d = PHASE[(int)State.Phase];
 	State.PhaseTime += dt;
 
+	//오른Shift + Y : 누른 순간 자동 회전 켬/끔
+	bool bPrevOrbitKey = bOrbitToggleHeld;
+	bOrbitToggleHeld = IsKeyHeld(VK_RSHIFT) && IsKeyHeld('Y');
+	if (bOrbitToggleHeld && !bPrevOrbitKey) bOrbitOn = !bOrbitOn;
+
 	if (State.PhaseTime - dt < d.CamBlend)	//카메라 이동 중 (끝 프레임 = t 1 까지 한 번 더)
 	{
 		float t = (std::min)(State.PhaseTime / d.CamBlend, 1.0f);
@@ -160,7 +165,7 @@ void KMGameMode::Tick()
 		Player->BlendCamera(CamStart, d.Cam, t);
 		Player->SetCameraTurn(TurnStartYaw * (1 - t), TurnStartPitch * (1 - t));	//W A S D 회전도 0 으로
 	}
-	else if (d.OrbitSpeed != 0)				//로비 : 이동 끝난 뒤 카메라 요 회전
+	else if (d.OrbitSpeed != 0 && bOrbitOn)	//로비 : 이동 끝난 뒤 카메라 요 회전
 	{
 		Player->AddCameraTurn(d.OrbitSpeed * dt);
 	}

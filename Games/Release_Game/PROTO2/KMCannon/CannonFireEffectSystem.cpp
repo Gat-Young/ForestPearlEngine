@@ -1,4 +1,4 @@
-﻿#include "CannonFireEffectSystem.h"
+#include "CannonFireEffectSystem.h"
 #include "ForestPearlEngine/FPEffectRenderList.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/FPAssetManager.h"
@@ -40,6 +40,7 @@ namespace
 		//[탄 종류][표면] : 순서 = AmmoType × SurfaceType. 빠진 칸 = 0 = 아무것도 안 함
 		/*AmmoType - Round*/
 		{
+			//{ 개수, 최소크기, 최대크기, 최소수명, 최대수명, 시작색, 끝색, 중력, 바람 }, 위로튐, 옆퍼짐, 섬광
 			  { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },		3.0f, 1.5f, false }	/*SurfaceType - Ground*/
 			, { { 12, 0.35f, 0.65f, 1.0f, 1.45f, WATER_A, WATER_B, 9.8f, 0.1f },	6.0f, 1.0f, false }	/*SurfaceType - Water*/
 			, {} /*Air*/

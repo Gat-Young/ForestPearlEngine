@@ -2,7 +2,7 @@
     "Material": {
         "Name": "sail_Object_22_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "FrigatePBRPixelShader",
+        "PixelShader": "TurtlePBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

@@ -50,6 +50,7 @@ cbuffer ObejctConstBuffer : register(b0)
 //PBR 머티리얼 텍스처 : 엔진에서 공급됨, 레지스터 직접 지정 (Material json에 Textures 항목이 없으면 AssetManager가 기본 텍스처를 대신 바인딩)
 Texture2D DiffuseColor : register(t0);  //Albedo / BaseColor
 Texture2D NormalMap    : register(t1);  //Tangent Space Normal Map
+Texture2D MetallicRoughness : register(t2);  //G = Roughness, B = Metallic
 
 //텍스처 샘플러 : 세 텍스처가 같은 필터링을 쓰므로 하나만 공유 (직접지정) 기본값은 s0
 SamplerState Smpler : register(s0);
@@ -71,10 +72,11 @@ float4 PS_Main(
 
     //텍스처 샘플링 : PBR.hlsli의 PBRSurfaceData 규칙대로 채운다 (AO/Emissive는 텍스처가 없으므로 1로 간주)
     PBRSurfaceData SurfaceData;
-    SurfaceData.BaseColor = DiffuseColor.Sample(Smpler, uv) * col;
+    SurfaceData.BaseColor = DiffuseColor.Sample(Smpler, uv)  * col;
     SurfaceData.Normal = NormalMap.Sample(Smpler, uv);
-    SurfaceData.Metallic = 1.0f;
-    SurfaceData.Roughness = 1.0f;
+    float4 MR = MetallicRoughness.Sample(Smpler, uv);
+    SurfaceData.Metallic = 1;//    MR.b;
+    SurfaceData.Roughness = 1;//    MR.g;
     SurfaceData.AmbientOcclusion = 1.0f;
     SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
 

@@ -2874,6 +2874,8 @@ void Renderer::CompositeCanvasToBackBuffer(const std::string& InRenderTarget)
 void Renderer::RenderCanvasToRenderTarget(FPCanvasPanel* Canvas)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	//FPCanvasPanel::CreateRenderData()가 Canvas RT를 항상 RGBA8로 생성하므로 동일한 Format을 사용
+	FPRenderTargetFormat CanvasRenderTargetFormat = FPRenderTargetFormat::RGBA8;
 
 	FPVector2 CanvasSize = Canvas->GetCanvasSize();
 	if (CanvasSize.x <= 0.0f || CanvasSize.y <= 0.0f) return;
@@ -2925,6 +2927,11 @@ void Renderer::RenderCanvasToRenderTarget(FPCanvasPanel* Canvas)
 
 		FontBatch->End();
 	}
+
+	//RenderTargetView(Texture)에 그린 내용을 ShaderResourceView가 실제로 읽는 ResolveTexture로 복사한다
+	//(서로 다른 GPU 리소스이므로, MSAA==1인 Canvas RT라도 이 호출이 없으면 Composite/WidgetComponent 합성 시
+	//ShaderResourceView가 항상 비어있는 과거 상태를 샘플링해 아무것도 그려지지 않는 것처럼 보인다)
+	Device.ResolveRenderTarget(CanvasRenderTargetFormat, RTData.Texture, RTData.ResolveTexture);
 }
 
 void Renderer::DrawWidgetComponentItem(FPWidgetComponent* Component, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)

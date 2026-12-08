@@ -72,7 +72,9 @@ class FPWidget : public FPVisual
 			FPMatrix TranslateToPivotOrigin = MatrtixTranslation(CenterOffset.x, CenterOffset.y, 0.0f);
 			FPMatrix ScaleRender = MatrixScaling(FPVector3(RenderTransform.Scale.x, RenderTransform.Scale.y, 1.0f));
 			FPMatrix Rotation = FPMatrix(DirectX::XMMatrixRotationZ(DegToRad(RenderTransform.Angle)));
-			FPMatrix TranslateToPivotWorld = MatrtixTranslation(PivotWorld.x + RenderTransform.Translation.x, PivotWorld.y + RenderTransform.Translation.y, 0.0f);
+			//Z=0이면 DrawWidgetItem의 Ortho Projection(Near=1.0f)보다 카메라에 가까워 Near Plane에 Clip되어 아무것도 그려지지 않는다
+			//(MakeQuad2DMVP가 전체화면 Quad를 Z=2.0f에 두는 것과 동일한 이유로, Near~Far 사이에 오도록 Z=2.0f를 사용)
+			FPMatrix TranslateToPivotWorld = MatrtixTranslation(PivotWorld.x + RenderTransform.Translation.x, PivotWorld.y + RenderTransform.Translation.y, 2.0f);
 
 			return ScaleLayout * TranslateToPivotOrigin * ScaleRender * Rotation * TranslateToPivotWorld;
 		}

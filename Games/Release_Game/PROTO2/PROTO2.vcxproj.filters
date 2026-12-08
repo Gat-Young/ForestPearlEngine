@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="KMCannon">
+      <UniqueIdentifier>{8D3C2A41-5E2B-4C7A-9F11-6B2D8E4A1C90}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ADirectionalLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ASkyBox.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ASkyLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="AWater.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="AOcean.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Axis.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GameController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GameMode.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Grid.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Ship.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="UI.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\API_KMCannon.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\Cannon.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\CannonBall.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\CannonFireEffectSystem.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\CannonFireFX.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyAI.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyShip.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\Input_Camera.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\Input_KMCannon.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\KMGameMode.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\KMGameState.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\Loader_KMCannon.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipModel.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipWeapons.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ADirectionalLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ASkyBox.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ASkyLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AWater.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AOcean.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Axis.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameMode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProjectLoader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Grid.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Ship.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="UI.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\API_KMCannon.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\Cannon.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\CannonBall.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\CannonFireEffectSystem.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\CannonFireFX.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemyAI.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemyShip.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\Input_Camera.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\Input_KMCannon.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\KMGameMode.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\Loader_KMCannon.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipModel.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipWeapons.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\ShaderResource\WaterVertexShader.vsh" />
+    <FxCompile Include="Assets\ShaderResource\WaterPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\BlenderCannonPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\BlenderShipPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\GameSetting\GameSetting.json" />
+    <None Include="Assets\Level\Proto2.json" />
+    <None Include="Assets\Model\KM\frigate\Camera.json" />
+    <None Include="Assets\Material\Water\Water_Material.json" />
+    <None Include="Assets\Material\Box\Box_Red_Material.json" />
+    <None Include="Assets\Material\Box\Box_Green_Material.json" />
+    <None Include="Assets\Material\Box\Box_Blue_Material.json" />
+    <None Include="Assets\Material\Box\Box_Orange_Material.json" />
+    <None Include="Assets\Shader\WaterVertexShader.json" />
+    <None Include="Assets\Shader\WaterPixelShader.json" />
+    <None Include="Assets\Texture\Water\WaterBump.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Red_StaticMesh.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Green_StaticMesh.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Blue_StaticMesh.json" />
+    <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json" />
+    <None Include="Assets\RenderTarget\Water_RenderTarget.json" />
+    <None Include="Assets\DepthStencil\Water_DepthStencil.json" />
+    <None Include="Assets\RenderTarget\Ocean_RenderTarget.json" />
+    <None Include="Assets\DepthStencil\Ocean_DepthStencil.json" />
+    <None Include="Assets\Shader\BumpWaterPixelShader.json" />
+    <None Include="Assets\Texture\OceanBump.json" />
+    <None Include="Assets\Material\BumpWaterMaterial.json" />
+    <None Include="Assets\Shader\KM\BlenderCannonPixelShader.json" />
+    <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
+    <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
+    <None Include="Assets\Shader\KM\FrigatePBRPixelShader.json" />
+    <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />
+    <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
+    <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
+    <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
+    <None Include="Assets\Material\KM\FX\FX_MuzzleFront_Material.json" />
+    <None Include="Assets\Material\KM\FX\FX_MuzzleSide_Material.json" />
+    <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_BaseColor_png.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_Normal_png.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_Metallic_png.json" />
+    <None Include="Assets\Texture\KM\Canon_T2\Canon_Low_Canon_Roughness_png.json" />
+    <None Include="Assets\Texture\KM\FX\FX_Smoke_dds.json" />
+    <None Include="Assets\Texture\KM\FX\FX_MuzzleFront_jpg.json" />
+    <None Include="Assets\Texture\KM\FX\FX_MuzzleSide_jpg.json" />
+    <None Include="Assets\Model\KM\frigate\Cannon_Muzzles.json" />
+  </ItemGroup>
+</Project>

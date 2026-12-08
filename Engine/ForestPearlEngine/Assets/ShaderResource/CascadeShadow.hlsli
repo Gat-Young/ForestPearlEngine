@@ -152,4 +152,88 @@ float CalculateShadow(float4 WorldPos, float ViewDepth, float3 ViewNormal)
 
     return ShadowFactor;
 }
+
+//===================================================================
+//Shadow Position Distortion
+//Shadow Map을 샘플링하기 전에 Terracing/Self-Shadowing Artifact을 줄이기 위해
+//World Position을 Normal 또는 HeightMap 기준으로 미리 왜곡시켜주는 함수들
+//ShadowDistortionStrength는 상수버퍼에 두지 않고, 호출하는 셰이더 코드에서 직접 넘겨받아 사용한다
+//===================================================================
+
+//WorldNormal 방향으로 WorldPos를 밀어내 Shadow Acne/Self-Shadowing Terracing을 줄이는 Normal Offset 방식
+//DistortionStrength : 밀어낼 거리(World 단위), 호출부에서 Material/Light 특성에 맞춰 넘겨줌
+float4 CalculateNormalDistortedShadowPosition(float4 WorldPos, float3 WorldNormal, float DistortionStrength)
+{
+    float3 DistortedPos = WorldPos.xyz + normalize(WorldNormal) * DistortionStrength;
+
+    return float4(DistortedPos, WorldPos.w);
+}
+
+//HeightMap의 높이값을 이용해 WorldPos를 Normal 방향으로 밀어내는 방식
+//Height : HeightMap에서 호출부가 미리 샘플링해 넘겨주는 높이값(0~1), 이 함수 내부에서는 텍스처를 직접 샘플링하지 않음
+//DistortionStrength : Height 샘플값에 곱해질 왜곡 강도(World 단위), 호출부에서 넘겨줌
+float4 CalculateHeightMapDistortedShadowPosition(float4 WorldPos, float Height, float3 WorldNormal, float DistortionStrength)
+{
+    float3 DistortedPos = WorldPos.xyz + normalize(WorldNormal) * (Height * DistortionStrength);
+
+    return float4(DistortedPos, WorldPos.w);
+}
+
+//Normal 왜곡과 HeightMap 왜곡을 모두 적용해 최종 Shadow 샘플링 위치를 구하는 Full Position Distortion
+//Height : HeightMap에서 호출부가 미리 샘플링해 넘겨주는 높이값(0~1)
+//NormalDistortionStrength, HeightDistortionStrength를 각각 독립적으로 넘겨받아 두 효과를 누적시킴
+float4 CalculateFullDistortedShadowPosition(float4 WorldPos, float3 WorldNormal, float Height, float NormalDistortionStrength, float HeightDistortionStrength)
+{
+    float4 NormalDistorted = CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, NormalDistortionStrength);
+
+    return CalculateHeightMapDistortedShadowPosition(NormalDistorted, Height, WorldNormal, HeightDistortionStrength);
+}
+
+//HeightMap 기반 Self-Shadowing : 표면에서 Light 방향으로 Height Field를 레이마칭하며 가려짐 여부를 판정
+//UV : 현재 픽셀의 HeightMap 샘플링 좌표, SurfaceHeight : 해당 UV에서의 실제 높이(World 단위)
+//LightDirectionWorld : 표면에서 Light를 향하는 방향(World Space, 정규화 불필요)
+//UVPerWorldUnit : World 1단위 이동 시 변하는 UV 비율(텍셀 밀도), HeightScale : HeightMap 샘플값(0~1)을 World 높이로 변환하는 배율
+//MaxDistance : 레이마칭을 진행할 최대 World 거리, StepCount : 레이마칭 샘플 수(많을수록 정밀하지만 비용 증가)
+float CalculateHeightMapSelfShadow(Texture2D<float> HeightMap, SamplerState HeightMapSampler, float2 UV, float SurfaceHeight, float3 LightDirectionWorld, float2 UVPerWorldUnit, float HeightScale, float MaxDistance, uint StepCount)
+{
+    float3 LightDir = normalize(LightDirectionWorld);
+
+    //빛이 지평선에 거의 수평이거나 Step이 없으면 레이마칭이 의미가 없으므로 그대로 밝게 처리
+    if (LightDir.y <= 0.001f || StepCount == 0)
+    {
+        return 1.0f;
+    }
+
+    float StepDistance = MaxDistance / (float) StepCount;
+
+    //한 스텝 이동 시 UV 변화량과 Ray 높이 증가량 (World 거리 -> HeightMap UV/높이 단위로 변환)
+    float2 StepUV = LightDir.xz * StepDistance * UVPerWorldUnit;
+    float StepRayHeight = LightDir.y * StepDistance;
+
+    float2 CurrentUV = UV;
+    float CurrentRayHeight = SurfaceHeight;
+
+    float Shadow = 1.0f;
+
+    [loop]
+    for (uint i = 1; i <= StepCount; ++i)
+    {
+        CurrentUV += StepUV;
+        CurrentRayHeight += StepRayHeight;
+
+        //UV가 [0,1]을 벗어나도 여기서 중단하지 않음 : HeightMapSampler가 Wrap이면 Tiling된 반복 패턴을
+        //그대로 따라가며 레이마칭해야 하고(끝에서 끊으면 Tiling 경계에서 자기 그림자가 사라짐),
+        //Clamp라면 가장자리 Texel이 반복 샘플링될 뿐이라 결과에 지장이 없음
+        float TerrainHeight = HeightMap.SampleLevel(HeightMapSampler, CurrentUV, 0) * HeightScale;
+
+        //Ray보다 지형이 높으면 빛이 가려짐 (Self-Shadowing)
+        if (TerrainHeight > CurrentRayHeight)
+        {
+            Shadow = 0.0f;
+            break;
+        }
+    }
+
+    return Shadow;
+}
 #endif

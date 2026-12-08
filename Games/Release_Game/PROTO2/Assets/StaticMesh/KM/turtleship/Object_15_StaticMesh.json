@@ -1,0 +1,14 @@
+{
+    "Name": "turtleship_Object_15_StaticMesh",
+    "NodeName": "turtleship_Object_15",
+    "MeshData": [
+        {
+            "Path": "KM/turtleship/turtleship.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "wood_light_Object_15_StaticMesh_MaterialInstance"
+    }
+}

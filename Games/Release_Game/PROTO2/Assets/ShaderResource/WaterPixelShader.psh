@@ -1,0 +1,160 @@
+//
+// Water PixelShader (PBR)
+// BumpMap 높이로 흐르는 물결을 만들어
+//  1) 그 기울기로 노멀을 흔들어 PBR.hlsli(CalculatePBR)로 라이팅 (Cook-Torrance + Cascade Shadow)
+//  2) 같은 기울기로 Clip좌표를 일그러뜨린 뒤, PlanarReflection.hlsli(CalculatePBRPlanarReflection)의
+//     표준 구조(F0 기반 Fresnel + FresnelBias)로 반사를 계산해 물결 모양으로 흔들리게 함
+// 해서 IBL과 PlanarReflection을 ReflectionAmount로 섞는다 (DefaultOceanPixelShader/BumpWaterPixelShader와 동일한 합성 구조)
+
+//PBR 라이팅 연산 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
+//b1 : SkyLight, b2 : Light, b3 : Material (MaterialConstBuffer)
+#include "PBR.hlsli"
+
+//IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)
+#include "IBL.hlsli"
+#include "PlanarReflection.hlsli"
+
+//Shadow 운용
+#include "CascadeShadow.hlsli"
+
+cbuffer ObejctConstBuffer : register(b0)
+{
+    matrix mWorld;
+    matrix mInverseWorld;
+    matrix mTranseposeWorld;
+    matrix mInverseTranseposeWorld;
+
+    matrix mView;
+    matrix mInverseView;
+    matrix mTranseposeView;
+    matrix mInverseTranseposeView;
+
+    matrix mProj;
+    matrix mInverseProj;
+    matrix mTranseposeProj;
+    matrix mInverseTranseposeProj;
+
+    matrix mWV;
+    matrix mInverseWV;
+    matrix mTranseposeWV;
+    matrix mInverseTranseposeWV;
+
+    matrix mWVP;
+    matrix mInverseWVP;
+    matrix mTranseposeWVP;
+    matrix mInverseTranseposeWVP;
+};
+
+//b3 은 PBR.hlsli 의 MaterialConstBuffer 가 쓰므로 b4 (엔진은 이름으로 찾아 BindPoint 에 묶음)
+cbuffer WaterSettings : register(b4)
+{
+    float FlowOffset;
+    float DistortionStrength;
+    float Tiling;
+    float ReflectionAmount; //IBL과 Planar Reflection을 섞는 가중치 (DefaultOceanPixelShader의 ReflectionWeight와 동일한 역할)
+    float4 WaterColor; //PBR BaseColor (Material.BaseColor 와 곱해짐)
+};
+
+//Bump map (R channel = height) : 흐르는 물결 (노멀 + 반사 일그러짐)
+//Reflection Texture/Sampler(PlanarReflectionTex/PlanarReflectionSampler, t122/s12)는 PlanarReflection.hlsli가 고정 슬롯으로 선언
+Texture2D BumpMap : register(t0);
+SamplerState BumpWrap : register(s0);
+
+struct PSInput
+{
+    float4 pos : SV_POSITION;
+    float4 posv : TEXCOORD1;
+    float2 uv : TEXCOORD0;
+    float4 T : TEXCOORD2;
+    float4 N : TEXCOORD3;
+    float4 ReflectionClip : TEXCOORD4;
+};
+
+float4 PS_Main(PSInput input) : SV_TARGET
+{
+    float2 bumpUV = input.uv * Tiling + float2(FlowOffset, 0);
+
+    uint width, height;
+    BumpMap.GetDimensions(width, height);
+    float2 texel = 1.0f / float2(width, height);
+
+    float center = BumpMap.Sample(BumpWrap, bumpUV).r;
+    float right = BumpMap.Sample(BumpWrap, bumpUV + float2(texel.x, 0)).r;
+    float down = BumpMap.Sample(BumpWrap, bumpUV + float2(0, texel.y)).r;
+    float2 slope = float2(right - center, down - center);
+
+    //Normal용 기울기(도함수)는 texel 크기로 나눠서 텍스처 해상도와 무관하게 만든다
+    //(reflection에 쓰는 slope는 DistortionStrength가 이미 이 raw 스케일 기준으로 맞춰져 있으므로 그대로 둔다)
+    float2 normalSlope = slope / texel;
+
+    //높이 기울기 → 탄젠트 공간 노멀 (0 ~ 1 로 인코딩). 세기는 Material.NormalStrength (CalculateBumpNormal 에서 xy 에 곱함)
+    float3 NormalTS = normalize(float3(-normalSlope, 1.0f));
+
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = WaterColor; // * 0.00001 + float4(1.0f, 1.0f, 1.0f, 1.0f);
+    SurfaceData.Normal = float4(NormalTS * 0.5f + 0.5f, 1.0f);
+    SurfaceData.Metallic = 1.0f; //텍스처 없음 → 1 (실제 값 = Material 상수)
+    SurfaceData.Roughness = 1.0f;
+    SurfaceData.AmbientOcclusion = 1.0f;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    //CalculatePBR(PBRMaterialData.hlsli::CalculateMaterialSurfaceData) 내부에서 쓰는 것과 동일한 함수로,
+    //Bump로 구한 SurfaceData.Normal(Tangent-Space)을 T/N/mWV 기준 View-Space Normal로 미리 변환해 둔다.
+    //CalculateShadow의 Slope-Scaled Bias가 평면 그대로인 정점 Normal(input.N) 대신 이 Bump Normal을 쓰도록 함
+    float3 BumpNormalVS;
+    CalculateBumpNormal(SurfaceData.Normal, input.T, input.N, mWV, Material.NormalStrength, BumpNormalVS);
+
+    //Cascade Shadow : DirectLighting에만 적용되도록 CalculatePBR에 그대로 전달 (IBL/Planar Reflection/Emissive는 영향받지 않음.
+    //DefaultOceanPixelShader/BumpWaterPixelShader와 동일하게 Shadow를 반사에는 곱하지 않는다)
+    float4 WorldPos = mul(mInverseView, input.posv);
+
+    //Shadow 샘플링용 World Normal (mInverseView는 회전만 가진 행렬이라 방향 벡터 변환에도 그대로 사용 가능.
+    //PBRMaterialData.hlsli에서 WorldNormal을 구할 때와 동일한 방식)
+    float3 WorldNormal = normalize(mul(mInverseView, float4(BumpNormalVS, 0.0f)).xyz);
+
+    //Shadow Position Distortion (CascadeShadow.hlsli) : ShadowDistortionStrength는 상수버퍼가 아니라
+    //이 셰이더 코드에서 직접 값을 넘겨준다. 아래 4개 중 실제로는 1개만 활성화하고 나머지는 주석으로 둔다.
+    const float ShadowDistortionStrength = 0.5f;
+
+    //1) Normal 기준 왜곡된 ShadowPosition (현재 활성화)
+    WorldPos = CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength);
+
+    //2) 높이맵(BumpMap) 기준 왜곡된 ShadowPosition (center : 위에서 이미 샘플링해둔 높이값을 그대로 전달)
+    //WorldPos = CalculateHeightMapDistortedShadowPosition(WorldPos, center, WorldNormal, ShadowDistortionStrength);
+
+    //3) Normal + 높이맵(BumpMap)을 모두 적용한 Full Position Distortion (center : 위에서 이미 샘플링해둔 높이값을 그대로 전달)
+    //WorldPos = CalculateFullDistortedShadowPosition(WorldPos, WorldNormal, center, ShadowDistortionStrength, ShadowDistortionStrength);
+
+    float Shadow = CalculateShadow(WorldPos, input.posv.z, BumpNormalVS);
+    Shadow = lerp(0.5f, 1.0f, Shadow); //그림자 최소 밝기 0.5 (0 = 새까맣게, 1 = 그림자 없음)
+
+    //4) 높이맵(BumpMap) 기준 Self-Shadowing (Shadow 결과에 곱해서 사용)
+    //bumpUV = input.uv * Tiling이므로, input.uv가 1 움직일 때 bumpUV는 Tiling만큼 움직임 (texel 크기가 아니라 Tiling을 넘겨야 함)
+    //float3 LightDirectionWorld = normalize(mul(mInverseView, float4(LightDirectionView, 0.0f)).xyz);
+    //float HeightSelfShadow = CalculateHeightMapSelfShadow(BumpMap, BumpWrap, bumpUV, center, LightDirectionWorld, float2(Tiling, Tiling), 1.0f, 1.0f, 8);
+    //Shadow *= HeightSelfShadow;
+
+    //직접광(PBR)은 CalculatePBR에서 구하고, IBL / Planar Reflection은 CalculatePBR과 동일한 원본
+    //Surface 데이터를 그대로 넘겨받는 CalculatePBRIBL / CalculatePBRPlanarReflection으로 각각 독립적으로 계산
+    float3 DirectLighting, Emissive;
+    float Alpha;
+    CalculatePBR(SurfaceData, input.posv, input.N, input.T, mWV, mView, mInverseView, Shadow, DirectLighting, Emissive, Alpha);
+
+    float3 IBL = CalculatePBRIBL(SurfaceData, input.posv, input.N, input.T, mWV, mView, mInverseView);
+
+    //기울기(slope)만큼 Clip좌표(ReflectionClip)를 미리 일그러뜨려서, PlanarReflection.hlsli의
+    //SamplePlanarReflection이 나누기(xy/w)와 0.5 Bias를 적용하고 난 뒤의 최종 UV가
+    //기존 "ReflectionUV + slope * DistortionStrength" 식과 같아지도록 함
+    //(UV = NDC*0.5+0.5이고 NDC = Clip.xy/w이므로, UV를 Offset만큼 옮기려면 Clip.xy를 2*Offset*w만큼 옮기면 됨.
+    // V축은 SamplePlanarReflection이 NDC.y 부호를 뒤집어 쓰므로(0.5 - NDC.y*0.5) Y Offset의 부호도 반대로 적용)
+    float2 ReflectionOffset = slope * DistortionStrength;
+    float4 DistortedReflectionClip = input.ReflectionClip;
+    DistortedReflectionClip.xy += 2.0f * input.ReflectionClip.w * float2(ReflectionOffset.x, -ReflectionOffset.y);
+
+    float3 PlanarReflection = CalculatePBRPlanarReflection(SurfaceData, input.posv, input.N, input.T, mWV, mView, mInverseView, DistortedReflectionClip);
+
+    //IBL과 Planar Reflection을 ReflectionAmount로 섞음 (DefaultOceanPixelShader/BumpWaterPixelShader와 동일한 합성 구조)
+    float3 IndirectLighting = lerp(IBL, PlanarReflection, saturate(ReflectionAmount)) * LightColor.rgb * LightIntensity;
+
+    return float4(DirectLighting + IndirectLighting + Emissive, Alpha);
+}

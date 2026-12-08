@@ -1,0 +1,106 @@
+#include "Loader_KMCannon.h"
+#include "ForestPearlEngine/GameProjectLoader.h"
+#include "Cannon.h"
+#include "CannonFireFX.h"
+#include "CannonFireEffectSystem.h"
+#include "CannonBall.h"
+#include "ShipModel.h"
+#include "ForestPearlEngine/Utility/FPPathManager.h"
+#include <filesystem>
+#include <iostream>
+#include "EnemyShip.h"
+#include "KMGameMode.h"
+#include <string>
+
+void Loader_KMCannon::RegisterClasses()
+{
+	FPGameProjectClassRegistry* ClassRegistry = static_cast<FPGameProjectClassRegistry*>(FPGameInstance::Get().GetClassRegister());
+
+	ClassRegistry->Register<Cannon>("Cannon");
+	ClassRegistry->Register<CannonSocket>("CannonSocket");
+	ClassRegistry->Register<CannonFireFX>("CannonFireFX");
+	ClassRegistry->Register<CannonBall>("CannonBall");
+	ClassRegistry->Register<ShipModel>("ShipModel");	//배 모델 : 종류(frigate, turtleship …) 는 Ships.json
+	ClassRegistry->Register<Ship>("Ship");
+	ClassRegistry->Register<EnemyShip>("EnemyShip");	//적 배 몸통 : 모델은 이름 "EnemyShip01_..." 으로 와서 붙음
+
+	ClassRegistry->Register<KMGameMode>("KMGameMode");	//레벨 JSON "gamemode"
+
+	//Custom EffectSystem : 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
+	ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
+}
+
+//★ 모듈 에셋은 종류별 폴더 안의 KM 하위 폴더에 있음 (Assets/Texture/KM, Assets/Material/KM ...)
+//  다른 프로젝트로 옮길 때 : Assets/*/KM 폴더들을 그대로 복사
+void Loader_KMCannon::LoadAssets()
+{
+	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+
+	//대포 메쉬 (Canon_T2) : FBX 재질 속성용 셰이더
+	{
+		AssetLoader->LoadPixelShader("KM/BlenderCannonPixelShader.json", AssetOwner::User);
+
+		AssetLoader->LoadTexture("KM/Canon_T2/Canon_Low_Canon_BaseColor_png.json", AssetOwner::User);
+		AssetLoader->LoadTexture("KM/Canon_T2/Canon_Low_Canon_Normal_png.json", AssetOwner::User);
+		AssetLoader->LoadTexture("KM/Canon_T2/Canon_Low_Canon_Metallic_png.json", AssetOwner::User);
+		AssetLoader->LoadTexture("KM/Canon_T2/Canon_Low_Canon_Roughness_png.json", AssetOwner::User);
+
+		AssetLoader->LoadMaterial("KM/Canon_T2/Canon_Canon_1_StaticMesh_MaterialInstance.json", AssetOwner::User);
+
+		AssetLoader->LoadStaticMesh("KM/Canon_T2/Canon_1_StaticMesh.json", AssetOwner::User);
+	}
+
+	//발사 FX : 연기 + 총구 섬광 (CannonFireEffectSystem) · 빛 (CannonFireFX)
+	{
+		//Vertex / Pixel Shader 는 Engine 공용 FXParticleVertexShader / FXParticlePixelShader 사용 (그리기는 CannonFireEffectSystem)
+		//BlendState : 연기 = 알파, 섬광 = 더하기 (ONE + ONE)
+		AssetLoader->LoadBlendState("KM/BS_FX_ALPHA.json", AssetOwner::User);
+		AssetLoader->LoadBlendState("KM/BS_FX_ADD.json", AssetOwner::User);
+
+		AssetLoader->LoadTexture("KM/FX/FX_Smoke_dds.json", AssetOwner::User);
+		AssetLoader->LoadTexture("KM/FX/FX_MuzzleFront_jpg.json", AssetOwner::User);
+		AssetLoader->LoadTexture("KM/FX/FX_MuzzleSide_jpg.json", AssetOwner::User);
+		//Material : CannonFireEffectSystem 이 종류마다 MakeMaterial 로 하나씩 만들어 공유
+		AssetLoader->LoadMaterial("KM/FX/FX_Smoke_Material.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleFront_Material.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleSide_Material.json", AssetOwner::User);
+	}
+
+	//하늘 : F12 로 바꾸는 SphereMap (Equirectangular, 2:1) · 스카이박스 재질 (ASkyBox · ASkyLight)
+	{
+		AssetLoader->LoadTexture("KM/Sky/Sky_Trapdoor_jpg.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/Sky/Sky_Trapdoor_Material.json", AssetOwner::User);
+	}
+
+	//배 : Ships.json 의 종류마다 폴더 통째로 (Texture · Material · StaticMesh/KM/<id>/)
+	//  배 추가 = 폴더 넣고 Ships.json 에 한 줄. 코드는 안 고침
+	{
+		AssetLoader->LoadPixelShader("KM/FrigatePBRPixelShader.json", AssetOwner::User);	//배 PBR 재질 공용 (DiffuseColor · NormalMap)
+
+		//폴더 안 파일 이름들 (Assets 기준 Dir, 끝이 Suffix 인 것만)
+		auto ListFiles = [](const std::string& Dir, const std::string& Suffix)
+		{
+			std::vector<std::string> Out;
+			std::error_code Err;
+			for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath(Dir), Err))
+			{
+				std::string Name = Entry.path().filename().string();
+				if (Name.size() >= Suffix.size() && Name.compare(Name.size() - Suffix.size(), Suffix.size(), Suffix) == 0)
+					Out.push_back(Name);
+			}
+			if (Err) std::cout << "[Loader_KMCannon] folder not found : " << Dir << std::endl;
+			return Out;
+		};
+
+		for (const FShipType& T : ShipModel::GetShipTypes())
+		{
+			const std::string Sub = "KM/" + T.Id + "/";
+			for (const std::string& File : ListFiles("Texture/" + Sub, ".json"))
+				AssetLoader->LoadTexture(Sub + File, AssetOwner::User);
+			for (const std::string& File : ListFiles("Material/" + Sub, "_MaterialInstance.json"))	//*_Material.json(원본) 은 안 씀
+				AssetLoader->LoadMaterial(Sub + File, AssetOwner::User);
+			for (const std::string& File : T.MeshFiles)	//머티리얼 없는 보조 오브젝트는 GetShipTypes 에서 빠짐
+				AssetLoader->LoadStaticMesh(Sub + File, AssetOwner::User);
+		}
+	}
+}

@@ -1,0 +1,37 @@
+{
+    "Material": {
+        "Name": "M_Ship01B_Flag_02_Material",
+        "VertexShader": "DefaultVertexShader",
+        "PixelShader": "DefaultPBRPixelShader",
+        "TwoSided": true,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        0.800000011920929,
+                        0.800000011920929,
+                        0.800000011920929,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.8171128034591675,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 2.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.25
+                }
+            }
+        ]
+    }
+}

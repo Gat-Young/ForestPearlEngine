@@ -1,0 +1,37 @@
+{
+    "Material": {
+        "Name": "bottom_Material",
+        "VertexShader": "DefaultVertexShader",
+        "PixelShader": "FrigatePBRPixelShader",
+        "TwoSided": false,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        0.800000011920929,
+                        0.800000011920929,
+                        0.800000011920929,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.5,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 1.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.25
+                }
+            }
+        ]
+    }
+}

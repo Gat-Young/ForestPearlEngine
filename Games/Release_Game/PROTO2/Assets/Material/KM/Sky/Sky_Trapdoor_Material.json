@@ -1,0 +1,28 @@
+{
+    "Material": {
+        "Name": "Sky_Trapdoor_Material",
+        "VertexShader": "DefaultSkyBoxQuadVertexShader",
+        "PixelShader": "DefaultSkyBoxQuadPixelShader",
+        "TwoSided": false,
+        "BlendState": "BS_DEFAULT",
+        "Details": "Translucent",
+        "bIsSky": true,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [ ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "EnvTex",
+                "Asset": "Sky_Trapdoor_jpg",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "EnvSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_SphereMap"
+            }
+        ]
+    }
+}

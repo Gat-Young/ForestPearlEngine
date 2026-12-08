@@ -1,0 +1,52 @@
+﻿#pragma once
+#include "../GameMode.h"		//ControllerList = GameController 그대로 물려받음
+#include "KMGameState.h"
+#include "../Ship.h"		//FCameraPreset
+#include "CannonBall.h"			//ETeam
+#include <vector>
+
+class Ship;
+class EnemyShip;
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// KMCannon 규칙 : 상태 진행 · 점수 계산 · 적 등장 / 사격 지시
+//
+//  - 레벨 JSON "gamemode": "KMGameMode"
+//  - World 가 GameMode 를 액터보다 먼저 BeginPlay 함 → 첫 Tick 에서 Start
+//  - P + 1 ~ 7 = 그 상태로 강제 SET (초기값으로). Enter = 로비 → 시작, 결과 → 로비로
+//  - 왼Shift + , . = 적 배 종류 이전 · 다음 (테스트용, 상태 상관없이 적 전부)
+//  - 전투마다 적 배 종류 · 수 = Assets/Model/KM/Battles.json (적 등장 = SailToBattle 때 입힘). P+8 = 다음 전투
+//
+class KMGameMode : public GameMode
+{
+	KMGameState State;
+	Ship* Player = nullptr;
+	std::vector<EnemyShip*> Enemies;		//이름 순 (EnemyShip01, 02 …) = Battles.json "Enemies" 순서
+	std::vector<std::vector<std::string>> Battles;	//전투마다 적 배 종류 id
+	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
+	bool bStarted = false;
+	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
+
+	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
+	FCameraPreset CamStart = {};
+	float TurnStartYaw = 0, TurnStartPitch = 0;
+
+	void Start();
+	void EndBattle(EResult R);
+	void UpdateScore();
+	void UpdateEnemySwitch();			//왼Shift + , . : 적 배 종류 바꾸기
+	void LoadBattles();					//Battles.json → Battles
+	void ApplyBattle();					//State.BattleIndex 전투의 적 종류 · 수 입힘
+
+public:
+	virtual void Tick() override;
+
+	void SetPhase(EPhase P);		//강제 SET + 그 상태 초기값 (P+숫자 · 자동 진행 · Enter 공통)
+	bool OnKey();					//Ship::CannonInput 이 먼저 부름. 처리했으면 true
+	bool CanFire() const { return State.Phase == EPhase::Sail || State.Phase == EPhase::Battle; }
+	const KMGameState& GetState() const { return State; }
+
+	void OnShot(int Count);						//플레이어가 쏨
+	void OnHit(ETeam Shooter, bool bCritical);	//포탄이 배를 맞힘 : 명중 판정이 생기면 CannonBall 이 부름
+};

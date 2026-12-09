@@ -4,6 +4,7 @@
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPGameInstanceSubSystem.h"
 #include "Renderers/FPRenderingCommon.h"
+#include "SoundCommon.h"
 #include "Libraries/Ufbx/ufbx.h"
 
 class FPStaticMesh;
@@ -59,6 +60,10 @@ private:
 	//RenderTarget
 	std::unordered_map<std::string, FPRenderTargetTexture2DInfo> LoadedRenderTargetTexture2DData;
 	std::unordered_map<std::string, FPRenderTargetData> RenderTargetData;
+
+	//Sound
+	std::unordered_map<std::string, FPSoundInfo> SoundInfoData;
+	std::unordered_map<std::string, FPSoundData> SoundData;
 
 	//Mip Chain RenderTarget (IBL PrefilteredMap)
 	//Mip Chain RenderTarget 생성 정보 저장 (일반 RenderTarget과 생성 호출이 달라 별도 map 사용, 범용 AssetManager 운용 함수로 남겨둠)
@@ -380,6 +385,17 @@ public:
 	//Material
 	//bPostProcess = true : Vertex Shader를 Built-In "DefaultQuad2DVertexShader"로 고정 (Material JSON의 VertexShader는 무시)
 	FPMaterialInterface* MakeMaterial(std::string MaterialName, bool bPostProcess = false);
+
+	//Sound Info
+	FPSoundInfo& GetSoundInfoData(std::string SoundName);
+	void AddSoundInfoData(std::string SoundName, FPSoundInfo& SoundInfo);
+	bool HasSoundInfoData(std::string SoundName);
+
+	//Sound
+	void MakeSound(FPSoundInfo& SoundInfo);
+	FPSoundData& GetSoundData(std::string SoundName);
+	bool HasSoundData(std::string SoundName);
+	void ReleaseSoundData(std::string SoundName);
 
 	//GameSetting
 	bool HasGameSettingData();

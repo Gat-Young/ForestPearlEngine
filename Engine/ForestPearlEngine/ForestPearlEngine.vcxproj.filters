@@ -216,6 +216,9 @@
     <ClInclude Include="FPCameraComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="FPAudioComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="MCLOG.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -244,6 +247,12 @@
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPAssetManager.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FPAudioSystem.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundCommon.h">
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPGameInstance.h">
@@ -479,6 +488,9 @@
     <ClCompile Include="FPCameraComponent.cpp">
       <Filter>Component</Filter>
     </ClCompile>
+    <ClCompile Include="FPAudioComponent.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
     <ClCompile Include="Libraries\Ufbx\ufbx.c">
       <Filter>Libraries\Ufbx</Filter>
     </ClCompile>
@@ -492,6 +504,12 @@
       <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetLoader.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="FPAudioSystem.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundCommon.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetManager.cpp">

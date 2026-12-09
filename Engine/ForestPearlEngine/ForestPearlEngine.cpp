@@ -11,6 +11,7 @@
 #include "FPAssetManager.h"
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
+#include "FPAudioSystem.h"
 #include <iostream>
 #include "MCLOG.h"
 #include "../ForestPearlEngine/Utility/FPSystemTimer.h"
@@ -119,6 +120,9 @@ bool ForestPearlEngine::PreInitialize()
 
     unsigned int profileID12 = FPSystemTimer::Get().StartProfileTimer();
 
+    //Sound Asset 생성 전에 FMOD System을 먼저 생성 및 초기화
+    static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->Initialize();
+
     //등록된 모든 Asset Data 객체 만들기
     FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -214,6 +218,10 @@ void ForestPearlEngine::StopEngine()
 void ForestPearlEngine::Finalize()
 {
     FPGameInstance::Get().Finalize();
+
+    //World Finalize로 Audio Channel이 모두 정지된 이후 Sound Asset 해제 및 FMOD System 해제
+    static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->Finalize();
+
     Render->Finalize();
 }
 

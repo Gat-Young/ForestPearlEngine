@@ -49,7 +49,7 @@ void Ship::ResetToStart()
 	SpringArm->SetRelativeRotation(InitialArmTransform.Rotation);
 	SpringArm->SetRelativeScale3D(InitialArmTransform.Scale);
 	SpringArm->TargetArmLength = InitialArmLength;
-	CameraMode = ECameraMode::ThirdPerson;	// 처음 배치 = 3인칭
+	CameraMode = ECameraMode::FirstPerson;	// 처음 배치 = 3인칭
 
 	ClearCameraTurn();
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
@@ -264,9 +264,10 @@ void Ship::UpdateShipSwitch()
 	if (Dir == 0 || bPrev || Model == nullptr)
 		return;
 
-	// 로비에서만 (GameMode 없는 레벨은 항상 허용)
+	// 로비 · 항해 · 전투에서만 (카메라 이동 페이즈는 Camera.json 이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-	if (Mode != nullptr && Mode->GetState().Phase != EPhase::Lobby)
+	EPhase Phase = Mode != nullptr ? Mode->GetState().Phase : EPhase::Lobby;
+	if (IsTransition(Phase) || Phase == EPhase::Result)
 		return;
 
 	Model->NextShipType(Dir);	// 메쉬 · 포구 · Camera.json 함께 바뀜

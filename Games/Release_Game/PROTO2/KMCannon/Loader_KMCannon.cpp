@@ -13,6 +13,9 @@
 #include "EnemyShip.h"
 #include "KMGameMode.h"
 #include <string>
+#include <set>
+#include <fstream>
+#include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
 
 void Loader_KMCannon::RegisterClasses()
 {
@@ -114,9 +117,20 @@ void Loader_KMCannon::LoadAssets()
 		for (const FShipType& T : ShipModel::GetShipTypes())
 		{
 			const std::string Sub = "KM/" + T.Id + "/";
-			for (const std::string& File : ListFiles("Texture/" + Sub, ".json"))
-				AssetLoader->LoadTexture(Sub + File, AssetOwner::User);
-			for (const std::string& File : ListFiles("Material/" + Sub, "_MaterialInstance.json"))	//*_Material.json(원본) 은 안 씀
+			//텍스처 = 머티리얼이 실제로 쓰는 것만 (폴더에 안 쓰는 4k 맵이 있어도 GPU 에 안 올림)
+			std::set<std::string> UsedTextures;
+			std::vector<std::string> MaterialFiles = ListFiles("Material/" + Sub, "_MaterialInstance.json");	//*_Material.json(원본) 은 안 씀
+			for (const std::string& File : MaterialFiles)
+			{
+				std::ifstream In(FPPathManager::Get().GetAssetPath("Material/" + Sub + File));
+				nlohmann::json M = nlohmann::json::parse(In, nullptr, false);
+				if (M.is_discarded() || !M.contains("Material")) continue;
+				for (const nlohmann::json& Tex : M["Material"].value("Textures", nlohmann::json::array()))
+					UsedTextures.insert(Tex.value("Asset", std::string()));
+			}
+			for (const std::string& Name : UsedTextures)
+				if (!Name.empty()) AssetLoader->LoadTexture(Sub + Name + ".json", AssetOwner::User);	//텍스처 json 파일 이름 = 에셋 이름
+			for (const std::string& File : MaterialFiles)
 				AssetLoader->LoadMaterial(Sub + File, AssetOwner::User);
 			for (const std::string& File : T.MeshFiles)	//머티리얼 없는 보조 오브젝트는 GetShipTypes 에서 빠짐
 				AssetLoader->LoadStaticMesh(Sub + File, AssetOwner::User);

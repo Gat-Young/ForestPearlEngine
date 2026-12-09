@@ -15,14 +15,14 @@ namespace
 	const float SIDE_WIDTH = 2.25f;
 	const float SIDE_BACK = 0.3f;		//옆 불꽃 왼쪽 꽃잎을 총구 뒤로 이만큼
 
-	const float SMOKE_ALPHA = 0.6f;		//연기 진하기
+	const float SMOKE_ALPHA = 0.4f;		//연기 진하기
 
 	float Rand(float a, float b) { return a + (b - a) * (rand() / (float)RAND_MAX); }
 
 	using SmokeDesc = CannonFireEffectSystem::SmokeDesc;
 
 	//발사부 : 포신 방향으로 확 뿜어졌다가 공기 저항으로 멈추고 위로 퍼짐
-	const FPVector3 SMOKE_A(0.7f, 0.5f, 0.1f), SMOKE_B(0.6f, 0.6f, 0.6f);		//포구 연기 : 주황(불씨) → 회색
+	const FPVector3  SMOKE_A(1.f, 1.f, 1.f), SMOKE_B(1.4f, 1.4f, 1.4f);// SMOKE_A(0.7f, 0.5f, 0.1f), SMOKE_B(0.6f, 0.6f, 0.6f);	//포구 연기 : 주황(불씨) → 회색
 	const SmokeDesc MUZZLE_SMOKE = { 12, 1.0f, 2.0f, 5.7f, 10.6f, SMOKE_A, SMOKE_B, 0.0f, 1.0f };
 
 	//착탄부 : 퍼프 모양 + 튀는 방향 + 빛
@@ -48,7 +48,7 @@ namespace
 	};
 
 	//꼬리부 : [탄 종류] 순서 = AmmoType. Count = 한 칸(TrailStep)마다 뿜는 수, 0 = 꼬리 없음
-	const FPVector3 TRAIL_A(1.0f, 0.15f, 0.05f), TRAIL_B(0.5f, 0.08f, 0.04f);	//빨강 → 어두운 빨강
+	const FPVector3 TRAIL_A(0.7f, 0.5f, 0.1f), TRAIL_B(0.6f, 0.6f, 0.6f);	//TRAIL_A(1.0f, 0.15f, 0.05f), TRAIL_B(0.5f, 0.08f, 0.04f);	//빨강 → 어두운 빨강
 	const SmokeDesc TRAIL[(int)AmmoType::COUNT] =
 	{
 		{ 1, 0.25f, 0.35f, 0.4f, 0.6f, TRAIL_A, TRAIL_B, 0.0f, 0.3f },	//Round

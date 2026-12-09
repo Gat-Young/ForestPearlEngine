@@ -20,6 +20,30 @@ struct FPVector2
 	explicit operator bool() const { return x != 0.f || y != 0.f; }
 };
 
+//Widget의 Layout 계산 결과(Anchor, Position, Size) 위에 적용되는 Render Transform
+//Layout 계산 자체에는 영향을 주지 않으며, Angle은 공개 인터페이스상 Degree 단위이고 행렬 계산 시에만 Radian으로 변환
+struct FPWidgetTransform
+{
+	FPVector2 Translation = { 0.0f, 0.0f };
+	FPVector2 Scale = { 1.0f, 1.0f };
+	float Angle = 0.0f;
+	FPVector2 Pivot = { 0.5f, 0.5f };
+};
+
+//FPCanvasPanel 하위에 존재하는 Widget의 Layout 데이터
+//AnchorMin/AnchorMax는 부모 Canvas 크기에 대한 0~1 범위의 상대 좌표
+//AnchorMin == AnchorMax인 경우 고정 위치/크기 배치 (Position은 Anchor 기준 Offset, Size는 크기, Alignment는 정렬 기준점)
+//AnchorMin != AnchorMax인 경우 Stretch 배치 (Position은 시작 Margin, Size는 종료 Margin으로 해석)
+struct FPCanvasPanelSlot
+{
+	FPVector2 AnchorMin = { 0.0f, 0.0f };
+	FPVector2 AnchorMax = { 0.0f, 0.0f };
+	FPVector2 Position = { 0.0f, 0.0f };
+	FPVector2 Size = { 0.0f, 0.0f };
+	FPVector2 Alignment = { 0.0f, 0.0f };
+	int ZOrder = 0;
+};
+
 struct FPVector3
 {
 	float x = 0;

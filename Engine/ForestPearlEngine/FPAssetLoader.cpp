@@ -1442,3 +1442,56 @@ void FPAssetLoader::LoadSamplerState(std::string SamplerStatePath, AssetOwner En
 
 	AssetManager->AddSamplerStateInfoData(SamplerStateInfo.Name, SamplerStateInfo);
 }
+
+//Sound JSON 파일 로딩
+void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	std::ifstream File(FPPathManager::Get().GetAssetPath("Sound/" + SoundPath));
+	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Sound/" + SoundPath));
+
+	if (!File.is_open())
+	{
+		std::cerr << SoundPath << " : 파일 열기 실패\n";
+		return;
+	}
+
+	json JsonSoundData;
+
+	try
+	{
+		File >> JsonSoundData;
+	}
+	catch (const json::parse_error& Error)
+	{
+		std::cerr << "JSON 파싱 실패 : "
+			<< Error.what()
+			<< '\n';
+
+		return;
+	}
+
+	if (!JsonSoundData.contains("Name") || !JsonSoundData.contains("Path"))
+	{
+		std::cerr << SoundPath << " : Name 또는 Path 필드가 없습니다.\n";
+		return;
+	}
+
+	FPSoundInfo SoundInfo;
+
+	SoundInfo.Name = JsonSoundData["Name"].get<std::string>();
+	SoundInfo.Path = JsonSoundData["Path"].get<std::string>();
+	SoundInfo.bStreaming = JsonSoundData.value("Streaming", false);
+	SoundInfo.bSpatial = JsonSoundData.value("Spatial", true);
+	SoundInfo.Owner = EngineAsset;
+
+	if (AssetManager->HasSoundInfoData(SoundInfo.Name))
+	{
+		std::cout << SoundInfo.Name << " : 같은 이름의 Sound가 존재합니다." << "\n";
+		return;
+	}
+
+	//AssetManager에 Load한 정보 등록
+	AssetManager->AddSoundInfoData(SoundInfo.Name, SoundInfo);
+}

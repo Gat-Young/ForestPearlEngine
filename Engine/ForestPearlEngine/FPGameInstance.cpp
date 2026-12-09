@@ -18,8 +18,11 @@
 #include "FPPlanarReflectionRenderProxyList.h"
 #include "FPCascadeShadowRenderProxyList.h"
 #include "FPOceanRenderProxyList.h"
+#include "FPCanvasRenderProxyList.h"
+#include "FPWidgetComponentRenderProxyList.h"
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
+#include "FPAudioSystem.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
 
@@ -43,8 +46,11 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::OceanRenderList)] = new FPOceanRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CanvasRenderList)] = new FPCanvasRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::WidgetComponentRenderList)] = new FPWidgetComponentRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectRenderList)] = new FPEffectRenderList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AudioSystem)] = new FPAudioSystem();
 
 }
 
@@ -94,6 +100,9 @@ void FPGameInstance::Tick()
 
 	//World Tick 이후 등록된 모든 EffectSystem의 Update 수행
 	static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
+
+	//AudioComponent와 Camera의 World Transform이 모두 갱신된 이후 AudioSystem Update
+	static_cast<FPAudioSystem*>(GetAudioSystem())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
 }
 
 void FPGameInstance::UnLoadData()
@@ -158,6 +167,16 @@ FPGameInstanceSubSystem* FPGameInstance::GetOceanRenderList()
 	return GetInstanceSubSystem(GameInstanceSubSystemName::OceanRenderList);
 }
 
+FPGameInstanceSubSystem* FPGameInstance::GetCanvasRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::CanvasRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetWidgetComponentRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::WidgetComponentRenderList);
+}
+
 FPGameInstanceSubSystem* FPGameInstance::GetEffectSystemManager()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::EffectSystemManager);
@@ -166,6 +185,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetEffectSystemManager()
 FPGameInstanceSubSystem* FPGameInstance::GetEffectRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::EffectRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetAudioSystem()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::AudioSystem);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetGameProjectSetting()

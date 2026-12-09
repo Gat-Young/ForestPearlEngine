@@ -1,3 +1,7 @@
 {
-  "Ships": [ "turtleship","frigate"]
+  "Ships": [ "turtleship","frigate"],
+  "BuoyancyFiles": {
+    "turtleship": "TT_Buoyancy.json",
+    "frigate": "FR_Buoyancy.json"
+  }
 }

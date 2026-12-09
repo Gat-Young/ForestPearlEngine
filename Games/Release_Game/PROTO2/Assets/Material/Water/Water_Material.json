@@ -22,14 +22,14 @@
                     "Material.Metallic": 0.0,
                     "Material.Roughness": 0.08,
                     "Material.AmbientOcclusion": 1.0,
-                    "Material.NormalStrength": 0.01,
+                    "Material.NormalStrength": 0.05,
                     "Material.Emissive": [
                         0.0,
                         0.0,
                         0.0
                     ],
                     "Material.EmissiveIntensity": 0.0,
-                    "Material.Specular": 0.5
+                    "Material.Specular": 0.25
                 }
             },
             {

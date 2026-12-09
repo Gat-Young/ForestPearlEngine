@@ -17,7 +17,7 @@
                 "Material.Metallic": 0.0,
                 "Material.Roughness": 0.08,
                 "Material.AmbientOcclusion": 1.0,
-                "Material.NormalStrength": 0.01,
+                "Material.NormalStrength": 0.05,
                 "Material.Emissive": [ 0.0, 0.0, 0.0 ],
                 "Material.EmissiveIntensity": 1.0,
                 "Material.Specular": 1.00

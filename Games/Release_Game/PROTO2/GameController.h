@@ -22,7 +22,7 @@ class GameController : public FPAController
 		int SeasonCnt = 0;
 
 		// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글. true면 Ocean을 보여줌
-		bool bShowOcean = true;
+		bool bShowOcean = false;
 
 		// F10 : Ocean을 평평하게(Bump/Wave Off) 토글
 		bool bOceanFlat = false;

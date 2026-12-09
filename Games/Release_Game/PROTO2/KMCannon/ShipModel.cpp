@@ -46,6 +46,8 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 	{
 		FShipType T;
 		T.Id = J.get<std::string>();
+		if (Json.contains("BuoyancyFiles") && Json["BuoyancyFiles"].is_object())
+			T.BuoyancyFile = Json["BuoyancyFiles"].value(T.Id, T.BuoyancyFile);
 
 		//메쉬 = StaticMesh/KM/<id>/ 안의 json 전부. 머티리얼이 없는 보조 오브젝트(Icosphere 등)는 뺌
 		std::filesystem::path Dir = FPPathManager::Get().GetAssetPath("StaticMesh/KM/" + T.Id);
@@ -308,19 +310,13 @@ void ShipModel::LoadBuoyancyPoints()
 	V.Points[0].BaseLocalPosition = {Box.Origin.x, Min.y, Max.z};
 	V.Points[1].BaseLocalPosition = Min;
 	V.Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
-	const auto Json = ReadJson("Model/KM/" + Type.Id + "/Buoyancy.json");
+	const auto Json = ReadJson("Model/KM/" + Type.Id + "/" + Type.BuoyancyFile);
 	const char* Keys[] = {"Front", "BackLeft", "BackRight"};
 	for (size_t i = 0; i < V.Points.size(); ++i)
 	{
 		if (!Json.contains(Keys[i]) || !Json[Keys[i]].is_object()) continue;
 		const auto& J = Json[Keys[i]];
 		auto& P = V.Points[i];
-		if (J.contains("BaseLocalPosition"))
-		{
-			const auto& B = J["BaseLocalPosition"];
-			if (B.is_array() && B.size() == 3 && B[0].is_number() && B[1].is_number() && B[2].is_number())
-				P.BaseLocalPosition = {B[0].get<float>(), B[1].get<float>(), B[2].get<float>()};
-		}
 		if (J.contains("OffsetX") && J["OffsetX"].is_number()) P.OffsetX = J["OffsetX"].get<float>();
 		if (J.contains("OffsetZ") && J["OffsetZ"].is_number()) P.OffsetZ = J["OffsetZ"].get<float>();
 	}

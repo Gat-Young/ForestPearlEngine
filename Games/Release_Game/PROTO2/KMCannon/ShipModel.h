@@ -15,6 +15,7 @@ class CannonFireFX;
 //  Model/KM/<id>/Camera.json · Cannon_Muzzles.json, StaticMesh · Material · Texture/KM/<id>/
 struct FShipType
 {
+	std::string BuoyancyFile = "Buoyancy.json";
 	std::string Id;							//폴더 이름 (frigate, turtleship …)
 	std::vector<std::string> MeshFiles;		//StaticMesh/KM/<id>/ 안 메쉬 json 파일 이름 (로더가 읽음)
 	std::vector<std::string> MeshNames;		//그 안의 "Name" (컴포넌트가 이 이름으로 메쉬를 찾음)

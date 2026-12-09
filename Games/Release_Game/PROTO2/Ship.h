@@ -31,8 +31,10 @@ struct FCameraPreset
 class Ship : public FPPawn
 {
 private:
+	// 부력 컴포넌트
 	FPBuoyancyComponent Buoyancy{this};
 	FPQuaternion WaveTilt;
+
 	FTransform InitialShipTransform;	// 처음 배 위치·회전·크기
 	FTransform InitialArmTransform;		// 처음 스프링암 상대 위치·회전·크기
 	float InitialArmLength = 0.0f;	// 처음 카메라 거리

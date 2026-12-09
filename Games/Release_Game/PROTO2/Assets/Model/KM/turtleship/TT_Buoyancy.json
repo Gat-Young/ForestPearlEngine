@@ -1,0 +1,5 @@
+{
+  "Front":     { "OffsetX": 0, "OffsetZ": -10 },
+  "BackLeft":  { "OffsetX": 10, "OffsetZ": 0 },
+  "BackRight": { "OffsetX": -10, "OffsetZ": 0 }
+}

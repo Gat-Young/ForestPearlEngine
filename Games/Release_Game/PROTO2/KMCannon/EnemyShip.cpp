@@ -1,5 +1,6 @@
 ﻿#include "EnemyShip.h"
 #include "ShipModel.h"
+#include "../AOcean.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
@@ -20,6 +21,8 @@ void EnemyShip::Initialize()
 
 void EnemyShip::BeginPlay()
 {
+	if (auto* Ocean = static_cast<AOcean*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "AOcean")))
+		Buoyancy.SetOcean(Ocean->GetOceanComponent());
 	Leader = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
 	Relative = GetActorLocation();
 	if (Leader != nullptr) Relative = Relative - Leader->GetActorLocation();
@@ -38,7 +41,7 @@ void EnemyShip::Tick()
 		Pos = Pos + ENTRY_FROM * (1 - t);
 		if (EntryTime >= EntryDuration) EntryDuration = 0;
 	}
-	SetActorLocation(Pos);
+	SetSailingLocation(Pos);
 
 	if (bAIActive) AI->Tick(dt);
 	__super::Tick();
@@ -47,6 +50,22 @@ void EnemyShip::Tick()
 void EnemyShip::SetShown(bool bShown)
 {
 	if (Model != nullptr) Model->SetShown(bShown);
+}
+
+void EnemyShip::SetSailingLocation(const FPVector3& Position)
+{
+	SetActorLocation(Position);
+	if (!Model) return;
+
+	const auto* Points = Model->GetBuoyancyPoints();
+	float HeightChange = 0;
+	if (Points && Buoyancy.Solve(*Points, Model->GetBuoyancyPivot(), {},
+		GetWorld()->GetGameTimer()->TotalTime(), WaveTilt, HeightChange))
+		Root->AddWorldOffset({0, HeightChange, 0});
+	else
+		WaveTilt = {};
+
+	Model->SetRoll(0, WaveTilt);
 }
 
 void EnemyShip::SetAIActive(bool bActive)
@@ -59,13 +78,13 @@ void EnemyShip::BeginEntry(float Duration)
 {
 	EntryTime = 0;
 	EntryDuration = Duration;
-	SetActorLocation(Spot() + ENTRY_FROM);
+	SetSailingLocation(Spot() + ENTRY_FROM);
 }
 
 void EnemyShip::EndEntry()
 {
 	EntryDuration = 0;
-	SetActorLocation(Spot());
+	SetSailingLocation(Spot());
 }
 
 FPVector3 EnemyShip::Spot() const

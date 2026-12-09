@@ -240,7 +240,8 @@ void ShipModel::SelectVariant(int Index)
 	Current = Index;
 	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
 
-	if (PlayerOwner && !Cur().HasBuoyancyPoints) LoadBuoyancyPoints();
+	if (!Cur().HasBuoyancyPoints && RootComponent->GetAttachmentRoot() != RootComponent)
+		LoadBuoyancyPoints();
 	if (PlayerOwner != nullptr) PlayerOwner->SetCameraPresets(Cur().Camera);	//V+숫자 위치표 (비면 Ship 기본값 그대로)
 }
 

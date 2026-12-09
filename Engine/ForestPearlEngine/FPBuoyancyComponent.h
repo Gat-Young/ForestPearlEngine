@@ -19,9 +19,8 @@ class FPBuoyancyComponent : public FPActorComponent
 public:
     explicit FPBuoyancyComponent(FPActor* Owner) : FPActorComponent(Owner) {}
     void SetOcean(FPOceanComponent* Source) { Ocean = Source; }
-    bool Solve(const FPBuoyancyPoints& Points, const FPVector3& Pivot,
-               const FPQuaternion& SteeringRoll, float Seconds,
-               FPQuaternion& WaveTilt, float& HeightChange) const;
+    bool Solve(const FPBuoyancyPoints& Points, const FPVector3& Pivot, const FPQuaternion& SteeringRoll, float Seconds, FPQuaternion& WaveTilt, float& HeightChange) const;
+
 private:
     FPOceanComponent* Ocean = nullptr;
 };

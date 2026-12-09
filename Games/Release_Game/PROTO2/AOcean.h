@@ -20,6 +20,7 @@ private:
 
 public:
 	AOcean() = default;
+	FPOceanComponent* GetOceanComponent() const { return OceanComponent; }
 	virtual void Initialize() override;
 	virtual void BeginPlay() override;
 	virtual void Tick() override;

@@ -16,7 +16,7 @@ void AOcean::Initialize()
 	OceanComponent->SetMaterial(AssetManager->MakeMaterial("BumpWaterMaterial"));
 
 	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(100);
+	OceanComponent->SetCells(1000);
 	OceanComponent->SetOceanPlaneSize(1000.0f);
 
 	// F10(GameController::ToggleOceanFlat)로 토글되는 Bump 텍스처/Wave 설정 적용. 시작 상태는 Bump 사용(true)
@@ -68,20 +68,20 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		OceanComponent->SetWave(0, Wave0);
 
 		WaveParameter Wave1;
-		Wave1.dx = 0.371f;
-		Wave1.dz = -0.928f;
-		Wave1.Amplitude = 0.35f;
-		Wave1.Wavelength = 14.0f;
+		Wave1.dx = 2.0f;
+		Wave1.dz = 0.0f;
+		Wave1.Amplitude = 2.0f;
+		Wave1.Wavelength = 25.0f;
 		Wave1.Steepness = 0.5f;
-		Wave1.Phase = 1.0f;
+		Wave1.Phase = 2.0f;
 		OceanComponent->SetWave(1, Wave1);
 
 		WaveParameter Wave2;
-		Wave2.dx = -0.651f;
-		Wave2.dz = 0.759f;
-		Wave2.Amplitude = 0.2f;
-		Wave2.Wavelength = 7.0f;
-		Wave2.Steepness = 0.4f;
+		Wave2.dx = 0.90f;
+		Wave2.dz = -0.50f;
+		Wave2.Amplitude = 1.0f;
+		Wave2.Wavelength = 15.0f;
+		Wave2.Steepness = 1.5f;
 		Wave2.Phase = 2.0f;
 		OceanComponent->SetWave(2, Wave2);
 	}

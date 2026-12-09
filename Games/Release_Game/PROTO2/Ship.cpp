@@ -1,4 +1,5 @@
 #include "Ship.h"
+#include "AOcean.h"
 #include "KMCannon/ShipModel.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
@@ -54,6 +55,7 @@ void Ship::ResetToStart()
 	ClearCameraTurn();
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
 	ShipRoll = 0.0f;
+	WaveTilt = {};
 	if (Model != nullptr) Model->SetRoll(0.0f);
 }
 
@@ -102,7 +104,7 @@ void Ship::UpdateRoll(float DeltaTime)
 	float Target = -TurnInput * ShipRollMax;	// 도는 쪽 바깥으로 기욺
 	TurnInput = 0.0f;							// 키를 놓으면 Move 가 안 불림 → 다음 프레임 목표 0
 	ShipRoll += (Target - ShipRoll) * (1.0f - expf(-ShipRollRate * DeltaTime));
-	if (Model != nullptr) Model->SetRoll(ShipRoll);
+
 }
 
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
@@ -201,7 +203,8 @@ void Ship::Initialize()
 
 void Ship::BeginPlay()
 {
-	//__super::BeginPlay();
+	if (auto* Ocean = static_cast<AOcean*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "AOcean")))
+		Buoyancy.SetOcean(Ocean->GetOceanComponent());
 
 	InitialShipTransform = GetActorTransform();
 	InitialPivotLocation = CameraPivot->GetRelativeLocation();
@@ -239,6 +242,18 @@ void Ship::Tick()
 		float Yaw = GetActorRotation().y * 3.14159265f / 180.0f;
 		FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
 		RootComponent->AddWorldOffset(Forward * (SailSpeed * GetWorld()->GetGameTimer()->DeltaTime()));
+	}
+
+	if (Model)
+	{
+		float HeightChange = 0;
+		const auto* Points = Model->GetBuoyancyPoints();
+		if (Points && Buoyancy.Solve(*Points, Model->GetBuoyancyPivot(), Model->GetSteeringRoll(ShipRoll),
+			GetWorld()->GetGameTimer()->TotalTime(), WaveTilt, HeightChange))
+			RootComponent->AddWorldOffset({0, HeightChange, 0});
+		else
+			WaveTilt = {};
+		Model->SetRoll(ShipRoll, WaveTilt);
 	}
 
 	__super::Tick();

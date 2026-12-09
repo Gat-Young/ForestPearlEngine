@@ -1,4 +1,6 @@
-﻿#include "ShipModel.h"
+#include "ShipModel.h"
+#include "ForestPearlEngine/FPGameInstance.h"
+#include "ForestPearlEngine/FPAssetManager.h"
 #include "EnemyShip.h"
 #include "CannonFireFX.h"
 #include "CannonBall.h"
@@ -236,6 +238,7 @@ void ShipModel::SelectVariant(int Index)
 	Current = Index;
 	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
 
+	if (PlayerOwner && !Cur().HasBuoyancyPoints) LoadBuoyancyPoints();
 	if (PlayerOwner != nullptr) PlayerOwner->SetCameraPresets(Cur().Camera);	//V+숫자 위치표 (비면 Ship 기본값 그대로)
 }
 
@@ -279,11 +282,70 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 	return Rotate(Conjugate(T.QuaternionRotation), WorldPoint - T.Location);
 }
 
-//엔진 오일러 = 롤(z) 먼저 → 피치 → 요 : z 에 더하면 모델 자신의 앞뒤 축으로 기욺
-//※ SetActorRotation 은 월드 회전 → 배가 돌거나 움직이면 모델이 따로 놂. 주인 기준(Relative) 으로 넣어야 같이 감
-void ShipModel::SetRoll(float Degrees)
+void ShipModel::LoadBuoyancyPoints()
 {
-	RootComponent->SetRelativeRotation({ BaseRotation.x, BaseRotation.y, BaseRotation.z + Degrees });
+	auto& V = Variants[Current];
+	const auto& Type = GetShipTypes()[Current];
+	auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	const auto Mount = RootComponent->GetRelativeTransform();
+	const auto ModelToShip = MatrixScaling(Mount.Scale) * MatrixRotationQuaternion(FromEuler(BaseRotation))
+		* MatrtixTranslation(Mount.Location);
+	FPBoxSphereBounds Box{};
+	bool HasBounds = false;
+	for (size_t i = 0; i < V.Meshes.size(); ++i)
+	{
+		const auto& Mesh = Assets->GetStaticMeshData_(Type.MeshNames[i]);
+		const auto& LocalBox = Assets->GetMeshData(Mesh.NodeName).BoundingBox;
+		const auto T = V.Meshes[i]->GetRelativeTransform();
+		const auto MeshToShip = MatrixScaling(T.Scale) * MatrixRotationQuaternion(T.QuaternionRotation)
+			* MatrtixTranslation(T.Location) * ModelToShip;
+		const auto Bounds = TransformBounds(BoundsFromAABB(LocalBox), MeshToShip);
+		Box = HasBounds ? CombineBounds(Box, Bounds) : Bounds;
+		HasBounds = true;
+	}
+	if (!HasBounds) return;
+	const auto Min = Box.Origin - Box.BoxExtent, Max = Box.Origin + Box.BoxExtent;
+	V.Points[0].BaseLocalPosition = {Box.Origin.x, Min.y, Max.z};
+	V.Points[1].BaseLocalPosition = Min;
+	V.Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
+	const auto Json = ReadJson("Model/KM/" + Type.Id + "/Buoyancy.json");
+	const char* Keys[] = {"Front", "BackLeft", "BackRight"};
+	for (size_t i = 0; i < V.Points.size(); ++i)
+	{
+		if (!Json.contains(Keys[i]) || !Json[Keys[i]].is_object()) continue;
+		const auto& J = Json[Keys[i]];
+		auto& P = V.Points[i];
+		if (J.contains("BaseLocalPosition"))
+		{
+			const auto& B = J["BaseLocalPosition"];
+			if (B.is_array() && B.size() == 3 && B[0].is_number() && B[1].is_number() && B[2].is_number())
+				P.BaseLocalPosition = {B[0].get<float>(), B[1].get<float>(), B[2].get<float>()};
+		}
+		if (J.contains("OffsetX") && J["OffsetX"].is_number()) P.OffsetX = J["OffsetX"].get<float>();
+		if (J.contains("OffsetZ") && J["OffsetZ"].is_number()) P.OffsetZ = J["OffsetZ"].get<float>();
+	}
+	V.HasBuoyancyPoints = true;
+}
+
+const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
+{
+	return !Variants.empty() && Cur().HasBuoyancyPoints ? &Cur().Points : nullptr;
+}
+
+FPVector3 ShipModel::GetBuoyancyPivot() const
+{
+	return RootComponent->GetRelativeTransform().Location;
+}
+
+FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const
+{
+	const auto Base = FromEuler(BaseRotation);
+	return Base * FromEuler({0, 0, Degrees}) * Conjugate(Base);
+}
+
+void ShipModel::SetRoll(float Degrees, FPQuaternion WaveTilt)
+{
+	RootComponent->SetRelativeRotation((WaveTilt * FromEuler(BaseRotation) * FromEuler({0, 0, Degrees})).ToEuler());
 }
 
 int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)

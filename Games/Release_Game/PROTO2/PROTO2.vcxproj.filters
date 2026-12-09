@@ -24,6 +24,9 @@
     <ClInclude Include="AWater.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="AOcean.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Axis.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -104,6 +107,9 @@
     <ClCompile Include="AWater.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="AOcean.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Axis.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -174,6 +180,7 @@
   <ItemGroup>
     <FxCompile Include="Assets\ShaderResource\WaterVertexShader.vsh" />
     <FxCompile Include="Assets\ShaderResource\WaterPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\BlenderCannonPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\BlenderShipPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
@@ -201,6 +208,11 @@
     <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json" />
     <None Include="Assets\RenderTarget\Water_RenderTarget.json" />
     <None Include="Assets\DepthStencil\Water_DepthStencil.json" />
+    <None Include="Assets\RenderTarget\Ocean_RenderTarget.json" />
+    <None Include="Assets\DepthStencil\Ocean_DepthStencil.json" />
+    <None Include="Assets\Shader\BumpWaterPixelShader.json" />
+    <None Include="Assets\Texture\OceanBump.json" />
+    <None Include="Assets\Material\BumpWaterMaterial.json" />
     <None Include="Assets\Shader\KM\BlenderCannonPixelShader.json" />
     <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePixelShader.json" />

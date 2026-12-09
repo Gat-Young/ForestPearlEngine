@@ -1,0 +1,6 @@
+{
+    "Name": "SubstanceSphere_Roughness",
+    "Path": "SubstanceSphere/sphere_Roughness.png",
+    "Type": "WIC",
+    "CubeMap": false
+}

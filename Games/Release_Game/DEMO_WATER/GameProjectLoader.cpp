@@ -36,11 +36,23 @@ void LoadAssets()
 {
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
 
+	// Ocean Planar Reflection : Ocean이 반사면으로서 주변 장면을 캡처하는 RenderTarget / DepthStencil
+	// (BumpWaterMaterial이 PlanarReflectionTex로 참조하므로 Material보다 먼저 로드)
+	AssetLoader->LoadRenderTargetTexture2D("Ocean_RenderTarget.json", AssetOwner::User);
+	AssetLoader->LoadDepthStencil("Ocean_DepthStencil.json", AssetOwner::User);
+
 	// Bump Water : Ocean에 Bump 텍스처를 적용하기 위한 전용 Pixel Shader/Texture/Material
 	// (Vertex Shader는 Engine의 DefaultOceanVertexShader를 그대로 재사용)
 	AssetLoader->LoadPixelShader("BumpWaterPixelShader.json", AssetOwner::User);
 	AssetLoader->LoadTexture("OceanBump.json", AssetOwner::User);
 	AssetLoader->LoadMaterial("BumpWaterMaterial.json", AssetOwner::User);
+
+	// BRDF LUT 디버그 시각화 : 수면 위 Plane에 BRDF_LUT 텍스처를 그대로 띄워 보이기 위한 전용 Pixel Shader/Material
+	AssetLoader->LoadPixelShader("DebugBRDFLUTPixelShader.json", AssetOwner::User);
+	AssetLoader->LoadMaterial("DebugBRDFLUTMaterial.json", AssetOwner::User);
+
+	// SkyLight(환경광/IBL) · SkySphere(배경)에 쓸 커스텀 SphereMap(2:1 Equirectangular)
+	AssetLoader->LoadTexture("DemoWaterSphereMap.json", AssetOwner::User);
 }
 
 std::string ReturnStartLevel()

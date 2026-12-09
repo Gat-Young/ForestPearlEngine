@@ -22,7 +22,7 @@
                     "Material.Metallic": 0.0,
                     "Material.Roughness": 0.08,
                     "Material.AmbientOcclusion": 1.0,
-                    "Material.NormalStrength": 2.0,
+                    "Material.NormalStrength": 0.05,
                     "Material.Emissive": [
                         0.0,
                         0.0,
@@ -58,15 +58,15 @@
             }
         ],
         "Textures": [
+          {
+            "Type": "PS",
+            "Parameter": "BumpMap",
+            "Asset": "OceanBump",
+            "TextureType": "Texture2D"
+          },
             {
                 "Type": "PS",
-                "Parameter": "BumpMap",
-                "Asset": "WaterBump",
-                "TextureType": "Texture2D"
-            },
-            {
-                "Type": "PS",
-                "Parameter": "ReflectionTex",
+                "Parameter": "PlanarReflectionTex",
                 "Asset": "Water_RenderTarget",
                 "TextureType": "RenderTargetTexture2D"
             }
@@ -79,7 +79,7 @@
             },
             {
                 "Type": "PS",
-                "Parameter": "ReflectionClamp",
+                "Parameter": "PlanarReflectionSampler",
                 "SamplerType": "Filter_Bi_Linear_Sampler_CLAMP"
             }
         ]

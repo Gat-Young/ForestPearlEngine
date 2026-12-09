@@ -1,0 +1,17 @@
+{
+  "Name": "BS_PREMULT_ALPHA",
+  "AlphaToCoverageEnable": false,
+  "IndependentBlendEnable": false,
+  "RenderTargets": [
+    {
+      "BlendEnable": true,
+      "SrcBlend": "ONE",
+      "DestBlend": "INV_SRC_ALPHA",
+      "BlendOp": "ADD",
+      "SrcBlendAlpha": "ONE",
+      "DestBlendAlpha": "INV_SRC_ALPHA",
+      "BlendOpAlpha": "ADD",
+      "RenderTargetWriteMask": ["RED", "GREEN", "BLUE", "ALPHA"]
+    }
+  ]
+}

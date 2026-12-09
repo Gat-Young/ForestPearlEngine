@@ -40,6 +40,8 @@ void FPPlanarReflectionComponent::RegistSceneCaptureComponent()
 
 	PlanarReflectionItem->Plane = &(this->Plane);
 	PlanarReflectionItem->ReflectionMatrix = &(this->ReflectionMatrix);
+	PlanarReflectionItem->ReflectionWeight = &(this->ReflectionWeight);
+	PlanarReflectionItem->FresnelBias = &(this->FresnelBias);
 }
 
 void FPPlanarReflectionComponent::SetActive(bool Active)

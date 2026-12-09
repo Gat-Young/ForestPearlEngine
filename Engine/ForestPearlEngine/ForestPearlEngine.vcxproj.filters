@@ -139,6 +139,15 @@
     <Filter Include="Assets\ShaderResource\Common\FX">
       <UniqueIdentifier>{eedbd31d-c849-4504-af2c-2fd9a4f47364}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\ShaderResource\Common\Material">
+      <UniqueIdentifier>{31589a88-4a00-491d-9d0b-66f7cd1e0b2e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\ShaderResource\Common\PlanarReflection">
+      <UniqueIdentifier>{b3ddc438-bc04-4b73-97b6-f3c4c926dbc5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Widget">
+      <UniqueIdentifier>{a1f6e3f2-1e3a-4b6a-9f1a-7a4f5c6d8e9b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -207,6 +216,9 @@
     <ClInclude Include="FPCameraComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="FPAudioComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="MCLOG.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -235,6 +247,12 @@
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPAssetManager.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FPAudioSystem.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundCommon.h">
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPGameInstance.h">
@@ -293,6 +311,33 @@
     </ClInclude>
     <ClInclude Include="FPStaticMeshComponent.h">
       <Filter>Component\Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="FPVisual.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPWidget.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPPanelWidget.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPCanvasPanel.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPCanvasRenderProxyList.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPImage.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPTextBlock.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPWidgetComponent.h">
+      <Filter>Widget</Filter>
+    </ClInclude>
+    <ClInclude Include="FPWidgetComponentRenderProxyList.h">
+      <Filter>Widget</Filter>
     </ClInclude>
     <ClInclude Include="Renderers\FPConstantBufferCommon.h">
       <Filter>Renderers</Filter>
@@ -443,6 +488,9 @@
     <ClCompile Include="FPCameraComponent.cpp">
       <Filter>Component</Filter>
     </ClCompile>
+    <ClCompile Include="FPAudioComponent.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
     <ClCompile Include="Libraries\Ufbx\ufbx.c">
       <Filter>Libraries\Ufbx</Filter>
     </ClCompile>
@@ -456,6 +504,12 @@
       <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetLoader.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="FPAudioSystem.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundCommon.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetManager.cpp">
@@ -508,6 +562,27 @@
     </ClCompile>
     <ClCompile Include="FPStaticMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="FPPanelWidget.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPCanvasPanel.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPCanvasRenderProxyList.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPImage.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPTextBlock.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPWidgetComponent.cpp">
+      <Filter>Widget</Filter>
+    </ClCompile>
+    <ClCompile Include="FPWidgetComponentRenderProxyList.cpp">
+      <Filter>Widget</Filter>
     </ClCompile>
     <ClCompile Include="FPStaticMesh.cpp">
       <Filter>RenderAsset</Filter>
@@ -628,6 +703,15 @@
     <None Include="Assets\Material\DefaultOceanMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
+    <None Include="Assets\Material\DefaultUIImageMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\DefaultUICanvasMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\DefaultWidgetComponentMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
     <None Include="Assets\ShaderResource\LambertLight.hlsli">
       <Filter>Assets\ShaderResource\Common\Lighting</Filter>
     </None>
@@ -641,6 +725,12 @@
       <Filter>Assets\Shader\PS</Filter>
     </None>
     <None Include="Assets\Shader\DefaultPBRPixelShader.json">
+      <Filter>Assets\Shader\PS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultUIImagePixelShader.json">
+      <Filter>Assets\Shader\PS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultUICanvasPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
     </None>
     <None Include="Assets\Shader\DefaultGizmoVertexShader.json">
@@ -697,12 +787,27 @@
     <None Include="Assets\Shader\IBLPrefilterConvolutionPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
     </None>
+    <None Include="Assets\ShaderResource\PBRMaterialData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\PlanarReflection.hlsli">
+      <Filter>Assets\ShaderResource\Common\PlanarReflection</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\ShaderResource\DefaultPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultPBRPixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultUIImagePixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultUICanvasPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultOceanPixelShader.psh">

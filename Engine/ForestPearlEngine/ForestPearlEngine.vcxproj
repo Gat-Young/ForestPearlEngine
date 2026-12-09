@@ -763,8 +763,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\DEMO_Audio\DEMO_Audio.vcxproj">
-      <Project>{3323a63e-ef82-4fdd-ac0f-40a978104eec}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\PROTO2\PROTO2.vcxproj">
+      <Project>{d2134238-0863-4405-a4e2-381bb49ed619}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -8,7 +8,7 @@ void ABGMPlayer::Initialize()
 
 	BGMAudio->SetSpatial(false);
 	BGMAudio->SetLoop(true);
-	BGMAudio->SetVolume(0.4f);
+	BGMAudio->SetVolume(0.7f);
 	BGMAudio->SetSound("Small_Ocean");
 	BGMAudio->Play();
 }

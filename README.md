@@ -20,6 +20,8 @@
 [Alpha Blend · BlendState](#alpha-blend--blendstate) ·
 [Effect System](#effect-system-fpeffectsystem) ·
 [상수 버퍼](#상수-버퍼) ·
+[UI](#ui-시스템-widget) ·
+[Audio](#-audio-시스템-fmod) ·
 [입력](#-input-시스템) ·
 [에셋](#-assets-구조) ·
 [GameSetting](#gamesetting) ·
@@ -31,6 +33,8 @@
 [VS 설정](#visual-studio-설정) ·
 [사용 가이드](#-콘텐츠-프로그래머-가이드) ·
 [Demo](#-demo-프로젝트--tri_world) ·
+[Demo (UI)](#-demo-프로젝트--demo_ui) ·
+[Demo (Audio)](#-demo-프로젝트--demo_audio) ·
 [Demo (PROTO2)](#-demo-프로젝트--proto2) ·
 [Demo (Water Ship)](#-demo-프로젝트--demo_water_ship) ·
 [Demo (Ocean)](#-demo-프로젝트--demo_water) ·
@@ -79,6 +83,8 @@
 | 🌑 | **[Cascade Shadow Map (CSM)](#cascade-shadow-map-csm)** | `FPDirectionalLightComponent`가 생성 시 `CascadeShadowMap_N`(`D32F` **DepthStencil Array**, 기본 4장 × 2048²)을 만들고 새 SubSystem `FPCascadeShadowRenderProxyList`에 그림자 설정을 등록합니다. Renderer는 **카메라 · 평면 반사 · SceneCapture마다** 시야 절두체를 Cascade로 나눠(Log/Uniform 보간) Cascade별 Light 직교 View/Projection을 계산하고(Bounding Sphere + Texel Snapping) `bCastShadow` 메시를 깊이만 그립니다. PS는 `CascadeShadow.hlsli::CalculateShadow`(`b13` · `t123` · `s13`(예전 `t126` · `s14`), 3×3 PCF · Cascade Blending · 거리 Fade Out · Slope-Scaled Bias)로 Diffuse · Specular를 어둡게 합니다. 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`와 Tri_World PS 6종이 적용됨. 이어서 샘플 위치를 미리 밀어 주는 **Shadow Position Distortion** 함수 4종(`CalculateNormalDistortedShadowPosition` 등)과 높이맵 Self-Shadow 함수가 `CascadeShadow.hlsli`에 추가돼 [PROTO2](#-demo-프로젝트--proto2)의 물 셰이더가 사용 |
 | 🎚️ | **[SamplerState JSON 에셋](#samplerstate-json-에셋)** | 하드코딩이던 `FPSamplerType` 열거형(36종)과 `RenderingDevice::CreateSamplers()`가 사라지고, Sampler가 **JSON 에셋**(`Assets/SamplerState/`, 엔진 기본 38종)이 됐습니다. Material JSON의 `SamplerType`은 이제 **SamplerState 에셋 이름**(문자열)이며, 기존 이름(`Filter_Tri_Linear_Sampler_Wrap` 등)은 같은 이름의 JSON이 있어 그대로 동작합니다 |
 | 📦 | **[Bounds (AABB · BoxSphereBounds)](#bounds-aabb--boxspherebounds)** | FBX 로딩 때 메시 정점으로 **AABB**를 계산해 `FPStaticMesh`에 넣고, `FPSceneComponent` · `FPActor` · `FPWorld`에 `GetBounds()`(호출 시 즉시 재계산한 월드 `FPBoxSphereBounds`)가 생겼습니다. 현재 엔진 안에서 이 값을 쓰는 곳(컬링 등)은 아직 없습니다 |
+| 🖼️ | **[UI 시스템 (Widget)](#ui-시스템-widget)** | `FPCanvasPanel`(Anchor · Position · Size · Alignment · ZOrder 레이아웃) 아래에 `FPImage` · `FPTextBlock`을 붙이는 Widget 트리. **Screen Space**(`RegisterAsRootCanvas()` → `ScreenSpaceCanvasRenderPass`)와 **World Space**(`FPWidgetComponent` → `WorldSpaceWidgetRenderPass`) 두 방식을 지원하며, Canvas는 **자기 RenderTarget(`Canvas_RT_<this>`)** 에 그린 뒤 **Premultiplied Alpha**(`BS_PREMULT_ALPHA`)로 합성합니다. 중첩 Canvas는 부모 Canvas 안에서 Quad로 합성돼 `RenderOpacity` Fade가 가능합니다. 새 SubSystem 2개(`FPCanvasRenderProxyList` · `FPWidgetComponentRenderProxyList`) 추가 ([DEMO_UI](#-demo-프로젝트--demo_ui)) |
+| 🔊 | **[Audio 시스템 (FMOD)](#-audio-시스템-fmod)** | FMOD Core API 기반. SubSystem `FPAudioSystem`(초기화 · 리스너 갱신 · Channel 관리)과 컴포넌트 `FPAudioComponent`(`SetSound` · `Play` · `SetSpatial` · `SetVolume` …), **Sound JSON 에셋**(`Assets/Sound/*.json` + `Assets/SoundResource/*`). 3D 리스너는 **활성 카메라 위치**를 따라가고 거리 감쇠 모델 5종을 고를 수 있습니다 ([DEMO_Audio](#-demo-프로젝트--demo_audio)) |
 | 🧭 | **Normal Line 디버그** | 별도 `NormalRenderPass`. 정점 1개를 인스턴스 1개로 `DrawInstanced`해 노멀 선(초록)을 그림 (`F6`) |
 | 🎮 | **Input 시스템** | Raw Input(키보드·마우스 버튼 · **휠 · 이동**) + XInput(게임패드) → Input Mapping Context → Input Action → 멤버 함수 바인딩 |
 | 🕹️ | **Possess** | 컨트롤러가 Pawn을 빙의(Possess)하며, 빙의된 Pawn의 바인딩만 입력을 받음 |
@@ -108,8 +114,10 @@ ForestPearlEngine/
 │       ├── Tri_World/             #   메인 Demo 프로젝트 (폴더는 남아 있지만 **솔루션과 엔진 참조에서 빠짐** — "실행할 게임 바꾸기" 참고). 이전의 `Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle` 더미 프로젝트는 **삭제됨**
 │       ├── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (폴더와 `.vcxproj`는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. Frigate는 PBR Material 사용, 대포 연기 · 섬광은 [Effect System](#effect-system-fpeffectsystem))
 │       ├── DEMO_WATER/            #   Ocean(Gerstner Wave) 데모 (폴더는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**)
-│       ├── PROTO2/                #   ★ 대포 모듈(KM_Cannon 포팅) + Ocean 프로토타입 (솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. [PROTO2](#-demo-프로젝트--proto2) 참고)
-│       └── TEST_PBR/              #   ★ PBR 머티리얼 확인용 Dev 테스트 프로젝트(신규). 폴더는 Release_Game 아래지만 .sln에서는 **`Dev` 솔루션 폴더**에 속함([TEST_PBR](#-dev-테스트-프로젝트--test_pbr) 참고)
+│       ├── DEMO_UI/               #   ★ UI 시스템 데모 (솔루션에 포함. [DEMO_UI](#-demo-프로젝트--demo_ui) 참고)
+│       ├── DEMO_Audio/            #   ★ Audio 시스템 데모 (솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. [DEMO_Audio](#-demo-프로젝트--demo_audio) 참고)
+│       ├── PROTO2/                #   대포 모듈(KM_Cannon 포팅) + Ocean 프로토타입 (폴더와 `.vcxproj`는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. [PROTO2](#-demo-프로젝트--proto2) 참고)
+│       └── TEST_PBR/              #   PBR 머티리얼 확인용 Dev 테스트 프로젝트 (폴더는 남아 있지만 **지금은 솔루션에서 빠짐**. [TEST_PBR](#-dev-테스트-프로젝트--test_pbr) 참고)
 ├── Tool/
 │   ├── DXTexViewer/                # DxTex.exe — 이미지 → DDS 변환·확인 도구 (d3dx9 DLL 포함)
 │   ├── FBXToStaticMeshJsonTranslator/  # FBX 폴더 → StaticMesh / Material / Texture JSON 일괄 변환 콘솔 툴 (ufbx + nlohmann json). EXE/ 폴더에 빌드된 실행 파일 포함
@@ -120,7 +128,7 @@ ForestPearlEngine/
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
-    └── Release/                   #   PROTO2.exe + Assets/ (엔진이 참조하는 게임 이름)
+    └── Release/                   #   DEMO_Audio.exe + Assets/ (엔진이 참조하는 게임 이름) + fmod.dll
 ```
 
 ### Engine/ForestPearlEngine
@@ -191,6 +199,18 @@ Engine/ForestPearlEngine/
 ├── FPSkyLightComponent.h / .cpp      # 환경맵 라이트 — 실제로 동작(SphereMap · LightColor · LightIntensity. `SetSphereMap`이 IBL 굽기도 요청). FPLightComponentBase를 직접 상속([Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고)
 ├── FPOceanComponent.h / .cpp         # 바다 표면 — 격자 Mesh 생성 + Gerstner Wave 파라미터 ([Ocean](#ocean-gerstner-wave))
 ├── FPOceanRenderProxyList.h / .cpp   # [SubSystem] `OceanRenderProxy` 목록 (`GetOceanRenderList()`)
+├── FPVisual.h                        # [신규] UI 최상위 베이스 (FPWidget의 부모)
+├── FPWidget.h                        # [신규] Widget 베이스 — Parent · RenderTransform · bVisible · RenderOpacity · Material · Layout 결과, 순수 가상 `CreateRenderData()` ([UI 시스템](#ui-시스템-widget))
+├── FPPanelWidget.h / .cpp            # [신규] 자식을 가지는 Widget 베이스
+├── FPCanvasPanel.h / .cpp            # [신규] Anchor 레이아웃 Canvas. Root(Screen Space)이거나 중첩. 자기 RenderTarget 보유
+├── FPImage.h / .cpp                  # [신규] 텍스처 + TintColor + Opacity 사각형 Widget
+├── FPTextBlock.h / .cpp              # [신규] 텍스트 Widget (SpriteFont)
+├── FPWidgetComponent.h / .cpp        # [신규] Widget 트리를 World Space Quad로 표시하는 컴포넌트 (`FPMeshComponent` 상속)
+├── FPCanvasRenderProxyList.h / .cpp  # [신규][SubSystem] Root `FPCanvasPanel` 목록 (`GetCanvasRenderList()`)
+├── FPWidgetComponentRenderProxyList.h / .cpp # [신규][SubSystem] `FPWidgetComponent` 목록 (`GetWidgetComponentRenderList()`)
+├── FPAudioSystem.h / .cpp            # [신규][SubSystem] FMOD System · 리스너 · Channel 관리 (`GetAudioSystem()`, [Audio 시스템](#-audio-시스템-fmod))
+├── FPAudioComponent.h / .cpp         # [신규] 소리 재생 컴포넌트 (`FPSceneComponent` 상속)
+├── SoundCommon.h / .cpp              # [신규] `FPAudioAttenuationModel`(Linear · LinearSquare · Inverse · InverseTapered · Custom) 등 공용 정의
 ├── FPEffectSystem.h / .cpp           # [신규] Effect 전용 SubSystem의 **베이스 클래스** — `Initialize / Update / CollectRenderData / Reset / Finalize` ([Effect System](#effect-system-fpeffectsystem))
 ├── FPEffectSystemManager.h / .cpp    # [신규][SubSystem] Custom EffectSystem 생성 · 소유 · 생명주기 (`GetEffectSystemManager()`)
 ├── FPEffectRenderList.h / .cpp       # [신규][SubSystem] 프레임 단위 Effect 렌더링 데이터 제출소 (`GetEffectRenderList()`)
@@ -228,20 +248,20 @@ Engine/ForestPearlEngine/
 │       ├── Mia/ , MIARHI/            #   소프트웨어 렌더러 "MIA"
 │       └── DOHWA/ , DOHWARHI/        #   소프트웨어 렌더러 "DOHWA(圖畵)"
 ├── Utility/
-│   ├── FPPathManager.h / .cpp        # 에셋 경로 해석 (Debug / Release)
+│   ├── FPPathManager.h / .cpp        # 에셋 경로 해석 (Debug / Release). Release는 현재 작업 디렉터리가 아니라 **exe 위치 기준**(`GetExecutableDirectory()`)
 │   ├── FPGameplayStatics.h / .cpp    # 액터 검색 유틸
 │   └── FPSystemTimer.h / .cpp        # 프로파일링용 싱글톤 타이머 (StartProfileTimer / EndProfileTimer)
 ├── Assets/
 │   ├── Model/Primitive_Model/        # Cube / Sphere / Plane / SkyBoxQuad .fbx
 │   ├── StaticMesh/                   # Cube / Sphere / Plane / SkyBoxQuad _StaticMesh.json
-│   ├── Material/                     # DefaultMaterial.json (Material JSON 미지정 시 fallback) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용) · DefaultPBRMaterial.json · DefaultOceanMaterial.json
+│   ├── Material/                     # DefaultMaterial.json (Material JSON 미지정 시 fallback) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용) · DefaultPBRMaterial.json · DefaultOceanMaterial.json · DefaultUIImageMaterial.json · DefaultUICanvasMaterial.json (+ DefaultWidgetComponentMaterial — [UI 시스템](#ui-시스템-widget))
 │   ├── Texture/                      # 텍스처 JSON (Default_Texture512 · Checker_bmp · Checker_dds · DefaultSphereMap(SphereMap, 기본 환경맵). 예전 기본 큐브맵 rustig_koppie_puresky_2k는 삭제됨)
 │   ├── Texture2DArray/               # Texture2DArray JSON (Texture2DArrayTemplate.json — 샘플 템플릿)
 │   ├── TextureResource/              # 이미지 원본 (*.dds · checker.bmp · DefaultSphereMap.jpg — 8192×4096, 약 21MB)
 │   ├── RenderTarget/                 # RenderTarget JSON (EX)RenderTargetTexture2D.json 등 — Texture2D만 구현, Canvas2D·Cube·Texture2DArray·Volume은 "추후 지원" 템플릿)
 │   ├── DepthStencil/                 # DepthStencil JSON (EX)DepthStencil.json)
 │   ├── DepthStencilState/            # DepthStencilState JSON — DS_DEPTH_ON / DS_DEPTH_OFF / DS_DEPTH_WRITE_OFF + 스텐실 6종(DS_DEPTH_ON_STENCIL_ON · DS_DEPTH_OFF_STENCIL_ON · DS_DEPTH_WRITE_OFF_STENCIL_ON · DS_DEPTH_ON_STENCIL_EQUAL_KEEP · DS_DEPTH_ON_STENCIL_EQUAL_INCR · DS_DEPTH_ON_STENCIL_NOTEQUAL_KEEP) (엔진 기본, `LoadEngineAssets()`가 로드) + EX)DepthStencilState.json
-│   ├── BlendState/                   # BlendState JSON — BS_DEFAULT / BS_ADD / BS_FX_ALPHA(Effect 전용, 신규) (엔진 기본, `LoadEngineAssets()`가 로드) + EX)BlendState.json
+│   ├── BlendState/                   # BlendState JSON — BS_DEFAULT / BS_ADD / BS_FX_ALPHA(Effect 전용) / **BS_PREMULT_ALPHA**(신규, UI Canvas 합성용 Premultiplied Alpha) (엔진 기본, `LoadEngineAssets()`가 로드) + EX)BlendState.json
 │   ├── RasterizerState/              # RasterizerState JSON — RS_SOLID · RS_WIREFRM · RS_CULLBACK · RS_CULLFRONT · RS_WIRECULLBACK · RS_WIRECULLFRONT + 각각의 `_FCCW` 12종 (엔진 기본, `LoadEngineAssets()`가 로드)
 │   ├── SamplerState/                 # SamplerState JSON 38종 — `Filter_<Point|Bi_Linear|Tri_Linear|Anistropy_Linear>_Sampler_<주소모드>` 36종 + `Filter_Shadow_Comparison_Sampler` + `Filter_Tri_Linear_Sampler_SphereMap`(U `WRAP` · V `CLAMP`) (엔진 기본, `LoadEngineAssets()`가 로드)
 │   ├── DepthStencilArray/            # DepthStencil Array JSON — EX)DepthStencilArray.json(예시) + DefaultShadowMap.json(신규, `4×4` 더미, `LoadEngineAssets()`가 로드 — [Cascade Shadow Map](#cascade-shadow-map-csm)). CSM 본체는 코드에서 생성
@@ -406,7 +426,7 @@ classDiagram
 
 ### GameInstance SubSystem
 
-`FPGameInstance`는 싱글톤이며, 게임 실행 중 하나만 존재해야 하는 시스템 20개를 배열로 보관합니다.
+`FPGameInstance`는 싱글톤이며, 게임 실행 중 하나만 존재해야 하는 시스템 23개를 배열로 보관합니다.
 접근 방법은 모두 같습니다.
 
 ```cpp
@@ -432,6 +452,9 @@ FPAssetLoader* AssetLoader =
 | `FPCascadeShadowRenderProxyList` | `GetCascadeShadowRenderList()` | `FPCascadeShadowRenderProxy` 등록/해제. `FPDirectionalLightComponent`가 생성자에서 등록하며, `Renderer::CreateCascadeShadowRenderList()`가 매 프레임 `CastShadow`인 항목만 복사해 [Cascade Shadow Map](#cascade-shadow-map-csm)에 씀 |
 | `FPPlanarReflectionRenderProxyList` | `GetPlanarReflectionList()` | `PlanarReflectionProxy` 등록/해제 ([Planar Reflection](#planar-reflection-평면-반사)) |
 | `FPOceanRenderProxyList` *(신규)* | `GetOceanRenderList()` | `OceanRenderProxy` 등록/해제. `FPOceanComponent`가 등록하며, `Renderer::CreateOceanRenderList()`가 매 프레임 복사 ([Ocean](#ocean-gerstner-wave)) |
+| `FPCanvasRenderProxyList` *(신규)* | `GetCanvasRenderList()` | Screen Space **Root `FPCanvasPanel`** 등록/해제. `RegisterAsRootCanvas()` / `UnregisterAsRootCanvas()`가 호출하며, `Renderer::ScreenSpaceCanvasRenderPass`가 이 목록을 순회 ([UI 시스템](#ui-시스템-widget)) |
+| `FPWidgetComponentRenderProxyList` *(신규)* | `GetWidgetComponentRenderList()` | `FPWidgetComponent` 등록/해제. **이 목록에만** 등록되며(일반 `MeshRenderList`와 중복 등록 금지), `Renderer::WorldSpaceWidgetRenderPass`가 순회 |
+| `FPAudioSystem` *(신규)* | `GetAudioSystem()` | FMOD `System` 소유, 리스너 갱신 · 재생 Channel 관리. `FPGameInstance::Tick`이 World Tick 뒤에 `Update(DeltaTime)`을 호출 ([Audio 시스템](#-audio-시스템-fmod)) |
 | `FPEffectSystemManager` *(신규)* | `GetEffectSystemManager()` | Custom `FPEffectSystem`을 **타입당 1개**만 만들어 소유. `GetOrCreate<T>()`(타입) · `GetOrCreate("이름")`(클래스 이름)로 처음 참조할 때 생성 + `Initialize()`. `FPGameInstance::Tick`이 `Update(DeltaTime)`, `OpenLevel`이 `Reset()`, `Finalize`가 `Finalize()`를 전체 System에 전달 ([Effect System](#effect-system-fpeffectsystem)) |
 | `FPEffectRenderList` *(신규)* | `GetEffectRenderList()` | 이번 프레임에 그릴 Effect의 `FPEffectRenderData` 값 복사본 목록. 각 System이 `Submit()`으로 채우고, `Renderer::EffectRenderPass`가 읽은 뒤 프레임 끝에 `Clear()` |
 | `FPViewPortClient` | `GetViewPortClient()` | 예전 뷰포트 시스템의 객체. 생성은 되지만 지금은 `GetViewPortClient()`를 부르는 코드가 없음 ([뷰포트 시스템 제거](#뷰포트-시스템-제거)) |
@@ -512,7 +535,8 @@ sequenceDiagram
     participant Ren as Renderer
 
     Run->>Eng: PreInitialize()
-    Eng->>GI: Get() - SubSystem 20개 생성
+    Eng->>GI: Get() - SubSystem 23개 생성
+    Eng->>GI: FPAudioSystem::Initialize() - FMOD 초기화 (에셋 생성보다 먼저)
     Eng->>Game: RegistProjectName()
     Note over Eng: CreateFPEWindow()<br/>Raw Input 등록
     Eng->>Ren: InitializeRenderer(hwnd)
@@ -576,9 +600,11 @@ void ForestPearlEngine::GameLoop()
         Render->PreDepthStencilRenderPass();  // Opaque 메시만 깊이 선기록(PS 없음) + CustomDepthStencil — SceneCapture보다 먼저
         Render->SceneCaptureRenderPass();  // Mesh Pass보다 반드시 먼저: 거울 등의 RenderTarget을 이번 프레임 안에 채워 둠
         Render->MeshRenderPass();          // Built-In RT에 그린 뒤 Quad2DRenderPass로 백버퍼에 합성
+        Render->WorldSpaceWidgetRenderPass();  // FPWidgetComponent의 Canvas를 RT에 그린 뒤 카메라마다 World Space Quad로 SceneRenderTarget에 합성 (없으면 return)
         Render->PostProcessRenderPass();   // Mesh RT -> PostProcess Material -> PostProcess RT -> Quad2D로 백버퍼 합성 (없으면 즉시 return)
         Render->GizmoRenderPass();         // Mesh RT 또는 PostProcess RT(SceneRenderTarget)에 기즈모를 이어 그리고 다시 Quad2D 합성
         Render->NormalRenderPass();     // bNormal(F6)이 꺼져 있으면 즉시 return
+        Render->ScreenSpaceCanvasRenderPass();  // Root Canvas를 각자의 RT에 그린 뒤 백버퍼에 Alpha Blend로 합성 (Canvas가 없으면 return)
         Render->UIRenderPass();
         Render->RenderTargetPresent();
         EffectRenderList->Clear();      // 모든 Pass가 끝났으니 Effect 목록 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
@@ -602,10 +628,12 @@ flowchart TD
     IBL --> PD["PreDepthStencilRenderPass<br/>Opaque 메시 깊이 선기록 + CustomDepthStencil"]
     PD --> SC["SceneCaptureRenderPass<br/>RenderTarget에 씬을 미리 그려 둠(거울 등)"]
     SC --> D["MeshRenderPass<br/>카메라마다 CSM 갱신 → Mesh RT에 그림 → Quad2D로 백버퍼 합성"]
-    D --> PP["PostProcessRenderPass<br/>PostProcess Material이 있으면 Mesh RT → PostProcess RT → Quad2D 합성"]
+    D --> W["WorldSpaceWidgetRenderPass<br/>FPWidgetComponent Quad를 SceneRenderTarget에 합성"]
+    W --> PP["PostProcessRenderPass<br/>PostProcess Material이 있으면 Mesh RT → PostProcess RT → Quad2D 합성"]
     PP --> G["GizmoRenderPass<br/>SceneRenderTarget(Mesh RT 또는 PostProcess RT)에 이어 그림 → Quad2D 합성"]
     G --> N["NormalRenderPass"]
-    N --> E["UIRenderPass"]
+    N --> CV["ScreenSpaceCanvasRenderPass<br/>Root Canvas → 자기 RT → 백버퍼 Alpha Blend"]
+    CV --> E["UIRenderPass"]
     E --> F["RenderTargetPresent - VSync<br/>이후 EffectRenderList::Clear"]
     F --> A
 ```
@@ -721,9 +749,11 @@ void ForestPearlEngine::GameLoop()
         Render->PreDepthStencilRenderPass();  // Opaque 깊이 Pre-Pass + CustomDepthStencil
         Render->SceneCaptureRenderPass();   // Mesh Pass보다 반드시 먼저
         Render->MeshRenderPass();          // Built-In RT에 그린 뒤 Quad2DRenderPass로 백버퍼에 합성
+        Render->WorldSpaceWidgetRenderPass();  // FPWidgetComponent의 Canvas를 RT에 그린 뒤 카메라마다 World Space Quad로 SceneRenderTarget에 합성 (없으면 return)
         Render->PostProcessRenderPass();   // Mesh RT를 PostProcess Material로 그려 PostProcess RT에 → Quad2D로 백버퍼 합성
         Render->GizmoRenderPass();         // SceneRenderTarget(Mesh RT 또는 PostProcess RT)에 기즈모를 이어 그리고 다시 Quad2D 합성
         Render->NormalRenderPass();
+        Render->ScreenSpaceCanvasRenderPass();  // Root Canvas → 자기 RT → 백버퍼에 Alpha Blend 합성
         Render->UIRenderPass();
         Render->RenderTargetPresent();
         EffectRenderList->Clear();      // 모든 Pass가 끝났으니 Effect 목록 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
@@ -739,10 +769,12 @@ flowchart LR
     IBL --> PD["PreDepthStencilRenderPass"]
     PD --> SC["SceneCaptureRenderPass"]
     SC --> P1["MeshRenderPass"]
-    P1 --> PP["PostProcessRenderPass"]
+    P1 --> WW["WorldSpaceWidgetRenderPass"]
+    WW --> PP["PostProcessRenderPass"]
     PP --> P2["GizmoRenderPass"]
     P2 --> PN["NormalRenderPass"]
-    PN --> P3["UIRenderPass"]
+    PN --> CV2["ScreenSpaceCanvasRenderPass"]
+    CV2 --> P3["UIRenderPass"]
     P3 --> PR["RenderTargetPresent"]
 ```
 
@@ -756,9 +788,11 @@ flowchart LR
 | `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → Effect 항목마다 Quad 1장을 `DrawMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 즉시 그림 | Object(VS · PS `b0`) · Material의 `FXVertexCB`(VS) · `FXPixelCB`(PS) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
 | `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (반사 카메라 기준 거리 정렬 — Opaque · Masked 앞→뒤, Translucent 뒤→앞). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
 | `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → Cascade → 메시 (`CascadeShadowMap_N`의 Cascade 슬라이스 DSV에, 컬러 RT 없이 · PS 해제 · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²) | Object(`View = LightVP`, `Projection = 단위 행렬`) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움 캐스터는 Light 위치 기준 앞→뒤로 정렬해 그림 |
+| `WorldSpaceWidgetRenderPass` *(신규)* | `WidgetComponentRenderList` (활성 `FPWidgetComponent`) × `CameraList` | `TRIANGLESTRIP` | ① 컴포넌트마다 `SetCanvasSize(DrawSize)` → `ArrangeChildren` → `CreateRenderData` → 자기 Canvas RT에 그림 ② 카메라마다 컴포넌트 Quad 1장 | Object(월드 행렬 · 카메라 View/Proj) · Material(`TexDiff` = Canvas RT) | **`SceneRenderTarget` + 백버퍼 DepthStencil**에 `DS_DEPTH_ON` · Cull 끔 · Letterbox 뷰포트로 그림(Quad2D 합성 없음 — 뒤이은 Pass의 Quad2D 합성에 실림). 목록이나 카메라가 비면 즉시 return |
 | `PostProcessRenderPass` | `PostProcessList` (PostProcess Material이 걸린 활성 카메라) | `TRIANGLESTRIP` | PostProcess 항목 → Quad 1개(Material의 PS로 Mesh RT를 다시 그림) | Object(Quad2D MVP, VS · PS `b0`) · Material의 VS/PS 상수 버퍼 | 없음. 목록이 비어 있으면 **즉시 return**(Quad2D 호출도 안 함). 끝에서 `Quad2DRenderPass` 호출 — 자세한 내용은 [PostProcess](#postprocess-camera-단위) |
 | `GizmoRenderPass` | `GizmoRenderList` | `LINELIST` | 카메라 → 기즈모 → 서브 메시 (`SceneRenderTarget`에 Clear 없이) | Object · Material | `Priority` 오름차순. 끝에서 `Quad2DRenderPass` 호출 |
 | `NormalRenderPass` | `NormalRenderList` | `LINELIST` (`DrawInstanced`) | 카메라 → 메시 → 서브 메시 (**백버퍼에 직접**, Letterbox 뷰포트) | Object · **Normal Matrix** | 없음 (`bNormal`이 `true`일 때만 실행) |
+| `ScreenSpaceCanvasRenderPass` *(신규)* | `CanvasRenderList` (Root `FPCanvasPanel`) | `TRIANGLESTRIP` | ① Root마다 자기 Canvas RT에 그림(중첩 Canvas는 하위 RT를 먼저 그려 Quad로 합성) ② Root RT를 **백버퍼에** `BS_PREMULT_ALPHA`로 합성(`CompositeCanvasToBackBuffer`) | Object(`MakeQuad2DMVP`) · Material · `UIConstantBuffer`(TintColor · Opacity) | 백버퍼에 직접, 전체 화면. Canvas가 없으면 즉시 return |
 | `UIRenderPass` | `UIRenderList` | (SpriteBatch) | 텍스트 (**백버퍼에 직접**, 전체 화면 뷰포트) | 사용 안 함 | `Priority` 오름차순 |
 | `Quad2DRenderPass` | (목록 없음 — 인자로 받은 RenderTarget) | `TRIANGLESTRIP` | Quad 1개 | Object(정사영 MVP, VS · PS `b0`) | Pass가 아니라 **Mesh · Gizmo Pass가 끝에서 호출하는 함수** (게임 루프에서 직접 호출하지 않음) |
 
@@ -1219,7 +1253,8 @@ flowchart TD
     Q1 --> G1["GizmoRenderPass<br/>같은 RT를 Clear 없이 다시 바인딩 → 기즈모 그리기 → Resolve"]
     G1 --> Q2["Quad2DRenderPass(MeshRenderPass-RT-BuiltIn)<br/>RT를 백버퍼에 다시 출력"]
     Q2 --> N["NormalRenderPass<br/>백버퍼에 직접, Letterbox 뷰포트"]
-    N --> U["UIRenderPass<br/>백버퍼에 직접, 전체 화면 뷰포트"]
+    N --> CV3["ScreenSpaceCanvasRenderPass<br/>Root Canvas를 각자의 RT에 그린 뒤 백버퍼에 Alpha Blend 합성"]
+    CV3 --> U["UIRenderPass<br/>백버퍼에 직접, 전체 화면 뷰포트"]
     U --> P["RenderTargetPresent"]
 ```
 
@@ -2546,7 +2581,74 @@ flowchart TD
 
 ### UI 렌더링 (`Renderer::UIRenderPass`)
 
+> 이 절은 SpriteFont 텍스트용 기존 Pass입니다. Anchor 레이아웃을 가진 새 Widget UI는 [UI 시스템 (Widget)](#ui-시스템-widget)을 보세요.
+
 `UIRenderPass`는 시작할 때 백버퍼 RTV/DSV와 **전체 화면 뷰포트**(백버퍼 DepthStencil 크기)를 지정하고, `UIRenderList`의 텍스트마다 `SpriteBatch::Begin()` → `SpriteFont::DrawString()` → `End()` 순으로 출력합니다. 상수 버퍼는 사용하지 않습니다.
+
+### UI 시스템 (Widget)
+
+기존 `UIRenderPass`(SpriteFont 텍스트)와 **별개로**, Anchor 레이아웃을 가진 Widget 트리 UI가 추가됐습니다. 계층은 `FPVisual` → `FPWidget` → `FPPanelWidget` → `FPCanvasPanel`이고, 말단 Widget은 `FPImage` · `FPTextBlock`입니다.
+
+| 클래스 | 역할 |
+|---|---|
+| `FPWidget` | 모든 Widget의 베이스. `Parent`, `RenderTransform`(`FPWidgetTransform` — Pivot · Scale · Angle 등), `bVisible`, `RenderOpacity`, `Material`, 레이아웃 결과(`DesiredSize` · `LayoutPosition` · `LayoutSize`). `CreateRenderData()`는 순수 가상 |
+| `FPPanelWidget` | 자식을 가지는 Widget의 베이스 |
+| `FPCanvasPanel` | Anchor 기반 레이아웃 Canvas. 자식마다 **`FPCanvasPanelSlot`**(Anchor · Position · Size · Alignment · ZOrder)을 가짐. **Root**(`RegisterAsRootCanvas()`)이면 화면에, 아니면 부모 Canvas 안에 그려짐 |
+| `FPImage` | 텍스처(`SetTextureName`) · `SetTintColor` · `SetOpacity`로 그리는 사각형. 텍스처를 지정하지 않으면 `Default_Texture512` |
+| `FPTextBlock` | `SetText` · `SetColor` · `SetFontScale`. SpriteFont로 출력되며 같은 Canvas의 Image를 **모두 그린 뒤** 그려짐 |
+| `FPWidgetComponent` | Widget 트리를 **World Space Quad**로 표시하는 컴포넌트(`FPMeshComponent` 상속). `SetWidget(Root Canvas)` · `SetDrawSize`(Canvas RT 해상도, 기본 512×512) · `SetWidgetSize`(월드 크기, 기본 1×1) · `SetPivot`(기본 0.5, 0.5) |
+
+**Slot 레이아웃 규칙** (`FPCanvasPanel::ArrangeChildren`, 단위는 Canvas 픽셀)
+
+| 조건 | 위치 | 크기 |
+|---|---|---|
+| `AnchorMin == AnchorMax` (고정) | `Anchor × CanvasSize + Position − Alignment × Size` | `Size` |
+| `AnchorMin != AnchorMax` (Stretch) | `AnchorMin × CanvasSize + Position` | `(AnchorMax − AnchorMin) × CanvasSize − Position − Size` (즉 `Position`이 좌/상 여백, `Size`가 우/하 여백) |
+
+같은 `ZOrder`는 등록 순서를 유지하는 Stable Sort로 정렬되고, 값이 클수록 위에 그려집니다. 하위 Canvas의 `CanvasSize`는 부모의 Layout 결과(`LayoutSize`)로 갱신됩니다.
+
+```cpp
+// Games/Release_Game/DEMO_UI/AUIHud.cpp 발췌
+RootCanvas = new FPCanvasPanel();
+RootCanvas->RegisterAsRootCanvas();   // CanvasSize를 안 정하면 화면 해상도로 채워짐
+
+FPImage* Bg = new FPImage();
+Bg->SetTintColor(FPVector4{ 0.05f, 0.08f, 0.15f, 0.75f });
+Panel->AddChild(Bg);
+if (FPCanvasPanelSlot* Slot = Panel->GetSlot(Bg))
+{
+    Slot->AnchorMin = { 0.0f, 0.0f };
+    Slot->AnchorMax = { 1.0f, 1.0f };   // 전체 Stretch
+    Slot->ZOrder = 0;
+}
+```
+
+> Panel/Canvas는 **자식의 소유권을 갖지 않습니다.** `new`한 쪽(보통 Actor의 소멸자)에서 `delete`해야 하며, Root Canvas의 소멸자가 `UnregisterAsRootCanvas()`를 호출합니다.
+
+**렌더링 흐름**
+
+```mermaid
+flowchart TD
+    A["FPCanvasPanel::ArrangeChildren<br/>Slot 규칙으로 LayoutPosition · LayoutSize 계산"] --> B["CreateRenderData<br/>Canvas RT(Canvas_RT_&lt;this&gt;, RGBA8) 확보 + WidgetDrawItem · WidgetTextDrawItem 생성"]
+    B --> C["RenderCanvasToRenderTarget<br/>중첩 Canvas의 RT를 먼저 그림 → Image(Quad2D, DrawWidgetItem) → TextBlock(SpriteFont) → ResolveRenderTarget"]
+    C --> D{"Root 종류"}
+    D -->|"Screen Space"| E["CompositeCanvasToBackBuffer<br/>BS_PREMULT_ALPHA · DS_DEPTH_OFF로 백버퍼에 합성"]
+    D -->|"World Space"| F["DrawWidgetComponentItem<br/>Canvas RT를 TexDiff로 쓰는 Quad를 월드 행렬로 그림"]
+```
+
+| 항목 | 내용 |
+|---|---|
+| Canvas RenderTarget | `CanvasSize`가 **바뀔 때만** 다시 만듭니다(`LastCreatedRTSize`). 포맷은 항상 `RGBA8`, `ClearColor` 기본 `(0, 0, 0, 0)` |
+| Resolve | RenderTarget에 그린 뒤 `ResolveRenderTarget`으로 ShaderResourceView가 읽는 텍스처에 복사합니다. 이 복사가 없으면 `MSAA == 1`인 Canvas RT도 합성 때 빈 텍스처를 샘플링합니다 |
+| 알파 | Canvas RT에는 알파가 곱해진(**Premultiplied**) 색이 쌓이고, 합성은 `BS_PREMULT_ALPHA`(`Assets/BlendState/BS_PREMULT_ALPHA.json`)로 합니다. 투명 영역이 뒤쪽 화면을 가리지 않습니다 |
+| 중첩 Canvas | 부모 Canvas 안에서 자기 RT를 샘플링하는 Quad(`DefaultUICanvasMaterial`)로 그려지므로, Canvas 전체에 `RenderOpacity`를 걸어 **한꺼번에 Fade**할 수 있습니다 |
+| Material | `FPImage` → `DefaultUIImageMaterial`(`DefaultUIImagePixelShader`), `FPCanvasPanel`(중첩) → `DefaultUICanvasMaterial`, `FPWidgetComponent` → `DefaultWidgetComponentMaterial`. 모두 VS `DefaultQuad2DVertexShader`, 상수 버퍼 `UIConstantBuffer { TintColor, Opacity }`, `TexDiff` · `Smpler`(`Filter_Tri_Linear_Sampler_CLAMP`), TwoSided · Opaque · `BS_PREMULT_ALPHA`. `SetMaterial`로 직접 지정하면 그 Material이 우선하고, 없으면 지연 생성해 소멸 시 해제합니다 |
+| World Space | `FPWidgetComponent`는 `FPWidgetComponentRenderProxyList`에만 등록됩니다. 카메라마다 `SceneRenderTarget` + 백버퍼 DepthStencil에 `DS_DEPTH_ON`으로 그리므로 월드의 메시와 깊이 테스트됩니다 |
+
+> [!NOTE]
+> 위 내용은 소스를 읽고 정리한 것이며 실행으로 확인하지는 못했습니다.
+> - Root Canvas의 `CanvasSize`를 지정하지 않으면 등록 시점의 화면 해상도입니다. 창 크기가 바뀐 뒤의 갱신은 확인하지 못했습니다.
+> - Screen Space UI는 `NormalRenderPass` **뒤**, 기존 `UIRenderPass`(텍스트) **앞**에 백버퍼로 직접 합성되므로 Letterbox를 거치지 않고 전체 화면 기준입니다.
 
 ### 리사이즈 (`Renderer::ResizeRenderTarget`)
 
@@ -3147,6 +3249,62 @@ flowchart LR
 
 ---
 
+## 🔊 Audio 시스템 (FMOD)
+
+[FMOD Core API](https://www.fmod.com/)로 소리를 재생합니다. 라이브러리는 `Engine/ForestPearlEngine/Libraries/FMOD`(`inc/`, `lib/x64/`)에 들어 있습니다.
+
+```mermaid
+flowchart LR
+    GI["FPGameInstance::Tick"] --> W["World Tick<br/>(AudioComponent 속성 변경)"]
+    W --> U["FPAudioSystem::Update(DeltaTime)"]
+    U --> L["UpdateListener<br/>활성 카메라 위치 · 방향 · 속도"]
+    L --> S["UpdateAudioSources<br/>공간음 Channel의 3D 위치 갱신"]
+    S --> C["재생이 끝난 Channel 정리"]
+    C --> F["FMOD::System::update"]
+```
+
+| 구성 | 설명 |
+|---|---|
+| `FPAudioSystem` (SubSystem, `GetAudioSystem()`) | `Initialize()`(FMOD `System_Create` + `init(512, FMOD_INIT_NORMAL)`)는 `PreInitialize()`에서 에셋 생성보다 먼저, `Finalize()`(재생 중 Channel 정지 후 `release`)는 GameInstance `Finalize()` 뒤에 호출됩니다. 초기화에 실패하면 이후 호출은 모두 무시됩니다. 컴포넌트마다 **Channel 1개**(`ActiveChannels`)를 관리하며 `PlaySound` · `StopSound` · `PauseSound` · `ResumeSound` · `IsPlaying` · `IsPaused` · `UpdateSoundProperties`를 제공합니다 |
+| 리스너 | **`CameraList`의 첫 번째 활성 카메라**의 위치 · Forward · Up과, 이전 프레임 위치로 구한 속도(`PreviousListenerLocation`)를 사용합니다. 활성 카메라가 없으면 그 프레임의 리스너 갱신을 건너뜁니다(다음 프레임에 다시 탐색) |
+| `FPAudioComponent` | `FPSceneComponent` 상속. `SetSound(이름)` · `Play` · `Stop` · `Pause` · `Resume`, `SetLoop` · `SetAutoPlay` · `SetSpatial` · `SetVolume`(기본 1.0) · `SetPitch`(기본 1.0) · `SetAudioRadius`(기본 1.0) · `SetFalloffDistance`(기본 30.0) · `SetAttenuationModel`(기본 `Linear`). 재생 중에 속성을 바꾸면 Channel에 즉시 반영됩니다. `Play()`는 재생 중이어도 기존 Channel을 멈추고 처음부터 다시 재생합니다 |
+| 거리 감쇠 | `FPAudioAttenuationModel` — `Linear` · `LinearSquare` · `Inverse` · `InverseTapered` · `Custom`. FMOD 최소 거리 = `AudioRadius`(이 안에서는 감쇠 없음), 최대 거리 = `AudioRadius + FalloffDistance`. 모델은 FMOD Rolloff 모드(`ToFMODRolloffMode`)로 변환돼 두 거리 사이를 줄입니다 |
+| 2D / 3D | `SetSpatial(false)`면 위치와 무관한 2D(배경음 등), `true`(기본)면 컴포넌트 월드 위치 기준 3D |
+
+**Sound JSON 에셋** — `Assets/Sound/*.json`(설명) + `Assets/SoundResource/*`(원본 파일). `FPAssetLoader::LoadSound(file, owner)`로 읽고, `FPAssetManager`가 보관(`GetSoundData` · `HasSoundData` · `ReleaseSoundData`)합니다. 해제 전에는 그 Sound를 쓰는 Channel을 모두 정지합니다(`StopChannelsUsingSound`).
+
+```json
+// Assets/Sound/Cannon1.json
+{
+  "Name": "Cannon1",
+  "Path": "Cannon1.mp3",
+  "Streaming": false,
+  "Spatial": true
+}
+```
+
+```cpp
+// 게임 프로젝트
+AssetLoader->LoadSound("Cannon1.json", AssetOwner::User);   // LoadAssets()에서
+
+FPAudioComponent* Audio = new FPAudioComponent(this);       // Actor::Initialize()에서
+Audio->SetupAttachment(RootComponent);
+Audio->SetSound("Cannon1");
+Audio->SetFalloffDistance(60.0f);
+Audio->Play();
+```
+
+| 빌드 | 내용 |
+|---|---|
+| Include | 엔진 · Runner 모두 `$(SolutionDir)Engine/ForestPearlEngine/Libraries/FMOD/inc` |
+| 링크 | Runner: Debug `fmodL_vc.lib`, Release `fmod_vc.lib` (라이브러리 폴더 `Libraries\FMOD\lib\x64`) |
+| DLL | Runner의 PostBuild가 Debug는 `fmodL.dll`, Release는 `fmod.dll`을 `$(OutDir)`로 복사합니다. 패키징된 exe 옆에도 DLL이 있어야 실행됩니다 |
+
+> [!NOTE]
+> FMOD는 별도 라이선스가 적용됩니다. 배포 전에 FMOD 라이선스 조건을 확인하세요. 이 절은 소스를 읽고 정리한 것이며 소리 재생은 실행으로 확인하지 못했습니다.
+
+---
+
 ## 🎮 Input 시스템
 
 Unreal Engine의 Enhanced Input과 비슷한 **Mapping Context → Input Action → Binding** 구조입니다.
@@ -3280,7 +3438,7 @@ FPPawn* Pawn = Controller->GetPawn();
 | Debug | `../../Games/Release_Game/<프로젝트명>/Assets` | `../../Engine/ForestPearlEngine/Assets` | `<루트>/ShaderResource/bin/` |
 | Release | `Assets` (exe 옆) | `Assets` (exe 옆) | `<루트>/ShaderResource/` |
 
-Debug 경로는 작업 디렉터리(`Runners/Runner`) 기준 상대 경로입니다. `<프로젝트명>`은 `FPPathManager::Get().Initialize("Tri_World")`로 지정합니다.
+Debug 경로는 작업 디렉터리(`Runners/Runner`) 기준 상대 경로이고, **Release 경로는 작업 디렉터리가 아니라 exe가 있는 폴더 기준**(`FPPathManager::GetExecutableDirectory()`, `GetModuleFileNameW`)이라 다른 폴더에서 exe를 실행해도 `Assets`를 찾습니다. `<프로젝트명>`은 `FPPathManager::Get().Initialize("Tri_World")`로 지정합니다.
 
 ### 폴더 규칙
 
@@ -3294,6 +3452,8 @@ Assets/
 ├── Material/      *_Material.json       기본 Material + *_MaterialInstance.json (색 + 텍스처 배열)
 ├── Texture/       *.json                텍스처 정의 (이미지 경로 + 로드 방식)
 ├── TextureResource/ *.dds *.bmp …       이미지 원본 (DxTex로 DDS 변환 가능)
+├── Sound/         *.json                Sound 정의 (Name · Path · Streaming · Spatial) — [Audio 시스템](#-audio-시스템-fmod)
+├── SoundResource/ *.mp3 *.wav …         소리 원본 (FMOD가 읽는 파일, Sound JSON의 `Path`가 이 폴더 기준)
 ├── RasterizerState/ *.json              Rasterizer State (FillMode · CullMode · FrontCounterClockwise …)
 ├── SamplerState/  *.json                SamplerState (Filter · AddressU/V/W · ComparisonFunc · BorderColor · MaxAnisotropy …)
 ├── Shader/        *.json                셰이더 등록 정보 (Name · Path · InputLayout)
@@ -3308,6 +3468,7 @@ Assets/
 | `LoadMaterial(file, owner)` | `Material/` | `"hair.002_Material.json"` ([Material JSON](#material-json)) |
 | `LoadLevelData(name, file, owner)` | `Level/` | `"TriWorld", "TriWorld.json"` |
 | `LoadTexture(file, owner)` | `Texture/`(JSON) → `TextureResource/`(이미지, `AllAssetDataCreate()`가 로드) | `"Checker_dds.json"` |
+| `LoadSound(file, owner)` | `Sound/`(JSON) → `SoundResource/`(원본, `AllAssetDataCreate()`가 FMOD `Sound`로 생성) | `"Cannon1.json"` ([Audio 시스템](#-audio-시스템-fmod)) |
 | `LoadVertexShader(file, owner)` / `LoadPixelShader(file, owner)` | `Shader/`(JSON) → `ShaderResource/bin/`(컴파일된 `.vso` / `.pso`) | `"TerrainVertexShader.json"` ([셰이더 JSON](#셰이더-json)) |
 
 > FBX를 직접 가리키는 로더 함수는 더 이상 없습니다. `FPAssetManager::LoadFbxData(FPStaticMeshData&)`가 **내부용**(비공개)으로 바뀌어, `AllAssetDataCreate()`가 로드된 StaticMesh 설명 데이터마다 자동으로 호출합니다.
@@ -4291,12 +4452,14 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 |---|---|---|---|
 | `Engine/ForestPearlEngine` | Static Library | → **게임 프로젝트** | HLSL 컴파일(FxCompile) 포함 |
 | `Runners/Runner` | Application (Console) | → `ForestPearlEngine` | `DirectXTK.lib` 링크, 패키징 타깃 |
-| `Games/Release_Game/PROTO2` | Static Library | — | **엔진이 현재 참조.** Include 경로 `$(SolutionDir)Engine`, 솔루션의 `Release` 폴더 |
+| `Games/Release_Game/DEMO_Audio` | Static Library | — | **엔진이 현재 참조.** [Audio 시스템](#-audio-시스템-fmod) 데모 |
+| `Games/Release_Game/DEMO_UI` | Static Library | — | [UI 시스템](#ui-시스템-widget) 데모. 솔루션에는 포함되지만 엔진 참조는 아님 |
+| `Games/Release_Game/PROTO2` · `TEST_PBR` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음). 솔루션의 `Dev` 폴더는 비어 있음 |
 | `Games/Release_Game/DEMO_WATER` · `DEMO_WATER_SHIP` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음) |
 | `Games/Release_Game/Tri_World` | Static Library | — | **솔루션에서 제외됨**(폴더와 `Tri_World.vcxproj`는 남아 있음) |
 | `Tool/FBXToStaticMeshJsonTranslator` · `FBXToStaticMeshPBRJsonTranslator` | Application (Console) | — | 에셋 변환 도구 |
 
-빌드 순서는 **PROTO2.lib → ForestPearlEngine.lib → Runner.exe** 입니다.
+빌드 순서는 **DEMO_Audio.lib → ForestPearlEngine.lib → Runner.exe** 입니다.
 엔진 프로젝트가 게임 프로젝트를 참조하므로, 게임이 구현한 Hook 함수가 최종 실행 파일에 함께 링크됩니다.
 
 ### 외부 라이브러리
@@ -4306,6 +4469,7 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 | DirectXTK | `Libraries/DirectXTK` | `SpriteBatch`, `SpriteFont`, `WICTextureLoader`, `DDSTextureLoader` | 헤더 `Inc/`, 라이브러리 `Bin/Desktop_2022/$(Platform)/$(Configuration)/DirectXTK.lib` |
 | ufbx | `Libraries/Ufbx` | FBX 로딩 | `ufbx.c`를 엔진에 포함해 컴파일 |
 | nlohmann/json | `Libraries/nlohmann` | JSON 파싱 | 헤더 전용 |
+| FMOD Core API | `Libraries/FMOD` | 소리 재생 ([Audio 시스템](#-audio-시스템-fmod)) | 헤더 `inc/`, 라이브러리 `lib/x64/` — Runner가 Debug `fmodL_vc.lib` · Release `fmod_vc.lib`를 링크하고 PostBuild로 `fmodL.dll` / `fmod.dll`을 출력 폴더에 복사 |
 
 ### Visual Studio 설정
 
@@ -4369,7 +4533,10 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 | | 링커 → 시스템 → 하위 시스템 | 콘솔 (로그용 콘솔 창이 게임 창과 함께 열림) |
 | | C/C++ → 일반 → 추가 포함 디렉터리 | `$(SolutionDir)Engine/ForestPearlEngine/Libraries/DirectXTK/Inc` |
 | | 링커 → 일반 → 추가 라이브러리 디렉터리 | `$(SolutionDir)Engine\ForestPearlEngine\Libraries\DirectXTK\Bin\Desktop_2022\$(Platform)\$(Configuration)` |
-| | 링커 → 입력 → 추가 종속성 | `DirectXTK.lib` |
+| | 링커 → 입력 → 추가 종속성 | `DirectXTK.lib` + Debug `fmodL_vc.lib` / Release `fmod_vc.lib` |
+| | 링커 → 일반 → 추가 라이브러리 디렉터리 (추가분) | `$(SolutionDir)Engine\ForestPearlEngine\Libraries\FMOD\lib\x64` |
+| | C/C++ → 일반 → 추가 포함 디렉터리 (추가분) | `$(SolutionDir)Engine/ForestPearlEngine/Libraries/FMOD/inc` |
+| | 빌드 이벤트 → 빌드 후 이벤트 | `copy /Y …\FMOD\lib\x64\fmodL.dll`(Debug) / `fmod.dll`(Release) `"$(OutDir)"` |
 | | 참조 | ForestPearlEngine |
 
 `D3D11`, `dxgi`, `d3dcompiler`, `dxguid`, `Xinput`은 엔진 소스의 `#pragma comment(lib, …)`로 링크되므로 따로 설정하지 않습니다. `dxguid.lib`는 [Shader Reflection](#shader-reflection-동작-구조)이 쓰는 `D3DReflect` / `ID3D11ShaderReflection`의 GUID 때문에 추가되었습니다 (`Renderers/RenderingDevice.h`).
@@ -4442,12 +4609,14 @@ flowchart TD
     C --> D{"Games/Release_Game 아래<br/>참조 개수"}
     D -->|"0개 또는 2개 이상"| X["Packaging Failed"]
     D -->|"1개"| E["게임 이름 = vcxproj 파일명"]
-    E --> F["Runner.exe → 게임이름.exe"]
+    E --> F["Runner.exe를 게임이름.exe로 복사<br/>(Runner.exe는 지우지 않음)"]
     F --> G["Release/Assets 삭제 후 재생성"]
     G --> H["엔진 Assets 복사"]
     H --> I["게임 Assets 복사<br/>같은 파일은 게임이 덮어씀"]
     I --> J["Packaging Complete"]
 ```
+
+> 패키징은 이제 `Runner.exe`를 **삭제하지 않습니다.** 디버깅 · 프로파일링 실행 파일 경로가 기본값 `$(TargetPath)`(= `Runner.exe`)라서, 지워 버리면 Visual Studio Performance Profiler 등이 실행 파일을 찾지 못하기 때문입니다. 기존 `<게임이름>.exe`가 있으면 지우고 새로 복사합니다.
 
 에셋 복사 규칙:
 
@@ -4456,13 +4625,16 @@ flowchart TD
 
 ```text
 x64/Release/
-├── PROTO2.exe
+├── DEMO_Audio.exe
+├── Runner.exe            (원본은 그대로 남음)
+├── fmod.dll              (Runner PostBuild가 복사)
 └── Assets/
     ├── Font/
     ├── Level/
     ├── Model/
     ├── Shader/          *.json
     ├── ShaderResource/  *.vso, *.pso
+    ├── Sound/ · SoundResource/   (Audio를 쓰는 게임)
     ├── StaticMesh/
     ├── Material/
     ├── Texture/
@@ -4476,10 +4648,10 @@ x64/Release/
 3. 게임의 `RegistProjectName()`에서 `FPPathManager::Get().Initialize("<이름>")`을 폴더 이름과 같게 지정합니다.
 4. `Assets/GameSetting/GameSetting.json`을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameSetting("GameSetting.json")`을 호출합니다 ([GameSetting](#gamesetting) 참고). 파일이 없으면 `FPGameProjectSetting::ProjectSetting()`이 `nullptr`인 `FPGameSettingData`를 참조해 죽습니다.
 
-> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `PROTO2`와 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
+> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `DEMO_Audio`와 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
 
 > [!NOTE]
-> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) · **`PROTO2`**(대포 모듈 + Ocean 프로토타입) · **`TEST_PBR`**([PBR Dev 테스트](#-dev-테스트-프로젝트--test_pbr)) 폴더가 있습니다. `ForestPearlEngine.sln`에 포함된 게임은 **`PROTO2` · `TEST_PBR`**(단, `TEST_PBR`는 `Release`가 아니라 **`Dev` 솔루션 폴더**에 속함)이고, `Tri_World` · `DEMO_WATER_SHIP` · `DEMO_WATER`는 폴더만 남아 있습니다. `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `PROTO2.vcxproj` 하나**라서 그대로 빌드하면 `PROTO2.exe`가 만들어집니다. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(솔루션에 없는 게임은 `.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
+> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) · **`DEMO_UI`**([UI 시스템 데모](#-demo-프로젝트--demo_ui)) · **`DEMO_Audio`**([Audio 시스템 데모](#-demo-프로젝트--demo_audio)) · **`PROTO2`**(대포 모듈 + Ocean 프로토타입) · **`TEST_PBR`**([PBR Dev 테스트](#-dev-테스트-프로젝트--test_pbr)) 폴더가 있습니다. `ForestPearlEngine.sln`에 포함된 게임은 **`DEMO_UI` · `DEMO_Audio`**이고, `Tri_World` · `DEMO_WATER_SHIP` · `DEMO_WATER` · `PROTO2` · `TEST_PBR`는 폴더만 남아 있습니다(솔루션의 `Dev` 폴더는 비어 있음). `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `DEMO_Audio.vcxproj` 하나**라서 그대로 빌드하면 `DEMO_Audio.exe`가 만들어집니다. `DEMO_UI`를 실행하려면 이 참조를 `DEMO_UI.vcxproj`로 바꾸세요. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(솔루션에 없는 게임은 `.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
 
 ---
 
@@ -4997,7 +5169,7 @@ SamplerState Smpler    : register(s0);
 
 ## 🎬 Demo 프로젝트 — Tri_World
 
-> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [PROTO2](#-demo-프로젝트--proto2)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [DEMO_Audio](#-demo-프로젝트--demo_audio)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 장면에서 확인하는 데모입니다.
 
@@ -5180,13 +5352,86 @@ flowchart LR
 
 ---
 
+## 🎬 Demo 프로젝트 — DEMO_UI
+
+> 위치: [`Games/Release_Game/DEMO_UI`](Games/Release_Game/DEMO_UI) · [UI 시스템](#ui-시스템-widget)(Screen Space · World Space · 중첩 Canvas · Anchor 레이아웃)을 한 장면에서 확인하는 데모입니다. 솔루션에는 포함되지만 엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)이므로, 실행하려면 `ForestPearlEngine`의 참조를 `DEMO_UI`로 바꿉니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+
+### 씬 구성 (`Assets/Level/UIDemo.json`)
+
+| 클래스 | 설명 |
+|---|---|
+| `ASkyLight` · `ASkySphere` · `ADirectionalLight` | 환경맵 · 하늘 · 태양광 |
+| `AFreeCam` | 자유 비행 카메라 Pawn (위치 0, 3, −6). <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동, <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 회전 |
+| `AUIReferenceCube` | 기준 Cube 위 `(0, 3.2, 0)`에 **World Space 라벨**(`FPWidgetComponent`, `DrawSize` 320×140 · `WidgetSize` 3.2×1.4 · `Pivot` (0.5, 1.0))을 띄움. Root로 등록하지 않은 자체 Canvas에 Image + TextBlock |
+| `AUIHud` | **Screen Space HUD** — Root Canvas 아래에 아래 요소를 배치 |
+
+`AUIHud`의 구성:
+
+| 요소 | 배치 | 확인하는 기능 |
+|---|---|---|
+| 좌상단 패널 (중첩 Canvas, 400×100 @ 20, 20) | Anchor (0,0) 고정 | 배경 Image는 전체 Stretch, 제목 · 부제 · 단축키 안내 TextBlock |
+| 우상단 `FPS: n` | Anchor (1,0) + `Position.x = −230` | Root에 직접 붙은 TextBlock, 매 프레임 갱신 |
+| 하단 바 (중첩 Canvas, 높이 70) | Anchor (0,1)~(1,1) 가로 Stretch + 하단 고정, `Alignment` (0,1) | 중첩 Canvas 합성, `RenderOpacity` Fade |
+| 중앙 로고 160×160 | Anchor (0.5,0.5), `Alignment` (0.5,0.5) | 매 Tick `RenderTransform`(Scale 맥동 ±15% · Angle 30°/s)과 `TintColor` 순환 |
+| 중앙 붉은 사각형 90×90 | 로고와 같은 중심 | `ZOrder` 교체로 앞/뒤 겹침 확인 |
+
+### 조작
+
+| 키 | 동작 |
+|---|---|
+| <kbd>F1</kbd> | HUD On/Off (`UnregisterAsRootCanvas` / `RegisterAsRootCanvas`) |
+| <kbd>F2</kbd> | 하단 바 `RenderOpacity` 1.0 ↔ 0.15 (중첩 Canvas Fade) |
+| <kbd>F3</kbd> | 붉은 사각형 `ZOrder` 2 ↔ 0 (로고보다 앞/뒤) |
+| <kbd>F4</kbd> | World Space 라벨 On/Off (`FPWidgetComponent::SetActive`) |
+
+> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `GameName: DEMO_UI`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행으로 확인하지는 못했습니다.
+
+---
+
+## 🎬 Demo 프로젝트 — DEMO_Audio
+
+> 위치: [`Games/Release_Game/DEMO_Audio`](Games/Release_Game/DEMO_Audio) · [Audio 시스템](#-audio-시스템-fmod)(2D 배경음 · 3D 공간음 · 거리 감쇠)을 확인하는 데모입니다. **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다.
+
+### 실행
+
+| 방법 | 절차 |
+|---|---|
+| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/DEMO_Audio.exe` (`fmod.dll`이 exe 옆에 복사됨) |
+| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 (`fmodL.dll` 사용) |
+
+### 씬 구성 (`Assets/Level/AudioDemo.json`)
+
+| 클래스 | 설명 |
+|---|---|
+| `ASkyLight` · `ADirectionalLight` | 환경맵 · 태양광 |
+| `AAudioListener` | 원점의 `FPCameraComponent` 하나 — 활성 카메라가 곧 **오디오 리스너**가 됨 |
+| `ACannon` (`Cannon_1`, 위치 −10, 0, 30) | 좌우로 움직이는 대포. 발사 소리 · 지나가는 소리 · 위치 텍스트 |
+| `ABGMPlayer` | 배경음 `Small_Ocean` — `SetSpatial(false)`(2D) · `SetLoop(true)` · `SetVolume(0.7)`로 시작 시 재생 |
+
+Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4개(`Small_Ocean` · `Cannon1` · `Cannon2` · `Cannon_Whoosh`)를 등록하며, 원본은 `Assets/SoundResource/*.mp3`입니다.
+
+### 조작
+
+| 키 | 동작 |
+|---|---|
+| <kbd>←</kbd> <kbd>→</kbd> | Cannon을 x축으로 이동 (속도 15, 범위 −20 ~ 20) |
+| <kbd>Space</kbd> | `Fire()` — `Cannon1` / `Cannon2` 중 하나를 **랜덤** 재생(`AudioRadius` 10)하고, 발사 방향으로 날아가는 가상 발사체 위치(속도 40, 최대 40 거리)에서 `Cannon_Whoosh`(`Volume` 5)를 재생해 **지나가는 소리**를 냄 |
+
+발사 방향은 Cannon이 원점(x = 0) 기준 어느 쪽에 있는지로 정해지며(x ≥ 0이면 음의 방향, x < 0이면 양의 방향), 원점을 지나면 자동으로 반대가 됩니다. 소리가 좌우 스피커에서 어떻게 들리는지로 3D 공간음을 확인합니다.
+
+> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `GameName: DEMO_Audio`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행 · 청취로 확인하지는 못했습니다.
+
+---
+
 ## 🎬 Demo 프로젝트 — PROTO2
 
-> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다. 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
+> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
 
 플레이어 배(`Ship`)를 조종해 항해하며 적 배와 포격전을 벌이는 한 판(**Lobby → 항해 → 전투 → 결과**)이 `KMGameMode`의 상태 머신으로 진행됩니다. 배 종류 · 전투 구성은 코드가 아니라 **JSON 데이터**로 정합니다.
 
 ### 실행
+
+> PROTO2는 지금 솔루션에서 빠져 있으므로 아래 절차 전에 프로젝트를 솔루션에 다시 추가하고 엔진 참조를 `PROTO2.vcxproj`로 바꿔야 합니다.
 
 | 방법 | 절차 |
 |---|---|
@@ -5200,7 +5445,7 @@ flowchart LR
 | 클래스 | 수 | 베이스 | 설명 |
 |---|:-:|---|---|
 | `AWater` | 1 | `FPActor` | `y = 2.5`, Scale 250의 평면 물. `Water_Material`(`WaterPixelShader`) + `FPPlanarReflectionComponent`. **시작할 때 보이는 쪽** (`SetWaterVisible`) |
-| `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 100 · `OceanPlaneSize` 1000, Gerstner Wave 3개) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
+| `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 1000 · `OceanPlaneSize` 1000, Gerstner Wave 2개 — 파장 30 · 진폭 1.0/0.5 · 방향 +X / −Z) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
 | `ADirectionalLight` · `ASkyLight` · `ASkyBox` | 1 | `FPActor` | 빛 방향 `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`, `SetStrength(3.0f)`. `ASkyBox`는 <kbd>F8</kbd>로 기본 하늘(`DefaultSkyBoxMaterial` · `DefaultSphereMap`) ↔ **Trapdoor 360° 이미지**(`Sky_Trapdoor_Material` · `Sky_Trapdoor_jpg`)를 바꾸며 `ASkyLight`의 SphereMap도 함께 교체 |
 | `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. 모델은 `ShipModel`이 이름 규칙으로 와서 붙음 |
 | `ShipModel` × 4 | 4 | `FPActor` | 배 **모델**. `Frigate01`(플레이어), `EnemyShip01_Frigate` · `EnemyShip02_Frigate` · `EnemyShip03_Frigate`(적). 이름이 `"<EnemyShip 이름>_..."`이면 그 `EnemyShip`에, 아니면 `Ship`에 붙음 |
@@ -5256,7 +5501,7 @@ flowchart LR
 | <kbd>Space</kbd> | 카메라가 보는 쪽을 볼 수 있는 포만 발사(빛 없음, `FireAt`) |
 | <kbd>F8</kbd> | 하늘(스카이박스 + 스카이라이트) 교체 |
 | <kbd>F9</kbd> | 배 · 카메라를 처음 상태로(`ResetView`) |
-| <kbd>F10</kbd> | Ocean을 평평하게(Bump · Wave 끔) ↔ 원래대로 (`AOcean::SetBumpEnabled`) |
+| <kbd>F10</kbd> | Ocean을 평평하게(Bump · Wave 끔) ↔ 원래대로 (`AOcean::SetBumpEnabled`). 단, Bump 텍스처를 `OceanBump` ↔ `Default_Texture512`로 바꾸는 코드(`SetBumpTextureEnabled`)는 주석 처리돼 있어 지금은 **텍스처 교체 없이** Bump 파라미터 · Wave 설정만 바뀜 |
 | <kbd>F11</kbd> | 평면 물(`AWater`) ↔ Ocean(`AOcean`) 전환 (Debug 전용이 아님) |
 | **Debug 빌드 전용** <kbd>F1</kbd>~<kbd>F7</kbd> · <kbd>F12</kbd> | F1 도움말 UI · F2 Grid · F3 Axis · F4 Cull · F5 DepthStencil 확인 · F6 노멀 선 · F7 빛 색 변경 · F12 와이어프레임(F10 · F11을 물 토글에 쓰면서 F12로 이동). Release(전시) 빌드에는 등록되지 않음 |
 | 게임패드 D-PAD ← → | `ControllPawn` 전환(`Possess`, 지금은 `Ship` 하나뿐) |
@@ -5277,7 +5522,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER_SHIP
 
-> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [PROTO2](#-demo-프로젝트--proto2)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
+> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
 
 [Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트([Effect System](#effect-system-fpeffectsystem)의 빌보드 파티클 + 점광원)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
 
@@ -5351,7 +5596,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER
 
-> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있고 엔진 참조는 [PROTO2](#-demo-프로젝트--proto2)** 이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있고 엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)** 이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 하늘(SkyBox Quad) · 태양광 · Gerstner Wave 바다를 놓고 자유 비행 카메라로 둘러보는 장면입니다.
 
@@ -5426,7 +5671,7 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 
 ## 🧪 Dev 테스트 프로젝트 — TEST_PBR
 
-> 위치: [`Games/Release_Game/TEST_PBR`](Games/Release_Game/TEST_PBR) · 다른 Demo들과 달리 `.sln`에서 **`Dev` 솔루션 폴더**에 속한, PBR Material 수치와 텍스처 기반 PBR 모델을 눈으로 바로 확인하기 위한 작은 테스트 프로젝트입니다. 다른 Demo처럼 스토리나 조작 체험용이 아니라, **엔진을 고치면서 PBR 결과를 빠르게 들여다보는 용도**입니다.
+> 위치: [`Games/Release_Game/TEST_PBR`](Games/Release_Game/TEST_PBR) · 예전에는 `.sln`의 **`Dev` 솔루션 폴더**에 속했으나 지금은 솔루션에서 빠져 있는, PBR Material 수치와 텍스처 기반 PBR 모델을 눈으로 바로 확인하기 위한 작은 테스트 프로젝트입니다. 다른 Demo처럼 스토리나 조작 체험용이 아니라, **엔진을 고치면서 PBR 결과를 빠르게 들여다보는 용도**입니다.
 
 ### 실행
 
@@ -5493,7 +5738,7 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 
 | 소유자 | 해제되지 않는 대상 | 현재 소멸자 |
 |---|---|---|
-| `FPGameInstance` | 생성자에서 `new`한 SubSystem 20개 | `= default` |
+| `FPGameInstance` | 생성자에서 `new`한 SubSystem 23개 | `= default` |
 | `FPOceanComponent` | `MakeMaterial`로 만든 Material(교체 전 것 포함), 격자 Mesh의 데이터 · GPU 버퍼 | Render List 등록만 해제 |
 | `FPWorld` | `GameActorList`의 모든 액터 | `= default`. `Finalize()` / `UnLoadData()`를 직접 호출해야만 삭제됨 |
 | `FPGameInstance::OpenLevel` | 이전 World의 액터 전부 | `World.reset()`만 호출하고 `Finalize()`를 호출하지 않음 |
@@ -5561,6 +5806,7 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 | [DirectXTK](https://github.com/microsoft/DirectXTK) | Microsoft — SpriteBatch / SpriteFont |
 | [ufbx](https://github.com/ufbx/ufbx) | FBX 로더 |
 | [nlohmann/json](https://github.com/nlohmann/json) | JSON 파서 |
+| [FMOD](https://www.fmod.com/) | Firelight Technologies — FMOD Core API (소리 재생) |
 | `FPGameTimer` | Frank Luna, *GameTimer* (2011) 기반 |
 | Toon Link 모델 | © Nintendo / Sora — The VG Resource (ripped by Mystie). 학습·데모 용도 |
 

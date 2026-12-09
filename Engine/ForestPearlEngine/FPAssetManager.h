@@ -151,137 +151,137 @@ public:
 	void LoadFbxData(FPStaticMeshData& StaticMeshData);
 
 	//BuiltIn Mesh
-	void AddBuiltInMeshData(std::string MeshName, FPMeshData& MeshData);
-	FPMeshData& GetBuiltInMeshData(std::string MeshName);
-	bool HasBuiltInMeshData(std::string MeshName);
+	void AddBuiltInMeshData(const std::string& MeshName, FPMeshData& MeshData);
+	FPMeshData& GetBuiltInMeshData(const std::string& MeshName);
+	bool HasBuiltInMeshData(const std::string& MeshName);
 
 	//BuiltIn Material
-	FPMaterialData& GetBuiltInMaterialData(std::string MaterialName);
-	void AddBuiltInMaterialData(std::string MaterialName, FPMaterialData& MaterialData);
-	bool HasBuiltInMaterialData(std::string MaterialName);
+	FPMaterialData& GetBuiltInMaterialData(const std::string& MaterialName);
+	void AddBuiltInMaterialData(const std::string& MaterialName, FPMaterialData& MaterialData);
+	bool HasBuiltInMaterialData(const std::string& MaterialName);
 
 	//BuiltIn Vertex Shader
-	FPVertexShaderData& GetBuiltInVertexShaderData(std::string VertexShaderName);
-	void AddBuiltInVertexShaderData(std::string VertexShaderName, FPVertexShaderData& VertexShaderData);
-	bool HasBuiltInVertexShaderData(std::string VertexShaderName);
+	FPVertexShaderData& GetBuiltInVertexShaderData(const std::string& VertexShaderName);
+	void AddBuiltInVertexShaderData(const std::string& VertexShaderName, FPVertexShaderData& VertexShaderData);
+	bool HasBuiltInVertexShaderData(const std::string& VertexShaderName);
 
 	//BuiltIn Pixel Shader
-	FPPixelShaderData& GetBuiltInPixelShaderData(std::string PixelShaderName);
-	void AddBuiltInPixelShaderData(std::string PixelShaderName, FPPixelShaderData& PixelShaderData);
-	bool HasBuiltInPixelShaderData(std::string PixelShaderName);
+	FPPixelShaderData& GetBuiltInPixelShaderData(const std::string& PixelShaderName);
+	void AddBuiltInPixelShaderData(const std::string& PixelShaderName, FPPixelShaderData& PixelShaderData);
+	bool HasBuiltInPixelShaderData(const std::string& PixelShaderName);
 
 	//BuiltIn Render Target Texture 2D Info
-	FPRenderTargetTexture2DInfo& GetBuiltInRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName);
-	void AddBuiltInRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData);
-	bool HasBuiltInRenderTargetTexture2DData(std::string RenderTargetTexture2DName);
+	FPRenderTargetTexture2DInfo& GetBuiltInRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName);
+	void AddBuiltInRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData);
+	bool HasBuiltInRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName);
 
 	//BuiltIn DepthStencil Info
-	FPDepthStencilInfo& GetBuiltInDepthStencilInfoData(std::string DepthStencilName);
-	void AddBuiltInDepthStencilInfoData(std::string DepthStencilName, FPDepthStencilInfo& DepthStencilyData);
-	bool HasBuiltInDepthStencilInfoData(std::string DepthStencilName);
+	FPDepthStencilInfo& GetBuiltInDepthStencilInfoData(const std::string& DepthStencilName);
+	void AddBuiltInDepthStencilInfoData(const std::string& DepthStencilName, FPDepthStencilInfo& DepthStencilyData);
+	bool HasBuiltInDepthStencilInfoData(const std::string& DepthStencilName);
 
 	//BuiltIn Render Target / DepthStencil 전체 크기 갱신 (해상도 대응)
 	void ResizeBuiltInRenderTargetAndDepthStencil();
 
 	//Mesh
-	void AddMeshData(std::string ModelNodeName, FPMeshData& MeshData);
-	FPMeshData& GetMeshData(std::string FbxPath);
-	bool HasMeshData(std::string ModelNodeName);
+	void AddMeshData(const std::string& ModelNodeName, FPMeshData& MeshData);
+	FPMeshData& GetMeshData(const std::string& FbxPath);
+	bool HasMeshData(const std::string& ModelNodeName);
 
 	//Ocean Mesh
-	void AddOceanMeshData(std::string MeshName, FPMeshData& MeshData);
-	FPMeshData& GetOceanMeshData(std::string MeshName);
-	bool HasOceanMeshData(std::string MeshName);
+	void AddOceanMeshData(const std::string& MeshName, FPMeshData& MeshData);
+	FPMeshData& GetOceanMeshData(const std::string& MeshName);
+	bool HasOceanMeshData(const std::string& MeshName);
 	void RemoveOceanMeshData(std::string MeshName);
 	std::string MakeOceanMeshBuffer(FPMeshData& MeshData);
 
 	//각 필요한 정점 버퍼에 값 추가
 
 	//Position
-	void AddPositionVertexBuffer(std::string FbxPath, FPVertexBufferData& PositionVertexBuffer);
-	void AddPositionVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
-	bool HasPositionBuffer(std::string MeshPath);
-	FPVertexBufferData GetPositionVertexBuffer(std::string MeshPath);
+	void AddPositionVertexBuffer(const std::string& FbxPath, FPVertexBufferData& PositionVertexBuffer);
+	void AddPositionVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
+	bool HasPositionBuffer(const std::string& MeshPath);
+	FPVertexBufferData GetPositionVertexBuffer(const std::string& MeshPath);
 
 	//Color
-	void AddColorVertexBuffer(std::string FbxPath, FPVertexBufferData& ColorVertexBuffer);
-	void AddColorVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
-	bool HasColorBuffer(std::string MeshPath);
-	FPVertexBufferData GetColorVertexBuffer(std::string MeshPath);
+	void AddColorVertexBuffer(const std::string& FbxPath, FPVertexBufferData& ColorVertexBuffer);
+	void AddColorVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
+	bool HasColorBuffer(const std::string& MeshPath);
+	FPVertexBufferData GetColorVertexBuffer(const std::string& MeshPath);
 
 	//Normal
-	void AddNormalVertexBuffer(std::string FbxPath, FPVertexBufferData& NormalVertexBuffer);
-	void AddNormalVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
-	bool HasNormalBuffer(std::string MeshPath);
-	FPVertexBufferData GetNormalVertexBuffer(std::string MeshPath);
+	void AddNormalVertexBuffer(const std::string& FbxPath, FPVertexBufferData& NormalVertexBuffer);
+	void AddNormalVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
+	bool HasNormalBuffer(const std::string& MeshPath);
+	FPVertexBufferData GetNormalVertexBuffer(const std::string& MeshPath);
 
 	//UV
-	void AddUVVertexBuffer(std::string FbxPath, FPVertexBufferData& UVVertexBuffer);
-	void AddUVVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
-	bool HasUVBuffer(std::string MeshPath);
-	FPVertexBufferData GetUVVertexBuffer(std::string MeshPath);
+	void AddUVVertexBuffer(const std::string& FbxPath, FPVertexBufferData& UVVertexBuffer);
+	void AddUVVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
+	bool HasUVBuffer(const std::string& MeshPath);
+	FPVertexBufferData GetUVVertexBuffer(const std::string& MeshPath);
 
 	//Index
-	void AddIndexBuffer(std::string FbxPath, FPIndexBufferData& PositionVertexBuffer);
-	void AddIndexBuffer(std::string FbxPath, void* IndexBuffer, unsigned long IBSize, unsigned long IBCnt, unsigned long FaceCnt, unsigned long Stride, unsigned long Offset);
-	bool HasIndexBuffer(std::string MeshPath);
-	FPIndexBufferData GetIndexBuffer(std::string MeshPath);
+	void AddIndexBuffer(const std::string& FbxPath, FPIndexBufferData& PositionVertexBuffer);
+	void AddIndexBuffer(const std::string& FbxPath, void* IndexBuffer, unsigned long IBSize, unsigned long IBCnt, unsigned long FaceCnt, unsigned long Stride, unsigned long Offset);
+	bool HasIndexBuffer(const std::string& MeshPath);
+	FPIndexBufferData GetIndexBuffer(const std::string& MeshPath);
 
 	//Tangent
-	void AddTangentVertexBuffer(std::string FbxPath, FPVertexBufferData& TangentVertexBuffer);
-	void AddTangentVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
-	bool HasTangentBuffer(std::string MeshPath);
-	FPVertexBufferData GetTangentVertexBuffer(std::string MeshPath);
+	void AddTangentVertexBuffer(const std::string& FbxPath, FPVertexBufferData& TangentVertexBuffer);
+	void AddTangentVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset);
+	bool HasTangentBuffer(const std::string& MeshPath);
+	FPVertexBufferData GetTangentVertexBuffer(const std::string& MeshPath);
 
 	//StaticMesh
-	FPStaticMesh* GetStaticMeshData(std::string StaticMeshName);
-	FPStaticMeshData& GetStaticMeshData_(std::string StaticMeshName);
-	void AddStaticMeshData(std::string StaticMeshName, FPStaticMeshData* StaticMeshData);
-	bool HasStaticMeshData(std::string StaticMeshName);
+	FPStaticMesh* GetStaticMeshData(const std::string& StaticMeshName);
+	FPStaticMeshData& GetStaticMeshData_(const std::string& StaticMeshName);
+	void AddStaticMeshData(const std::string& StaticMeshName, FPStaticMeshData* StaticMeshData);
+	bool HasStaticMeshData(const std::string& StaticMeshName);
 
 	//Texture
-	FPTextureData& GetTextureData(std::string TextureName);
-	void AddTextureData(std::string TextureName, FPTextureData& TextureData);
-	bool HasTextureData(std::string TextureName);
+	FPTextureData& GetTextureData(const std::string& TextureName);
+	void AddTextureData(const std::string& TextureName, FPTextureData& TextureData);
+	bool HasTextureData(const std::string& TextureName);
 	void MakeTexture(FPTextureInfo& TextureInfo);
 
 	//Texture Array
-	FPTextureArrayData& GetTextureArrayData(std::string TextureArrayName);
-	void AddTextureArrayData(std::string TextureArrayName, FPTextureArrayData& TextureArrayData);
-	bool HasTextureArrayData(std::string TextureArrayName);
+	FPTextureArrayData& GetTextureArrayData(const std::string& TextureArrayName);
+	void AddTextureArrayData(const std::string& TextureArrayName, FPTextureArrayData& TextureArrayData);
+	bool HasTextureArrayData(const std::string& TextureArrayName);
 	void MakeTextureArray(FPTextureArrayInfo& TextureInfo);
 
 	//Texture Info
-	FPTextureInfo& GetTextureInfoData(std::string TextureName);
-	void AddTextureInfoData(std::string TextureName, FPTextureInfo& TextureData);
-	bool HasTextureInfoData(std::string TextureName);
+	FPTextureInfo& GetTextureInfoData(const std::string& TextureName);
+	void AddTextureInfoData(const std::string& TextureName, FPTextureInfo& TextureData);
+	bool HasTextureInfoData(const std::string& TextureName);
 
 	//Texture Array Info
-	FPTextureArrayInfo& GetTextureArrayInfoData(std::string TextureArrayName);
-	void AddTextureArrayInfoData(std::string TextureArrayName, FPTextureArrayInfo& TextureArrayData);
-	bool HasTextureArrayInfoData(std::string TextureArrayName);
+	FPTextureArrayInfo& GetTextureArrayInfoData(const std::string& TextureArrayName);
+	void AddTextureArrayInfoData(const std::string& TextureArrayName, FPTextureArrayInfo& TextureArrayData);
+	bool HasTextureArrayInfoData(const std::string& TextureArrayName);
 	
 	//Render Target Texture 2D Info
-	FPRenderTargetTexture2DInfo& GetRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName);
-	void AddRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData);
-	bool HasRenderTargetTexture2DData(std::string RenderTargetTexture2DName);
+	FPRenderTargetTexture2DInfo& GetRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName);
+	void AddRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData);
+	bool HasRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName);
 
 	//Render Target Data
-	FPRenderTargetData& GetRenderTargetData(std::string RenderTargetName);
-	void AddRenderTargetData(std::string RenderTargetName, FPRenderTargetData& RenderTargetData);
-	bool HasRenderTargetData(std::string RenderTargetName);
+	FPRenderTargetData& GetRenderTargetData(const std::string& RenderTargetName);
+	void AddRenderTargetData(const std::string& RenderTargetName, FPRenderTargetData& RenderTargetData);
+	bool HasRenderTargetData(const std::string& RenderTargetName);
 	void MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
 	void MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
 
 //Mip Chain Render Target Data (IBL PrefilteredMap)
-	FPMipChainRenderTargetData& GetMipChainRenderTargetData(std::string RenderTargetName);
-	void AddMipChainRenderTargetData(std::string RenderTargetName, FPMipChainRenderTargetData& RenderTargetData);
-	bool HasMipChainRenderTargetData(std::string RenderTargetName);
+	FPMipChainRenderTargetData& GetMipChainRenderTargetData(const std::string& RenderTargetName);
+	void AddMipChainRenderTargetData(const std::string& RenderTargetName, FPMipChainRenderTargetData& RenderTargetData);
+	bool HasMipChainRenderTargetData(const std::string& RenderTargetName);
 
 	//Mip Chain Render Target Texture 2D Info (범용 AssetManager 운용 함수)
-	FPMipChainRenderTargetTexture2DInfo& GetMipChainRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName);
-	void AddMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData);
-	bool HasMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName);
+	FPMipChainRenderTargetTexture2DInfo& GetMipChainRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName);
+	void AddMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData);
+	bool HasMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName);
 
 	void MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo);
 
@@ -290,41 +290,41 @@ public:
 	std::vector<FPPendingIBLBakeRequest> ConsumePendingIBLBakeRequests();
 
 	//BRDF_LUT 자원 소실 대응용 저장소 (복구시 Renderer BakeBRDFLUT를 다시 호출)
-	bool HasLoadedBRDFLUT(std::string Name);
-	std::string& GetLoadedBRDFLUT(std::string Name);
-	void AddLoadedBRDFLUT(std::string Name);
+	bool HasLoadedBRDFLUT(const std::string& Name);
+	std::string& GetLoadedBRDFLUT(const std::string& Name);
+	void AddLoadedBRDFLUT(const std::string& Name);
 
 	//IBL 자원 소실 대응용 저장소 (BakeQueue에 다시 넣을 때 사용)
-	bool HasLoadedIrradianceMap(std::string Name);
-	std::string& GetLoadedIrradianceMap(std::string Name);
-	void AddLoadedIrradianceMap(std::string Name, std::string SourceSphereMap);
+	bool HasLoadedIrradianceMap(const std::string& Name);
+	std::string& GetLoadedIrradianceMap(const std::string& Name);
+	void AddLoadedIrradianceMap(const std::string& Name, const std::string& SourceSphereMap);
 
-	bool HasLoadedPrefilteredMap(std::string Name);
-	std::string& GetLoadedPrefilteredMap(std::string Name);
-	void AddLoadedPrefilteredMap(std::string Name, std::string SourceSphereMap);
+	bool HasLoadedPrefilteredMap(const std::string& Name);
+	std::string& GetLoadedPrefilteredMap(const std::string& Name);
+	void AddLoadedPrefilteredMap(const std::string& Name, const std::string& SourceSphereMap);
 
 	//DepthStencil Info
-	FPDepthStencilInfo& GetDepthStencilInfoData(std::string DepthStencilName);
-	void AddDepthStencilInfoData(std::string DepthStencilName, FPDepthStencilInfo& DepthStencilyData);
-	bool HasDepthStencilInfoData(std::string DepthStencilName);
+	FPDepthStencilInfo& GetDepthStencilInfoData(const std::string& DepthStencilName);
+	void AddDepthStencilInfoData(const std::string& DepthStencilName, FPDepthStencilInfo& DepthStencilyData);
+	bool HasDepthStencilInfoData(const std::string& DepthStencilName);
 
 	//DepthStencil Data
-	FPDepthStencilData& GetDepthStencilData(std::string DepthStencilName);
-	void AddDepthStencilData(std::string DepthStencilName, FPDepthStencilData& TextureData);
-	bool HastDepthStencilData(std::string DepthStencilName);
+	FPDepthStencilData& GetDepthStencilData(const std::string& DepthStencilName);
+	void AddDepthStencilData(const std::string& DepthStencilName, FPDepthStencilData& TextureData);
+	bool HastDepthStencilData(const std::string& DepthStencilName);
 	void MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
 	void MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
 	std::unordered_map<std::string, FPDepthStencilData>& GetDepthStencilDataMap(); //살짝 아쉬움
 
 	//DepthStencil Array Info
-	FPDepthStencilArrayInfo& GetDepthStencilArrayInfoData(std::string DepthStencilArrayName);
-	void AddDepthStencilArrayInfoData(std::string DepthStencilArrayName, FPDepthStencilArrayInfo& DepthStencilArrayInfo);
-	bool HasDepthStencilArrayInfoData(std::string DepthStencilArrayName);
+	FPDepthStencilArrayInfo& GetDepthStencilArrayInfoData(const std::string& DepthStencilArrayName);
+	void AddDepthStencilArrayInfoData(const std::string& DepthStencilArrayName, FPDepthStencilArrayInfo& DepthStencilArrayInfo);
+	bool HasDepthStencilArrayInfoData(const std::string& DepthStencilArrayName);
 
 	//DepthStencil Array Data
-	FPDepthStencilArrayData& GetDepthStencilArrayData(std::string DepthStencilArrayName);
-	void AddDepthStencilArrayData(std::string DepthStencilArrayName, FPDepthStencilArrayData& DepthStencilArrayData);
-	bool HasDepthStencilArrayData(std::string DepthStencilArrayName);
+	FPDepthStencilArrayData& GetDepthStencilArrayData(const std::string& DepthStencilArrayName);
+	void AddDepthStencilArrayData(const std::string& DepthStencilArrayName, FPDepthStencilArrayData& DepthStencilArrayData);
+	bool HasDepthStencilArrayData(const std::string& DepthStencilArrayName);
 	void MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencilArrayInfo);
 	std::unordered_map<std::string, FPDepthStencilArrayData>& GetDepthStencilArrayDataMap();
 
@@ -334,67 +334,67 @@ public:
 
 
 	//DepthStencilState Info
-	FPDepthStencilStateInfo& GetDepthStencilStateInfoData(std::string DepthStencilStateName);
-	void AddDepthStencilStateInfoData(std::string DepthStencilStateName, FPDepthStencilStateInfo& DepthStencilStateData);
-	bool HasDepthStencilStateInfoData(std::string DepthStencilStateName);
+	FPDepthStencilStateInfo& GetDepthStencilStateInfoData(const std::string& DepthStencilStateName);
+	void AddDepthStencilStateInfoData(const std::string& DepthStencilStateName, FPDepthStencilStateInfo& DepthStencilStateData);
+	bool HasDepthStencilStateInfoData(const std::string& DepthStencilStateName);
 
 	//DepthStencilState Data
-	FPDepthStencilStateData& GetDepthStencilStateData(std::string DepthStencilStateName);
-	void AddDepthStencilStateData(std::string DepthStencilStateName, FPDepthStencilStateData& DepthStencilStateData);
-	bool HasDepthStencilStateData(std::string DepthStencilStateName);
+	FPDepthStencilStateData& GetDepthStencilStateData(const std::string& DepthStencilStateName);
+	void AddDepthStencilStateData(const std::string& DepthStencilStateName, FPDepthStencilStateData& DepthStencilStateData);
+	bool HasDepthStencilStateData(const std::string& DepthStencilStateName);
 	void MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo);
 
 	//BlendState Info
-	FPBlendStateInfo& GetBlendStateInfoData(std::string BlendStateName);
-	void AddBlendStateInfoData(std::string BlendStateName, FPBlendStateInfo& BlendStateInfoData);
-	bool HasBlendStateInfoData(std::string BlendStateName);
+	FPBlendStateInfo& GetBlendStateInfoData(const std::string& BlendStateName);
+	void AddBlendStateInfoData(const std::string& BlendStateName, FPBlendStateInfo& BlendStateInfoData);
+	bool HasBlendStateInfoData(const std::string& BlendStateName);
 
 	//BlendState Data
-	FPBlendStateData& GetBlendStateData(std::string BlendStateName);
-	void AddBlendStateData(std::string BlendStateName, FPBlendStateData& BlendStateData);
-	bool HasBlendStateData(std::string BlendStateName);
+	FPBlendStateData& GetBlendStateData(const std::string& BlendStateName);
+	void AddBlendStateData(const std::string& BlendStateName, FPBlendStateData& BlendStateData);
+	bool HasBlendStateData(const std::string& BlendStateName);
 	void MakeBlendState(FPBlendStateInfo& BlendStateInfo);
 
 	//RasterizerState Info
-	FPRasterizerStateInfo& GetRasterizerStateInfoData(std::string RasterizerStateName);
-	void AddRasterizerStateInfoData(std::string RasterizerStateName, FPRasterizerStateInfo& RasterizerStateInfoData);
-	bool HasRasterizerStateInfoData(std::string RasterizerStateName);
+	FPRasterizerStateInfo& GetRasterizerStateInfoData(const std::string& RasterizerStateName);
+	void AddRasterizerStateInfoData(const std::string& RasterizerStateName, FPRasterizerStateInfo& RasterizerStateInfoData);
+	bool HasRasterizerStateInfoData(const std::string& RasterizerStateName);
 
 	//RasterizerState Data
-	FPRasterizerStateData& GetRasterizerStateData(std::string RasterizerStateName);
-	void AddRasterizerStateData(std::string RasterizerStateName, FPRasterizerStateData& RasterizerStateData);
-	bool HasRasterizerStateData(std::string RasterizerStateName);
+	FPRasterizerStateData& GetRasterizerStateData(const std::string& RasterizerStateName);
+	void AddRasterizerStateData(const std::string& RasterizerStateName, FPRasterizerStateData& RasterizerStateData);
+	bool HasRasterizerStateData(const std::string& RasterizerStateName);
 	void MakeRasterizerState(FPRasterizerStateInfo& RasterizerStateInfo);
 
 	//SamplerState Info
-	FPSamplerStateInfo& GetSamplerStateInfoData(std::string SamplerStateName);
-	void AddSamplerStateInfoData(std::string SamplerStateName, FPSamplerStateInfo& SamplerStateInfoData);
-	bool HasSamplerStateInfoData(std::string SamplerStateName);
+	FPSamplerStateInfo& GetSamplerStateInfoData(const std::string& SamplerStateName);
+	void AddSamplerStateInfoData(const std::string& SamplerStateName, FPSamplerStateInfo& SamplerStateInfoData);
+	bool HasSamplerStateInfoData(const std::string& SamplerStateName);
 
 	//SamplerState Data
-	FPSamplerStateData& GetSamplerStateData(std::string SamplerStateName);
-	void AddSamplerStateData(std::string SamplerStateName, FPSamplerStateData& SamplerStateData);
-	bool HasSamplerStateData(std::string SamplerStateName);
+	FPSamplerStateData& GetSamplerStateData(const std::string& SamplerStateName);
+	void AddSamplerStateData(const std::string& SamplerStateName, FPSamplerStateData& SamplerStateData);
+	bool HasSamplerStateData(const std::string& SamplerStateName);
 	void MakeSamplerState(FPSamplerStateInfo& SamplerStateInfo);
 
 	//Material Info
-	FPMaterialData& GetMaterialData(std::string MaterialName);
-	void AddMaterialData(std::string MaterialName, FPMaterialData& MaterialData);
-	bool HasMaterialData(std::string MaterialName);
+	FPMaterialData& GetMaterialData(const std::string& MaterialName);
+	void AddMaterialData(const std::string& MaterialName, FPMaterialData& MaterialData);
+	bool HasMaterialData(const std::string& MaterialName);
 
 	//Material
 	//bPostProcess = true : Vertex Shader를 Built-In "DefaultQuad2DVertexShader"로 고정 (Material JSON의 VertexShader는 무시)
-	FPMaterialInterface* MakeMaterial(std::string MaterialName, bool bPostProcess = false);
+	FPMaterialInterface* MakeMaterial(const std::string& MaterialName, bool bPostProcess = false);
 
 	//Sound Info
-	FPSoundInfo& GetSoundInfoData(std::string SoundName);
-	void AddSoundInfoData(std::string SoundName, FPSoundInfo& SoundInfo);
-	bool HasSoundInfoData(std::string SoundName);
+	FPSoundInfo& GetSoundInfoData(const std::string& SoundName);
+	void AddSoundInfoData(const std::string& SoundName, FPSoundInfo& SoundInfo);
+	bool HasSoundInfoData(const std::string& SoundName);
 
 	//Sound
 	void MakeSound(FPSoundInfo& SoundInfo);
-	FPSoundData& GetSoundData(std::string SoundName);
-	bool HasSoundData(std::string SoundName);
+	FPSoundData& GetSoundData(const std::string& SoundName);
+	bool HasSoundData(const std::string& SoundName);
 	void ReleaseSoundData(std::string SoundName);
 
 	//GameSetting
@@ -403,35 +403,35 @@ public:
 	FPGameSettingData* GetGameSettingData();
 
 	//Level
-	bool HasLevelData(std::string LevelName);
-	void AddLevelData(std::string LevelName, FPActorData* ActorData);
-	std::vector<FPActorData>& GetLevelData(std::string LevelName);
+	bool HasLevelData(const std::string& LevelName);
+	void AddLevelData(const std::string& LevelName, FPActorData* ActorData);
+	std::vector<FPActorData>& GetLevelData(const std::string& LevelName);
 
 	//GameMode
-	void AddGameModeData(std::string LevelName, std::string GameModeName);
-	std::string GetGameModeData(std::string LevelName);
+	void AddGameModeData(const std::string& LevelName, const std::string& GameModeName);
+	std::string GetGameModeData(const std::string& LevelName);
 
 
 	//Shader
 	//Vertext
-	FPVertexShaderData& GetVertexShaderData(std::string VertexShaderName);
-	void AddVertexShaderData(std::string VertexShaderName, FPVertexShaderData& VertexShaderData);
-	bool HasVertexShaderData(std::string VertexShaderName);
+	FPVertexShaderData& GetVertexShaderData(const std::string& VertexShaderName);
+	void AddVertexShaderData(const std::string& VertexShaderName, FPVertexShaderData& VertexShaderData);
+	bool HasVertexShaderData(const std::string& VertexShaderName);
 
 	//Shader객체 생성
-	bool HasVertexShader(std::string ShaderName);
-	void AddVertexShader(std::string ShaderName, void* VertexShader, void* VSCode, void* VBLayout);
+	bool HasVertexShader(const std::string& ShaderName);
+	void AddVertexShader(const std::string& ShaderName, void* VertexShader, void* VSCode, void* VBLayout);
 	//VertexShader , VSCode, VBLayout
-	std::tuple<void*, void*, void*> GetVertexShader(std::string ShaderName);
+	std::tuple<void*, void*, void*> GetVertexShader(const std::string& ShaderName);
 
 	//pixel
-	FPPixelShaderData& GetPixelShaderData(std::string PixelShaderName);
-	void AddPixelShaderData(std::string PixelShaderName, FPPixelShaderData& PixelShaderData);
-	bool HasPixelShaderData(std::string PixelShaderName);
+	FPPixelShaderData& GetPixelShaderData(const std::string& PixelShaderName);
+	void AddPixelShaderData(const std::string& PixelShaderName, FPPixelShaderData& PixelShaderData);
+	bool HasPixelShaderData(const std::string& PixelShaderName);
 
 	//Shader 객체 생성
-	bool HasPixelShader(std::string ShaderName);
-	void AddPixelShader(std::string ShaderName, void* PixelShader, void* PSCode);
+	bool HasPixelShader(const std::string& ShaderName);
+	void AddPixelShader(const std::string& ShaderName, void* PixelShader, void* PSCode);
 	//PixelShader, PSCode
-	std::pair<void*, void*> GetPixelShader(std::string ShaderName);
+	std::pair<void*, void*> GetPixelShader(const std::string& ShaderName);
 };

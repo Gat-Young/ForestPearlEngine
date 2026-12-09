@@ -1,0 +1,14 @@
+{
+    "Name": "shipPinnacePBR_geo_ship_pinnace_rigging_foretopsail_StaticMesh",
+    "NodeName": "shipPinnacePBR_geo_ship_pinnace_rigging_foretopsail",
+    "MeshData": [
+        {
+            "Path": "KM/shipPinnacePBR/shipPinnacePBR.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "shipPinnacePBR_ship_pinnace_rigging_geo_ship_pinnace_rigging_foretopsail_StaticMesh_MaterialInstance"
+    }
+}

@@ -180,6 +180,7 @@
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\ShipPinnacePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh" />
   </ItemGroup>
   <ItemGroup>
@@ -206,6 +207,7 @@
     <None Include="Assets\Shader\KM\FrigatePBRPixelShader.json" />
     <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json" />
     <None Include="Assets\Shader\KM\R8AlbedoPBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\ShipPinnacePBRPixelShader.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />

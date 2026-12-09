@@ -5,9 +5,12 @@
 //흑백 맵(metal / rough / alpha)은 WIC 가 R 채널 하나로 올리므로 .r 만 쓴다
 //최종값 = 텍스처 × Material 상수 (PBR.hlsli) → 텍스처 값 그대로 쓰려면 Material.Metallic / Material.Roughness = 1
 
-//PBR 라이팅 연산 (내부에서 BumpMapping.hlsli / LightData.hlsli / IBL.hlsli를 포함)
+//PBR 라이팅 연산 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
 #include "PBR.hlsli"
+
+//IBL(환경광) 연산 : PBR.hlsli는 Direct Lighting만 계산하므로, Ambient는 쓰는 쪽에서 직접 include
+#include "IBL.hlsli"
 
 //Shadow 운용
 #include "CascadeShadow.hlsli"
@@ -95,5 +98,14 @@ float4 PS_Main(
     //Cascade Shadow : DirectLighting에만 곱해지도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
     float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
 
-    return CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow);
+    //CalculatePBR은 Direct Lighting만 계산해서 out으로 넘겨준다 (IBL은 더 이상 내부에서 계산하지 않음)
+    float3 DirectLighting, Emissive;
+    float PBRAlpha;    //위의 Alpha(컷아웃)와 이름이 겹쳐서 따로
+    CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow, DirectLighting, Emissive, PBRAlpha);
+
+    //Ambient(IBL)는 CalculatePBR과 동일한 원본 Surface 데이터를 그대로 넘겨받는 CalculatePBRIBL로 별도 계산
+    float3 IBL = CalculatePBRIBL(SurfaceData, posv, N, T, mWV, mView, mInverseView);
+    float3 IndirectLighting = IBL * LightColor.rgb * LightIntensity;
+
+    return float4(DirectLighting + IndirectLighting + Emissive, PBRAlpha);
 }

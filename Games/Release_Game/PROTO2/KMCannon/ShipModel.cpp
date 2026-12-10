@@ -1,6 +1,4 @@
-#include "ShipModel.h"
-#include "ForestPearlEngine/FPGameInstance.h"
-#include "ForestPearlEngine/FPAssetManager.h"
+﻿#include "ShipModel.h"
 #include "EnemyShip.h"
 #include "CannonFireFX.h"
 #include "CannonBall.h"
@@ -45,15 +43,15 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 		return Types;
 	}
 
-	for (const nlohmann::json& J : Json["Ships"])
+	for (const nlohmann::json& Entry : Json["Ships"])
 	{
 		FShipType T;
 
-		T.Id = J.get<std::string>();
-		if (Json.contains("BuoyancyFiles") && Json["BuoyancyFiles"].is_object())
-			T.BuoyancyFile = Json["BuoyancyFiles"].value(T.Id, T.BuoyancyFile);
-
+		const nlohmann::json J = Entry.is_string() ? nlohmann::json{{"Id", Entry}} : Entry;
+		if (!J.is_object()) continue;
 		T.Id = J.value("Id", std::string());
+		if (T.Id.empty()) continue;
+
 		T.BowTexture = J.value("BowTexture", std::string("ShipBowWaveFoam"));
 		T.BowWidth = J.value("BowWidth", T.BowWidth);
 		T.BowAhead = J.value("BowAhead", T.BowAhead);
@@ -330,124 +328,6 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 {
 	FTransform T = GetActorTransform();
 	return Rotate(Conjugate(T.QuaternionRotation), WorldPoint - T.Location);
-}
-
-void ShipModel::LoadBuoyancyPoints()
-{
-	auto& V = Variants[Current];
-	const auto& Type = GetShipTypes()[Current];
-	auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	const auto Mount = RootComponent->GetRelativeTransform();
-	const auto ModelToShip = MatrixScaling(Mount.Scale) * MatrixRotationQuaternion(FromEuler(BaseRotation))
-		* MatrtixTranslation(Mount.Location);
-	FPBoxSphereBounds Box{};
-	bool HasBounds = false;
-	for (size_t i = 0; i < V.Meshes.size(); ++i)
-	{
-		const auto& Mesh = Assets->GetStaticMeshData_(Type.MeshNames[i]);
-		const auto& LocalBox = Assets->GetMeshData(Mesh.NodeName).BoundingBox;
-		const auto T = V.Meshes[i]->GetRelativeTransform();
-		const auto MeshToShip = MatrixScaling(T.Scale) * MatrixRotationQuaternion(T.QuaternionRotation)
-			* MatrtixTranslation(T.Location) * ModelToShip;
-		const auto Bounds = TransformBounds(BoundsFromAABB(LocalBox), MeshToShip);
-		Box = HasBounds ? CombineBounds(Box, Bounds) : Bounds;
-		HasBounds = true;
-	}
-	if (!HasBounds) return;
-	const auto Min = Box.Origin - Box.BoxExtent, Max = Box.Origin + Box.BoxExtent;
-	auto& Hull = V.Hull;
-	auto& Points = Hull.Points;
-	Points[0].BaseLocalPosition = {Box.Origin.x, Min.y, Max.z};
-	Points[1].BaseLocalPosition = Min;
-	Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
-	const auto Json = ReadJson("Model/KM/" + Type.Id + "/" + Type.BuoyancyFile);
-	const auto ReadAngleLimit = [&](const char* Key, float Default) {
-		if (!Json.contains(Key) || !Json[Key].is_number()) return Default;
-		const float Degrees = Json[Key].get<float>();
-		return std::isfinite(Degrees) && Degrees >= 0 && Degrees <= 90 ? Degrees : Default;
-	};
-	Hull.MaxPitchDegrees = ReadAngleLimit("MaxPitchDegrees", Hull.MaxPitchDegrees);
-	Hull.MaxRollDegrees = ReadAngleLimit("MaxRollDegrees", Hull.MaxRollDegrees);
-	if (Json.contains("PointScale") && Json["PointScale"].is_number())
-	{
-		const float Scale = Json["PointScale"].get<float>();
-		if (std::isfinite(Scale) && Scale > 0) Hull.PointScale = Scale;
-	}
-	if (Json.contains("ReferenceDraft") && Json["ReferenceDraft"].is_number())
-	{
-		const float Draft = Json["ReferenceDraft"].get<float>();
-		if (std::isfinite(Draft) && Draft > 0) Hull.ReferenceDraft = Draft;
-	}
-	Hull.CenterOfMass = (Points[0].BaseLocalPosition + Points[1].BaseLocalPosition
-		+ Points[2].BaseLocalPosition) * (1.0f / 3);
-	Hull.CenterOfMass.y += Hull.ReferenceDraft * 0.5f;
-	if (Json.contains("CenterOfMass"))
-	{
-		const auto& C = Json["CenterOfMass"];
-		if (C.is_array() && C.size() == 3 && C[0].is_number() && C[1].is_number() && C[2].is_number())
-			Hull.CenterOfMass = {C[0].get<float>(), C[1].get<float>(), C[2].get<float>()};
-	}
-	if (Json.contains("InertiaScale"))
-	{
-		const auto& S = Json["InertiaScale"];
-		if (S.is_array() && S.size() == 2 && S[0].is_number() && S[1].is_number())
-		{
-			const float Pitch = S[0].get<float>(), Roll = S[1].get<float>();
-			if (Pitch > 0 && Roll > 0 && std::isfinite(Pitch) && std::isfinite(Roll))
-				Hull.InertiaScale = {Pitch, Roll};
-		}
-	}
-	const char* Keys[] = {"Front", "BackLeft", "BackRight"};
-	for (size_t i = 0; i < Points.size(); ++i)
-	{
-		if (!Json.contains(Keys[i]) || !Json[Keys[i]].is_object()) continue;
-		const auto& J = Json[Keys[i]];
-		auto& P = Points[i];
-		if (J.contains("OffsetX") && J["OffsetX"].is_number()) P.OffsetX = J["OffsetX"].get<float>();
-		if (J.contains("OffsetZ") && J["OffsetZ"].is_number()) P.OffsetZ = J["OffsetZ"].get<float>();
-	}
-	V.HasBuoyancyPoints = true;
-}
-
-const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
-{
-	const auto* Hull = GetBuoyancyHull();
-	return Hull ? &Hull->Points : nullptr;
-}
-
-const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
-{
-	return !Variants.empty() && Cur().HasBuoyancyPoints ? &Cur().Hull : nullptr;
-}
-
-FPVector3 ShipModel::GetBuoyancyPivot() const
-{
-	return RootComponent->GetRelativeTransform().Location;
-}
-
-FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const
-{
-	if (const auto* Hull = GetBuoyancyHull())
-		Degrees = Clamp(Degrees, -Hull->MaxRollDegrees, Hull->MaxRollDegrees);
-	const auto Base = FromEuler(BaseRotation);
-	return Base * FromEuler({0, 0, Degrees}) * Conjugate(Base);
-}
-
-void ShipModel::SetRoll(float Degrees, FPQuaternion WaveTilt)
-{
-	auto Tilt = WaveTilt * GetSteeringRoll(Degrees);
-	if (const auto* Hull = GetBuoyancyHull())
-	{
-		// Also bound steering when the ocean is inactive and the solver supplies no tilt.
-		auto Euler = Tilt.ToEuler();
-		if (std::abs(Euler.x) > Hull->MaxPitchDegrees || std::abs(Euler.z) > Hull->MaxRollDegrees)
-		{
-			Euler.x = Clamp(Euler.x, -Hull->MaxPitchDegrees, Hull->MaxPitchDegrees);
-			Euler.z = Clamp(Euler.z, -Hull->MaxRollDegrees, Hull->MaxRollDegrees);
-			Tilt = FromEuler(Euler);
-		}
-	}
-	RootComponent->SetRelativeRotation((Tilt * FromEuler(BaseRotation)).ToEuler());
 }
 
 //엔진 오일러 = 롤(z) 먼저 → 피치 → 요 : z 에 더하면 모델 자신의 앞뒤 축으로 기욺

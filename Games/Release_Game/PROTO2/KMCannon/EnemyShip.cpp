@@ -1,6 +1,5 @@
 ﻿#include "EnemyShip.h"
 #include "ShipModel.h"
-#include "../AOcean.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
@@ -21,8 +20,7 @@ void EnemyShip::Initialize()
 
 void EnemyShip::BeginPlay()
 {
-	if (auto* Ocean = static_cast<AOcean*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "AOcean")))
-		Buoyancy.SetOcean(Ocean->GetOceanComponent());
+	Buoyancy.BindOcean();
 	Leader = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
 	Relative = GetActorLocation();
 	if (Leader != nullptr) Relative = Relative - Leader->GetActorLocation();
@@ -42,14 +40,7 @@ void EnemyShip::Tick()
 		if (EntryTime >= EntryDuration) EntryDuration = 0;
 	}
 	SetSailingLocation(Pos);
-	if (Model)
-	{
-		float HeightChange = 0;
-		if (Buoyancy.Solve(Model->GetBuoyancyHull(), Model->GetBuoyancyPivot(), {},
-			GetWorld()->GetGameTimer()->TotalTime(), dt, WaveTilt, HeightChange))
-			Root->AddWorldOffset({0, HeightChange, 0});
-		Model->SetRoll(0, WaveTilt);
-	}
+	Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 
 	if (bAIActive) AI->Tick(dt);
 	__super::Tick();

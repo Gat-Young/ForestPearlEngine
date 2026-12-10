@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "ForestPearlEngine/FPBuoyancyComponent.h"
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
@@ -15,7 +16,6 @@ class CannonFireFX;
 //  Model/KM/<id>/Camera.json · Cannon_Muzzles.json, StaticMesh · Material · Texture/KM/<id>/
 struct FShipType
 {
-	std::string BuoyancyFile = "Buoyancy.json";
 	std::string Id;							//폴더 이름 (frigate, turtleship …)
 	std::vector<std::string> MeshFiles;		//StaticMesh/KM/<id>/ 안 메쉬 json 파일 이름 (로더가 읽음)
 	std::vector<std::string> MeshNames;		//그 안의 "Name" (컴포넌트가 이 이름으로 메쉬를 찾음)
@@ -104,10 +104,7 @@ public:
 	const FPBuoyancyHull* GetBuoyancyHull() const;
 	FPVector3 GetBuoyancyPivot() const;
 	FPQuaternion GetSteeringRoll(float Degrees) const;
-	void SetRoll(float Degrees, FPQuaternion WaveTilt = {});				//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)
-
-
-
+	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
 
 	bool IsShown() const { return bShown; }
 	FPBoxSphereBounds GetHullBounds() const;	//지금 종류 메쉬들을 합친 상자 (모델 기준, 모델 크기는 안 곱함). 물거품 크기 · 자리용

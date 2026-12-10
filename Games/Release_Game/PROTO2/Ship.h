@@ -3,7 +3,7 @@
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "ForestPearlEngine/FTransform.h"
-#include "ForestPearlEngine/FPBuoyancyComponent.h"
+#include "KMCannon/ShipBuoyancy.h"
 #include "KMCannon/ShipWeapons.h"
 #include "KMCannon/KMGameState.h"
 #include <vector>
@@ -32,8 +32,7 @@ class Ship : public FPPawn
 {
 private:
 	// 부력 컴포넌트
-	FPBuoyancyComponent Buoyancy{this};
-	FPQuaternion WaveTilt;
+	ShipBuoyancy Buoyancy{this};
 
 	FTransform InitialShipTransform;	// 처음 배 위치·회전·크기
 	FTransform InitialArmTransform;		// 처음 스프링암 상대 위치·회전·크기

@@ -42,6 +42,14 @@ void EnemyShip::Tick()
 		if (EntryTime >= EntryDuration) EntryDuration = 0;
 	}
 	SetSailingLocation(Pos);
+	if (Model)
+	{
+		float HeightChange = 0;
+		if (Buoyancy.Solve(Model->GetBuoyancyHull(), Model->GetBuoyancyPivot(), {},
+			GetWorld()->GetGameTimer()->TotalTime(), dt, WaveTilt, HeightChange))
+			Root->AddWorldOffset({0, HeightChange, 0});
+		Model->SetRoll(0, WaveTilt);
+	}
 
 	if (bAIActive) AI->Tick(dt);
 	__super::Tick();
@@ -54,18 +62,7 @@ void EnemyShip::SetShown(bool bShown)
 
 void EnemyShip::SetSailingLocation(const FPVector3& Position)
 {
-	SetActorLocation(Position);
-	if (!Model) return;
-
-	const auto* Points = Model->GetBuoyancyPoints();
-	float HeightChange = 0;
-	if (Points && Buoyancy.Solve(*Points, Model->GetBuoyancyPivot(), {},
-		GetWorld()->GetGameTimer()->TotalTime(), WaveTilt, HeightChange))
-		Root->AddWorldOffset({0, HeightChange, 0});
-	else
-		WaveTilt = {};
-
-	Model->SetRoll(0, WaveTilt);
+	SetActorLocation({Position.x, GetActorLocation().y, Position.z});
 }
 
 void EnemyShip::SetAIActive(bool bActive)

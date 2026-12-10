@@ -53,7 +53,7 @@ protected:
 	{
 		std::vector<FPStaticMeshComponent*> Meshes;
 		std::vector<Muzzle> Muzzles;
-		FPBuoyancyPoints Points{};
+		FPBuoyancyHull Hull{};
 		bool HasBuoyancyPoints = false;
 		float FireArc = 0.707f;					//FireAt : cos(반각). 포가 향한 방향 수로 정함 : 4방향 = cos 45°, 2방향 = cos 90°
 		std::vector<FCameraPreset> Camera;		//플레이어일 때 Ship 에 넘김 (비면 Ship 기본값)
@@ -91,6 +91,7 @@ public:
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
 	const FPBuoyancyPoints* GetBuoyancyPoints() const;
+	const FPBuoyancyHull* GetBuoyancyHull() const;
 	FPVector3 GetBuoyancyPivot() const;
 	FPQuaternion GetSteeringRoll(float Degrees) const;
 	void SetRoll(float Degrees, FPQuaternion WaveTilt = {});				//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)

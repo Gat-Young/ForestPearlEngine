@@ -1,4 +1,7 @@
 {
+  "ReferenceDraft": 0.5,
+  "CenterOfMass": null,
+  "InertiaScale": [1.0, 1.0],
   "Front":     { "OffsetX": 0, "OffsetZ": 0 },
   "BackLeft":  { "OffsetX": 0, "OffsetZ": 0 },
   "BackRight": { "OffsetX": 0, "OffsetZ": 0 }

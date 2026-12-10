@@ -55,6 +55,7 @@ void Ship::ResetToStart()
 	ClearCameraTurn();
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
 	ShipRoll = 0.0f;
+	Buoyancy.ResetMotion();
 	WaveTilt = {};
 	if (Model != nullptr) Model->SetRoll(0.0f);
 }
@@ -247,9 +248,9 @@ void Ship::Tick()
 	if (Model)
 	{
 		float HeightChange = 0;
-		const auto* Points = Model->GetBuoyancyPoints();
-		if (Points && Buoyancy.Solve(*Points, Model->GetBuoyancyPivot(), Model->GetSteeringRoll(ShipRoll),
-			GetWorld()->GetGameTimer()->TotalTime(), WaveTilt, HeightChange))
+		auto* Timer = GetWorld()->GetGameTimer();
+		if (Buoyancy.Solve(Model->GetBuoyancyHull(), Model->GetBuoyancyPivot(), Model->GetSteeringRoll(ShipRoll),
+			Timer->TotalTime(), Timer->DeltaTime(), WaveTilt, HeightChange))
 			RootComponent->AddWorldOffset({0, HeightChange, 0});
 		else
 			WaveTilt = {};

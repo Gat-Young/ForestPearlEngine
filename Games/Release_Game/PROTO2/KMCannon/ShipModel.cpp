@@ -308,16 +308,42 @@ void ShipModel::LoadBuoyancyPoints()
 	}
 	if (!HasBounds) return;
 	const auto Min = Box.Origin - Box.BoxExtent, Max = Box.Origin + Box.BoxExtent;
-	V.Points[0].BaseLocalPosition = {Box.Origin.x, Min.y, Max.z};
-	V.Points[1].BaseLocalPosition = Min;
-	V.Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
+	auto& Hull = V.Hull;
+	auto& Points = Hull.Points;
+	Points[0].BaseLocalPosition = {Box.Origin.x, Min.y, Max.z};
+	Points[1].BaseLocalPosition = Min;
+	Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
 	const auto Json = ReadJson("Model/KM/" + Type.Id + "/" + Type.BuoyancyFile);
+	if (Json.contains("ReferenceDraft") && Json["ReferenceDraft"].is_number())
+	{
+		const float Draft = Json["ReferenceDraft"].get<float>();
+		if (std::isfinite(Draft) && Draft > 0) Hull.ReferenceDraft = Draft;
+	}
+	Hull.CenterOfMass = (Points[0].BaseLocalPosition + Points[1].BaseLocalPosition
+		+ Points[2].BaseLocalPosition) * (1.0f / 3);
+	Hull.CenterOfMass.y += Hull.ReferenceDraft * 0.5f;
+	if (Json.contains("CenterOfMass"))
+	{
+		const auto& C = Json["CenterOfMass"];
+		if (C.is_array() && C.size() == 3 && C[0].is_number() && C[1].is_number() && C[2].is_number())
+			Hull.CenterOfMass = {C[0].get<float>(), C[1].get<float>(), C[2].get<float>()};
+	}
+	if (Json.contains("InertiaScale"))
+	{
+		const auto& S = Json["InertiaScale"];
+		if (S.is_array() && S.size() == 2 && S[0].is_number() && S[1].is_number())
+		{
+			const float Pitch = S[0].get<float>(), Roll = S[1].get<float>();
+			if (Pitch > 0 && Roll > 0 && std::isfinite(Pitch) && std::isfinite(Roll))
+				Hull.InertiaScale = {Pitch, Roll};
+		}
+	}
 	const char* Keys[] = {"Front", "BackLeft", "BackRight"};
-	for (size_t i = 0; i < V.Points.size(); ++i)
+	for (size_t i = 0; i < Points.size(); ++i)
 	{
 		if (!Json.contains(Keys[i]) || !Json[Keys[i]].is_object()) continue;
 		const auto& J = Json[Keys[i]];
-		auto& P = V.Points[i];
+		auto& P = Points[i];
 		if (J.contains("OffsetX") && J["OffsetX"].is_number()) P.OffsetX = J["OffsetX"].get<float>();
 		if (J.contains("OffsetZ") && J["OffsetZ"].is_number()) P.OffsetZ = J["OffsetZ"].get<float>();
 	}
@@ -326,7 +352,13 @@ void ShipModel::LoadBuoyancyPoints()
 
 const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
 {
-	return !Variants.empty() && Cur().HasBuoyancyPoints ? &Cur().Points : nullptr;
+	const auto* Hull = GetBuoyancyHull();
+	return Hull ? &Hull->Points : nullptr;
+}
+
+const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
+{
+	return !Variants.empty() && Cur().HasBuoyancyPoints ? &Cur().Hull : nullptr;
 }
 
 FPVector3 ShipModel::GetBuoyancyPivot() const

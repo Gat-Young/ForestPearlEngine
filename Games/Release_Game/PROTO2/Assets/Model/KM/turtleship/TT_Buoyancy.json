@@ -1,5 +1,8 @@
 {
-  "Front":     { "OffsetX": 0, "OffsetZ": -10 },
-  "BackLeft":  { "OffsetX": 10, "OffsetZ": 0 },
-  "BackRight": { "OffsetX": -10, "OffsetZ": 0 }
+  "ReferenceDraft": 2.5,
+  "CenterOfMass": null,
+  "InertiaScale": [1.0, 1.0],
+  "Front":     { "OffsetX": 0, "OffsetZ": 5 },
+  "BackLeft":  { "OffsetX": -5, "OffsetZ": -5 },
+  "BackRight": { "OffsetX": 5, "OffsetZ": -5 }
 }

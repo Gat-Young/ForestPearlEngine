@@ -6,6 +6,7 @@
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
 
+//"Material.BaseColor": [0.02, 0.22, 0.30, 1.0] ,
 void AOcean::Initialize()
 {
 	OceanComponent = new FPOceanComponent(this);
@@ -16,8 +17,8 @@ void AOcean::Initialize()
 	OceanComponent->SetMaterial(AssetManager->MakeMaterial("BumpWaterMaterial"));
 
 	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(1000);
-	OceanComponent->SetOceanPlaneSize(1000.0f);
+	OceanComponent->SetCells(200);				//
+	OceanComponent->SetOceanPlaneSize(1000.0f); // m단위 한변
 
 	// F10(GameController::ToggleOceanFlat)로 토글되는 Bump 텍스처/Wave 설정 적용. 시작 상태는 Bump 사용(true)
 	SetBumpEnabled(true);
@@ -50,38 +51,38 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 	{
 		// Bump UV 타일링(RepeatCount) + 흐르는 속도(ScrollSpeedU/V) : BumpWaterPixelShader에서 사용
 		WaterBumpParameter BumpParam;
-		BumpParam.RepeatCount = 20.0f;
-		BumpParam.ScrollSpeedU = 0.03f;
-		BumpParam.ScrollSpeedV = 0.02f;
+		BumpParam.RepeatCount = 30.0f;
+		BumpParam.ScrollSpeedU = 0.06f;
+		BumpParam.ScrollSpeedV = 0.04f;
 		OceanComponent->SetWaterBumpParam(0, BumpParam);
 
 		// Gerstner Wave 3개 설정 (dx/dz는 미리 정규화해 둔 방향 벡터)
 		OceanComponent->SetWaveCount(3);
 
 		WaveParameter Wave0;
-		Wave0.dx = 0.958f;
-		Wave0.dz = 0.287f;
-		Wave0.Amplitude = 0.6f;
-		Wave0.Wavelength = 25.0f;
-		Wave0.Steepness = 0.6f;
-		Wave0.Phase = 0.0f;
+		Wave0.dx = 1.0f;
+		Wave0.dz = 0.2f;
+		Wave0.Amplitude = 1.0f;
+		Wave0.Wavelength = 30.0f;
+		Wave0.Steepness = 0.4f;
+		Wave0.Phase = 2.0f;
 		OceanComponent->SetWave(0, Wave0);
 
 		WaveParameter Wave1;
-		Wave1.dx = 2.0f;
-		Wave1.dz = 0.0f;
-		Wave1.Amplitude = 2.0f;
-		Wave1.Wavelength = 25.0f;
-		Wave1.Steepness = 0.5f;
-		Wave1.Phase = 2.0f;
+		Wave1.dx = 0.1f;
+		Wave1.dz = -1.0f;
+		Wave1.Amplitude = 0.5f;
+		Wave1.Wavelength = 28.0f;
+		Wave1.Steepness = 0.2f;
+		Wave1.Phase = 4.0f;
 		OceanComponent->SetWave(1, Wave1);
 
 		WaveParameter Wave2;
-		Wave2.dx = 0.90f;
-		Wave2.dz = -0.50f;
-		Wave2.Amplitude = 1.0f;
-		Wave2.Wavelength = 15.0f;
-		Wave2.Steepness = 1.5f;
+		Wave2.dx = 0.0f;
+		Wave2.dz = 0.1f;
+		Wave2.Amplitude = 0.3f;
+		Wave2.Wavelength = 45.0f;
+		Wave2.Steepness = 0.1f;
 		Wave2.Phase = 2.0f;
 		OceanComponent->SetWave(2, Wave2);
 	}
@@ -109,10 +110,10 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 
 void AOcean::SetBumpTextureEnabled(bool bEnabled)
 {
-	bBumpTextureEnabled = bEnabled;
+	//bBumpTextureEnabled = bEnabled;
 
 	// Wave/WaterBumpParam은 그대로 두고, BumpTex만 실제 OceanBump 텍스처 <-> 범프 영향이 없는 Default_Texture512로 교체
-	OceanComponent->GetMaterial()->SetNamedTexture(FPShaderType::PS, "BumpTex", bEnabled ? "OceanBump" : "Default_Texture512", FPTextureType::Texture2D, 0);
+	//OceanComponent->GetMaterial()->SetNamedTexture(FPShaderType::PS, "BumpTex", bEnabled ? "OceanBump" : "Default_Texture512", FPTextureType::Texture2D, 0);
 }
 
 void AOcean::SetCastShadow(bool bEnabled)

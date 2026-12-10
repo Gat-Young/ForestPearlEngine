@@ -184,6 +184,7 @@ float4 PS_Main(
 
     PBRSurfaceData SurfaceData;
     SurfaceData.BaseColor = col;
+    //SurfaceData.Normal = float4(0.5f, 0.5f, 1.0f, 1.0f);
     SurfaceData.Normal = TexNorm;
     SurfaceData.Metallic = 1.0f;
     SurfaceData.Roughness = 1.0f;
@@ -211,7 +212,7 @@ float4 PS_Main(
     //WorldPos = CalculateFullDistortedShadowPosition(WorldPos, WorldNormal, NormalCenter, ShadowDistortionStrength, ShadowDistortionStrength);
 
     float Shadow = CalculateShadow(WorldPos, posv.z, BumpNormalVS);
-
+    Shadow = lerp(0.5, 1, Shadow);
     //4) 높이맵(BumpTex) 기준 Self-Shadowing (Shadow 결과에 곱해서 사용)
     //NormalBumpUV = uv * NormalBumpParam.RepeatCount이므로, uv가 1 움직일 때 NormalBumpUV는 RepeatCount만큼 움직임
     //(Texel 크기가 아니라 RepeatCount를 넘겨야 함)

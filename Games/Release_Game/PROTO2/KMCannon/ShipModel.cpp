@@ -5,6 +5,9 @@
 #include "CannonFireFX.h"
 #include "CannonBall.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
+#include "ForestPearlEngine/FPStaticMesh.h"
+#include "ForestPearlEngine/FPAssetManager.h"
+#include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FTransform.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -45,9 +48,24 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 	for (const nlohmann::json& J : Json["Ships"])
 	{
 		FShipType T;
+
 		T.Id = J.get<std::string>();
 		if (Json.contains("BuoyancyFiles") && Json["BuoyancyFiles"].is_object())
 			T.BuoyancyFile = Json["BuoyancyFiles"].value(T.Id, T.BuoyancyFile);
+
+		T.Id = J.value("Id", std::string());
+		T.BowTexture = J.value("BowTexture", std::string("ShipBowWaveFoam"));
+		T.BowWidth = J.value("BowWidth", T.BowWidth);
+		T.BowAhead = J.value("BowAhead", T.BowAhead);
+		T.FoamSideOn = J.value("FoamSideOn", T.FoamSideOn);
+		T.FoamSide = J.value("FoamSide", T.FoamSide);
+		T.FoamSideBack = J.value("FoamSideBack", T.FoamSideBack);
+		T.FoamCenterBack = J.value("FoamCenterBack", T.FoamCenterBack);
+		if (J.contains("Offset"))
+		{
+			const nlohmann::json& O = J["Offset"];
+			T.Offset = { O[0].get<float>(), O[1].get<float>(), O[2].get<float>() };
+		}
 
 		//메쉬 = StaticMesh/KM/<id>/ 안의 json 전부. 머티리얼이 없는 보조 오브젝트(Icosphere 등)는 뺌
 		std::filesystem::path Dir = FPPathManager::Get().GetAssetPath("StaticMesh/KM/" + T.Id);
@@ -183,10 +201,12 @@ void ShipModel::Initialize()
 		{
 			FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, Name);
 			Mesh->SetupAttachment(Root);
+			Mesh->SetRelativeLocation(T.Offset);
 			Mesh->SetActive(false);
 			V.Meshes.push_back(Mesh);
 		}
 		LoadMuzzles(T.Id, V);
+		for (Muzzle& M : V.Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
 		V.Camera = ReadCameraPresets(T.Id);
 		Variants.push_back(V);
 	}
@@ -272,11 +292,38 @@ const std::string& ShipModel::GetShipType() const
 	return Current < (int)Types.size() ? Types[Current].Id : None;
 }
 
+const FShipType& ShipModel::GetCurrentType() const
+{
+	static const FShipType None;
+	const std::vector<FShipType>& Types = GetShipTypes();
+	return Current < (int)Types.size() ? Types[Current] : None;
+}
+
 void ShipModel::SetShown(bool bInShown)
 {
 	bShown = bInShown;
 	if (!Variants.empty())
 		for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
+}
+
+FPBoxSphereBounds ShipModel::GetHullBounds() const
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	const std::vector<FShipType>& Types = GetShipTypes();
+	FPBoxSphereBounds Out = { FPVector3(0, 0, 0), FPVector3(1, 1, 1), 1.0f };
+	if (Current >= (int)Types.size()) return Out;
+
+	bool bFirst = true;
+	for (const std::string& Name : Types[Current].MeshNames)
+	{
+		FPStaticMesh* Mesh = AssetManager->GetStaticMeshData(Name);
+		if (Mesh == nullptr) continue;
+		FPBoxSphereBounds B = Mesh->GetBounds();
+		B.Origin = B.Origin + Types[Current].Offset;	//메쉬 컴포넌트도 Offset 만큼 옮겨져 있음
+		Out = bFirst ? B : CombineBounds(Out, B);
+		bFirst = false;
+	}
+	return Out;
 }
 
 FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
@@ -401,6 +448,13 @@ void ShipModel::SetRoll(float Degrees, FPQuaternion WaveTilt)
 		}
 	}
 	RootComponent->SetRelativeRotation((Tilt * FromEuler(BaseRotation)).ToEuler());
+}
+
+//엔진 오일러 = 롤(z) 먼저 → 피치 → 요 : z 에 더하면 모델 자신의 앞뒤 축으로 기욺
+//※ SetActorRotation 은 월드 회전 → 배가 돌거나 움직이면 모델이 따로 놂. 주인 기준(Relative) 으로 넣어야 같이 감
+void ShipModel::SetRoll(float Degrees, float Pitch)
+{
+	RootComponent->SetRelativeRotation({ BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Degrees });
 }
 
 int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)

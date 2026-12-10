@@ -19,6 +19,14 @@ struct FShipType
 	std::string Id;							//폴더 이름 (frigate, turtleship …)
 	std::vector<std::string> MeshFiles;		//StaticMesh/KM/<id>/ 안 메쉬 json 파일 이름 (로더가 읽음)
 	std::vector<std::string> MeshNames;		//그 안의 "Name" (컴포넌트가 이 이름으로 메쉬를 찾음)
+	FPVector3 Offset;						//Ships.json "Offset" : 배 모델 기준 위치 보정 (엔진 축, Y 위). 메쉬 · 포구에 같이 더함
+	std::string BowTexture;					//Ships.json "BowTexture" : 뱃머리 물결 텍스처 = TextureResource/ShipWake/<이름>.png (확장자 뺌). 없으면 ShipBowWaveFoam
+	float BowWidth = 1.8f;					//Ships.json "BowWidth" : 뱃머리 판 폭 = 배 폭 × 이 값. 없으면 1.8
+	float BowAhead = -0.03f;				//Ships.json "BowAhead" : 판 끝을 뱃머리보다 배 길이 × 이 값만큼 앞에 (음수 = 배 안쪽). 없으면 -0.03
+	bool FoamSideOn = true;					//Ships.json "FoamSideOn" : 고물 양 옆 거품 조각을 낼지 (false = 가운데만). 없으면 true
+	float FoamSide = 0.4f;					//Ships.json "FoamSide" : 양 옆 조각 자리 = 배 폭 × 이 값 (가운데에서). 작을수록 배에 가까움. 없으면 0.4
+	float FoamSideBack = 0.0f;				//Ships.json "FoamSideBack" : 양 옆 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로). 없으면 0
+	float FoamCenterBack = 0.0f;			//Ships.json "FoamCenterBack" : 가운데 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로). 없으면 0
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -86,15 +94,25 @@ public:
 	bool SetShipType(const std::string& Id);	//없는 id = false (그대로)
 	void NextShipType(int Dir);					//+1 다음 · -1 이전, 끝을 넘으면 반대 끝으로
 	const std::string& GetShipType() const;
+	const FShipType& GetCurrentType() const;	//지금 종류 (ShipWakeFX 가 BowTexture · BowWidth · BowAhead · FoamSideOn · FoamSide 를 씀)
 	void SaveCameraPresets(const std::vector<FCameraPreset>& Presets);	//지금 종류의 카메라 위치표 교체 + Model/KM/<id>/Camera.json 덮어쓰기
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
+
 	const FPBuoyancyPoints* GetBuoyancyPoints() const;
 	const FPBuoyancyHull* GetBuoyancyHull() const;
 	FPVector3 GetBuoyancyPivot() const;
 	FPQuaternion GetSteeringRoll(float Degrees) const;
 	void SetRoll(float Degrees, FPQuaternion WaveTilt = {});				//모델만 앞뒤 축으로 기울임 (주인 · 카메라는 그대로)
+
+
+
+
+	bool IsShown() const { return bShown; }
+	FPBoxSphereBounds GetHullBounds() const;	//지금 종류 메쉬들을 합친 상자 (모델 기준, 모델 크기는 안 곱함). 물거품 크기 · 자리용
+	void SetRoll(float Degrees, float Pitch = 0.0f);	//모델만 앞뒤 축(롤) · 좌우 축(피치)으로 기울임 (주인 · 카메라는 그대로)
+
 
 	//쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)

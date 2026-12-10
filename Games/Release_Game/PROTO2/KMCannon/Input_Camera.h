@@ -17,7 +17,7 @@ class Ship;
 //    V 누른 채 1 ~ 6        : 지금 모드의 카메라 위치   (숫자 키는 대포 액션에 묶여 있어 Ship::CannonInput 에서 나눔)
 //    F9                     : 배·카메라 처음 상태 (IA_ResetView    → Ship::ResetView)
 //
-//  ※ 왼Shift + ↑↓ = 스프링암 길이 (Ship::CameraMove), 왼Shift + QWEASD = 회전 중심 (매핑 없이 GetAsyncKeyState)
+//  ※ 왼Shift + ↑↓ = 스프링암 길이 (Ship::CameraMove), 왼Ctrl + QWEASD = 회전 중심 (매핑 없이 GetAsyncKeyState)
 //
 namespace Input_Camera
 {

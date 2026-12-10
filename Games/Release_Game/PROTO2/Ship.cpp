@@ -50,14 +50,19 @@ void Ship::ResetToStart()
 	SpringArm->SetRelativeRotation(InitialArmTransform.Rotation);
 	SpringArm->SetRelativeScale3D(InitialArmTransform.Scale);
 	SpringArm->TargetArmLength = InitialArmLength;
-	CameraMode = ECameraMode::ThirdPerson;	// 처음 배치 = 3인칭
+	CameraMode = ECameraMode::FirstPerson;	// 처음 배치 = 3인칭
 
 	ClearCameraTurn();
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
 	ShipRoll = 0.0f;
+
 	Buoyancy.ResetMotion();
 	WaveTilt = {};
-	if (Model != nullptr) Model->SetRoll(0.0f);
+
+	ShipPitch = 0.0f;
+
+	/*if (Model != nullptr) 
+		Model->SetRoll(0.0f);*/
 }
 
 // 카메라 요를 배 요 쪽으로 늦게 따라가게 (화살표 회전량 CameraYawOffset 은 그대로 위에 얹힘)
@@ -99,13 +104,18 @@ void Ship::RecenterCamera(float DeltaTime)
 	}
 }
 
-// ← → 누르는 동안 목표 롤 쪽으로, 놓으면 0 쪽으로 서서히. 모델만 기울어 카메라는 수평 유지
+// ← → 누르는 동안 목표 롤 쪽으로, W 누르는 동안 목표 피치 쪽으로, 놓으면 0 쪽으로 서서히. 모델만 기울어 카메라는 수평 유지
 void Ship::UpdateRoll(float DeltaTime)
 {
 	float Target = -TurnInput * ShipRollMax;	// 도는 쪽 바깥으로 기욺
 	TurnInput = 0.0f;							// 키를 놓으면 Move 가 안 불림 → 다음 프레임 목표 0
 	ShipRoll += (Target - ShipRoll) * (1.0f - expf(-ShipRollRate * DeltaTime));
 
+	float PitchTarget = bForwardInput ? ShipPitchMax : 0.0f;	// W : 앞머리 들림
+	bForwardInput = false;
+	ShipPitch += (PitchTarget - ShipPitch) * (1.0f - expf(-ShipPitchRate * DeltaTime));
+
+	if (Model != nullptr) Model->SetRoll(ShipRoll, ShipPitch);
 }
 
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
@@ -274,9 +284,10 @@ void Ship::UpdateShipSwitch()
 	if (Dir == 0 || bPrev || Model == nullptr)
 		return;
 
-	// 로비에서만 (GameMode 없는 레벨은 항상 허용)
+	// 로비 · 항해 · 전투에서만 (카메라 이동 페이즈는 Camera.json 이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-	if (Mode != nullptr && Mode->GetState().Phase != EPhase::Lobby)
+	EPhase Phase = Mode != nullptr ? Mode->GetState().Phase : EPhase::Lobby;
+	if (IsTransition(Phase) || Phase == EPhase::Result)
 		return;
 
 	Model->NextShipType(Dir);	// 메쉬 · 포구 · Camera.json 함께 바뀜
@@ -305,8 +316,8 @@ void Ship::UpdateCameraSave()
 
 void Ship::Move(FInputValue Value)
 {
-	// 왼Shift 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 배 안 움직임
-	if (IsLShiftDown())
+	// 왼Ctrl 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 배 안 움직임
+	if (IsKeyHeld(VK_LCONTROL))
 	{
 		return;
 	}
@@ -331,6 +342,7 @@ void Ship::Move(FInputValue Value)
 	if (Value.Y > 0.0f)
 	{
 		bSailStopped = false;
+		bForwardInput = true;	// 피치 : Tick 의 UpdateRoll
 	}
 	float Yaw = Rot.y * 3.14159265f / 180.0f;
 	FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
@@ -426,7 +438,7 @@ void Ship::AddArmLength(float Delta)
 
 void Ship::AdjustPivot(float DeltaTime)
 {
-	if (IsLShiftDown() == false)
+	if (IsKeyHeld(VK_LCONTROL) == false)
 	{
 		return;
 	}

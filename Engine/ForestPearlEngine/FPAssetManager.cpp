@@ -10,6 +10,9 @@
 #include "FPStaticMesh.h"
 #include "Renderers/RenderingDevice.h"
 #include "Shader/ShaderFactory.h"
+#include "FPAudioSystem.h"
+#include "Libraries/FMOD/inc/fmod.hpp"
+#include "Libraries/FMOD/inc/fmod_errors.h"
 
 #include "../ForestPearlEngine/Utility/FPSystemTimer.h"
 
@@ -309,6 +312,16 @@ void FPAssetManager::AllAssetDataCreate()
 	}
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakePixelShader() : ", profileID18);
+
+	unsigned int profileID19 = FPSystemTimer::Get().StartProfileTimer();
+
+	//Sound 생성
+	for (auto& [AssetName, Asset] : SoundInfoData)
+	{
+		MakeSound(Asset);
+	}
+
+	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeSound() : ", profileID19);
 }
 
 ////////////////////////////
@@ -2608,6 +2621,114 @@ std::pair<void*, void*> FPAssetManager::GetPixelShader(std::string ShaderName)
 		return {};
 	}
 	return PixelShaderData[ShaderName];
+}
+
+////////////////////////////
+//
+// Sound Info
+//
+FPSoundInfo& FPAssetManager::GetSoundInfoData(std::string SoundName)
+{
+	return this->SoundInfoData[SoundName];
+}
+
+void FPAssetManager::AddSoundInfoData(std::string SoundName, FPSoundInfo& SoundInfo)
+{
+	this->SoundInfoData[SoundName] = SoundInfo;
+}
+
+bool FPAssetManager::HasSoundInfoData(std::string SoundName)
+{
+	if (SoundInfoData.count(SoundName) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+////////////////////////////
+//
+// Sound
+//
+void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
+{
+	if (HasSoundData(SoundInfo.Name))
+	{
+		std::cout << SoundInfo.Name << " : 이미 생성된 Sound입니다." << "\n";
+		return;
+	}
+
+	FPAudioSystem* AudioSystem = static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem());
+
+	if (AudioSystem == nullptr || !AudioSystem->IsInitialized())
+	{
+		std::cout << SoundInfo.Name << " : FMOD System이 초기화되어 있지 않았습니다." << "\n";
+		return;
+	}
+
+	std::string SoundResourcePath = SoundInfo.Path;
+
+	if (SoundInfo.Owner == AssetOwner::Engine)
+	{
+		SoundResourcePath = FPPathManager::Get().GetEngineAssetPath("SoundResource/" + SoundResourcePath);
+	}
+	else
+	{
+		SoundResourcePath = FPPathManager::Get().GetAssetPath("SoundResource/" + SoundResourcePath);
+	}
+
+	FMOD_MODE Mode = SoundInfo.bSpatial ? FMOD_3D : FMOD_2D;
+	Mode |= SoundInfo.bStreaming ? FMOD_CREATESTREAM : FMOD_CREATESAMPLE;
+
+	FMOD::Sound* Sound = nullptr;
+	FMOD_RESULT Result = AudioSystem->GetFMODSystem()->createSound(SoundResourcePath.c_str(), Mode, nullptr, &Sound);
+
+	if (Result != FMOD_OK || Sound == nullptr)
+	{
+		std::cout << SoundResourcePath << " : Sound 로딩이 실패했습니다. (" << FMOD_ErrorString(Result) << ")" << "\n";
+		return;
+	}
+
+	FPSoundData Data;
+	Data.SoundData = Sound;
+
+	this->SoundData[SoundInfo.Name] = Data;
+}
+
+FPSoundData& FPAssetManager::GetSoundData(std::string SoundName)
+{
+	return this->SoundData[SoundName];
+}
+
+bool FPAssetManager::HasSoundData(std::string SoundName)
+{
+	if (SoundData.count(SoundName) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+void FPAssetManager::ReleaseSoundData(std::string SoundName)
+{
+	if (!HasSoundData(SoundName)) return;
+
+	FPAudioSystem* AudioSystem = static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem());
+	if (AudioSystem != nullptr)
+	{
+		//해당 Sound를 사용 중인 Channel을 모두 정지한 다음 해제
+		AudioSystem->StopChannelsUsingSound(SoundData[SoundName].SoundData);
+	}
+
+	FMOD::Sound* Sound = static_cast<FMOD::Sound*>(SoundData[SoundName].SoundData);
+	if (Sound != nullptr)
+	{
+		Sound->release();
+	}
+
+	SoundData.erase(SoundName);
 }
 
 

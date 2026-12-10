@@ -2,7 +2,7 @@
     "Material": {
         "Name": "head_metal_Material",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "FrigatePBRPixelShader",
+        "PixelShader": "R8AlbedoPBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
@@ -54,6 +54,8 @@ private:
 	// ← → 누르는 동안 모델 롤 (놓으면 서서히 0)
 	float TurnInput = 0.0f;			// 이번 프레임 ← → 값 (Move 가 채우고 Tick 이 쓰고 0)
 	float ShipRoll = 0.0f;			// 지금 롤 (도)
+	bool bForwardInput = false;		// 이번 프레임 W 눌림 (Move 가 채우고 Tick 이 쓰고 false)
+	float ShipPitch = 0.0f;			// 지금 피치 (도). W 누르는 동안 앞머리 들림
 	void UpdateRoll(float DeltaTime);
 private:
 
@@ -93,6 +95,8 @@ public:
 	float CameraRecenterRate = 10.0f;		// S : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
 	float ShipRollMax = 8.0f;				// ← → 누르는 동안 기우는 각도 (도). 반대로 기울면 부호 바꾸기
 	float ShipRollRate = 2.0f;				// 기울고 · 원복하는 빠르기 (1/초). 작을수록 묵직
+	float ShipPitchMax = 1.0f;				// W 누르는 동안 앞머리 드는 각도 (도).
+	float ShipPitchRate = 2.0f;				// 들리고 · 원복하는 빠르기 (1/초)
 
 public:
 	Ship() = default;
@@ -114,13 +118,13 @@ public:
 	float ArmLengthMax = 0.0f;		// 길어지는 한계 : Initialize 에서 처음 길이(42)로 채움
 	float ArmZoomSpeed = 20.0f;		// 초당 길이 변화량
 
-	// 회전 중심 이동 (왼Shift + QWEASD)
+	// 회전 중심 이동 (왼Ctrl + QWEASD)
 	float PivotMoveSpeed = 15.0f;	// 초당 이동량
 
 	float GetArmLength() const;
 	FPVector3 GetPivotLocation() const;	// 회전 중심 (CameraPivot 상대 위치)
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
-	void AdjustPivot(float DeltaTime);	// 왼Shift + QWEASD 로 회전 중심 이동
+	void AdjustPivot(float DeltaTime);	// 왼Ctrl + QWEASD 로 회전 중심 이동
 
 	// 카메라 모드 (Tab 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::FirstPerson;
@@ -130,7 +134,7 @@ public:
 	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 화살표 회전 방향만 다름)
 	//   줄을 늘리면 V+4, V+5 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
 	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (ShipModel 이 배 종류를 고를 때 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
-	//   값 찾기 : 왼Shift + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
+	//   값 찾기 : 왼Ctrl + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
 	std::vector<FCameraPreset> CameraPresets =
 	{
 		{  3.0f, { 0.0f,  9.0f, -19.0f }, { -5.0f, 0.0f, 0.0f } },	// V+1

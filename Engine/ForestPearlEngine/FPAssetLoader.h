@@ -64,4 +64,7 @@ class FPAssetLoader : public FPGameInstanceSubSystem
 
 		//SamplerState Load
 		void LoadSamplerState(std::string SamplerStatePath, AssetOwner EngineAsset);
+
+		//Sound Load
+		void LoadSound(std::string SoundPath, AssetOwner EngineAsset);
 };

@@ -221,19 +221,12 @@ $ReleaseGameRoot
         -Force
 
 
-    # Runners.exe 제거
+    # Runners.exe는 삭제하지 않고 그대로 둔다
     #
-    # 복사 후 삭제하는 이유:
-    # 빌드 자체는 Runners.exe로 정상 완료시키고
-    # 패키징 단계에서 게임 exe로 변경하기 위함
-    if (-not $RunnerExe.Equals(
-        $GameExePath,
-        [System.StringComparison]::OrdinalIgnoreCase))
-    {
-        Remove-Item `
-            -LiteralPath $RunnerExe `
-            -Force
-    }
+    # 디버깅/프로파일링 실행 파일 경로가 기본값인
+    # $(TargetPath)(= Runners.exe)를 그대로 쓰고 있어서,
+    # 여기서 지워버리면 Visual Studio Performance Profiler 등이
+    # 실행 파일을 찾지 못해 프로파일링을 시작할 수 없게 된다
 
 
     Write-Host "[Package] Executable   : $GameExePath"

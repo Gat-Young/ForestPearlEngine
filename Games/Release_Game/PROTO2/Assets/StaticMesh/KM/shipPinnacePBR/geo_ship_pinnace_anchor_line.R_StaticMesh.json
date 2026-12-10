@@ -1,0 +1,14 @@
+{
+    "Name": "shipPinnacePBR_geo_ship_pinnace_anchor_line.R_StaticMesh",
+    "NodeName": "shipPinnacePBR_geo_ship_pinnace_anchor_line.R",
+    "MeshData": [
+        {
+            "Path": "KM/shipPinnacePBR/shipPinnacePBR.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "shipPinnacePBR_ship_pinnace_sails_geo_ship_pinnace_anchor_line.R_StaticMesh_MaterialInstance"
+    }
+}

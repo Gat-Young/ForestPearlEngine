@@ -1,0 +1,14 @@
+{
+    "Name": "shipPinnacePBR_cur_anchor_rope.L_StaticMesh",
+    "NodeName": "shipPinnacePBR_cur_anchor_rope.L",
+    "MeshData": [
+        {
+            "Path": "KM/shipPinnacePBR/shipPinnacePBR.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": ""
+    }
+}

@@ -1,6 +1,12 @@
 ﻿#pragma once
 
 enum class EPhase  { Lobby, LobbyToSail, Sail, SailToBattle, Battle, Result, ResultToLobby, COUNT };	//P+1 ~ P+7
+//카메라가 다음 자리로 이동하는 사이 상태 (XToY). 새 이동 상태가 생기면 여기만 추가
+inline bool IsTransition(EPhase P)
+{
+	return P == EPhase::LobbyToSail || P == EPhase::SailToBattle || P == EPhase::ResultToLobby;
+}
+
 enum class EResult { None, Win, Lose, Draw };
 
 //게임 전체 현황 : UI 는 읽기만, 쓰는 곳은 KMGameMode 하나

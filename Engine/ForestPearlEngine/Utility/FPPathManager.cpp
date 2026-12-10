@@ -1,6 +1,19 @@
 #include "FPPathManager.h"
 #include <Windows.h>
 
+std::filesystem::path FPPathManager::GetExecutableDirectory()
+{
+    wchar_t Buffer[MAX_PATH] = {};
+    const DWORD Length = GetModuleFileNameW(nullptr, Buffer, MAX_PATH);
+
+    if (Length == 0 || Length == MAX_PATH)
+    {
+        return std::filesystem::current_path();
+    }
+
+    return std::filesystem::path(Buffer).parent_path();
+}
+
 void FPPathManager::Initialize(std::string_view ProjectName)
 {
     this->ProjectName = ProjectName;
@@ -13,8 +26,10 @@ void FPPathManager::Initialize(std::string_view ProjectName)
     EngineAssetRoot =
         std::filesystem::path("../../Engine/ForestPearlEngine") / "Assets";
 #else
-    AssetRoot = std::filesystem::path("Assets");
-    EngineAssetRoot = std::filesystem::path("Assets");
+    const std::filesystem::path ExeDirectory = GetExecutableDirectory();
+
+    AssetRoot = ExeDirectory / "Assets";
+    EngineAssetRoot = ExeDirectory / "Assets";
 #endif
 
     AssetRoot = AssetRoot.lexically_normal();

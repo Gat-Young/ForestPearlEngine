@@ -60,6 +60,12 @@
     <ClInclude Include="KMCannon\CannonFireFX.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\ShipWakeFX.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\EnemyAI.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -140,6 +146,12 @@
     <ClCompile Include="KMCannon\CannonFireFX.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\ShipWakeFX.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\EnemyAI.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -173,6 +185,10 @@
     <FxCompile Include="Assets\ShaderResource\KM\BlenderShipPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\ShipPinnacePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\GameSetting\GameSetting.json" />
@@ -201,10 +217,20 @@
     <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\R8AlbedoPBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\ShipPinnacePBRPixelShader.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
+    <None Include="Assets\Shader\KM\ShipWakeVertexShader.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoam_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamC_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamWideC_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\SeaFoamParticle_png.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_Bow_Material.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_Foam_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleFront_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleSide_Material.json" />
     <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json" />

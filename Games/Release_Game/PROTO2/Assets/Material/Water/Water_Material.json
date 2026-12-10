@@ -43,27 +43,27 @@
                         0.8
                     ],
                     "Tiling": [
-                        2.0
+                        4.0
                     ],
                     "ReflectionAmount": [
                         0.8
                     ],
                     "WaterColor": [
-                        0.035,
-                        0.18,
-                        0.24,
+                        0.1,
+                        0.1,
+                        0.1,
                         1.0
                     ]
                 }
             }
         ],
         "Textures": [
-            {
-                "Type": "PS",
-                "Parameter": "BumpMap",
-                "Asset": "WaterBump",
-                "TextureType": "Texture2D"
-            },
+          {
+            "Type": "PS",
+            "Parameter": "BumpMap",
+            "Asset": "WaterBump",
+            "TextureType": "Texture2D"
+          },
             {
                 "Type": "PS",
                 "Parameter": "PlanarReflectionTex",

@@ -27,6 +27,8 @@ class KMGameMode : public GameMode
 	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
 	bool bStarted = false;
 	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
+	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
+	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
@@ -44,7 +46,7 @@ public:
 
 	void SetPhase(EPhase P);		//강제 SET + 그 상태 초기값 (P+숫자 · 자동 진행 · Enter 공통)
 	bool OnKey();					//Ship::CannonInput 이 먼저 부름. 처리했으면 true
-	bool CanFire() const { return State.Phase == EPhase::Sail || State.Phase == EPhase::Battle; }
+	bool CanFire() const { return State.Phase == EPhase::Lobby || State.Phase == EPhase::Sail || State.Phase == EPhase::Battle; }
 	const KMGameState& GetState() const { return State; }
 
 	void OnShot(int Count);						//플레이어가 쏨

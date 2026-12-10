@@ -231,6 +231,7 @@ void Ship::Tick()
 	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
 	UpdateShipSwitch();
 	UpdateCameraSave();
+	Aim.Update();
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	//  X : 정지 상태 (W 누르면 Move 에서 풀림)

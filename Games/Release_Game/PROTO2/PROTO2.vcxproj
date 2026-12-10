@@ -46,6 +46,7 @@
     <ClInclude Include="KMCannon\Loader_KMCannon.h" />
     <ClInclude Include="KMCannon\ShipModel.h" />
     <ClInclude Include="KMCannon\ShipBuoyancy.h" />
+    <ClInclude Include="KMCannon\PlayerAim.h" />
     <ClInclude Include="KMCannon\ShipWeapons.h" />
   </ItemGroup>
   <ItemGroup>
@@ -77,6 +78,7 @@
     <ClCompile Include="KMCannon\ShipModel.cpp" />
     <ClCompile Include="KMCannon\ShipModelBuoyancy.cpp" />
     <ClCompile Include="KMCannon\ShipWeapons.cpp" />
+    <ClCompile Include="KMCannon\PlayerAim.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\GameSetting\GameSetting.json" />

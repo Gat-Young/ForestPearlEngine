@@ -5,6 +5,7 @@
 #include "ForestPearlEngine/FTransform.h"
 #include "KMCannon/ShipBuoyancy.h"
 #include "KMCannon/ShipWeapons.h"
+#include "KMCannon/PlayerAim.h"
 #include "KMCannon/KMGameState.h"
 #include <vector>
 
@@ -158,5 +159,6 @@ public:
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지
+	PlayerAim Aim;							// 발사 모드 (오른Shift + T 순환, Q 누르는 동안 화면 중심)
 	void CannonInput(FInputValue Value);	// 숫자 키 → KMGameMode::OnKey (P+숫자 · Enter) → V+숫자 = 카메라 위치 → 쏠 수 있는 상태면 Input_KMCannon::OnKeyDown(Weapons)
 };

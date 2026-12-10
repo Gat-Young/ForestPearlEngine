@@ -93,6 +93,9 @@
     <ClInclude Include="KMCannon\ShipBuoyancy.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\PlayerAim.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ShipWeapons.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -180,6 +183,9 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipWeapons.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\PlayerAim.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
   </ItemGroup>

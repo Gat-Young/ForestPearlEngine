@@ -132,7 +132,7 @@ void UI::ShowAim()
 	const TCHAR* Fire = (bLeft && bRight) ? _T("양쪽 뱃전") : bLeft ? _T("왼쪽 뱃전") : bRight ? _T("오른쪽 뱃전") : _T("쏠 포 없음");
 
 	TCHAR text[128];
-	_stprintf_s(text, _T("조준 [%s %.0f°]  Space → %s"), Dir, Deg, Fire);
+	_stprintf_s(text, _T("조준 [%s] [%s %.0f°]  Space → %s"), PlayerAim::GetModeName(PlayerShip->Aim.GetMode()), Dir, Deg, Fire);
 	AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
 }
 

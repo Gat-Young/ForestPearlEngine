@@ -257,6 +257,7 @@ void ShipModel::SelectVariant(int Index)
 	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(false);
 	Current = Index;
 	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
+	HitBox = GetHullBounds();
 
 	if (!Cur().HasBuoyancyPoints && RootComponent->GetAttachmentRoot() != RootComponent)
 		LoadBuoyancyPoints();
@@ -328,6 +329,23 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 {
 	FTransform T = GetActorTransform();
 	return Rotate(Conjugate(T.QuaternionRotation), WorldPoint - T.Location);
+}
+
+bool ShipModel::HitTest(const FPVector3& WorldPoint, float Radius)
+{
+	if (!bShown || Variants.empty()) return false;
+
+	//월드 점 → 모델 기준 (상자는 모델 크기를 안 곱한 값이라 크기로 나눔)
+	FPVector3 S = GetActorTransform().Scale;
+	FPVector3 L = ToLocal(WorldPoint);
+	L = FPVector3(L.x / S.x, L.y / S.y, L.z / S.z);
+	float R = Radius / (std::max)(S.x, 0.0001f);	//ponytail: 크기가 축마다 같다고 봄. 다르면 축마다 나눠야 함
+
+	FPVector3 D = L - HitBox.Origin;
+	if (D.Length() > HitBox.SphereRadius + R) return false;	//구 밖 = 확실히 안 닿음 (대부분 여기서 끝)
+	return fabsf(D.x) <= HitBox.BoxExtent.x + R
+		&& fabsf(D.y) <= HitBox.BoxExtent.y + R
+		&& fabsf(D.z) <= HitBox.BoxExtent.z + R;
 }
 
 //엔진 오일러 = 롤(z) 먼저 → 피치 → 요 : z 에 더하면 모델 자신의 앞뒤 축으로 기욺

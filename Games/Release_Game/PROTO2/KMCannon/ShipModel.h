@@ -70,6 +70,7 @@ protected:
 	FPSceneComponent* Root = nullptr;
 	std::vector<Variant> Variants;				//GetShipTypes() 와 같은 순서
 	int Current = 0;							//지금 종류
+	FPBoxSphereBounds HitBox{};					//지금 종류 충돌 상자 (모델 기준) : SelectVariant 에서 GetHullBounds 로 채움 (매 프레임 메쉬를 훑지 않게)
 	bool bShown = true;
 
 	ETeam MyTeam = ETeam::Player;				//붙은 주인으로 정해짐
@@ -107,6 +108,10 @@ public:
 	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
 
 	bool IsShown() const { return bShown; }
+
+	//충돌 상자 : 지금 종류 메쉬를 합친 상자 (모델 기준). 배가 돌고 기울어도 같이 따라감
+	bool HitTest(const FPVector3& WorldPoint, float Radius);	//반지름 Radius 공이 상자에 닿았나 (구로 먼저 거르고 상자로 확인)
+	const FPBoxSphereBounds& GetHitBox() const { return HitBox; }
 	FPBoxSphereBounds GetHullBounds() const;	//지금 종류 메쉬들을 합친 상자 (모델 기준, 모델 크기는 안 곱함). 물거품 크기 · 자리용
 	void SetRoll(float Degrees, float Pitch = 0.0f);	//모델만 앞뒤 축(롤) · 좌우 축(피치)으로 기울임 (주인 · 카메라는 그대로)
 

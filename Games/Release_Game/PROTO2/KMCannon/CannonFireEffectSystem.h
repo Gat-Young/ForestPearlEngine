@@ -25,6 +25,7 @@ class CannonFireEffectSystem : public FPEffectSystem
 			FPVector3 ColA, ColB;			//시작색 → 끝색
 			float Gravity;					//아래로 끄는 힘 (m/s²) : 연기 0
 			float WindScale;				//바람을 얼마나 타나 : 1 = 그대로, 0 = 안 탐
+			float Alpha = 0.4f;				//진하기 (안 적으면 0.4 = 보통 연기). 불꽃처럼 진해야 하면 크게
 		};
 
 	private:
@@ -36,6 +37,7 @@ class CannonFireEffectSystem : public FPEffectSystem
 			FPVector3 ColA, ColB;		//시작색 → 끝색 (수명 동안 섞임)
 			float Gravity = 0;			//아래로 끄는 힘 (m/s²)
 			float WindScale = 0;		//바람을 얼마나 타나
+			float Alpha = 0.4f;			//진하기
 			bool  bLive = false;
 		};
 
@@ -70,7 +72,7 @@ class CannonFireEffectSystem : public FPEffectSystem
 		//쏜 순간 한 번 : Pos = 총구(월드), Dir = 포신 방향(월드, 정규화). 연기 + 섬광 Billboard
 		void Fire(const FPVector3& Pos, const FPVector3& Dir);
 
-		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로. 섬광 빛을 켜야 하면 true
+		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로 (표면마다 두 겹). 섬광 빛을 켜야 하면 true
 		bool Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
 
 		//날아가는 포탄 꼬리 : CannonBall 이 TrailStep(m) 마다 한 번 → TRAIL 표대로

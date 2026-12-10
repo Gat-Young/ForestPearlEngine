@@ -1,17 +1,19 @@
 ﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
+#include <vector>
 
 class FPSceneComponent;
 class FPStaticMeshComponent;
 class FPMaterialInterface;
 class CannonFireFX;
+class ShipModel;
 
 //포탄 종류 : 순서 = CannonBall.cpp 의 AMMO 표 순서
 enum class AmmoType { Round, COUNT };
 
 //맞은 표면 : 순서 = CannonFireFX.cpp 의 IMPACT 표 열 순서
-enum class SurfaceType { Ground, Water, Air, COUNT };	//Air = 수명 끝 (공중에서 사라짐)
+enum class SurfaceType { Ground, Water, Air, Ship, COUNT };	//Air = 수명 끝 (공중에서 사라짐), Ship = 배에 맞음
 
 //쏜 쪽 : 플레이어 · 적 모두 Frigate 로 쏘므로 클래스가 아니라 배마다 갖는 값 (연기 꼬리 = 적만, 나중에 피아 판정)
 enum class ETeam { Player, Enemy };
@@ -48,6 +50,8 @@ private:
 	FPSceneComponent* Root = nullptr;		//월드 원점
 	Ball Balls[BALL_MAX];
 	CannonFireFX* FireFX = nullptr;		//착탄 이펙트 (레벨에 놓인 월드 액터)
+	std::vector<ShipModel*> Ships;		//맞을 수 있는 배 (플레이어 · 적 모두. 쏜 쪽 팀은 안 맞음)
+	ShipModel* FindHitShip(const Ball& b);	//이 포탄이 닿은 다른 팀 배 (없으면 nullptr)
 
 public:
 	virtual void Initialize() override;

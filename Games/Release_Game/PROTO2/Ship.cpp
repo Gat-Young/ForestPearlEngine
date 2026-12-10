@@ -55,7 +55,7 @@ void Ship::ResetToStart()
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
 	ShipRoll = 0.0f;
 	ShipPitch = 0.0f;
-	if (Model != nullptr) Model->SetRoll(0.0f);
+	Buoyancy.ResetMotion();
 }
 
 // 카메라 요를 배 요 쪽으로 늦게 따라가게 (화살표 회전량 CameraYawOffset 은 그대로 위에 얹힘)
@@ -107,8 +107,6 @@ void Ship::UpdateRoll(float DeltaTime)
 	float PitchTarget = bForwardInput ? ShipPitchMax : 0.0f;	// W : 앞머리 들림
 	bForwardInput = false;
 	ShipPitch += (PitchTarget - ShipPitch) * (1.0f - expf(-ShipPitchRate * DeltaTime));
-
-	if (Model != nullptr) Model->SetRoll(ShipRoll, ShipPitch);
 }
 
 // CameraMove에서 변경했던 컨트롤러 회전을 취소
@@ -207,7 +205,7 @@ void Ship::Initialize()
 
 void Ship::BeginPlay()
 {
-	//__super::BeginPlay();
+	Buoyancy.BindOcean();
 
 	InitialShipTransform = GetActorTransform();
 	InitialPivotLocation = CameraPivot->GetRelativeLocation();
@@ -246,6 +244,8 @@ void Ship::Tick()
 		FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
 		RootComponent->AddWorldOffset(Forward * (SailSpeed * GetWorld()->GetGameTimer()->DeltaTime()));
 	}
+
+	Buoyancy.UpdatePose(Model, *RootComponent, ShipRoll, ShipPitch);
 
 	__super::Tick();
 }

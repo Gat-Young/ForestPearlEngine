@@ -43,10 +43,15 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 		return Types;
 	}
 
-	for (const nlohmann::json& J : Json["Ships"])
+	for (const nlohmann::json& Entry : Json["Ships"])
 	{
 		FShipType T;
+
+		const nlohmann::json J = Entry.is_string() ? nlohmann::json{{"Id", Entry}} : Entry;
+		if (!J.is_object()) continue;
 		T.Id = J.value("Id", std::string());
+		if (T.Id.empty()) continue;
+
 		T.BowTexture = J.value("BowTexture", std::string("ShipBowWaveFoam"));
 		T.BowWidth = J.value("BowWidth", T.BowWidth);
 		T.BowAhead = J.value("BowAhead", T.BowAhead);
@@ -253,6 +258,8 @@ void ShipModel::SelectVariant(int Index)
 	Current = Index;
 	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
 
+	if (!Cur().HasBuoyancyPoints && RootComponent->GetAttachmentRoot() != RootComponent)
+		LoadBuoyancyPoints();
 	if (PlayerOwner != nullptr) PlayerOwner->SetCameraPresets(Cur().Camera);	//V+숫자 위치표 (비면 Ship 기본값 그대로)
 }
 

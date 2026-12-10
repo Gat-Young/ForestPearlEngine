@@ -303,6 +303,9 @@
     <ClInclude Include="FPMeshComponent.h">
       <Filter>Component\Mesh</Filter>
     </ClInclude>
+    <ClInclude Include="FPBuoyancyComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="FPOceanComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
@@ -553,6 +556,9 @@
     </ClCompile>
     <ClCompile Include="FPMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="FPBuoyancyComponent.cpp">
+      <Filter>Component</Filter>
     </ClCompile>
     <ClCompile Include="FPOceanComponent.cpp">
       <Filter>Component</Filter>

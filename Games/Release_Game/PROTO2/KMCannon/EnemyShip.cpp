@@ -20,6 +20,7 @@ void EnemyShip::Initialize()
 
 void EnemyShip::BeginPlay()
 {
+	Buoyancy.BindOcean();
 	Leader = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
 	Relative = GetActorLocation();
 	if (Leader != nullptr) Relative = Relative - Leader->GetActorLocation();
@@ -38,7 +39,8 @@ void EnemyShip::Tick()
 		Pos = Pos + ENTRY_FROM * (1 - t);
 		if (EntryTime >= EntryDuration) EntryDuration = 0;
 	}
-	SetActorLocation(Pos);
+	SetSailingLocation(Pos);
+	Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 
 	if (bAIActive) AI->Tick(dt);
 	__super::Tick();
@@ -47,6 +49,11 @@ void EnemyShip::Tick()
 void EnemyShip::SetShown(bool bShown)
 {
 	if (Model != nullptr) Model->SetShown(bShown);
+}
+
+void EnemyShip::SetSailingLocation(const FPVector3& Position)
+{
+	SetActorLocation({Position.x, GetActorLocation().y, Position.z});
 }
 
 void EnemyShip::SetAIActive(bool bActive)
@@ -59,13 +66,13 @@ void EnemyShip::BeginEntry(float Duration)
 {
 	EntryTime = 0;
 	EntryDuration = Duration;
-	SetActorLocation(Spot() + ENTRY_FROM);
+	SetSailingLocation(Spot() + ENTRY_FROM);
 }
 
 void EnemyShip::EndEntry()
 {
 	EntryDuration = 0;
-	SetActorLocation(Spot());
+	SetSailingLocation(Spot());
 }
 
 FPVector3 EnemyShip::Spot() const

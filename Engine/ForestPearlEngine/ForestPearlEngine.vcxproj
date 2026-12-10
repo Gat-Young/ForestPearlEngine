@@ -192,6 +192,7 @@
     <ClInclude Include="MCLOG.h" />
     <ClInclude Include="FPMeshComponent.h" />
     <ClInclude Include="FPMeshRenderProxyList.h" />
+    <ClInclude Include="FPBuoyancyComponent.h" />
     <ClInclude Include="FPVisual.h" />
     <ClInclude Include="FPWidget.h" />
     <ClInclude Include="FPPanelWidget.h" />
@@ -289,6 +290,7 @@
     <ClCompile Include="FPWidgetComponent.cpp" />
     <ClCompile Include="FPWidgetComponentRenderProxyList.cpp" />
     <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
+    <ClCompile Include="FPBuoyancyComponent.cpp" />
     <ClCompile Include="FPOceanComponent.cpp" />
     <ClCompile Include="FPOceanRenderProxyList.cpp" />
     <ClCompile Include="FPEffectSystem.cpp" />

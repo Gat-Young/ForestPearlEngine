@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "ForestPearlEngine/FPBuoyancyComponent.h"
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
@@ -60,6 +61,8 @@ protected:
 	{
 		std::vector<FPStaticMeshComponent*> Meshes;
 		std::vector<Muzzle> Muzzles;
+		FPBuoyancyHull Hull{};
+		bool HasBuoyancyPoints = false;
 		float FireArc = 0.707f;					//FireAt : cos(반각). 포가 향한 방향 수로 정함 : 4방향 = cos 45°, 2방향 = cos 90°
 		std::vector<FCameraPreset> Camera;		//플레이어일 때 Ship 에 넘김 (비면 Ship 기본값)
 	};
@@ -80,6 +83,7 @@ protected:
 	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
 	void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight);	//포구 하나 : 이펙트 + 포탄
 	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
+	void LoadBuoyancyPoints();
 	void SelectVariant(int Index);				//보이는 메쉬 바꾸기 + 플레이어면 카메라 값
 
 public:
@@ -95,9 +99,17 @@ public:
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
+
+	const FPBuoyancyPoints* GetBuoyancyPoints() const;
+	const FPBuoyancyHull* GetBuoyancyHull() const;
+	FPVector3 GetBuoyancyPivot() const;
+	FPQuaternion GetSteeringRoll(float Degrees) const;
+	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
+
 	bool IsShown() const { return bShown; }
 	FPBoxSphereBounds GetHullBounds() const;	//지금 종류 메쉬들을 합친 상자 (모델 기준, 모델 크기는 안 곱함). 물거품 크기 · 자리용
 	void SetRoll(float Degrees, float Pitch = 0.0f);	//모델만 앞뒤 축(롤) · 좌우 축(피치)으로 기울임 (주인 · 카메라는 그대로)
+
 
 	//쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)

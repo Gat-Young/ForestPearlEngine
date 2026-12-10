@@ -63,6 +63,32 @@ namespace
     {
         return FromEuler({RadToDeg(Angles.x), 0, RadToDeg(Angles.y)});
     }
+
+    void ConstrainAxis(float& Angle, float& Speed, float Limit)
+    {
+        Angle = Clamp(Angle, -Limit, Limit);
+        if ((Angle >= Limit && Speed > 0) || (Angle <= -Limit && Speed < 0))
+            Speed = 0;
+    }
+}
+
+std::array<FPVector3, 3> FPBuoyancyHull::GetLocalPointPositions() const
+{
+    std::array<FPVector3, 3> Positions;
+    FPVector3 Center{};
+    for (size_t i = 0; i < Positions.size(); ++i)
+    {
+        const auto& P = Points[i];
+        Positions[i] = P.BaseLocalPosition + FPVector3{P.OffsetX, 0, P.OffsetZ};
+        Center = Center + Positions[i];
+    }
+    Center = Center * (1.0f / Positions.size());
+    for (auto& P : Positions)
+    {
+        P.x += (P.x - Center.x) * (PointScale - 1.0f);
+        P.z += (P.z - Center.z) * (PointScale - 1.0f);
+    }
+    return Positions;
 }
 
 void FPBuoyancyComponent::ResetMotion()
@@ -70,6 +96,7 @@ void FPBuoyancyComponent::ResetMotion()
     ActiveHull = nullptr;
     Remainder = VerticalSpeed = 0;
     Angles = AngularSpeed = {};
+    PreviousSteering = {};
 }
 
 bool FPBuoyancyComponent::Solve(const FPBuoyancyHull* Hull, const FPVector3& Pivot,
@@ -92,12 +119,12 @@ bool FPBuoyancyComponent::Solve(const FPBuoyancyHull* Hull, const FPVector3& Piv
     const WaterSurface Surface{*Ocean, Water, U, V, U.x * V.z - U.z * V.x};
 
     std::array<FPVector3, 3> Base, Arms;
+    const auto Positions = Hull->GetLocalPointPositions();
     for (size_t i = 0; i < Arms.size(); ++i)
     {
         const auto& P = Hull->Points[i];
         Base[i] = P.BaseLocalPosition * Ship.Scale;
-        Arms[i] = Rotate(SteeringRoll,
-            (P.BaseLocalPosition + FPVector3{P.OffsetX, 0, P.OffsetZ} - Hull->CenterOfMass) * Ship.Scale);
+        Arms[i] = (Positions[i] - Hull->CenterOfMass) * Ship.Scale;
     }
     const float BaseArea = TriangleAreaXZ(Base);
     if (std::abs(Surface.Det) < 1e-8f || BaseArea < 1e-6f || Hull->ReferenceDraft <= 0)
@@ -113,17 +140,31 @@ bool FPBuoyancyComponent::Solve(const FPBuoyancyHull* Hull, const FPVector3& Piv
     const float PitchInertia = Mass * (Length * Length + DraftSq) / 12 * Hull->InertiaScale.x;
     const float RollInertia = Mass * (Beam * Beam + DraftSq) / 12 * Hull->InertiaScale.y;
     const FPVector3 PivotWorld = Ship.Location + Rotate(Ship.QuaternionRotation, Pivot * Ship.Scale);
-    const FPVector3 CenterArm = Rotate(SteeringRoll, (Hull->CenterOfMass - Pivot) * Ship.Scale);
+    const FPVector3 CenterArm = (Hull->CenterOfMass - Pivot) * Ship.Scale;
 
-    WaveTilt = HullTilt(Angles);
-    FPVector3 Center = PivotWorld + Rotate(Ship.QuaternionRotation * WaveTilt, CenterArm);
+    // Integrate the actual tilt, including the change in steering since the last frame.
+    if (PreviousSteering.x != SteeringRoll.x || PreviousSteering.y != SteeringRoll.y ||
+        PreviousSteering.z != SteeringRoll.z || PreviousSteering.w != SteeringRoll.w)
+    {
+        const auto SteeringDelta = Conjugate(PreviousSteering) * SteeringRoll;
+        const auto Euler = (HullTilt(Angles) * SteeringDelta).ToEuler();
+        Angles = {DegToRad(Euler.x), DegToRad(Euler.z)};
+    }
+    PreviousSteering = SteeringRoll;
+    const float MaxPitch = DegToRad(Hull->MaxPitchDegrees);
+    const float MaxRoll = DegToRad(Hull->MaxRollDegrees);
+    ConstrainAxis(Angles.x, AngularSpeed.x, MaxPitch);
+    ConstrainAxis(Angles.y, AngularSpeed.y, MaxRoll);
+
+    auto TotalTilt = HullTilt(Angles);
+    FPVector3 Center = PivotWorld + Rotate(Ship.QuaternionRotation * TotalTilt, CenterArm);
     // Limit catch-up after a breakpoint or a stalled frame.
     Remainder += Clamp(DeltaTime, 0, 0.25f);
     while (Remainder >= Step)
     {
         Remainder -= Step;
         const float Time = Seconds - Remainder;
-        const auto Rotation = Ship.QuaternionRotation * WaveTilt;
+        const auto Rotation = Ship.QuaternionRotation * TotalTilt;
         const auto PitchAxis = Rotate(Ship.QuaternionRotation, {1, 0, 0});
         const auto RollAxis = Rotate(Rotation, {0, 0, 1});
         const auto Omega = PitchAxis * AngularSpeed.x + RollAxis * AngularSpeed.y;
@@ -154,11 +195,15 @@ bool FPBuoyancyComponent::Solve(const FPBuoyancyHull* Hull, const FPVector3& Piv
         AngularSpeed.y += Step * Dot(Torque, RollAxis) / RollInertia;
         Angles.x += Step * AngularSpeed.x;
         Angles.y += Step * AngularSpeed.y;
-        WaveTilt = HullTilt(Angles);
-        const auto CenterOffset = Rotate(Ship.QuaternionRotation * WaveTilt, CenterArm);
+        ConstrainAxis(Angles.x, AngularSpeed.x, MaxPitch);
+        ConstrainAxis(Angles.y, AngularSpeed.y, MaxRoll);
+        TotalTilt = HullTilt(Angles);
+        const auto CenterOffset = Rotate(Ship.QuaternionRotation * TotalTilt, CenterArm);
         Center.x = PivotWorld.x + CenterOffset.x;
         Center.z = PivotWorld.z + CenterOffset.z;
     }
-    HeightChange = Center.y - PivotWorld.y - Rotate(Ship.QuaternionRotation * WaveTilt, CenterArm).y;
+    HeightChange = Center.y - PivotWorld.y - Rotate(Ship.QuaternionRotation * TotalTilt, CenterArm).y;
+    // The model applies steering separately when composing its mounting rotation.
+    WaveTilt = TotalTilt * Conjugate(SteeringRoll);
     return true;
 }

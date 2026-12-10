@@ -1,4 +1,7 @@
 {
+  "MaxPitchDegrees": 20.0,
+  "MaxRollDegrees": 35.0,
+  "PointScale": 1.0,
   "ReferenceDraft": 0.5,
   "CenterOfMass": null,
   "InertiaScale": [1.0, 1.0],

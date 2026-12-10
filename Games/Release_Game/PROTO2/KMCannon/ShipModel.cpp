@@ -314,6 +314,18 @@ void ShipModel::LoadBuoyancyPoints()
 	Points[1].BaseLocalPosition = Min;
 	Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
 	const auto Json = ReadJson("Model/KM/" + Type.Id + "/" + Type.BuoyancyFile);
+	const auto ReadAngleLimit = [&](const char* Key, float Default) {
+		if (!Json.contains(Key) || !Json[Key].is_number()) return Default;
+		const float Degrees = Json[Key].get<float>();
+		return std::isfinite(Degrees) && Degrees >= 0 && Degrees <= 90 ? Degrees : Default;
+	};
+	Hull.MaxPitchDegrees = ReadAngleLimit("MaxPitchDegrees", Hull.MaxPitchDegrees);
+	Hull.MaxRollDegrees = ReadAngleLimit("MaxRollDegrees", Hull.MaxRollDegrees);
+	if (Json.contains("PointScale") && Json["PointScale"].is_number())
+	{
+		const float Scale = Json["PointScale"].get<float>();
+		if (std::isfinite(Scale) && Scale > 0) Hull.PointScale = Scale;
+	}
 	if (Json.contains("ReferenceDraft") && Json["ReferenceDraft"].is_number())
 	{
 		const float Draft = Json["ReferenceDraft"].get<float>();
@@ -368,13 +380,27 @@ FPVector3 ShipModel::GetBuoyancyPivot() const
 
 FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const
 {
+	if (const auto* Hull = GetBuoyancyHull())
+		Degrees = Clamp(Degrees, -Hull->MaxRollDegrees, Hull->MaxRollDegrees);
 	const auto Base = FromEuler(BaseRotation);
 	return Base * FromEuler({0, 0, Degrees}) * Conjugate(Base);
 }
 
 void ShipModel::SetRoll(float Degrees, FPQuaternion WaveTilt)
 {
-	RootComponent->SetRelativeRotation((WaveTilt * FromEuler(BaseRotation) * FromEuler({0, 0, Degrees})).ToEuler());
+	auto Tilt = WaveTilt * GetSteeringRoll(Degrees);
+	if (const auto* Hull = GetBuoyancyHull())
+	{
+		// Also bound steering when the ocean is inactive and the solver supplies no tilt.
+		auto Euler = Tilt.ToEuler();
+		if (std::abs(Euler.x) > Hull->MaxPitchDegrees || std::abs(Euler.z) > Hull->MaxRollDegrees)
+		{
+			Euler.x = Clamp(Euler.x, -Hull->MaxPitchDegrees, Hull->MaxPitchDegrees);
+			Euler.z = Clamp(Euler.z, -Hull->MaxRollDegrees, Hull->MaxRollDegrees);
+			Tilt = FromEuler(Euler);
+		}
+	}
+	RootComponent->SetRelativeRotation((Tilt * FromEuler(BaseRotation)).ToEuler());
 }
 
 int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)

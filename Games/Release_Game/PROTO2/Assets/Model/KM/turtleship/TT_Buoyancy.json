@@ -1,8 +1,11 @@
 {
-  "ReferenceDraft": 2.5,
+  "MaxPitchDegrees": 20.0,
+  "MaxRollDegrees": 35.0,
+  "PointScale": 5.0,
+  "ReferenceDraft": 1.5,
   "CenterOfMass": null,
-  "InertiaScale": [1.0, 1.0],
-  "Front":     { "OffsetX": 0, "OffsetZ": 5 },
-  "BackLeft":  { "OffsetX": -5, "OffsetZ": -5 },
-  "BackRight": { "OffsetX": 5, "OffsetZ": -5 }
+  "InertiaScale": [10.0, 10.0],
+  "Front":     { "OffsetX": 0, "OffsetZ": 0 },
+  "BackLeft":  { "OffsetX": 0, "OffsetZ": 0 },
+  "BackRight": { "OffsetX": 0, "OffsetZ": 0 }
 }

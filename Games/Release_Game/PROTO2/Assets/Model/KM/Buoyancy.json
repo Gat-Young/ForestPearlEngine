@@ -3,9 +3,9 @@
     "MaxPitchDegrees": 20.0,
     "MaxRollDegrees": 35.0,
     "PointScale": 1.0,
-    "ReferenceDraft": 1.5,
+    "ReferenceDraft": 2.0,
     "CenterOfMass": null,
-    "InertiaScale": [1.0, 100.0],
+    "InertiaScale": [1.0, 10.0],
     "Front":     { "OffsetX": 0, "OffsetZ": 0 },
     "BackLeft":  { "OffsetX": 0, "OffsetZ": 0 },
     "BackRight": { "OffsetX": 0, "OffsetZ": 0 }

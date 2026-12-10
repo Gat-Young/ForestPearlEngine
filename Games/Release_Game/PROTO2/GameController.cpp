@@ -54,6 +54,9 @@ void GameController::Initialize()
 	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10/F11은 Ocean/BumpWater 토글·평평화용으로 써서 F12 로 옮김
 #endif
 
+	GetInputComponent().AddMappingKey("IA_CycleWaveMode", 'U', ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_CycleWaveMode", this, EKeyState::Down, &GameController::CycleWaveMode);
+
 	// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글 (전시 중에도 쓰는 기능이라 Debug 전용이 아님)
 	GetInputComponent().AddMappingKey("IA_ToggleWaterOcean", VK_F11, ModifyInfoTriger);
 	GetInputComponent().BindMethod("IA_ToggleWaterOcean", this, EKeyState::Down, &GameController::ToggleWaterOcean);
@@ -260,6 +263,31 @@ void GameController::ToggleWaterOcean(FInputValue Value)
 		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
 	}
 	OceanActors.clear();
+}
+
+void GameController::CycleWaveMode(FInputValue Value)
+{
+	if ((GetAsyncKeyState(VK_RSHIFT) & 0x8000) == 0) return;
+
+	if (!bShowOcean)
+		ToggleWaterOcean(Value);
+	else
+	{
+		switch (WaveMode)
+		{
+		case EOceanWaveMode::Rough: WaveMode = EOceanWaveMode::Medium; break;
+		case EOceanWaveMode::Medium: WaveMode = EOceanWaveMode::Calm; break;
+		case EOceanWaveMode::Calm: WaveMode = EOceanWaveMode::Rough; break;
+		}
+	}
+	bOceanFlat = false;
+	std::vector<FPActor*> Oceans;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", Oceans);
+	for (FPActor* Actor : Oceans)
+		static_cast<AOcean*>(Actor)->SetWaveMode(WaveMode);
+	const char* Name = WaveMode == EOceanWaveMode::Rough ? "Rough" :
+		WaveMode == EOceanWaveMode::Medium ? "Medium" : "Calm";
+	std::cout << "[Ocean] Wave mode: " << Name << std::endl;
 }
 
 void GameController::ToggleOceanFlat(FInputValue Value)

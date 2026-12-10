@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "AOcean.h"
 #include "ForestPearlEngine/FPAController.h"
 
 #include <vector>
@@ -23,6 +24,7 @@ class GameController : public FPAController
 
 		// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글. true면 Ocean을 보여줌
 		bool bShowOcean = false;
+		EOceanWaveMode WaveMode = EOceanWaveMode::Rough;
 
 		// F10 : Ocean을 평평하게(Bump/Wave Off) 토글
 		bool bOceanFlat = false;
@@ -48,6 +50,7 @@ class GameController : public FPAController
 
 		// F11 : BumpWater(AWater) <-> Ocean(AOcean) 토글
 		void ToggleWaterOcean(FInputValue Value);
+		void CycleWaveMode(FInputValue Value);
 
 		// F10 : Ocean을 평평하게 토글
 		void ToggleOceanFlat(FInputValue Value);

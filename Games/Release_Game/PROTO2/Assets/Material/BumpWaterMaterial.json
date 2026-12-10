@@ -13,14 +13,14 @@
           "Type": "PS",
           "ConstantBuffer": "MaterialConstBuffer",
           "Values": {
-            "Material.BaseColor": [ 0.02, 0.22, 0.30, 1.0 ],
+            "Material.BaseColor": [ 0.16, 0.27, 0.40, 1.0 ],
             "Material.Metallic": 0.0,
             "Material.Roughness": 0.08,
             "Material.AmbientOcclusion": 1.0,
-            "Material.NormalStrength": 0.05,
+            "Material.NormalStrength": 0.005,
             "Material.Emissive": [ 0.0, 0.0, 0.0 ],
             "Material.EmissiveIntensity": 1.0,
-            "Material.Specular": 1.00
+            "Material.Specular": 0.5
           }
         }
       ],
@@ -41,16 +41,16 @@
       ],
 
         "Samplers": [
-            {
-                "Type": "PS",
-                "Parameter": "BumpWrap",
-                "SamplerType": "Filter_Bi_Linear_Sampler_Wrap"
-            },
-            {
-                "Type": "PS",
-                "Parameter": "PlanarReflectionSampler",
-                "SamplerType": "Filter_Bi_Linear_Sampler_CLAMP"
-            }
+          {
+            "Type": "PS",
+            "Parameter": "BumpWrap",
+            "SamplerType": "Filter_Bi_Linear_Sampler_Mirror"
+          },
+          {
+            "Type": "PS",
+            "Parameter": "PlanarReflectionSampler",
+            "SamplerType": "Filter_Bi_Linear_Sampler_Clamp"
+          }
         ]
     }
 }

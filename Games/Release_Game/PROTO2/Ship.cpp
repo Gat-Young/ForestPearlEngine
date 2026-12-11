@@ -576,7 +576,7 @@ void Ship::CannonInput(FInputValue Value)
 	}
 	if (Count > 0)
 	{
-		Shake.OnFire();	// 쏜 반동 : 맞을 때보다 약하고 짧게
+		Shake.OnFire();	// 쏜 반동 : 카메라가 암 방향으로 뒤로 밀렸다 돌아옴
 	}
 }
 

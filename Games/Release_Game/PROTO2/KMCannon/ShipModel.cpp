@@ -437,6 +437,15 @@ int ShipModel::CountTargetCannons(const FPVector3& Target)
 	return PickTargetMuzzles(Target, Pick);
 }
 
+bool ShipModel::GetTargetArc(const FPVector3& From, const FPVector3& Target, FPVector3& OutVel)
+{
+	std::vector<const Muzzle*> Pick;
+	if (PickTargetMuzzles(Target, Pick) <= 0) return false;
+	float V = CannonBall::GetSpeed();
+	OutVel = BallisticDir(From, Target, V, CannonBall::GetGravity()) * V;
+	return true;
+}
+
 int ShipModel::FireTarget(const FPVector3& Target, bool bLight)
 {
 	std::vector<const Muzzle*> Pick;

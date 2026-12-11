@@ -4,7 +4,8 @@
         "VertexShader": "DefaultVertexShader",
         "PixelShader": "AimMarkPixelShader",
         "TwoSided": false,
-        "Details": "Opaque",
+        "BlendState": "BS_FX_ALPHA",
+        "Details": "Translucent",
         "Parameters": [
             {
                 "Type": "PS",

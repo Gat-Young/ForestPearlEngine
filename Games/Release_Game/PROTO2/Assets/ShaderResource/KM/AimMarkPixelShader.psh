@@ -24,7 +24,8 @@ PS_OUT PS_Main(
 
     //카메라를 보는 면은 밝게, 가장자리는 어둡게 : 평평한 원판이 아니라 구로 보이게
     float Facing = saturate(-normalize(N.xyz).z);
-    o.Color = float4(Material.BaseColor.rgb * (0.55f + 0.45f * Facing), 1.0f);
+    //알파 = BaseColor.a : 머티리얼이 반투명(BS_FX_ALPHA)이라 이 값만큼 비침 (1 = 불투명)
+    o.Color = float4(Material.BaseColor.rgb * (0.55f + 0.45f * Facing), Material.BaseColor.a);
 
     o.Depth = 0.0f;
     return o;

@@ -1,8 +1,8 @@
 //Ocean 전용 VertexShader 소스
-//Gerstner Wave로 정점을 변위시키는 Vertex Shader (참고 : TextureLesson.hlsl의 VSGerstner, GerstnerWave.hlsli)
+// Animated noise heights and analytical surface slopes.
 //FPOceanComponent가 MakeOceanGrid로 만든 격자 Mesh(Position만 사용)에 대응
 
-//Ocean Wave 상수 버퍼(b4) + Gerstner Wave 연산
+// Animated noise heights and analytical surface slopes.
 #include "OceanWave.hlsli"
 
 //상수 버퍼 (DefaultVertexShader.vsh와 동일한 구성, Engine Shader 정책을 그대로 따름)
@@ -60,7 +60,7 @@ struct VSOutput
 //! Vertex Shader Main : Ocean 정점 셰이더 메인 함수.
 //  로컬 공간 격자 정점(pos.xz)을 baseXZ로 사용해 OceanConstructBuffer에 등록된 Wave들을 누적 변위시킨 뒤,
 //  변위된 표면의 접선(TangentU/TangentZ)으로부터 Normal/Tangent를 분석적으로 계산한다.
-//  (BumpTexture 없이, Gerstner Wave의 분석적 접선만으로 PBR이 쓸 Normal을 만든다)
+// Animated noise heights and analytical surface slopes.
 //
 //////////////////////////////////////////////////////////////////////////////
 
@@ -80,13 +80,11 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     {
         WaveParameter Wave = Waves[i];
 
-        float2 Direction = normalize(float2(Wave.dx, Wave.dz));
-
-        FPGerstnerWaveResult WaveResult = SampleGerstnerWave(BaseXZ, ElapsedTime, Direction, Wave.Amplitude, Wave.Wavelength, Wave.Steepness, Wave.Phase, i);
-
-        TotalDisplacement += WaveResult.Displacement;
-        TangentU += WaveResult.DerivativeX;
-        TangentZ += WaveResult.DerivativeZ;
+        OceanNoiseSample sampleValue = SampleOceanNoise(BaseXZ.x, BaseXZ.y, ElapsedTime,
+            Wave.dx, Wave.dz, Wave.Amplitude, Wave.Wavelength, Wave.Steepness, Wave.Phase);
+        TotalDisplacement.y += sampleValue.Height;
+        TangentU.y += sampleValue.SlopeX;
+        TangentZ.y += sampleValue.SlopeZ;
     }
 
     //변위된 로컬 공간 위치
@@ -104,7 +102,7 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     float4 VSN = float4(normalize(N.xyz), 0.0f);
 
     float4 TangentVector = float4(TangentU, 0.0f);
-    float3 Tangent = mul(mWV, TangentVector);
+    float3 Tangent = mul(mWV, TangentVector).xyz;
     Tangent = normalize(Tangent);
 
     //Gram-Schmidt 직교화

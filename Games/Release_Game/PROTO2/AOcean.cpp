@@ -23,7 +23,7 @@ namespace
 
 	const WaveSettings& GetWaveSettings(EOceanWaveMode Mode)
 	{
-		static constexpr WaveSettings Rough  {1.0f, 1.0f, 1.0f, 0.06f, 0.04f, 0.7f, 5.2f};
+		static constexpr WaveSettings Rough  {1.0f, 1.0f, 1.0f, 0.06f, 0.04f, 3.7f, 5.2f};
 		static constexpr WaveSettings Medium {0.8f, 1.25f, 0.8f, 0.04f, 0.025f, 0.85f, 1.8f};
 		static constexpr WaveSettings Calm   {0.18f, 1.4f, 0.4f, 0.015f, 0.01f, 0.9f, 1.1f};
 		switch (Mode)
@@ -97,7 +97,7 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		WaveParameter Wave0;
 		Wave0.dx = 1.0f;
 		Wave0.dz = 0.2f;
-		Wave0.Amplitude = 0.0f;
+		Wave0.Amplitude = 0.30f;
 		Wave0.Wavelength = 30.0f;
 		Wave0.Steepness = 0.4f;
 		Wave0.Phase = 2.0f;
@@ -107,7 +107,7 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		Wave1.dx = 0.1f;
 		Wave1.dz = -1.0f;
 		Wave1.Amplitude = 0.5f;
-		Wave1.Wavelength = 28.0f;
+		Wave1.Wavelength = 30.0f;
 		Wave1.Steepness = 0.2f;
 		Wave1.Phase = 4.0f;
 		OceanComponent->SetWave(1, Wave1);
@@ -122,9 +122,9 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		OceanComponent->SetWave(2, Wave2);
 
 		// dx, dz, amplitude, wavelength, steepness, phase
-		OceanComponent->SetWave(3, {0.9135f, 0.4067f, 0.27f, 18.0f, 0.18f, 5.4f});
-		OceanComponent->SetWave(4, {0.9877f, -0.1564f, 0.15f, 11.0f, 0.15f, 2.6f});
-		OceanComponent->SetWave(5, {0.9945f, -0.1045f, 0.19f, 23.0f, 0.12f, 4.5f});
+		OceanComponent->SetWave(3, {0.9135f, 0.4067f, 0.27f, 20.0f, 0.18f, 5.4f});
+		OceanComponent->SetWave(4, {0.9877f, -0.1564f, 0.15f, 12.0f, 0.15f, 2.6f});
+		OceanComponent->SetWave(5, {0.9945f, -0.1045f, 0.19f, 25.0f, 0.12f, 4.5f});
 
 		for (uint32_t i = 0; i < OceanComponent->GetWaveCount(); ++i)
 		{

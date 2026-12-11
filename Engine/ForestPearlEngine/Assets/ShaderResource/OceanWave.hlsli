@@ -1,53 +1,7 @@
 #ifndef OCEAN_WAVE_HLSLI
 #define OCEAN_WAVE_HLSLI
 
-#include "OceanPhaseNoise.hlsli"
-
-//Ocean Gerstner Wave 연산용 공용 include
-//(참고 : GerstnerWave.hlsli의 SampleGerstner 공식을 엔진 네이밍/구조에 맞춰 재구현)
-//VertexShader에서 Wave로 정점을 변위시키고, 변위의 편미분으로 Normal/Tangent를 분석적으로 구하는 데 사용한다
-
-//한 Wave 성분이 baseXZ 위치에 만드는 변위와, 변위를 baseXZ로 편미분한 접선 보정값
-struct FPGerstnerWaveResult
-{
-    float3 Displacement;
-    float3 DerivativeX;
-    float3 DerivativeZ;
-};
-
-//baseXZ : Wave를 샘플링할 로컬(혹은 월드) XZ 좌표, Seconds : 누적 경과 시간
-//Direction : 파도 진행 방향(단위 XZ 벡터), PhaseOffset : Wave별 위상 오프셋
-FPGerstnerWaveResult SampleGerstnerWave(float2 BaseXZ, float Seconds, float2 Direction, float Amplitude, float Wavelength, float Steepness, float PhaseOffset, uint WaveIndex)
-{
-    //파수 k(rad/m)와 각주파수 omega(rad/s) : 중력가속도 9.81 기준 심해파 분산식
-    float WaveNumber = 6.28318530718f / max(Wavelength, 0.001f);
-    float AngularFrequency = sqrt(9.81f * WaveNumber);
-
-    //phase : 현재 위치/시간이 파도의 어느 위상에 있는지
-    OceanPhaseNoise noise = SampleOceanPhaseNoise(BaseXZ.x, BaseXZ.y, max(Wavelength, 0.001f), WaveIndex);
-    float Phase = WaveNumber * dot(Direction, BaseXZ) - AngularFrequency * Seconds + PhaseOffset + noise.Offset;
-
-    float SinPhase, CosPhase;
-    sincos(Phase, SinPhase, CosPhase);
-
-    float Horizontal = Steepness * Amplitude;
-
-    FPGerstnerWaveResult Result;
-    Result.Displacement = float3(Horizontal * Direction.x * CosPhase, Amplitude * SinPhase, Horizontal * Direction.y * CosPhase);
-
-    //위상을 baseXZ 방향으로 한 단위 움직였을 때의 변위 변화량 (접선/Normal 계산용 편미분)
-    float3 DerivativePhase = float3(-Horizontal * Direction.x * SinPhase, Amplitude * CosPhase, -Horizontal * Direction.y * SinPhase);
-    Result.DerivativeX = DerivativePhase * (WaveNumber * Direction.x + noise.GradientX);
-    Result.DerivativeZ = DerivativePhase * (WaveNumber * Direction.y + noise.GradientZ);
-
-    OceanAmplitudeEnvelope envelope = SampleOceanAmplitude(BaseXZ.x, BaseXZ.y, Direction.x, Direction.y,
-        max(Wavelength, 0.001f), Seconds * (0.5f * AngularFrequency / WaveNumber), WaveIndex);
-    Result.DerivativeX = envelope.Scale * Result.DerivativeX + envelope.GradientX * Result.Displacement;
-    Result.DerivativeZ = envelope.Scale * Result.DerivativeZ + envelope.GradientZ * Result.Displacement;
-    Result.Displacement *= envelope.Scale;
-    return Result;
-}
-
+#ifndef __cplusplus
 //Wave 1개를 구성하는 파라미터 (FPRenderingCommon.h의 WaveParameter와 1:1 대응)
 //구조체 배열의 각 원소가 HLSL cbuffer 규칙상 16Byte 경계에 맞춰지므로, C++ 쪽도 Padding 2개를 추가해 맞춰둔다
 struct WaveParameter
@@ -86,5 +40,73 @@ cbuffer OceanConstructBuffer : register(b4)
     float DeltaTime;
     float ElapsedTime;                                 //Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간
 };
+
+#endif
+
+// Shared by the vertex shader and CPU buoyancy sampler.
+#ifdef __cplusplus
+using std::floor;
+using std::sqrt;
+using uint = uint32_t;
+#endif
+
+float OceanLatticeValue(int x, int z)
+{
+    uint h = (uint)x * 0x8da6b343u ^ (uint)z * 0xd8163841u;
+    h ^= h >> 16;
+    h *= 0x7feb352du;
+    h ^= h >> 15;
+    return (float)(h & 0xffffu) * (2.0f / 65535.0f) - 1.0f;
+}
+
+struct OceanNoiseSample
+{
+    float Height;
+    float SlopeX;
+    float SlopeZ;
+};
+
+OceanNoiseSample SampleOceanNoise(float x, float z, float seconds, float dx, float dz,
+    float amplitude, float wavelength, float steepness, float phase)
+{
+    OceanNoiseSample result;
+    result.Height = result.SlopeX = result.SlopeZ = 0.0f;
+    float lengthSquared = dx * dx + dz * dz;
+    if (lengthSquared == 0.0f || amplitude == 0.0f)
+        return result;
+
+    float invLength = 1.0f / sqrt(lengthSquared);
+    dx *= invLength;
+    dz *= invLength;
+    wavelength = wavelength < 0.001f ? 0.001f : wavelength;
+    float along = 2.0f / wavelength;
+    float across = along * 0.5f;
+    float speed = sqrt(9.81f * wavelength / 6.28318530718f);
+    float u = (dx * x + dz * z - speed * seconds) * along + phase;
+    float v = (-dz * x + dx * z) * across + phase * 0.5f;
+    int i = (int)floor(u);
+    int j = (int)floor(v);
+    float fu = u - (float)i;
+    float fv = v - (float)j;
+    float su = fu * fu * (3.0f - 2.0f * fu);
+    float sv = fv * fv * (3.0f - 2.0f * fv);
+    float a = OceanLatticeValue(i, j);
+    float b = OceanLatticeValue(i + 1, j);
+    float c = OceanLatticeValue(i, j + 1);
+    float d = OceanLatticeValue(i + 1, j + 1);
+    float lower = a + su * (b - a);
+    float upper = c + su * (d - c);
+    float n = lower + sv * (upper - lower);
+
+    // Shape crests while keeping the height within the amplitude envelope.
+    float shape = steepness < 0.0f ? 0.0f : (steepness > 1.0f ? 1.0f : steepness);
+    result.Height = amplitude * (n + 0.5f * shape * (1.0f - n * n));
+    float gain = amplitude * (1.0f - shape * n);
+    float du = 6.0f * fu * (1.0f - fu) * ((b - a) + sv * ((d - c) - (b - a)));
+    float dv = 6.0f * fv * (1.0f - fv) * (upper - lower);
+    result.SlopeX = gain * (du * along * dx - dv * across * dz);
+    result.SlopeZ = gain * (du * along * dz + dv * across * dx);
+    return result;
+}
 
 #endif

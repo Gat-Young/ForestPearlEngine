@@ -7,7 +7,7 @@ namespace
 {
 	//반동 (쏨) : 카메라가 스프링암 방향으로 뒤로 밀리는 거리 · 시간
 	const float FIRE_KICK = .5f;			//최대 밀림 (m)
-	const float FIRE_KICK_TIME = 0.2f;		//밀렸다 돌아오는 데 걸리는 시간 (초)
+	const float FIRE_KICK_TIME = 0.3f;		//밀렸다 돌아오는 데 걸리는 시간 (초)
 	const float FIRE_KICK_PEAK = 0.12f;		//이 비율 시간에 가장 멀리 (짧을수록 "탁" 튕김)
 
 	//흔들림 (맞음) : 각도 (°), 시간 (초)

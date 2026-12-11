@@ -314,8 +314,6 @@ void UI::ShowInfo()
 	_stprintf_s(text, _T("■ %s"), _T("VVS PROTOTYPE v1"));
 	Text1->SetTextData(&bShow, x, y, col, text);
 	y += 15;
-
-	SystemInfo(1, 20, { 1.0f, 1.0f, 0.0f, 1.0f });
 }
 
 void UI::SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text)

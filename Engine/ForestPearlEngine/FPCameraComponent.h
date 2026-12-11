@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPSceneComponent.h"
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPCameraRenderProxyList.h"
@@ -8,15 +8,15 @@ class FPMaterialInterface;
 class FPCameraComponent : public FPSceneComponent
 {
 	public:
-		//Ä«¸Ş¶ó ¼Ó¼º
-		FPVector3 LookAt = {0.0f, 0.0f, 1.0f};		//¹Ù¶óº¸´Â °÷. À§Ä¡
-		FPVector3 Up = {0.0f, 1.0f, 0.0f};			//Ä«¸Ş¶ó »ó¹æ º¤ÅÍ
+		//ì¹´ë©”ë¼ ì†ì„±
+		FPVector3 LookAt = {0.0f, 0.0f, 1.0f};		//ë°”ë¼ë³´ëŠ” ê³³. ìœ„ì¹˜
+		FPVector3 Up = {0.0f, 1.0f, 0.0f};			//ì¹´ë©”ë¼ ìƒë°© ë²¡í„°
 
-		//Åõ¿µ º¯È¯ ¿ë
-		float Fov = DegToRad(45.0f);							//½Ã¾ß°¢			
-		float Aspect = 960.0f / 600.0f;				//°¡·Î:¼¼·Î ºñÀ²
-		float Zn = 1.0f;							//±ÙÆò¸é °Å¸®
-		float Zf = 1000.0f;							//¿øÆò¸é °Å¸®
+		//íˆ¬ì˜ ë³€í™˜ ìš©
+		float Fov = DegToRad(45.0f);							//ì‹œì•¼ê°			
+		float Aspect = 960.0f / 600.0f;				//ê°€ë¡œ:ì„¸ë¡œ ë¹„ìœ¨
+		float Zn = 1.0f;							//ê·¼í‰ë©´ ê±°ë¦¬
+		float Zf = 1000.0f;							//ì›í‰ë©´ ê±°ë¦¬
 
 		FPProjectionMode ProjectionMode = Perspective;	
 		float OrthoWidth = 100.0f;						
@@ -24,9 +24,9 @@ class FPCameraComponent : public FPSceneComponent
 		FPMatrix ViewMatrix;
 		FPMatrix ProjectionMatrix;
 
-		bool Active = true;			//Ä«¸Ş¶ó »ç¿ë ¿©ºÎ
+		bool Active = true;			//ì¹´ë©”ë¼ ì‚¬ìš© ì—¬ë¶€
 
-		//PostProcess Material. nullptrÀÌ¸é PostProcess¸¦ »ç¿ëÇÏÁö ¾ÊÀ½ (Camera°¡ ¼ÒÀ¯)
+		//PostProcess Material. nullptrì´ë©´ PostProcessë¥¼ ì‚¬ìš©í•˜ì§€ ì•ŠìŒ (Cameraê°€ ì†Œìœ )
 		FPMaterialInterface* PostProcessMaterial = nullptr;
 
 		CameraProxy* CamItem = nullptr;
@@ -40,11 +40,11 @@ class FPCameraComponent : public FPSceneComponent
 		//Set projection mode and immediately recalculate the Projection matrix
 		void SetProjectionMode(FPProjectionMode Mode);
 
-		//PostProcess (MeshRenderPass ÀÌÈÄ È£ÃâµÇ´Â PostProcessRenderPass°¡ ÀÌ MaterialÀ» »ç¿ë)
-		//Material ÀÌ¸§À¸·Î PostProcess MaterialÀ» »ı¼ºÇØ ¼³Á¤ (±âÁ¸ MaterialÀº ÇØÁ¦, ºó ¹®ÀÚ¿­ÀÌ³ª ¾ø´Â ÀÌ¸§ÀÌ¸é ÇØÁ¦¸¸ ÇÔ)
+		//PostProcess (MeshRenderPass ì´í›„ í˜¸ì¶œë˜ëŠ” PostProcessRenderPassê°€ ì´ Materialì„ ì‚¬ìš©)
+		//Material ì´ë¦„ìœ¼ë¡œ PostProcess Materialì„ ìƒì„±í•´ ì„¤ì • (ê¸°ì¡´ Materialì€ í•´ì œ, ë¹ˆ ë¬¸ìì—´ì´ë‚˜ ì—†ëŠ” ì´ë¦„ì´ë©´ í•´ì œë§Œ í•¨)
 		void SetPostProcessMaterial(std::string MaterialName);
 
-		//PostProcess Material (·±Å¸ÀÓ¿¡ SetParameter µîÀ¸·Î °ª º¯°æ °¡´É, ¾øÀ¸¸é nullptr)
+		//PostProcess Material (ëŸ°íƒ€ì„ì— SetParameter ë“±ìœ¼ë¡œ ê°’ ë³€ê²½ ê°€ëŠ¥, ì—†ìœ¼ë©´ nullptr)
 		FPMaterialInterface* GetPostProcessMaterial() const;
 
 	private:

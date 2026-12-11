@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <vector>
 #include <queue>
 #include <unordered_map>
@@ -35,10 +35,10 @@ class Renderer
 		SpriteBatch* FontBatch = nullptr;
 		SpriteFont* Font = nullptr;
 
-		//¼ÎÀÌ´õ ÆÑÅä¸®
+		//ì…°ì´ë” íŒ©í† ë¦¬
 		ShaderFactory* shaderFactory = nullptr;
 
-		//±íÀÌ ¿¬»ê ¸ğµå ÀüÈ¯ °ª
+		//ê¹Šì´ ì—°ì‚° ëª¨ë“œ ì „í™˜ ê°’
 		bool ZEnable = true;
 
 		//Fill
@@ -50,7 +50,7 @@ class Renderer
 		//Normal Line Draw
 		bool bNormal = false;
 
-		//ÆùÆ® ÇØÁ¦
+		//í°íŠ¸ í•´ì œ
 		void FontRelease();
 
 		////////////////////////////////////
@@ -61,11 +61,11 @@ class Renderer
 		//Camera Item
 		std::vector<RenderingData::CameraItem> CameraList;
 
-		//PostProcess Ç×¸ñ (PostProcess MaterialÀ» °¡Áø Camera)
+		//PostProcess í•­ëª© (PostProcess Materialì„ ê°€ì§„ Camera)
 		std::vector<RenderingData::PostProcessItem> PostProcessList;
 
-		//ÇöÀç Àå¸é »ö»óÀ» ´ã°í ÀÖ´Â RenderTarget. GizmoRenderPass°¡ ¿©±â¿¡ ±×¸®°í Ãâ·ÂÇÔ.
-		//MeshRenderPass°¡ Mesh RT·Î ÃÊ±âÈ­ÇÏ°í, PostProcessRenderPass°¡ PostProcess RT·Î ¹Ù²Ş.
+		//í˜„ì¬ ì¥ë©´ ìƒ‰ìƒì„ ë‹´ê³  ìˆëŠ” RenderTarget. GizmoRenderPassê°€ ì—¬ê¸°ì— ê·¸ë¦¬ê³  ì¶œë ¥í•¨.
+		//MeshRenderPassê°€ Mesh RTë¡œ ì´ˆê¸°í™”í•˜ê³ , PostProcessRenderPassê°€ PostProcess RTë¡œ ë°”ê¿ˆ.
 		std::string SceneRenderTarget = "MeshRenderPass-RT-BuiltIn";
 
 		//Mesh Render Item
@@ -74,7 +74,7 @@ class Renderer
 		std::vector<RenderingData::MeshRenderItem> TranslucentRenderList;
 		std::vector<RenderingData::MeshRenderItem> SkyBoxRenderList;
 
-		//MaterialÀÇ bUsePlanarForwardReflections°¡ trueÀÎ Mesh Ç×¸ñ (À§ ¸ñ·Ïµé°ú´Â »óÈ£ ¹èÅ¸ÀûÀ¸·Î ºĞ·ùµÊ)
+		//Materialì˜ bUsePlanarForwardReflectionsê°€ trueì¸ Mesh í•­ëª© (ìœ„ ëª©ë¡ë“¤ê³¼ëŠ” ìƒí˜¸ ë°°íƒ€ì ìœ¼ë¡œ ë¶„ë¥˜ë¨)
 		std::vector<RenderingData::MeshRenderItem> PlanarReflectionOpaqueRenderList;
 		std::vector<RenderingData::MeshRenderItem> PlanarReflectionMaskedRenderList;
 		std::vector<RenderingData::MeshRenderItem> PlanarReflectionmTranslucentRenderList;
@@ -106,27 +106,30 @@ class Renderer
 		//Cascade Shadow Render Item
 		std::vector<RenderingData::FPCascadeShadowRenderItem> CascadeShadowList;
 
-		//MaterialÀÌ »ùÇÃ¸µÇÏ´Â RenderTarget ÅØ½ºÃ³ ÀÌ¸§À¸·Î Á¶È¸ÇÏ´Â, RenderTargetº° Ä³½ÌµÈ ReflectionMatrix/Plane
+		//Materialì´ ìƒ˜í”Œë§í•˜ëŠ” RenderTarget í…ìŠ¤ì²˜ ì´ë¦„ìœ¼ë¡œ ì¡°íšŒí•˜ëŠ”, RenderTargetë³„ ìºì‹±ëœ ReflectionMatrix/Plane
 		std::unordered_map<std::string, RenderingData::PlanarReflectionCacheData> PlanarReflectionCache;
 
 
 		//Quad2D Render
-		//Quad Mesh¿¡ ÁöÁ¤µÈ InRenderTargetÀ» BackBuffer·Î Draw 
+		//Quad Meshì— ì§€ì •ëœ InRenderTargetì„ BackBufferë¡œ Draw 
 		void Quad2DRenderPass(std::string& InRenderTarget);
 
-		//Canvas RenderTarget¿¡ ±×·ÁµĞ UI(WidgetDrawItem)¸¦ BackBuffer¿¡ Alpha Blend·Î ÇÕ¼º (Quad2DRenderPass´Â Opaque ÇÕ¼ºÀÌ¶ó Àç»ç¿ëÇÏÁö ¾ÊÀ½)
+		//Canvas RenderTargetì— ê·¸ë ¤ë‘” UI(WidgetDrawItem)ë¥¼ BackBufferì— Alpha Blendë¡œ í•©ì„± (Quad2DRenderPassëŠ” Opaque í•©ì„±ì´ë¼ ì¬ì‚¬ìš©í•˜ì§€ ì•ŠìŒ)
 		void CompositeCanvasToBackBuffer(const std::string& InRenderTarget);
 
-		//Canvas RenderTarget¿¡ WidgetDrawItem ÇÏ³ª¸¦ ±×¸°´Ù (MeshRenderPassÀÇ DrawMeshRenderItem°ú µ¿ÀÏÇÑ ±¸Á¶, Camera ¾øÀÌ Canvas Å©±â ±âÁØ Ortho »ç¿ë)
+		//Canvas RenderTargetì— WidgetDrawItem í•˜ë‚˜ë¥¼ ê·¸ë¦°ë‹¤ (MeshRenderPassì˜ DrawMeshRenderItemê³¼ ë™ì¼í•œ êµ¬ì¡°, Camera ì—†ì´ Canvas í¬ê¸° ê¸°ì¤€ Ortho ì‚¬ìš©)
 		void DrawWidgetItem(const RenderingData::WidgetDrawItem& Item, FPAssetManager* AssetManager, float CanvasWidth, float CanvasHeight);
 
-		//Canvas RenderTarget¿¡ ±× CanvasÀÇ DrawItems¸¦ ±×¸®±â Àü¿¡, ÁßÃ¸(Nested)µÈ ÇÏÀ§ Canvas¸¦ ¸ÕÀú ÀÚ½ÅÀÇ RenderTarget¿¡ Àç±ÍÀûÀ¸·Î ±×¸°´Ù (Depth-First)
+		//Canvas RenderTargetì— ê·¸ Canvasì˜ DrawItemsë¥¼ ê·¸ë¦¬ê¸° ì „ì—, ì¤‘ì²©(Nested)ëœ í•˜ìœ„ Canvasë¥¼ ë¨¼ì € ìì‹ ì˜ RenderTargetì— ì¬ê·€ì ìœ¼ë¡œ ê·¸ë¦°ë‹¤ (Depth-First)
 		void RenderCanvasToRenderTarget(FPCanvasPanel* Canvas);
 
-		//World Space Widget ÇÏ³ª¸¦ CamItem ±âÁØ 3D Quad·Î ±×¸°´Ù (MeshRenderPass->WorldSpaceWidgetRenderPass »çÀÌ¿¡¼­ È£Ãâ, Scene Depth Test Àû¿ë)
+		//World Space Widget í•˜ë‚˜ë¥¼ CamItem ê¸°ì¤€ 3D Quadë¡œ ê·¸ë¦°ë‹¤ (MeshRenderPass->WorldSpaceWidgetRenderPass ì‚¬ì´ì—ì„œ í˜¸ì¶œ, Scene Depth Test ì ìš©)
 		void DrawWidgetComponentItem(FPWidgetComponent* Component, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 
-		//IBL ±Á±â¿ë Quad2D ÆĞ½º (BackBuffer°¡ ¾Æ´Ñ, ÀÚÃ¼ÀûÀ¸·Î ¸¸µç RenderTarget/MipChain RenderTarget¿¡ ±×¸²)
+		//Screen Space UI(Canvas) ì„œë¸Œ RenderPass : FPCanvasRenderProxyListì— ë“±ë¡ëœ Root Canvasë“¤ì„ ê°ìì˜ RenderTargetì— ê·¸ë¦° ë’¤ BackBufferì— í•©ì„± (UIRenderPassì—ì„œ í˜¸ì¶œ)
+		void ScreenSpaceCanvasRenderPass();
+
+		//IBL êµ½ê¸°ìš© Quad2D íŒ¨ìŠ¤ (BackBufferê°€ ì•„ë‹Œ, ìì²´ì ìœ¼ë¡œ ë§Œë“  RenderTarget/MipChain RenderTargetì— ê·¸ë¦¼)
 		void BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName);
 		void BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName);
 
@@ -136,10 +139,10 @@ class Renderer
 		//Aspect-corrected ViewPort size (Letterbox / Pillarbox)
 		void CalculateViewPortSize(float Width, float Height, float& OutTopLeftX, float& OutTopLeftY, float& OutWidth, float& OutHeight);
 
-		//MeshRenderPass ¼­ºê ÆĞ½º: Opaque/Masked/Translucent°¡ °øÀ¯ÇÏ´Â ´ÜÀÏ RenderItem Draw ÇÔ¼ö
+		//MeshRenderPass ì„œë¸Œ íŒ¨ìŠ¤: Opaque/Masked/Translucentê°€ ê³µìœ í•˜ëŠ” ë‹¨ì¼ RenderItem Draw í•¨ìˆ˜
 		void DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false, bool bFlipCull = false, bool bClipPlaneEnabled = false, const FPVector4& ClipPlane = FPVector4(), const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1);
 
-		//RenderItemÀÌ »ùÇÃ¸µÇÏ´Â RenderTargetÀ» Ã£¾Æ ReflectionMatrix * CamItem.View * (RT È­¸éºñ º¸Á¤) ProjectionÀ» ¹İÈ¯. ¾øÀ¸¸é Identity ¹İÈ¯
+		//RenderItemì´ ìƒ˜í”Œë§í•˜ëŠ” RenderTargetì„ ì°¾ì•„ ReflectionMatrix * CamItem.View * (RT í™”ë©´ë¹„ ë³´ì •) Projectionì„ ë°˜í™˜. ì—†ìœ¼ë©´ Identity ë°˜í™˜
 		FPMatrix ComputePlanarReflectionViewProj(const std::vector<FPReflectionResourceInfo>& Resources, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, float& OutReflectionWeight, float& OutFresnelBias);
 
 		void PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
@@ -149,65 +152,65 @@ class Renderer
 		void MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
-		//MeshRenderPass/SceneCaptureRenderPass¿¡¼­ ±âÁ¸ MeshµéÀ» ¸ğµÎ ±×¸° µÚ 1È¸¸¸ È£Ãâ (PlanarReflectionRenderPass¿¡¼­´Â È£ÃâÇÏÁö ¾ÊÀ½)
+		//MeshRenderPass/SceneCaptureRenderPassì—ì„œ ê¸°ì¡´ Meshë“¤ì„ ëª¨ë‘ ê·¸ë¦° ë’¤ 1íšŒë§Œ í˜¸ì¶œ (PlanarReflectionRenderPassì—ì„œëŠ” í˜¸ì¶œí•˜ì§€ ì•ŠìŒ)
 		void DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
-		//FPEffectRenderList·ÎºÎÅÍ ÇöÀç ÇÁ·¹ÀÓÀÇ Effect(ºôº¸µå) ·»´õ¸µ µ¥ÀÌÅÍ¸¦ ¹Ş¾Æ, Material¿¡ SetParameter·Î Áï½Ã ¹İ¿µÇÑ µÚ ±×´ë·Î DrawÇÑ´Ù (Immediate ¹æ½Ä)
-		//Renderer´Â EffectSystemÀÇ ³»ºÎ ½Ã¹Ä·¹ÀÌ¼Ç »óÅÂ¿¡ Á¢±ÙÇÏÁö ¾ÊÀ¸¸ç, FPEffectRenderData(°ª º¹»çº»)¸¸ Ã³¸®ÇÑ´Ù.
+		//FPEffectRenderListë¡œë¶€í„° í˜„ì¬ í”„ë ˆì„ì˜ Effect(ë¹Œë³´ë“œ) ë Œë”ë§ ë°ì´í„°ë¥¼ ë°›ì•„, Materialì— SetParameterë¡œ ì¦‰ì‹œ ë°˜ì˜í•œ ë’¤ ê·¸ëŒ€ë¡œ Drawí•œë‹¤ (Immediate ë°©ì‹)
+		//RendererëŠ” EffectSystemì˜ ë‚´ë¶€ ì‹œë®¬ë ˆì´ì…˜ ìƒíƒœì— ì ‘ê·¼í•˜ì§€ ì•Šìœ¼ë©°, FPEffectRenderData(ê°’ ë³µì‚¬ë³¸)ë§Œ ì²˜ë¦¬í•œë‹¤.
 		void EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 
-		//CamItem ±âÁØÀ¸·Î Planar Reflection RT¸¦ ·»´õ¸µ. SceneCaptureItemµµ CameraItemÀ¸·Î º¯È¯ÇØ Àü´Ş °¡´É
+		//CamItem ê¸°ì¤€ìœ¼ë¡œ Planar Reflection RTë¥¼ ë Œë”ë§. SceneCaptureItemë„ CameraItemìœ¼ë¡œ ë³€í™˜í•´ ì „ë‹¬ ê°€ëŠ¥
 		void PlanarReflectionRenderPass(const RenderingData::CameraItem& CamItem);
 		void PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void PlanarReflectionmTranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
-		//SceneCaptureRenderPass¿¡¼­ »ç¿ëÇÏ´Â Planar Reflection Mesh Pass (MeshRenderPass¿Í µ¿ÀÏÇÑ ±¸Á¶)
+		//SceneCaptureRenderPassì—ì„œ ì‚¬ìš©í•˜ëŠ” Planar Reflection Mesh Pass (MeshRenderPassì™€ ë™ì¼í•œ êµ¬ì¡°)
 		void PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 		void PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 		void PlanarReflectionmTranslucentSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 
-		//Quad2D ¸ğµ¨/ºä/Åõ¿µ Çà·Ä (Quad2DRenderPass¿Í PostProcessRenderPass°¡ °øÀ¯)
+		//Quad2D ëª¨ë¸/ë·°/íˆ¬ì˜ í–‰ë ¬ (Quad2DRenderPassì™€ PostProcessRenderPassê°€ ê³µìœ )
 		void MakeQuad2DMVP(RenderingData::MVPConstBuffer& MVPCB, float DisplayWidth, float DisplayHeight);
 
 		//SceneCaptureRenderPass sub-pass: single RenderItem draw
 		void DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::SceneCaptureItem& CaptureItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1);
 
 
-		//Ä«¸Ş¶ó Near/Far, LightÀÇ CascadeCount/DynamicShadowDistance/CascadeSplitLambda·Î Cascadeº° Near/Far °è»ê
-		//TODO: °¢ Ä«¸Ş¶ó°¡ »ç¿ëµÇ±â Àü¿¡ È£ÃâµÉ ¿¹Á¤ (ÇöÀç´Â È£ÃâÇÏÁö ¾ÊÀ½)
+		//ì¹´ë©”ë¼ Near/Far, Lightì˜ CascadeCount/DynamicShadowDistance/CascadeSplitLambdaë¡œ Cascadeë³„ Near/Far ê³„ì‚°
+		//TODO: ê° ì¹´ë©”ë¼ê°€ ì‚¬ìš©ë˜ê¸° ì „ì— í˜¸ì¶œë  ì˜ˆì • (í˜„ì¬ëŠ” í˜¸ì¶œí•˜ì§€ ì•ŠìŒ)
 		std::vector<RenderingData::FPCascadeNearFar> CalculateCascadeNearFar(float CameraNear, float CameraFar, unsigned int CascadeCount, float DynamicShadowDistance, float CascadeSplitLambda);
 
-		//CalculateCascadeNearFar() È£Ãâ ÀÌÈÄ »ç¿ë. ¸Å Ä«¸Ş¶ó »ç¿ë ½Ã(Ä«¸Ş¶óº°·Î) È£ÃâµÇ¾î¾ß ÇÔ
+		//CalculateCascadeNearFar() í˜¸ì¶œ ì´í›„ ì‚¬ìš©. ë§¤ ì¹´ë©”ë¼ ì‚¬ìš© ì‹œ(ì¹´ë©”ë¼ë³„ë¡œ) í˜¸ì¶œë˜ì–´ì•¼ í•¨
 		std::vector<RenderingData::FPCascadeFrustum> CalculateFrustumCascade(const RenderingData::CameraItem& CamItem, std::vector<RenderingData::FPCascadeNearFar> CascadeNearFarList);
 
-		//Near/Far, Frustum, Light Shadow ¼³Á¤À» ¹Ş¾Æ ÇÏ³ªÀÇ Cascade¿¡ ´ëÇÑ Light View/Projection(LightVP) °è»ê
+		//Near/Far, Frustum, Light Shadow ì„¤ì •ì„ ë°›ì•„ í•˜ë‚˜ì˜ Cascadeì— ëŒ€í•œ Light View/Projection(LightVP) ê³„ì‚°
 		FPMatrix CalculateCascadeLightViewProj(const RenderingData::FPCascadeNearFar& CascadeNearFar, const RenderingData::FPCascadeFrustum& CascadeFrustum, const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, float& OutLightDepthRange, FPVector3& OutLightPosition);
 
-		//Ä«¸Ş¶ó(¶Ç´Â ±×¿¡ ´ëÀÀÇÏ´Â ½ÃÁ¡) »ç¿ë ½Ã Cascadeº° LightVP¸¦ °è»êÇØ CascadeShadowMapRenderPass()¸¦ È£ÃâÇÏ°í, »ç¿ëÀÌ ³¡³­ CSM(DepthStencilArray)Àº Clear
+		//ì¹´ë©”ë¼(ë˜ëŠ” ê·¸ì— ëŒ€ì‘í•˜ëŠ” ì‹œì ) ì‚¬ìš© ì‹œ Cascadeë³„ LightVPë¥¼ ê³„ì‚°í•´ CascadeShadowMapRenderPass()ë¥¼ í˜¸ì¶œí•˜ê³ , ì‚¬ìš©ì´ ëë‚œ CSM(DepthStencilArray)ì€ Clear
 		std::vector<RenderingData::CascadeShadowConstBuffer> UpdateCascadeShadowMaps(const RenderingData::CameraItem& CamItem);
 
 		void ClearCascadeShadowMaps();
 
 		void CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& ShadowCamItem, FPAssetManager* AssetManager);
 
-		//RenderItemÀÇ Bounding Sphere Áß½É°ú CamItemÀÇ ¿ùµå À§Ä¡ »çÀÌÀÇ °Å¸® °è»ê
+		//RenderItemì˜ Bounding Sphere ì¤‘ì‹¬ê³¼ CamItemì˜ ì›”ë“œ ìœ„ì¹˜ ì‚¬ì´ì˜ ê±°ë¦¬ ê³„ì‚°
 		float CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem);
 
-		//PreDepth(Front to Back) / Translucent(Back to Front) : CamItem ±âÁØ ±íÀÌ·Î Á¤·ÄÇÑ Index ¹è¿­
+		//PreDepth(Front to Back) / Translucent(Back to Front) : CamItem ê¸°ì¤€ ê¹Šì´ë¡œ ì •ë ¬í•œ Index ë°°ì—´
 		std::vector<size_t> SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, bool bFrontToBack);
 
-		//Shadow : ±¤¿ø À§Ä¡¸¦ CamÀ¸·Î ÇÏ¿© ±íÀÌ(Bounding Sphere Áß½É ±âÁØ)·Î Á¤·ÄÇÑ Index ¹è¿­
+		//Shadow : ê´‘ì› ìœ„ì¹˜ë¥¼ Camìœ¼ë¡œ í•˜ì—¬ ê¹Šì´(Bounding Sphere ì¤‘ì‹¬ ê¸°ì¤€)ë¡œ ì •ë ¬í•œ Index ë°°ì—´
 		std::vector<size_t> SortMeshIndexForShadow(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem);
 
-		//UI : ÁöÁ¤µÈ Priority·Î Á¤·ÄÇÑ Index ¹è¿­
+		//UI : ì§€ì •ëœ Priorityë¡œ ì •ë ¬í•œ Index ë°°ì—´
 		std::vector<size_t> SortUIIndexByPriority(const std::vector<RenderingData::UIContextItem>& RenderList);
 
 	public:
 		Renderer(RenderingDevice& Device);
 
-		//Render List »ı¼º ÇÔ¼ö
+		//Render List ìƒì„± í•¨ìˆ˜
 		void CreateCamList();
 		void CreateMeshRenderList();
 		void CreateOceanRenderList();
@@ -222,7 +225,7 @@ class Renderer
 		void CreatePlanarReflectionList();
 		void CreatePostProcessList();
 
-		//RenderPass ÇÔ¼ö
+		//RenderPass í•¨ìˆ˜
 		void ClearDepthStencil();
 
 		void RenderTargetPresent();
@@ -239,8 +242,8 @@ class Renderer
 
 		void PostProcessRenderPass();
 
-		//IBL : AssetManagerÀÇ ±Á±â ´ë±â Å¥¸¦ ¼ÒºñÇØ¼­ IrradianceMap/PrefilteredMapÀ» ±Á´Â´Ù (´ë±â Å¥°¡ ºñ¾îÀÖÀ¸¸é Áï½Ã ¹İÈ¯)
-		//BRDF_LUT´Â SkyLight¿Í ¹«°üÇÑ ¿£Áø Àü¿ª ÀÚ¿øÀÌ¶ó ¿£Áø ÃÊ±âÈ­ ½ÃÁ¡(ForestPearlEngine.cpp)¿¡¼­ 1È¸ Á÷Á¢ È£ÃâÇÏ¹Ç·Î public
+		//IBL : AssetManagerì˜ êµ½ê¸° ëŒ€ê¸° íë¥¼ ì†Œë¹„í•´ì„œ IrradianceMap/PrefilteredMapì„ êµ½ëŠ”ë‹¤ (ëŒ€ê¸° íê°€ ë¹„ì–´ìˆìœ¼ë©´ ì¦‰ì‹œ ë°˜í™˜)
+		//BRDF_LUTëŠ” SkyLightì™€ ë¬´ê´€í•œ ì—”ì§„ ì „ì—­ ìì›ì´ë¼ ì—”ì§„ ì´ˆê¸°í™” ì‹œì (ForestPearlEngine.cpp)ì—ì„œ 1íšŒ ì§ì ‘ í˜¸ì¶œí•˜ë¯€ë¡œ public
 		void BakeBRDFLUT();
 
 		void IBLBakeRenderPass();
@@ -249,22 +252,20 @@ class Renderer
 
 		void NormalRenderPass();
 
+		//UIRenderPass ë‚´ë¶€ì—ì„œ Screen Space Canvas í•©ì„±(ScreenSpaceCanvasRenderPass) í›„ UI í…ìŠ¤íŠ¸ë¥¼ ê·¸ë¦¼
 		void UIRenderPass();
 
-		//Screen Space UI : FPCanvasRenderProxyList¿¡ µî·ÏµÈ Root CanvasµéÀ» °¢ÀÚÀÇ RenderTarget¿¡ ±×¸° µÚ BackBuffer¿¡ ÇÕ¼º
-		void ScreenSpaceCanvasRenderPass();
-
-		//World Space UI : µî·ÏµÈ FPWidgetComponentµéÀÇ Widget Tree¸¦ °¢ÀÚÀÇ Canvas RenderTarget¿¡ ±×¸° µÚ, ÇöÀç Scene Color RT¿¡ 3D Quad·Î ÇÕ¼º (MeshRenderPass ÀÌÈÄ, PostProcessRenderPass ÀÌÀü)
+		//World Space UI : ë“±ë¡ëœ FPWidgetComponentë“¤ì˜ Widget Treeë¥¼ ê°ìì˜ Canvas RenderTargetì— ê·¸ë¦° ë’¤, í˜„ì¬ Scene Color RTì— 3D Quadë¡œ í•©ì„± (MeshRenderPass ì´í›„, PostProcessRenderPass ì´ì „)
 		void WorldSpaceWidgetRenderPass();
 
 		HRESULT Finalize();
 
 		RenderingDevice& GetRenderingDevice();
 
-		//RenderTarget Àç»ı¼º (ÀÓ½Ã)
+		//RenderTarget ì¬ìƒì„± (ì„ì‹œ)
 		void ResizeRenderTarget();
 
-		//·»´õ¸µ ¼Ó¼º º¯°æ
+		//ë Œë”ë§ ì†ì„± ë³€ê²½
 		void SetZEnable(bool State) { ZEnable = State; };
 		void SetbFill(bool State) { bFill = State; };
 		void SetbCull(bool State) { bCull = State; };

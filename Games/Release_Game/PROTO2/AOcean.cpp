@@ -32,7 +32,7 @@ void AOcean::Initialize()
 	std::string OceanReflectionDepthStencil = "Ocean_DepthStencil";
 	ReflectionComponent->SetRenderTarget(OceanReflectionRenderTarget);
 	ReflectionComponent->SetDepthStencil(OceanReflectionDepthStencil);
-	ReflectionComponent->SetReflectionWeight(0.8);
+	ReflectionComponent->SetReflectionWeight(0.8f);
 	ReflectionComponent->SetFresnelBias(0.0f);
 
 	// Ocean 자신은 반사 대상(RenderList)에서 제외

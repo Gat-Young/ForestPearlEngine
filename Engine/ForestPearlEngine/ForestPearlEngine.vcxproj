@@ -227,6 +227,7 @@
     <ClInclude Include="Utility\FPGameplayStatics.h" />
     <ClInclude Include="Utility\FPPathManager.h" />
     <ClInclude Include="Utility\FPSystemTimer.h" />
+    <ClInclude Include="Utility\FPLogSystem.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FPAssetLoader.cpp" />
@@ -315,6 +316,7 @@
     </ClCompile>
     <ClCompile Include="Utility\FPPathManager.cpp" />
     <ClCompile Include="Utility\FPSystemTimer.cpp" />
+    <ClCompile Include="Utility\FPLogSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Material\DefaultMaterial.json" />

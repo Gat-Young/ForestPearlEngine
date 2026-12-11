@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPSceneComponent.h"
 #include <vector>
 
@@ -8,16 +8,16 @@ class FPSceneCaptureComponent : public FPSceneComponent
 {
 	protected:
 
-		std::string RenderTarget = "BackbufferRenderTarget";								//»ç¿ëÇÏ´Â RenderTarget ÀÌ¸§
-		std::string DepthStencil = "BackBufferDepthStencil";								//»ç¿ëÇÏ´Â DepthStencil ÀÌ¸§
+		std::string RenderTarget = "BackbufferRenderTarget";								//ì‚¬ìš©í•˜ëŠ” RenderTarget ì´ë¦„
+		std::string DepthStencil = "BackBufferDepthStencil";								//ì‚¬ìš©í•˜ëŠ” DepthStencil ì´ë¦„
 
-		//SceneCapture ¼Ó¼º
+		//SceneCapture ì†ì„±
 		bool CaptureEveryFrame = true;
-		//Capture Scene ¿ë Ã¼Å©
-		bool CaptureThisFrame = true;							//RenderList »ı¼º½Ã È®ÀÎÈÄ False·Î º¯°æ ÇØ ÁÙ °Í
+		//Capture Scene ìš© ì²´í¬
+		bool CaptureThisFrame = true;							//RenderList ìƒì„±ì‹œ í™•ì¸í›„ Falseë¡œ ë³€ê²½ í•´ ì¤„ ê²ƒ
 
-		//ÇØ´ç ActorµéÀº RenderTarget Ä¸Ã³½Ã Á¦¿Ü ÇÔ
-		std::vector<std::string> HiddenActors;					//Àº´Ğ ActorÀÇ ¸ñ·Ï
+		//í•´ë‹¹ Actorë“¤ì€ RenderTarget ìº¡ì²˜ì‹œ ì œì™¸ í•¨
+		std::vector<std::string> HiddenActors;					//ì€ë‹‰ Actorì˜ ëª©ë¡
 
 	public:
 		FPSceneCaptureComponent(FPActor* Owner);
@@ -29,7 +29,7 @@ class FPSceneCaptureComponent : public FPSceneComponent
 		virtual void SetCaptureEveryFrame(bool Active) = 0;
 		virtual void CaptureScene() = 0;
 
-		//HiddenActors ¿î¿ë ÇÔ¼ö
+		//HiddenActors ìš´ìš© í•¨ìˆ˜
 		virtual void AddHiddenActor(FPActor* Acotr) = 0;
 		virtual void RemoveHiddenAcotr(FPActor* Actor) = 0;
 		virtual void EmptyHiddenActor() = 0;

@@ -1,17 +1,17 @@
-////#include "Renderer.h"
+ï»¿////#include "Renderer.h"
 //#include "GDI.h"
 //#include <iostream>
 //
 //
 //SimpleGDI::SimpleGDI(HWND hwnd) : Hwnd(hwnd)
 //{
-//    //À©µµ¿ì »çÀÌÁî °¡Á®¿À±â
+//    //ìœˆë„ìš° ì‚¬ì´ì¦ˆ ê°€ì ¸ì˜¤ê¸°
 //    RECT rect;
 //    GetClientRect(hwnd, &rect);
 //    WinWidth = rect.right - rect.left;
 //    WinHeight = rect.bottom - rect.top;
 //
-//    //À©µµ¿ì ¹öÆÛ »ı¼º
+//    //ìœˆë„ìš° ë²„í¼ ìƒì„±
 //    FrontHdc = GetDC(Hwnd);
 //    BackHdc = CreateCompatibleDC(FrontHdc);
 //    BackBitmap = CreateCompatibleBitmap(FrontHdc, WinWidth, WinHeight);
@@ -28,7 +28,7 @@
 //        DrawCollider(BackHdc, Actor);
 //    }
 //
-//    //¸Ş¸ğ¸® DC¿¡ ±×·ÁÁø °á°ú¸¦ ½ÇÁ¦ DC(m_hFrontDC)·Î º¹»ç
+//    //ë©”ëª¨ë¦¬ DCì— ê·¸ë ¤ì§„ ê²°ê³¼ë¥¼ ì‹¤ì œ DC(m_hFrontDC)ë¡œ ë³µì‚¬
 //    BitBlt(FrontHdc, 0, 0, WinWidth, WinHeight, BackHdc, 0, 0, SRCCOPY);
 //}
 //
@@ -47,7 +47,7 @@
 //                Actor->Transform.y + 30);
 //
 //
-//    // ÀÌÀü °´Ã¼ º¹¿ø ¹× Ææ »èÁ¦
+//    // ì´ì „ ê°ì²´ ë³µì› ë° íœ ì‚­ì œ
 //    SelectObject(hdc, hOldPen);
 //    SelectObject(hdc, hOldBrush);
 //    DeleteObject(hPen);

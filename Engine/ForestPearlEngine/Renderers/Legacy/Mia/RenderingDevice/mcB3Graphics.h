@@ -1,25 +1,25 @@
-#pragma once
+ï»¿#pragma once
 #include "../Define/mcDefine.h"
 
 /////////////////////////////////////////////////////////////
 //
-// Mia ±×·¡ÇÈ½º »ó¼ö
+// Mia ê·¸ë˜í”½ìŠ¤ ìƒìˆ˜
 //
 #define _omitted_
-#define _±â´É_»ı·«_
+#define _ê¸°ëŠ¥_ìƒëµ_
 
 /////////////////////////////////////////////////////////////
 //
-// Á¤Á¡ ÆÄÀÌÇÁ¶óÀÎ(VP, Vertex Pipeline) Ãâ·Â ±¸Á¶Ã¼
+// ì •ì  íŒŒì´í”„ë¼ì¸(VP, Vertex Pipeline) ì¶œë ¥ êµ¬ì¡°ì²´
 //
 struct VS_OUTPUT
 {
-	VECTOR4 pos;	//À§Ä¡
-	COLOR	diff;	    //È®»ê±¤ »ö»ó (Diffuse Color)
+	VECTOR4 pos;	//ìœ„ì¹˜
+	COLOR	diff;	    //í™•ì‚°ê´‘ ìƒ‰ìƒ (Diffuse Color)
 };
 
 ////////////////////////////////
-// °¢ VP Ã³¸® °á°ú ÀúÀå ¹è¿­
+// ê° VP ì²˜ë¦¬ ê²°ê³¼ ì €ì¥ ë°°ì—´
 typedef std::vector<VS_OUTPUT>  VSOUTS;
 
 
@@ -28,7 +28,7 @@ typedef std::vector<VS_OUTPUT>  VSOUTS;
 /////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////
 //
-// Mia SWR Engine Core  :  SW ·»´õ¸µ ¿£Áø ±â¹İ Å¬·¡½º
+// Mia SWR Engine Core  :  SW ë Œë”ë§ ì—”ì§„ ê¸°ë°˜ í´ë˜ìŠ¤
 //
 class B3MiaCore
 {
@@ -49,8 +49,8 @@ typedef B3MiaCore* LPB3MIAENGINECORE;
 /////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////
 //
-// B3MiaGraphicsEngine9 :  Mia ±×·¡ÇÈ½º ¿£Áø Å¬·¡½º
-// B3MiaVertexBuffer9¿¡¼­ °¡Á®¿È
+// B3MiaGraphicsEngine9 :  Mia ê·¸ë˜í”½ìŠ¤ ì—”ì§„ í´ë˜ìŠ¤
+// B3MiaVertexBuffer9ì—ì„œ ê°€ì ¸ì˜´
 //
 class B3MiaGraphicsEngine9 : public B3MiaCore
 {
@@ -114,11 +114,11 @@ public:
 
 /////////////////////////////////////////////////////////////
 //
-// ³»ºÎ ¸Ş¼Òµå
+// ë‚´ë¶€ ë©”ì†Œë“œ
 //
 protected:
 	////////////////////////////////
-	// ÀÚ¿ø - ¹öÆÛ ¿î¿ë
+	// ìì› - ë²„í¼ ìš´ìš©
 	int  _RenderTargetCreate();
 	void _RenderTargetRelease();
 	HDC	 _GetDCRT();
@@ -128,14 +128,14 @@ protected:
 	void _TempBufferRelease();
 
 	////////////////////////////////
-	// Àå¸é °ü¸®
+	// ì¥ë©´ ê´€ë¦¬
 	virtual int _BeginScene();
 	virtual int _EndScene();
 	virtual int _Clear(COLORREF color);
 	virtual int _Present();
 
 	////////////////////////////////
-	// ÆÄÀÌÇÁ¶óÀÎ ½ºÅ×ÀÌÁö
+	// íŒŒì´í”„ë¼ì¸ ìŠ¤í…Œì´ì§€
 	virtual int _VertexStreaming(_out_ B3MXVECTOR3 oPosition[3], _out_ B3MXCOLOR oColor[3]);
 	virtual int _VertexPipeline(_in_ B3MXVECTOR3 iPosition[3], _out_ B3MXVECTOR4 oPosition[3], _inout_ B3MXCOLOR oColor[3]);
 	virtual int _GeometryPipeline(_in_ B3MXVECTOR4 iPosition[3], _out_ B3MXVECTOR3 oPosition[3], _inout_ B3MXCOLOR oColor[3]);
@@ -149,25 +149,25 @@ protected:
 	virtual int  _Viewport(B3MXVECTOR3 iPosition[3], B3MXVECTOR2 oPosition[3]);
 
 	////////////////////////////////
-	// °íÁ¤ ÇÔ¼ö ½ºÅ×ÀÌÁö
+	// ê³ ì • í•¨ìˆ˜ ìŠ¤í…Œì´ì§€
 	virtual VS_OUTPUT _TnL_VP(B3MXVECTOR3 pos, B3MXCOLOR col);
 	virtual int		  _TnL_GP(_in_ B3MXVECTOR4 iPosition4[3], _out_ B3MXVECTOR3 oPosition[3], _inout_ B3MXCOLOR Color[3]);
 	virtual int		  _TnL_PP(_in_ B3MXVECTOR2 pos[3], _in_ B3MXCOLOR col[3]);
 
 	////////////////////////////////
-	// ¼ÎÀÌ´õ ½ºÅ×ÀÌÁö
+	// ì…°ì´ë” ìŠ¤í…Œì´ì§€
 	//virtual VS_OUTPUT _VS_Main (B3MXVECTOR3 pos, B3MXCOLOR col);
 	//virtual int		_GS_Main ();
 	//virtual int		_PS_Main (B3MXCOLOR color, _out_ B3MXCOLOR& oColor);
 
 	////////////////////////////////
-	// ÆÄÀÌÇÁ¶óÀÎ »óÅÂ Á¶Àı
+	// íŒŒì´í”„ë¼ì¸ ìƒíƒœ ì¡°ì ˆ
 	virtual void _InitRenderState();
 	virtual int  _SetRenderState(B3MRENDERSTATETYPE State, DWORD Value);
 	virtual int  _GetRenderState(B3MRENDERSTATETYPE State, DWORD* pValue);
 
 	////////////////////////////////
-	// ±×·¡ÇÈ½º API
+	// ê·¸ë˜í”½ìŠ¤ API
 	virtual int	 _Line(B3MXVECTOR2& v0, B3MXVECTOR2& v1, B3MXCOLOR& col);
 	virtual int  _Line(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXCOLOR sc0, B3MXCOLOR ec0);
 	virtual void _Bresenham(LONG h, LONG w, LONG pW, LONG pH, LONG endW, int AddW, BOOL isWX, B3MXCOLOR Sc, B3MXCOLOR Ec);

@@ -1,4 +1,4 @@
-#include "FPMaterial.h"
+ï»¿#include "FPMaterial.h"
 #include "../ForestPearlEngine/Shader/ShaderFactory.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
@@ -6,8 +6,8 @@
 
 FPMaterial::FPMaterial()
 {
-	// 0¹øÀº ¿ùµå-ºä-ÇÁ·ÎÁ§¼Ç , 1¹øÀº ViewPort¿ë »ó¼ö ¹öÆÛÀÓ, 2¹øÀº Light¿ëÀ¸·Î Ãß°¡µÉ °Í
-	//Render¿¡¼­ OffsetÀ» ºÎ¿©ÇÏ¹Ç·Î 0¹ø ºÎÅÍ °è»ê, ´Ü Shader ÄÚµå¸¦ Â©¶§´Â ¿°µÎÇÒ °Í
+	// 0ë²ˆì€ ì›”ë“œ-ë·°-í”„ë¡œì ì…˜ , 1ë²ˆì€ ViewPortìš© ìƒìˆ˜ ë²„í¼ì„, 2ë²ˆì€ Lightìš©ìœ¼ë¡œ ì¶”ê°€ë  ê²ƒ
+	//Renderì—ì„œ Offsetì„ ë¶€ì—¬í•˜ë¯€ë¡œ 0ë²ˆ ë¶€í„° ê³„ì‚°, ë‹¨ Shader ì½”ë“œë¥¼ ì§¤ë•ŒëŠ” ì—¼ë‘í•  ê²ƒ
 }
 
 void FPMaterial::SetVertexShader(std::string VertexShaderPath)
@@ -34,7 +34,7 @@ bool FPMaterial::SetParameter(FPShaderType Type, const std::string& ConstantBuff
 {
     FPConstantBufferRenderData& Data = Type == FPShaderType::PS ? PixelConstantBuffer : VertexConstantBuffer;
 
-    //Parameter¸¦ ¼øÂ÷ Å½»ö ÇÏ¸é¼­ º¯°æÇÒ Parameter¸¦ Ã£À½
+    //Parameterë¥¼ ìˆœì°¨ íƒìƒ‰ í•˜ë©´ì„œ ë³€ê²½í•  Parameterë¥¼ ì°¾ìŒ
     for (size_t Index = 0; Index < ReflectionData.Parameters.size(); ++Index)
     {
         const FPReflectionParameterInfo& Parameter = ReflectionData.Parameters[Index];
@@ -43,13 +43,13 @@ bool FPMaterial::SetParameter(FPShaderType Type, const std::string& ConstantBuff
             continue;
         }
 
-        // ¹è¿­ÀÇ ¸ğµç ¿ø¼Ò °ªÀÌ Components * ArrayCountÀÇ °³¼ö ¿©¾ßÇÔ
+        // ë°°ì—´ì˜ ëª¨ë“  ì›ì†Œ ê°’ì´ Components * ArrayCountì˜ ê°œìˆ˜ ì—¬ì•¼í•¨
         if (Parameter.Components == 0 || Parameter.ArrayCount == 0 || Values.size() != (Parameter.Components * Parameter.ArrayCount))
         {
             return false;
         }
 
-        // Áß°£¿¡ ½ÇÆĞÇÏ´õ¶óµµ ±âÁ¸ °ªÀÌ ÀÏºÎ¸¸ ¹Ù²îÁö ¾Êµµ·Ï ¹üÀ§¸¦ ¸ÕÀú °Ë»ç
+        // ì¤‘ê°„ì— ì‹¤íŒ¨í•˜ë”ë¼ë„ ê¸°ì¡´ ê°’ì´ ì¼ë¶€ë§Œ ë°”ë€Œì§€ ì•Šë„ë¡ ë²”ìœ„ë¥¼ ë¨¼ì € ê²€ì‚¬
         size_t ElementOffset = 0;
         for (unsigned int Element = 0; Element < Parameter.ArrayCount; ++Element)
         {
@@ -97,7 +97,7 @@ bool FPMaterial::GetParameter(FPShaderType Type, const std::string& ConstantBuff
             }
         }
 
-        // Á¶È¸ °á°ú¿¡´Â ÆĞµùÀ» Æ÷ÇÔÇÏÁö ¾Ê°í ½ÇÁ¦ float °ª¸¸ ¹İÈ¯
+        // ì¡°íšŒ ê²°ê³¼ì—ëŠ” íŒ¨ë”©ì„ í¬í•¨í•˜ì§€ ì•Šê³  ì‹¤ì œ float ê°’ë§Œ ë°˜í™˜
         std::vector<float> Result(static_cast<size_t>(Parameter.ArrayCount) * Parameter.Components);
 
         const size_t ElementSize = static_cast<size_t>(Parameter.Components) * sizeof(float);
@@ -185,25 +185,25 @@ bool FPMaterial::GetParameter(FPShaderType Type, const std::string& ConstantBuff
 bool FPMaterial::SetNamedTexture(FPShaderType ShaderType, const std::string& HLSLTexture, std::string AssetName, FPTextureType TextureType, unsigned int ArrayIndex)
 {
 
-    // Texture ¹è¿­Àº °¢ ¿ä¼Ò¸¦ 'Textures[0]'Ã³·³ ±¸ºĞÇÏ¿© º¸°üÇÔ
+    // Texture ë°°ì—´ì€ ê° ìš”ì†Œë¥¼ 'Textures[0]'ì²˜ëŸ¼ êµ¬ë¶„í•˜ì—¬ ë³´ê´€í•¨
     const std::string ArrayElementName = HLSLTexture + "[" +std::to_string(ArrayIndex) + "]";
 
     for (size_t Index = 0; Index < ReflectionData.Resources.size(); ++Index)
     {
         FPReflectionResourceInfo& Resource = ReflectionData.Resources[Index];
 
-        // ´ÜÀÏ Texture´Â ¿ø·¡ ÀÌ¸§, ¹è¿­Àº ¿ø¼Òº° ÀÌ¸§À¸·Î °Ë»ö
+        // ë‹¨ì¼ TextureëŠ” ì›ë˜ ì´ë¦„, ë°°ì—´ì€ ì›ì†Œë³„ ì´ë¦„ìœ¼ë¡œ ê²€ìƒ‰
         if (Resource.Name != ArrayElementName && !(ArrayIndex == 0 && Resource.Name == HLSLTexture))
         {
             continue;
         }
 
-        // RenderTarget/DepthStencil ÅØ½ºÃ³´Â HLSL»ó ÀÏ¹İ Texture2D SRV·Î ¸®ÇÃ·º¼ÇµÇ¹Ç·Î, ÇÃ·¹ÀÎ Texture2D¿Í´Â È£È¯À¸·Î °£ÁÖÇÔ
+        // RenderTarget/DepthStencil í…ìŠ¤ì²˜ëŠ” HLSLìƒ ì¼ë°˜ Texture2D SRVë¡œ ë¦¬í”Œë ‰ì…˜ë˜ë¯€ë¡œ, í”Œë ˆì¸ Texture2Dì™€ëŠ” í˜¸í™˜ìœ¼ë¡œ ê°„ì£¼í•¨
         const bool IsRenderOrDepthAsset = (TextureType == RenderTargetTexture2D || TextureType == DepthStencilTexture2D || TextureType == StencilTexture2D);
         const bool TypeCompatible = (Resource.TextureType == TextureType) || (IsRenderOrDepthAsset && (Resource.TextureType == Texture2D || Resource.TextureType == Texture2DMS));
         if (!TypeCompatible || Resource.Slot >= 128)
         {
-            std::cout << "Texture Å¸ÀÔ ¶Ç´Â ¹ÙÀÎµù ½½·ÔÀÌ ÀÏÄ¡ÇÏÁö ¾ÊÀ½: " + HLSLTexture << "\n";
+            std::cout << "Texture íƒ€ì… ë˜ëŠ” ë°”ì¸ë”© ìŠ¬ë¡¯ì´ ì¼ì¹˜í•˜ì§€ ì•ŠìŒ: " + HLSLTexture << "\n";
             return false;
         }
 
@@ -220,11 +220,11 @@ bool FPMaterial::SetNamedSampler(FPShaderType ShaderType, const std::string& HLS
 
     if (ShaderType != FPShaderType::PS || SamplerType.empty())
     {
-        std::cout << "Sampler ¼ÎÀÌ´õ ´Ü°è ¶Ç´Â Å¸ÀÔÀÌ À¯È¿ÇÏÁö ¾ÊÀ½" << "\n";
+        std::cout << "Sampler ì…°ì´ë” ë‹¨ê³„ ë˜ëŠ” íƒ€ì…ì´ ìœ íš¨í•˜ì§€ ì•ŠìŒ" << "\n";
         return false;
     }
 
-    // ¹è¿­ ¿ø¼Ò ÀÌ¸§ »ı¼º
+    // ë°°ì—´ ì›ì†Œ ì´ë¦„ ìƒì„±
     const std::string ElementName = HLSLSampler + "[" + std::to_string(ArrayIndex) + "]";
 
     for (size_t Index = 0; Index < ReflectionData.Samplers.size(); ++Index)
@@ -238,18 +238,18 @@ bool FPMaterial::SetNamedSampler(FPShaderType ShaderType, const std::string& HLS
 
         if (Resource.Slot >= 16)
         {
-            std::cout << "Sampler ½½·ÔÀÌ ¹üÀ§¸¦ ¹ş¾î³²" << "\n";
+            std::cout << "Sampler ìŠ¬ë¡¯ì´ ë²”ìœ„ë¥¼ ë²—ì–´ë‚¨" << "\n";
             return false;
         }
 
-        // Reflection ¸ŞÅ¸µ¥ÀÌÅÍ µ¿±âÈ­
+        // Reflection ë©”íƒ€ë°ì´í„° ë™ê¸°í™”
         Resource.SamplerType = SamplerType;
 
         return true;
     }
 
 
-    std::cout << "Sampler¸¦ Ã£Áö ¸øÇÔ: " + ElementName << "\n";
+    std::cout << "Samplerë¥¼ ì°¾ì§€ ëª»í•¨: " + ElementName << "\n";
     return false;
 }
 
@@ -265,7 +265,7 @@ bool FPMaterial::SetParameterElement(FPShaderType Type, const std::string& Const
             continue;
         }
 
-        // ¹è¿­ÀÌ ¾Æ´Ñ ÀÏ¹İ º¯¼ö¿¡´Â ÀÌ API¸¦ »ç¿ëÇÏÁö ¾ÊÀ½
+        // ë°°ì—´ì´ ì•„ë‹Œ ì¼ë°˜ ë³€ìˆ˜ì—ëŠ” ì´ APIë¥¼ ì‚¬ìš©í•˜ì§€ ì•ŠìŒ
         if (Parameter.ArrayStride == 0 || Values.size() != Parameter.Components)
         {
             return false;
@@ -285,33 +285,33 @@ bool FPMaterial::SetParameterElement(FPShaderType Type, const std::string& Const
 
 bool FPMaterial::GetParameterElement(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, unsigned int ArrayIndex, std::vector<float>& OutValues) const
 {
-    // ¼ÎÀÌ´õ ´Ü°è¿¡ ¸Â´Â »ó¼ö ¹öÆÛ ¼±ÅÃ
+    // ì…°ì´ë” ë‹¨ê³„ì— ë§ëŠ” ìƒìˆ˜ ë²„í¼ ì„ íƒ
     const FPConstantBufferRenderData& Data = Type == FPShaderType::PS ? PixelConstantBuffer : VertexConstantBuffer;
 
-    // Reflection¿¡ µî·ÏµÈ Parameter °Ë»ö
+    // Reflectionì— ë“±ë¡ëœ Parameter ê²€ìƒ‰
     for (size_t Index = 0; Index < ReflectionData.Parameters.size(); ++Index)
     {
         const FPReflectionParameterInfo& Parameter = ReflectionData.Parameters[Index];
 
-        // Parameter ½Äº° Á¤º¸ È®ÀÎ
+        // Parameter ì‹ë³„ ì •ë³´ í™•ì¸
         if (Parameter.Type != Type || Parameter.ConstantBufferName != ConstantBufferName || Parameter.ParameterName != ParameterName)
         {
             continue;
         }
 
-        // ¹è¿­ ParameterÀÎÁö È®ÀÎ
+        // ë°°ì—´ Parameterì¸ì§€ í™•ì¸
         if (Parameter.ArrayStride == 0 || Parameter.ArrayCount == 0 || Parameter.Components == 0)
         {
             return false;
         }
 
-        // ¹è¿­ ÀÎµ¦½º °Ë»ç
+        // ë°°ì—´ ì¸ë±ìŠ¤ ê²€ì‚¬
         if (ArrayIndex >= Parameter.ArrayCount)
         {
             return false;
         }
 
-        // ±âº» Offset ¹üÀ§ °Ë»ç
+        // ê¸°ë³¸ Offset ë²”ìœ„ ê²€ì‚¬
         if (Parameter.BufferOffset > Data.Buffer.size())
         {
             return false;
@@ -319,7 +319,7 @@ bool FPMaterial::GetParameterElement(FPShaderType Type, const std::string& Const
 
         const size_t Remaining = Data.Buffer.size() - Parameter.BufferOffset;
 
-        // ¹è¿­ ¿ä¼ÒÀÇ Offset ¹üÀ§ °Ë»ç
+        // ë°°ì—´ ìš”ì†Œì˜ Offset ë²”ìœ„ ê²€ì‚¬
         if (static_cast<size_t>(ArrayIndex) > Remaining / Parameter.ArrayStride)
         {
             return false;
@@ -329,13 +329,13 @@ bool FPMaterial::GetParameterElement(FPShaderType Type, const std::string& Const
 
         const size_t ElementSize = static_cast<size_t>(Parameter.Components) * sizeof(float);
 
-        // ½ÇÁ¦ ¸Ş¸ğ¸® ¹üÀ§ °Ë»ç
+        // ì‹¤ì œ ë©”ëª¨ë¦¬ ë²”ìœ„ ê²€ì‚¬
         if (ElementSize > Data.Buffer.size() - ElementOffset)
         {
             return false;
         }
 
-        // Á¶È¸ °á°ú ÀúÀå
+        // ì¡°íšŒ ê²°ê³¼ ì €ì¥
         std::vector<float> Result(Parameter.Components);
 
         std::memcpy(Result.data(), Data.Buffer.data() + ElementOffset,ElementSize);
@@ -345,7 +345,7 @@ bool FPMaterial::GetParameterElement(FPShaderType Type, const std::string& Const
         return true;
     }
 
-    // Parameter °Ë»ö ½ÇÆĞ
+    // Parameter ê²€ìƒ‰ ì‹¤íŒ¨
     return false;
 }
 

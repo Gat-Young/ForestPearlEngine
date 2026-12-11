@@ -1,4 +1,4 @@
-#include "FPRenderingCommon.h"
+ï»¿#include "FPRenderingCommon.h"
 
 Topology StringToTopology(std::string Topo)
 {
@@ -16,7 +16,7 @@ Topology StringToTopology(std::string Topo)
 		return it->second;
 	}
 
-	//±âº»°ªÀº ¹«Á¶°Ç TriangleList
+	//ê¸°ë³¸ê°’ì€ ë¬´ì¡°ê±´ TriangleList
 	return Topology::TRIANGLELIST;
 }
 
@@ -38,7 +38,7 @@ FPSamplerFilterType StringToFPSamplerFilterType(const std::string& Name)
 		return it->second;
 	}
 
-	//±âº»°ªÀº TriLinear
+	//ê¸°ë³¸ê°’ì€ TriLinear
 	return FPSamplerFilterType::TriLinear;
 }
 
@@ -60,7 +60,7 @@ FPTextureAddressMode StringToFPTextureAddressMode(const std::string& Name)
 		return it->second;
 	}
 
-	//±âº»°ªÀº CLAMP
+	//ê¸°ë³¸ê°’ì€ CLAMP
 	return FPTextureAddressMode::CLAMP;
 }
 
@@ -126,7 +126,7 @@ FPRenderTargetFormat StringToFPRenderTargetFormat(const std::string& Name)
         return it->second;
     }
 
-    //±âº»°ªÀ¸·Î ¼³Á¤µÈ RGBA8
+    //ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ RGBA8
     return FPRenderTargetFormat::RGBA8;
 }
 
@@ -147,7 +147,7 @@ FPDepthStencilFormat StringToFPDepthStencilFormat(const std::string& Name)
         return it->second;
     }
 
-    //±âº»°ªÀ¸·Î ¼³Á¤µÈ D24_S8_UINT
+    //ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ D24_S8_UINT
     return FPDepthStencilFormat::D24_S8_UINT;
 }
 
@@ -166,7 +166,7 @@ FPDepthWriteMask StringToFPDepthWriteMask(const std::string& Name)
         return it->second;
     }
 
-    //±âº»°ªÀ¸·Î ¼³Á¤µÈ ALL
+    //ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ ALL
     return FPDepthWriteMask::ALL;
 }
 
@@ -191,7 +191,7 @@ FPCompraisonFunc StringToFPCompraisonFunc(const std::string& Name)
         return it->second;
     }
 
-    //±âº»°ªÀ¸·Î ¼³Á¤µÈ LESS
+    //ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ LESS
     return FPCompraisonFunc::LESS;
 }
 
@@ -216,7 +216,7 @@ FPStencilOP StringToFPStencilOP(const std::string& Name)
         return it->second;
     }
 
-    //±âº»°ªÀ¸·Î ¼³Á¤µÈ KEEP
+    //ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ KEEP
     return FPStencilOP::KEEP;
 }
 
@@ -289,7 +289,7 @@ FPBlend StringToFPBlend(const std::string& Name)
 		return it->second;
 	}
 
-	//±âº»°ªÀ¸·Î ¼³Á¤µÈ ONE
+	//ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ ONE
 	return FPBlend::ONE;
 }
 
@@ -311,7 +311,7 @@ FPBlendOp StringToFPBlendOp(const std::string& Name)
 		return it->second;
 	}
 
-	//±âº»°ªÀ¸·Î ¼³Á¤µÈ ADD
+	//ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ ADD
 	return FPBlendOp::ADD;
 }
 
@@ -332,7 +332,7 @@ FPColorWriteMask StringToFPColorWriteMask(const std::string& Name)
 		return it->second;
 	}
 
-	//±âº»°ªÀ¸·Î ¼³Á¤µÈ ALPHA
+	//ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ ALPHA
 	return FPColorWriteMask::ALPHA;
 }
 

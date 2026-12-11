@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "./Object/Object.h"
 #include "FPGameProjectClassRegistry.h"
 #include "FPGameInstance.h"
@@ -19,52 +19,52 @@ class FPWorld : public FPObject
 		std::unique_ptr<FPAGameMode> GameMode;
 		std::unordered_map<std::string, int> ActorNameCounterMap;
 
-		//World Bounds (¸ğµç Actor Bound¸¦ ÇÕÄ§)
+		//World Bounds (ëª¨ë“  Actor Boundë¥¼ í•©ì¹¨)
 		FPBoxSphereBounds Bounds{};
 
 		void UpdateBounds();
 
-		//ClassName ±âÁØ À¯ÀÏÇÑ Actor ÀÌ¸§ »ı¼º
+		//ClassName ê¸°ì¤€ ìœ ì¼í•œ Actor ì´ë¦„ ìƒì„±
 		std::string GenerateUniqueActorName(const std::string& ClassName);
 
 	public:
 		FPWorld();
 		virtual ~FPWorld() override;
 
-		//»ó¼Ó ÈÄ Super¸¦ ¹İµå½Ã ÇÒ °Í
+		//ìƒì† í›„ Superë¥¼ ë°˜ë“œì‹œ í•  ê²ƒ
 		virtual void Initialize();
 		virtual void BeginPlay();
 		virtual void Tick();
 
-		//¿ùµå ¹İÈ¯
+		//ì›”ë“œ ë°˜í™˜
 		virtual FPWorld* GetWorld() override final { return this; };
 
-		//ÇÊ¿äÇÑ °æ¿ì ¼öÇà
+		//í•„ìš”í•œ ê²½ìš° ìˆ˜í–‰
 		virtual void UnLoadData();
 		virtual void Finalize();
 
-		//·¹º§ ÀüÈ¯ ¸â¹ö ÇÔ¼ö
+		//ë ˆë²¨ ì „í™˜ ë©¤ë²„ í•¨ìˆ˜
 		void OpenLevel(std::string LevelPath);
 
-		//GameController ¹İÈ¯
+		//GameController ë°˜í™˜
 		class FPAController* GetController(int index);
 
-		//GameMode ¹İÈ¯
+		//GameMode ë°˜í™˜
 		FPAGameMode* GetAuthGameMode();
 
-		//GameTimer ¹İÈ¯
+		//GameTimer ë°˜í™˜
 		FPGameTimer* GetGameTimer();
 
-		//Actor »ı¼º
+		//Actor ìƒì„±
 		FPActor* SpawnActor(std::string ActorClassName, std::string ActorName = "");
 
-		//ActorList ÂüÁ¶ Àü´Ş
+		//ActorList ì°¸ì¡° ì „ë‹¬
 		std::vector<FPActor*>& GetGameActorList();
 
-		//°¡Àå ÃÖ½ÅÀÇ World Bounds Á¤º¸¸¦ °¡Á®¿È (Áï½Ã Àç°è»ê)
+		//ê°€ì¥ ìµœì‹ ì˜ World Bounds ì •ë³´ë¥¼ ê°€ì ¸ì˜´ (ì¦‰ì‹œ ì¬ê³„ì‚°)
 		FPBoxSphereBounds GetBounds();
 
-		//Class Instance »ı¼º ÅÛÇÃ¸´ ÇÔ¼ö
+		//Class Instance ìƒì„± í…œí”Œë¦¿ í•¨ìˆ˜
 		template <typename T>
 		T* CreateClassInstnce(std::string ClassName)
 		{

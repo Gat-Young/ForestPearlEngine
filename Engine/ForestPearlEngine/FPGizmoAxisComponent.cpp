@@ -1,4 +1,4 @@
-#include "FPGizmoAxisComponent.h"
+ï»¿#include "FPGizmoAxisComponent.h"
 
 FPGizmoAxisComponent::FPGizmoAxisComponent(FPActor* Owner, std::string GizmoMeshPath) : FPGizmoComponent(Owner, GizmoMeshPath)
 {
@@ -15,12 +15,12 @@ void FPGizmoAxisComponent::MakeAxis(FPGIZMO_AXISINFO* axis)
 {
 	std::vector<FPGIZMO_VERTEX> GizmoDatas;
 
-	//Á¤Àû ¹öÆÛ »ı¼º.
-	int vtxcnt = 6;								//Á¤Á¡°³¼ö.
+	//ì •ì  ë²„í¼ ìƒì„±.
+	int vtxcnt = 6;								//ì •ì ê°œìˆ˜.
 
 	GizmoDatas.resize(sizeof(FPGIZMO_VERTEX) * vtxcnt);
 
-	//x Ãà ¶óÀÎ »ı¼º.
+	//x ì¶• ë¼ì¸ ìƒì„±.
 	GizmoDatas[0].x = 0.0f;
 	GizmoDatas[0].y = 0.0f;
 	GizmoDatas[0].z = 0.0f;
@@ -38,7 +38,7 @@ void FPGizmoAxisComponent::MakeAxis(FPGIZMO_AXISINFO* axis)
 	GizmoDatas[1].b = 0.0f;
 	GizmoDatas[1].a = 1.0f;
 
-	//yÃà »ı¼º
+	//yì¶• ìƒì„±
 	GizmoDatas[2].x = 0.0f;
 	GizmoDatas[2].y = 0.0f;
 	GizmoDatas[2].z = 0.0f;
@@ -55,7 +55,7 @@ void FPGizmoAxisComponent::MakeAxis(FPGIZMO_AXISINFO* axis)
 	GizmoDatas[3].b = 0.0f;
 	GizmoDatas[3].a = 1.0f;
 
-	//zÃà »ı¼º
+	//zì¶• ìƒì„±
 	GizmoDatas[4].x = 0.0f;
 	GizmoDatas[4].y = 0.0f;
 	GizmoDatas[4].z = 0.0f;

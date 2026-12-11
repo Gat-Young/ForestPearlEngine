@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "../FPRHI/FPRHI.h"
 #include <memory>
 
@@ -10,10 +10,10 @@ class DXVertexBufferImpl;
 class DXRHIVertexBuffer : public FPRHIVertexBuffer
 {
     private :
-        //DXVertexBuffer °´Ã¼ ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ
+        //DXVertexBuffer ê°ì²´ ì¸í„°í˜ì´ìŠ¤ í¬ì¸í„°
         std::unique_ptr<DXVertexBufferImpl> DXVertexBufferimpl;
 
-        //DXRHIDevice¿¡¼­ VertexBuffer¿¡ Á¢±ÙÇÏ±â À§ÇØ »ç¿ë
+        //DXRHIDeviceì—ì„œ VertexBufferì— ì ‘ê·¼í•˜ê¸° ìœ„í•´ ì‚¬ìš©
         friend class DXRHIDevice;
 
     public :
@@ -26,10 +26,10 @@ class DXRHIVertexBuffer : public FPRHIVertexBuffer
 class DXRHIDevice : public FPRHIDevice
 {
     private:
-        //DXDevice °´Ã¼ ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ
+        //DXDevice ê°ì²´ ì¸í„°í˜ì´ìŠ¤ í¬ì¸í„°
         std::unique_ptr<DXDeviceImpl> DXDeviceimpl;
 
-        //DXRHI¿¡¼­ Device¿¡ Á¢±ÙÇÏ±â À§ÇØ »ç¿ë
+        //DXRHIì—ì„œ Deviceì— ì ‘ê·¼í•˜ê¸° ìœ„í•´ ì‚¬ìš©
         friend class DXRHI;
 
     public:
@@ -59,7 +59,7 @@ class DXRHI : public FPRHI
 {
     private :
         UINT DeviceVersion;
-        // DX °´Ã¼ ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ.
+        // DX ê°ì²´ ì¸í„°í˜ì´ìŠ¤ í¬ì¸í„°.
         std::unique_ptr<DXImpl> DXimpl;
 
 

@@ -1,4 +1,4 @@
-#include "FPWorld.h"
+ï»¿#include "FPWorld.h"
 #include "FPAssetManager.h"
 #include "FPAGameMode.h"
 #include "Object/Actor.h"
@@ -69,8 +69,8 @@ void FPWorld::Finalize()
 }
 
 
-//json Level Data¸¦ ÀĞ¾î¿Í Actor List¸¦ ÃÊ±âÈ­
-//GameMode¸¦ »ı¼º
+//json Level Dataë¥¼ ì½ì–´ì™€ Actor Listë¥¼ ì´ˆê¸°í™”
+//GameModeë¥¼ ìƒì„±
 void FPWorld::OpenLevel(std::string LevelName)
 {
 	FPGameInstance* GameInstance = static_cast<FPGameInstance*>(GetOuter());
@@ -79,14 +79,14 @@ void FPWorld::OpenLevel(std::string LevelName)
 
 	FPGameProjectClassRegistry* ClassRegistry = static_cast<FPGameProjectClassRegistry*>(GameInstance->GetClassRegister());
 
-	//GameMode »ı¼º
+	//GameMode ìƒì„±
 	std::string GameModeName = AssetManager->GetGameModeData(LevelName);
-	if (!ClassRegistry->HasFactory(GameModeName)) { std::cout << GameModeName << "ÀÇ Class°¡ Á¸ÀçÇÏÁö ¾ÊÀ½" << "\n"; return; }
+	if (!ClassRegistry->HasFactory(GameModeName)) { std::cout << GameModeName << "ì˜ Classê°€ ì¡´ì¬í•˜ì§€ ì•ŠìŒ" << "\n"; return; }
 	FPAGameMode* CreateGameMode = CreateClassInstnce<FPAGameMode>(GameModeName);
 	CreateGameMode->SetOuter(this);
 	GameMode.reset(CreateGameMode);
 
-	//Level Data¸¦ ¹ÙÅÁÀ¸·Î ActorList ÃÊ±âÈ­
+	//Level Dataë¥¼ ë°”íƒ•ìœ¼ë¡œ ActorList ì´ˆê¸°í™”
 	std::vector<FPActorData>& ActorData = AssetManager->GetLevelData(LevelName);
 
 	for (FPActorData& Data : ActorData)

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "FPSceneCaptureComponent.h"
 #include "FPPlanarReflectionRenderProxyList.h"
 
@@ -34,8 +34,6 @@ class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 		void SetDepthStencil(std::string& DepthStencil) override;
 		void SetCaptureEveryFrame(bool Active) override;
 		void CaptureScene() override;
-
-		void Tick() override;
 
 		//HiddenActors 등록 함수
 		void AddHiddenActor(FPActor* Acotr) override;

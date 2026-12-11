@@ -1,4 +1,4 @@
-#include "FPMath.h"
+ï»¿#include "FPMath.h"
 
 float DegToRad(float degree)
 {
@@ -19,7 +19,7 @@ float Clamp(float value, float minValue, float maxValue)
 
 ///////////////////////////////////////////////////////////////////////
 //
-// FPVector3 ¼öÇĞ ÇÔ¼ö
+// FPVector3 ìˆ˜í•™ í•¨ìˆ˜
 //
 
 float FPVector3::LengthSq() const
@@ -42,7 +42,7 @@ FPVector3 FPVector3::Normalize() const
 
 ///////////////////////////////////////////////////////////////////////
 //
-// FPVector4 ¼öÇĞÇÔ¼ö
+// FPVector4 ìˆ˜í•™í•¨ìˆ˜
 //
 
 FPVector4 FPVector4::operator*(const FPMatrix& rhs) const
@@ -81,7 +81,7 @@ FPVector4 FPVector4::Normalize() const
 
 ///////////////////////////////////////////////////////////////////////
 //
-// FPQuaternion ¼öÇĞ ÇÔ¼ö
+// FPQuaternion ìˆ˜í•™ í•¨ìˆ˜
 //
 float FPQuaternion::LengthSq() const
 {
@@ -180,7 +180,7 @@ FPVector3 TransformCoord(const FPVector3& Point, const FPMatrix& Matrix)
 
 FPBoxSphereBounds TransformBounds(const FPBoxSphereBounds& Bounds, const FPMatrix& Matrix)
 {
-	//BoxÀÇ 8°³ ÄÚ³Ê
+	//Boxì˜ 8ê°œ ì½”ë„ˆ
 	FPVector3 Corner[8] =
 	{
 		Bounds.Origin + FPVector3(-Bounds.BoxExtent.x, -Bounds.BoxExtent.y, -Bounds.BoxExtent.z),
@@ -353,12 +353,12 @@ FPQuaternion FromEuler(const FPVector3& eulerDeg)
 	FPQuaternion qy = AngleAxis(yaw, FPVector3{ 0, 1, 0 });
 	FPQuaternion qz = AngleAxis(roll, FPVector3{ 0, 0, 1 });
 
-	FPQuaternion q = qy * qx * qz;	//Yaw-Pitch-Roll ¼ø <- È¸ÀüÀÌ ÀÌµ¿ÇÏ´Ù¸é °öÇÏ´Â ¼ø¼­¸¦ °í·ÁÇÒ °Í
+	FPQuaternion q = qy * qx * qz;	//Yaw-Pitch-Roll ìˆœ <- íšŒì „ì´ ì´ë™í•˜ë‹¤ë©´ ê³±í•˜ëŠ” ìˆœì„œë¥¼ ê³ ë ¤í•  ê²ƒ
 
 	return q.Normalize();
 }
 
-//Transform Çà·Ä
+//Transform í–‰ë ¬
 FPMatrix MatrtixTranslation(const float& x, const float& y, const float& z)
 {
 	return FPMatrix(DirectX::XMMatrixTranslation(x, y, z));
@@ -369,7 +369,7 @@ FPMatrix MatrtixTranslation(const FPVector3& Location)
 	return FPMatrix(DirectX::XMMatrixTranslation(Location.x, Location.y, Location.z));
 }
 
-//Rotation Çà·Ä
+//Rotation í–‰ë ¬
 
 //RollPitchYaw
 FPMatrix MatrixRotaionRollPitch(const float& PitchDegree, const float& YawDegree, const float& RollDegree)
@@ -388,14 +388,14 @@ FPMatrix MatrixRotationQuaternion(const FPQuaternion& quat)
 	return FPMatrix(DirectX::XMMatrixRotationQuaternion(quaternion));
 }
 
-//Scale Çà·Ä
+//Scale í–‰ë ¬
 FPMatrix MatrixScaling(const FPVector3& Scale)
 {
 	DirectX::XMVECTOR ScaleVec{ Scale.x, Scale.y, Scale.z };
 	return FPMatrix(DirectX::XMMatrixScalingFromVector(ScaleVec));
 }
 
-//Reflect Çà·Ä
+//Reflect í–‰ë ¬
 FPMatrix MatrixReflect(const FPVector4& Plane)
 {
 	DirectX::XMVECTOR PlaneVec{ Plane.x, Plane.y, Plane.z, Plane.w };
@@ -403,9 +403,9 @@ FPMatrix MatrixReflect(const FPVector4& Plane)
 }
 
 
-//View Çà·Ä
+//View í–‰ë ¬
 
-//¿Ş¼Õ ÁÂÇ¥°è ¿ë
+//ì™¼ì† ì¢Œí‘œê³„ ìš©
 FPMatrix MatrixLookAtLH(const FPVector3& eye, const FPVector3& target, const FPVector3& up)
 {
 	DirectX::XMVECTOR Eye{ eye.x, eye.y, eye.z };
@@ -424,7 +424,7 @@ FPMatrix MatrixLookToLH(const FPVector3& eye, const FPVector3& direction, const 
 	return FPMatrix(DirectX::XMMatrixLookToLH(Eye, Direction, Up));
 }
 
-//Projection Çà·Ä
+//Projection í–‰ë ¬
 FPMatrix MatrixPerspectiveFovLH(const float& Fov, const float& Aspect, const float& Zn, const float& Zf)
 {
 	return FPMatrix(DirectX::XMMatrixPerspectiveFovLH(Fov, Aspect, Zn, Zf));

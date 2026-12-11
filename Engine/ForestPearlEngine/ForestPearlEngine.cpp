@@ -1,4 +1,4 @@
-#include "ForestPearlEngine.h"
+ï»¿#include "ForestPearlEngine.h"
 #include "../ForestPearlEngine/Object/Object.h"
 #include "../ForestPearlEngine/Object/Actor.h"
 #include "Renderers/RenderingDevice.h"
@@ -16,7 +16,7 @@
 #include "MCLOG.h"
 #include "../ForestPearlEngine/Utility/FPSystemTimer.h"
 
-//½Ì±ÛÅæ ¿£Áø °´Ã¼ °¡Á®¿À±â
+//ì‹±ê¸€í†¤ ì—”ì§„ ê°ì²´ ê°€ì ¸ì˜¤ê¸°
 ForestPearlEngine& ForestPearlEngine::GetGameEngine()
 {
     static ForestPearlEngine GameEngineSingleton;
@@ -24,7 +24,7 @@ ForestPearlEngine& ForestPearlEngine::GetGameEngine()
     return GameEngineSingleton;
 }
 
-//¿£Áø ºÎÆÃ ¹× ±âº» ¼³Á¤ ¸ğµâ ºÒ·¯¿À±â
+//ì—”ì§„ ë¶€íŒ… ë° ê¸°ë³¸ ì„¤ì • ëª¨ë“ˆ ë¶ˆëŸ¬ì˜¤ê¸°
 bool ForestPearlEngine::PreInitialize()
 {
     unsigned int profileID1 = FPSystemTimer::Get().StartProfileTimer();
@@ -48,7 +48,7 @@ bool ForestPearlEngine::PreInitialize()
 
     unsigned int profileID4 = FPSystemTimer::Get().StartProfileTimer();
 
-    //À©µµ¿ì »ı¼º
+    //ìœˆë„ìš° ìƒì„±
     Hwnd = CreateFPEWindow(
                 GameProjectSetting->GetWinClassName().c_str(), 
                 GameProjectSetting->GetWinName().c_str(), 
@@ -62,21 +62,21 @@ bool ForestPearlEngine::PreInitialize()
 
     if (Hwnd == nullptr)
     {
-        //std::cout << "À©µµ¿ì »ı¼º ½ÇÆĞ" << std::endl;
+        //std::cout << "ìœˆë„ìš° ìƒì„± ì‹¤íŒ¨" << std::endl;
         system("pause");
         return false;
     }
 
     unsigned int profileID5 = FPSystemTimer::Get().StartProfileTimer();
 
-    // InputSystem ¸¸µé±â
+    // InputSystem ë§Œë“¤ê¸°
     RegisterFPRawInputDevices();
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RegisterFPRawInputDevices : ", profileID5);
 
     unsigned int profileID6 = FPSystemTimer::Get().StartProfileTimer();
 
-    // RenderDevice »ı¼º
+    // RenderDevice ìƒì„±
     RenderDevice = &RenderingDevice::GetRenderingDevice();
     RenderDevice->SetMSAA(GameProjectSetting->GetMSAA());
     RenderDevice->SetAF(GameProjectSetting->GetAF());
@@ -84,15 +84,15 @@ bool ForestPearlEngine::PreInitialize()
     RenderDevice->SetHz(GameProjectSetting->GetHz());
     RenderDevice->SetSwapChainRect(GameProjectSetting->GetDisplayWidth(), GameProjectSetting->GetDeisplayHeight());
 
-    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RenderDevice »ı¼º : ", profileID6);
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RenderDevice ìƒì„± : ", profileID6);
 
     unsigned int profileID7 = FPSystemTimer::Get().StartProfileTimer();
 
-    //Render µî·Ï
+    //Render ë“±ë¡
     Render = new Renderer(*RenderDevice);
     Render->InitializeRenderer(Hwnd);
 
-    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] Render µî·Ï : ", profileID7);
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] Render ë“±ë¡ : ", profileID7);
 
     unsigned int profileID8 = FPSystemTimer::Get().StartProfileTimer();
 
@@ -120,15 +120,15 @@ bool ForestPearlEngine::PreInitialize()
 
     unsigned int profileID12 = FPSystemTimer::Get().StartProfileTimer();
 
-    //Sound Asset »ı¼º Àü¿¡ FMOD SystemÀ» ¸ÕÀú »ı¼º ¹× ÃÊ±âÈ­
+    //Sound Asset ìƒì„± ì „ì— FMOD Systemì„ ë¨¼ì € ìƒì„± ë° ì´ˆê¸°í™”
     static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->Initialize();
 
-    //µî·ÏµÈ ¸ğµç Asset Data °´Ã¼ ¸¸µé±â
+    //ë“±ë¡ëœ ëª¨ë“  Asset Data ê°ì²´ ë§Œë“¤ê¸°
     FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
     AssetManager->AllAssetDataCreate();
 
-    //IBL ±Á±â¿ë BRDF LUT´Â SkyLight¿Í ¹«°üÇÏ°Ô µü ÇÑ ¹ø¸¸ ¹Ì¸® ±¸¿ò
+    //IBL êµ½ê¸°ìš© BRDF LUTëŠ” SkyLightì™€ ë¬´ê´€í•˜ê²Œ ë”± í•œ ë²ˆë§Œ ë¯¸ë¦¬ êµ¬ì›€
     Render->BakeBRDFLUT();
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] AllAssetDataCreate() : ", profileID12);
@@ -136,7 +136,7 @@ bool ForestPearlEngine::PreInitialize()
     return true;
 }
 
-//BaseWorld »ı¼º ¹× Begin Play ¼öÇà
+//BaseWorld ìƒì„± ë° Begin Play ìˆ˜í–‰
 bool ForestPearlEngine::Initialize()
 {
     FPGameInstance::Get().OpenLevel(ReturnStartLevel());
@@ -145,7 +145,7 @@ bool ForestPearlEngine::Initialize()
     return true;
 }
 
-//¸ŞÀÎ °ÔÀÓ ·çÇÁ
+//ë©”ì¸ ê²Œì„ ë£¨í”„
 void ForestPearlEngine::GameLoop()
 {
     while (bEngineLoop)
@@ -166,7 +166,7 @@ void ForestPearlEngine::GameLoop()
         
         ///////////////////
         // Make Render Queue
-        // Game ·ÎÁ÷ÀÌ ¸ğµÎ Á¾·áµÈ ÈÄ Render ¿ä¼ÒµéÀ» °¢ Queue¿¡ ³Ö¾î Render¿¡ º¸³»ÁÜ
+        // Game ë¡œì§ì´ ëª¨ë‘ ì¢…ë£Œëœ í›„ Render ìš”ì†Œë“¤ì„ ê° Queueì— ë„£ì–´ Renderì— ë³´ë‚´ì¤Œ
         Render->CreateCamList();
         Render->CreatePostProcessList();
         Render->CreateLightRenderList();
@@ -180,59 +180,58 @@ void ForestPearlEngine::GameLoop()
         Render->CreatePlanarReflectionList();
         Render->CreateCascadeShadowRenderList();
 
-        //Effect Render Data ¼öÁı : EffectSystemManager°¡ µî·ÏµÈ ¸ğµç EffectSystemÀÇ CollectRenderData¸¦ È£Ãâ
+        //Effect Render Data ìˆ˜ì§‘ : EffectSystemManagerê°€ ë“±ë¡ëœ ëª¨ë“  EffectSystemì˜ CollectRenderDataë¥¼ í˜¸ì¶œ
         static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->CollectRenderData(*static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList()));
 
         ///////////////////
         // Rendering
-        // Render PassÀÇ °³³äÀ¸·Î µ¿ÀÛ
-        // ´Ü, Pass º° °´Ã¼¸¦ ¸¸µé±â º¸´Ù´Â Render Class¿¡¼­ °¢ PassÀÇ ÇÔ¼ö¸¦ ¸¸µé¾î È£Ãâ ÇÏ´Â ¹æ½ÄÀ¸·Î µ¿ÀÛ
+        // Render Passì˜ ê°œë…ìœ¼ë¡œ ë™ì‘
+        // ë‹¨, Pass ë³„ ê°ì²´ë¥¼ ë§Œë“¤ê¸° ë³´ë‹¤ëŠ” Render Classì—ì„œ ê° Passì˜ í•¨ìˆ˜ë¥¼ ë§Œë“¤ì–´ í˜¸ì¶œ í•˜ëŠ” ë°©ì‹ìœ¼ë¡œ ë™ì‘
         // Clear -> RenderPass 1 -> RenderPass 2 -> RenderPass 3 -> RenderPass N -> Preset 
         Render->ClearDepthStencil();
-        //IBL : AssetManager¿¡ ½×ÀÎ ±Á±â ¿äÃ»À» ¼ÒºñÇØ¼­ IrradianceMap/PrefilteredMapÀ» ±Á´Â´Ù (¿äÃ»ÀÌ ¾øÀ¸¸é Áï½Ã ¹İÈ¯)
+        //IBL : AssetManagerì— ìŒ“ì¸ êµ½ê¸° ìš”ì²­ì„ ì†Œë¹„í•´ì„œ IrradianceMap/PrefilteredMapì„ êµ½ëŠ”ë‹¤ (ìš”ì²­ì´ ì—†ìœ¼ë©´ ì¦‰ì‹œ ë°˜í™˜)
         Render->IBLBakeRenderPass();
         Render->PreDepthStencilRenderPass();
-        Render->SceneCaptureRenderPass();                   //Object¸¦ ±×¸®±â Àü ¹İµå½Ã ¸ÕÀú ¼öÇà
+        Render->SceneCaptureRenderPass();                   //Objectë¥¼ ê·¸ë¦¬ê¸° ì „ ë°˜ë“œì‹œ ë¨¼ì € ìˆ˜í–‰
         Render->MeshRenderPass();
         Render->WorldSpaceWidgetRenderPass();
-        Render->PostProcessRenderPass();                    //MeshRenderPass °á°ú -> PostProcess Material -> BackBuffer (Quad2D)
+        Render->PostProcessRenderPass();                    //MeshRenderPass ê²°ê³¼ -> PostProcess Material -> BackBuffer (Quad2D)
         Render->GizmoRenderPass();
         Render->NormalRenderPass();
-        Render->ScreenSpaceCanvasRenderPass();
         Render->UIRenderPass();
         Render->RenderTargetPresent();
 
-        //ÀÌ¹ø ÇÁ·¹ÀÓÀÇ ¸ğµç °ü·Ã RenderPass°¡ ³¡³µÀ¸¹Ç·Î Effect Render List ºñ¿ò (EffectSystem ³»ºÎ ½Ã¹Ä·¹ÀÌ¼Ç¿¡´Â ¿µÇâ ¾øÀ½)
+        //ì´ë²ˆ í”„ë ˆì„ì˜ ëª¨ë“  ê´€ë ¨ RenderPassê°€ ëë‚¬ìœ¼ë¯€ë¡œ Effect Render List ë¹„ì›€ (EffectSystem ë‚´ë¶€ ì‹œë®¬ë ˆì´ì…˜ì—ëŠ” ì˜í–¥ ì—†ìŒ)
         static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList())->Clear();
     }
 
 }
 
-//¿£Áø ·çÇÁ¸¦ Á¾·á
+//ì—”ì§„ ë£¨í”„ë¥¼ ì¢…ë£Œ
 void ForestPearlEngine::StopEngine()
 {
     bEngineLoop = false;
 }
 
-//¿£Áø Á¾·á ¹× ¸Ş¸ğ¸® ÇØÁ¦
+//ì—”ì§„ ì¢…ë£Œ ë° ë©”ëª¨ë¦¬ í•´ì œ
 void ForestPearlEngine::Finalize()
 {
     FPGameInstance::Get().Finalize();
 
-    //World Finalize·Î Audio ChannelÀÌ ¸ğµÎ Á¤ÁöµÈ ÀÌÈÄ Sound Asset ÇØÁ¦ ¹× FMOD System ÇØÁ¦
+    //World Finalizeë¡œ Audio Channelì´ ëª¨ë‘ ì •ì§€ëœ ì´í›„ Sound Asset í•´ì œ ë° FMOD System í•´ì œ
     static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->Finalize();
 
     Render->Finalize();
 }
 
 
-//À©µµ¿ì »ı¼º ÇÔ¼ö
+//ìœˆë„ìš° ìƒì„± í•¨ìˆ˜
 HWND ForestPearlEngine::CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height)
 {
     WNDCLASSEX wc = {};
     wc.cbSize = sizeof(WNDCLASSEX);
     wc.lpszClassName = className;
-    wc.lpfnWndProc = WndProc; // À©µµ¿ì ÇÁ·Î½ÃÀú(ÇÔ¼ö)ÀÇ Æ÷ÀÎÅÍ µî·Ï
+    wc.lpfnWndProc = WndProc; // ìœˆë„ìš° í”„ë¡œì‹œì €(í•¨ìˆ˜)ì˜ í¬ì¸í„° ë“±ë¡
 
 
     ATOM classId = 0;
@@ -260,10 +259,10 @@ HWND ForestPearlEngine::CreateFPEWindow(const wchar_t* className, const wchar_t*
     return hWnd;
 }
 
-//À©µµ¿ì Äİ¹é ÇÔ¼ö
+//ìœˆë„ìš° ì½œë°± í•¨ìˆ˜
 LRESULT CALLBACK ForestPearlEngine::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    //WndProc¿¡¼­ Engine ²¨³»±â
+    //WndProcì—ì„œ Engine êº¼ë‚´ê¸°
     ForestPearlEngine* Engine = nullptr;
 
     if (message == WM_NCCREATE)
@@ -304,7 +303,7 @@ LRESULT CALLBACK ForestPearlEngine::WndProc(HWND hWnd, UINT message, WPARAM wPar
 
     case WM_SIZE:
     {
-        //Å¬¶óÀÌ¾ğÆ®·Î º¯°æµÈ Å©±â
+        //í´ë¼ì´ì–¸íŠ¸ë¡œ ë³€ê²½ëœ í¬ê¸°
         int Width = LOWORD(lParam);
         int Height = HIWORD(lParam);
 
@@ -332,11 +331,11 @@ LRESULT CALLBACK ForestPearlEngine::WndProc(HWND hWnd, UINT message, WPARAM wPar
     return 0;
 }
 
-//À©µµ¿ì ¸Ş½ÃÁö ÆßÇÁ
+//ìœˆë„ìš° ë©”ì‹œì§€ íŒí”„
 int ForestPearlEngine::MessagePump()
 {
     MSG msg;
-    ZeroMemory(&msg, sizeof(msg)); //msg ¿µ¿ª ÃÊ±âÈ­
+    ZeroMemory(&msg, sizeof(msg)); //msg ì˜ì—­ ì´ˆê¸°í™”
 
     while (true)
     {
@@ -345,7 +344,7 @@ int ForestPearlEngine::MessagePump()
             if (msg.message == WM_QUIT)
                 return FALSE;
 
-            //³ª¸ÓÁö ¸Ş½ÃÁö ¸®ÅÏ
+            //ë‚˜ë¨¸ì§€ ë©”ì‹œì§€ ë¦¬í„´
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
@@ -362,15 +361,15 @@ int ForestPearlEngine::MessagePump()
 
 void ForestPearlEngine::RegisterFPRawInputDevices()
 {
-        // Raw Input µî·Ï
+        // Raw Input ë“±ë¡
     RAWINPUTDEVICE rid[2] = {};
     rid[0].usUsagePage = 0x01;
-    rid[0].usUsage = 0x02;  // ¸¶¿ì½º
+    rid[0].usUsage = 0x02;  // ë§ˆìš°ìŠ¤
     rid[0].dwFlags = 0;
     rid[0].hwndTarget = Hwnd;
 
     rid[1].usUsagePage = 0x01;
-    rid[1].usUsage = 0x06;  // Å°º¸µå
+    rid[1].usUsage = 0x06;  // í‚¤ë³´ë“œ
     rid[1].dwFlags = 0;
     rid[1].hwndTarget = Hwnd;
 
@@ -379,7 +378,7 @@ void ForestPearlEngine::RegisterFPRawInputDevices()
 
 
 
-//·»´õ·¯ Á¤º¸ ¹İÈ¯ ÇÔ¼ö
+//ë Œë”ëŸ¬ ì •ë³´ ë°˜í™˜ í•¨ìˆ˜
 const TCHAR* ForestPearlEngine::GetAdapterDescription(int index) { return Render->GetRenderingDevice().GetAdapterDescription(index); }
 UINT ForestPearlEngine::GetAdapterVendorID(int index) { return Render->GetRenderingDevice().GetAdapterVendorID(index); }
 UINT ForestPearlEngine::GetAdapterDeviceID(int index) { return Render->GetRenderingDevice().GetAdapterDeviceID(index); }
@@ -391,26 +390,26 @@ SIZE_T ForestPearlEngine::GetAdapterSharedSysMem(int index) { return Render->Get
 LONG ForestPearlEngine::GetAdapterLuidHighPart(int index) { return Render->GetRenderingDevice().GetAdapterLuidHighPart(index); }
 DWORD ForestPearlEngine::GetAdapterLuidLowPart(int index) { return Render->GetRenderingDevice().GetAdapterLuidLowPart(index); }
 
-//¸ğ´ÏÅÍ Á¤º¸ ¹İÈ¯
+//ëª¨ë‹ˆí„° ì •ë³´ ë°˜í™˜
 const TCHAR* ForestPearlEngine::GetMonitorName(int AdapterIndex, int MonitorIndex) { return Render->GetRenderingDevice().GetMonitorName(AdapterIndex, MonitorIndex); };
 RECT ForestPearlEngine::GetDesktopCoordinates(int AdapterIndex, int MonitorIndex) { return Render->GetRenderingDevice().GetDesktopCoordinates(AdapterIndex, MonitorIndex); };
 
-//VRAM Á¤º¸ ¹İÈ¯
+//VRAM ì •ë³´ ë°˜í™˜
 double ForestPearlEngine::GetVRAMBudget(int AdapterIndex) { return Render->GetRenderingDevice().GetVRAMBudget(AdapterIndex); }
 double ForestPearlEngine::GetVRAMCurrUsage(int AdapterIndex) { return Render->GetRenderingDevice().GetVRAMCurrUsage(AdapterIndex); }
 double ForestPearlEngine::GetVRAMAvailableForReservation(int AdapterIndex) { return Render->GetRenderingDevice().GetVRAMAvailableForReservation(AdapterIndex); }
 double ForestPearlEngine::GetVRAMCurrReservation(int AdapterIndex) { return Render->GetRenderingDevice().GetVRAMCurrReservation(AdapterIndex); }
 
-//ÀåÄ¡ °³¼ö ¹İÈ¯
+//ì¥ì¹˜ ê°œìˆ˜ ë°˜í™˜
 int ForestPearlEngine::GetAdapterSize() { return Render->GetRenderingDevice().GetAdapterSize(); };
-//ÀåÄ¡ÀÇ ¸ğ´ÏÅÍ °³¼ö ¹İÈ¯
+//ì¥ì¹˜ì˜ ëª¨ë‹ˆí„° ê°œìˆ˜ ë°˜í™˜
 int ForestPearlEngine::GetAdapterMonitorSize(int index) { return Render->GetRenderingDevice().GetAdapterMonitorSize(index); };
 
 const TCHAR* ForestPearlEngine::GetSrtFeatureLevel() { return Render->GetRenderingDevice().GetSrtFeatureLevel(); };
 UINT ForestPearlEngine::GetWidth() { return Render->GetRenderingDevice().GetWidth(); };
 UINT ForestPearlEngine::GetHeight() { return Render->GetRenderingDevice().GetHeight(); };
 
-//·»´õ¸µ Á¤º¸ ¼³Á¤
+//ë Œë”ë§ ì •ë³´ ì„¤ì •
 void ForestPearlEngine::SetZEnable(bool State) { Render->SetZEnable(State); }
 void ForestPearlEngine::SetbFill(bool State) { Render->SetbFill(State); }
 void ForestPearlEngine::SetbCull(bool State) { Render->SetbCull(State); }

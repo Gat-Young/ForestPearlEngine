@@ -1,12 +1,12 @@
-#pragma once
+ï»¿#pragma once
 #include "FPGizmoComponent.h"
 
 
 struct FPGIZMO_AXISINFO {
-	float length;		//°¢ ¹æÇâÃàÀÇ ±æÀÌ.
-	float scale;		//ºñ·Ê ½ºÄÉÀÏ
+	float length;		//ê° ë°©í–¥ì¶•ì˜ ê¸¸ì´.
+	float scale;		//ë¹„ë¡€ ìŠ¤ì¼€ì¼
 	float r, g, b, a;
-	int scnX, scnY;		//È­¸é Å©±â(Viewport ¹Ì»ç¿ë½Ã Àû¿ë)
+	int scnX, scnY;		//í™”ë©´ í¬ê¸°(Viewport ë¯¸ì‚¬ìš©ì‹œ ì ìš©)
 	unsigned long res[20];
 
 	FPGIZMO_AXISINFO(float len = 5.0f, float s = 1.0f) :length(len), scale(s), scnX(0), scnY(0) {}

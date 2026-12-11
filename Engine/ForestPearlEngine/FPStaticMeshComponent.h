@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPMeshComponent.h"
 
 class FPStaticMesh;
@@ -13,7 +13,7 @@ class FPStaticMeshComponent : public FPMeshComponent
 		bool bCustomDepthStencil = false;
 
 	protected:
-		//StaticMeshÀÇ Bounds Á¤º¸¸¦ °¡Á®¿Í Local Bounds·Î »ç¿ë
+		//StaticMeshì˜ Bounds ì •ë³´ë¥¼ ê°€ì ¸ì™€ Local Boundsë¡œ ì‚¬ìš©
 		FPBoxSphereBounds CalculateBounds() override;
 
 	public:
@@ -22,19 +22,19 @@ class FPStaticMeshComponent : public FPMeshComponent
 
 		void SetActive(bool Active) override;
 
-		//StaticMesh µî·Ï ÇÔ¼ö
+		//StaticMesh ë“±ë¡ í•¨ìˆ˜
 		void SetStaticMesh(std::string StaticMeshName);
 
-		//Custom DepthStencil (CustomDepthStencilPass) ¼³Á¤
+		//Custom DepthStencil (CustomDepthStencilPass) ì„¤ì •
 		void SetStencilRefValue(int InStencilRefValue);
 		int GetStencilRefValue() const;
 		void SetCustomDepthStencil(bool bInCustomDepthStencil);
 		bool GetCustomDepthStencil() const;
 
-		//RenderItem µî·Ï ÇÔ¼ö Override
+		//RenderItem ë“±ë¡ í•¨ìˆ˜ Override
 		void SetRenderItemData() override;
 
-		//Socket Transform °¡Á®¿À±â
+		//Socket Transform ê°€ì ¸ì˜¤ê¸°
 		FTransform GetSocketTransform(const std::string& SocketName) const override;
 
 };

@@ -1,4 +1,4 @@
-#include "Legacy_Renderer.h"
+ï»¿#include "Legacy_Renderer.h"
 #include <Windows.h>
 #include "mmsystem.h"
 #include <string>
@@ -23,13 +23,13 @@ HRESULT Legacy_Renderer::InitializeRenderer(UINT DeviceVersion, HWND hwnd)
 {
 	FPRender = CreateRHI(DeviceVersion);
 
-	//µğ½ºÇÃ·¹ÀÌ ¼³Á¤
+	//ë””ìŠ¤í”Œë ˆì´ ì„¤ì •
 	FPDisplayMode.Width = 800;
 	FPDisplayMode.Height = 600;
 	FPDisplayMode.RefreshRate = 0;
 	FPDisplayMode.Format = FPRHIFMT_A8R8G8B8;
 
-	//Render Target ¼³Á¤
+	//Render Target ì„¤ì •
 	FPRHIPRESENT_PARAMETERS FPPresentParameters;
 	ZeroMemory(&FPPresentParameters, sizeof(FPPresentParameters));
 	FPPresentParameters.Windowed = TRUE;
@@ -41,17 +41,17 @@ HRESULT Legacy_Renderer::InitializeRenderer(UINT DeviceVersion, HWND hwnd)
 	FPPresentParameters.PresentationInterval = FPRHIPRESENT_INTERVAL_IMMEDIATE;
 	FPPresentParameters.Flags = FPRHIPRESENTFLAG_LOCKABLE_BACKBUFFER;
 
-	//Device »ı¼º
+	//Device ìƒì„±
 	HRESULT res = FPRender->CreateDevice(
-											FPRHIADAPTER_DEFAULT,							//0¹ø ºñµğ¿À ¾îµªÅÍ.
-											FPRHIDEVTYPE_HAL,								//ÇÏµå¿ş¾î ·¹½ºÅÍ(HW Rasterization) 
-											hwnd,											//»ı¼ºÇÒ À©µµ ÇÚµé.
-											FPRHICREATE_HARDWARE_VERTEXPROCESSING,			//Á¤Á¡ Ã³¸® ¹æ¹ı.(GPU)
-											&FPPresentParameters,							//È­¸é ¼³Á¤ '¿É¼Ç'
-											&FPRenderDevice									//»ı¼ºµÈ ÀåÄ¡ÀÇ Æ÷ÀÎÅÍ¸¦ ¹ŞÀ» Æ÷ÀÎÅÍº¯¼ö.
+											FPRHIADAPTER_DEFAULT,							//0ë²ˆ ë¹„ë””ì˜¤ ì–´ëí„°.
+											FPRHIDEVTYPE_HAL,								//í•˜ë“œì›¨ì–´ ë ˆìŠ¤í„°(HW Rasterization) 
+											hwnd,											//ìƒì„±í•  ìœˆë„ í•¸ë“¤.
+											FPRHICREATE_HARDWARE_VERTEXPROCESSING,			//ì •ì  ì²˜ë¦¬ ë°©ë²•.(GPU)
+											&FPPresentParameters,							//í™”ë©´ ì„¤ì • 'ì˜µì…˜'
+											&FPRenderDevice									//ìƒì„±ëœ ì¥ì¹˜ì˜ í¬ì¸í„°ë¥¼ ë°›ì„ í¬ì¸í„°ë³€ìˆ˜.
 										);
 
-	//ÆùÆ® »ı¼º ¹× ¼³Á¤
+	//í°íŠ¸ ìƒì„± ë° ì„¤ì •
 	g_hSysFont = CreateFont(
 		12, 6,
 		0, 0, 1, 0, 0, 0,
@@ -60,7 +60,7 @@ HRESULT Legacy_Renderer::InitializeRenderer(UINT DeviceVersion, HWND hwnd)
 		CLIP_DEFAULT_PRECIS,
 		DEFAULT_QUALITY,
 		FF_DONTCARE,
-		_T("±¼¸²")
+		_T("êµ´ë¦¼")
 	);
 	return S_OK;
 }
@@ -70,20 +70,20 @@ int Legacy_Renderer::MakeVB(std::vector<COLVTX> Vertex)
 	FPVertexBufferList.push_back(nullptr);
 	VertexBufferSize++;
 
-	//Á¤Á¡ ¹öÆÛ »ı¼º.
+	//ì •ì  ë²„í¼ ìƒì„±.
 	if (FAILED(FPRenderDevice->CreateVertexBuffer(
-		(Vertex.size() * sizeof(COLVTX)),				//'Á¤Á¡ ¹öÆÛ'ÀÇ Å©±â (¹ÙÀÌÆ®)
-		0,												// ¹öÆÛ Ã³¸® À¯Çü 
-		FVF_COLVTX,										//'Á¤Á¡' ½ºÅ¸ÀÏ 
-		FPRHIPOOL_MANAGED,								// Á¤Á¡¹öÆÛÀÇ À§Ä¡...MANAGED ÃßÃµ.
-		&FPVertexBufferList[VertexBufferSize],								// ¼º°ø½Ã ¸®ÅÏµÇ´Â ¹öÆÛ Æ÷ÀÎÅÍ¤Ó
-		NULL											// ¿¹¾àµÊ. ±×³É NULL.
+		(Vertex.size() * sizeof(COLVTX)),				//'ì •ì  ë²„í¼'ì˜ í¬ê¸° (ë°”ì´íŠ¸)
+		0,												// ë²„í¼ ì²˜ë¦¬ ìœ í˜• 
+		FVF_COLVTX,										//'ì •ì ' ìŠ¤íƒ€ì¼ 
+		FPRHIPOOL_MANAGED,								// ì •ì ë²„í¼ì˜ ìœ„ì¹˜...MANAGED ì¶”ì²œ.
+		&FPVertexBufferList[VertexBufferSize],								// ì„±ê³µì‹œ ë¦¬í„´ë˜ëŠ” ë²„í¼ í¬ì¸í„°ã…£
+		NULL											// ì˜ˆì•½ë¨. ê·¸ëƒ¥ NULL.
 	)))
 	{
 		return E_FAIL;
 	}
 
-	//¹öÆÛ Ã¤¿ì±â. 
+	//ë²„í¼ ì±„ìš°ê¸°. 
 	VOID* pVB = nullptr;
 	if (FAILED(FPVertexBufferList[VertexBufferSize]->Lock(0, (Vertex.size() * sizeof(COLVTX)), (void**)&pVB, 0)))
 	{
@@ -103,7 +103,7 @@ void Legacy_Renderer::ObjectRendering()
 	{
 		if (!*(CamItem.Active)) continue;
 
-		FPRHITRANSFORMMATRIX g_mTM; //Ä«¸Ş¶ó Çà·Ä
+		FPRHITRANSFORMMATRIX g_mTM; //ì¹´ë©”ë¼ í–‰ë ¬
 
 		g_mTM.position_x = CamItem.Location->x;
 		g_mTM.position_y = CamItem.Location->y;
@@ -149,16 +149,16 @@ void Legacy_Renderer::ObjectRendering()
 	{
 		if (!*(RenderItem.Active)) continue;
 
-		//Á¶¸í ²ô±â
+		//ì¡°ëª… ë„ê¸°
 		FPRenderDevice->SetRenderState(FPRHIRS_LIGHTING, FALSE);
 
-		//Ãâ·Â ½ºÆ®¸² ¼³Á¤
+		//ì¶œë ¥ ìŠ¤íŠ¸ë¦¼ ì„¤ì •
 		FPRenderDevice->SetStreamSource(0, FPVertexBufferList[*(RenderItem.VBIndex)], 0, sizeof(COLVTX));
 
-		//Á¤Á¡ Çü½Ä ¼³Á¤
+		//ì •ì  í˜•ì‹ ì„¤ì •
 		FPRenderDevice->SetFVF(FVF_COLVTX);
 
-		FPRHITRANSFORMMATRIX g_mTM; //º¯È¯ Çà·Ä
+		FPRHITRANSFORMMATRIX g_mTM; //ë³€í™˜ í–‰ë ¬
 
 		g_mTM.position_x = RenderItem.Location->x;
 		g_mTM.position_y = RenderItem.Location->y;
@@ -172,11 +172,11 @@ void Legacy_Renderer::ObjectRendering()
 		g_mTM.scale_y = RenderItem.Scale->y;
 		g_mTM.scale_z = RenderItem.Scale->z;
 
-		//¿ùµå º¯È¯ Çà·Ä ¼³Á¤ : ·»´õ¸µ Àü¿¡ ¼³Á¤ µÇ¾î¾ß ÇÕ´Ï´Ù.
-		FPRenderDevice->SetTransform(FPRHITS_WORLD, &g_mTM);		//¡Ú 
+		//ì›”ë“œ ë³€í™˜ í–‰ë ¬ ì„¤ì • : ë Œë”ë§ ì „ì— ì„¤ì • ë˜ì–´ì•¼ í•©ë‹ˆë‹¤.
+		FPRenderDevice->SetTransform(FPRHITS_WORLD, &g_mTM);		//â˜… 
 
-		//±âÁî¸ğ µ¥ÀÌÅÍ ±×¸®±â
-		FPRenderDevice->DrawPrimitive(FPRHIPT_LINELIST, 0, *(RenderItem.VertexSize));    //Face ±×¸®±â
+		//ê¸°ì¦ˆëª¨ ë°ì´í„° ê·¸ë¦¬ê¸°
+		FPRenderDevice->DrawPrimitive(FPRHIPT_LINELIST, 0, *(RenderItem.VertexSize));    //Face ê·¸ë¦¬ê¸°
 	}
 
 	std::vector<MeshRenderItem> RenderList = MeshRenderList::Get().GetRenderList();
@@ -185,10 +185,10 @@ void Legacy_Renderer::ObjectRendering()
 		<< RenderList[0].Scale->x << " : " << RenderList[0].Scale->y << " : " << RenderList[0].Scale->z << "\n\n\n";*/
 	for (MeshRenderItem RenderItem : RenderList)
 	{
-		//Á¶¸í ²ô±â
+		//ì¡°ëª… ë„ê¸°
 		FPRenderDevice->SetRenderState(FPRHIRS_LIGHTING, FALSE);
 
-		//·»´õ¸µ ¿É¼Ç ¼³Á¤
+		//ë Œë”ë§ ì˜µì…˜ ì„¤ì •
 		FPRenderDevice->SetRenderState(FPRHIRS_CULLMODE, *(RenderItem.isCull) ? FPRHICULL_CCW : FPRHICULL_NONE);
 		//FPRenderDevice->SetRenderState(FPRHIRS_CULLMODE, FPRHICULL_CW);
 		//FPRenderDevice->SetRenderState(FPRHIRS_CULLMODE, FPRHICULL_CCW);
@@ -197,13 +197,13 @@ void Legacy_Renderer::ObjectRendering()
 	
 
 
-		//Ãâ·Â ½ºÆ®¸² ¼³Á¤
+		//ì¶œë ¥ ìŠ¤íŠ¸ë¦¼ ì„¤ì •
 		FPRenderDevice->SetStreamSource(0, FPVertexBufferList[(RenderItem.VBIndex)->back()], 0, sizeof(COLVTX));
 
-		//Á¤Á¡ Çü½Ä ¼³Á¤
+		//ì •ì  í˜•ì‹ ì„¤ì •
 		FPRenderDevice->SetFVF(FVF_COLVTX);
 
-		FPRHITRANSFORMMATRIX g_mTM; //º¯È¯ Çà·Ä
+		FPRHITRANSFORMMATRIX g_mTM; //ë³€í™˜ í–‰ë ¬
 
 		g_mTM.position_x = RenderItem.Location->x;
 		g_mTM.position_y = RenderItem.Location->y;
@@ -220,11 +220,11 @@ void Legacy_Renderer::ObjectRendering()
 
 		
 
-			//¿ùµå º¯È¯ Çà·Ä ¼³Á¤ : ·»´õ¸µ Àü¿¡ ¼³Á¤ µÇ¾î¾ß ÇÕ´Ï´Ù.
-		FPRenderDevice->SetTransform(FPRHITS_WORLD, &g_mTM);		//¡Ú 
+			//ì›”ë“œ ë³€í™˜ í–‰ë ¬ ì„¤ì • : ë Œë”ë§ ì „ì— ì„¤ì • ë˜ì–´ì•¼ í•©ë‹ˆë‹¤.
+		FPRenderDevice->SetTransform(FPRHITS_WORLD, &g_mTM);		//â˜… 
 
-		//±âÇÏµ¥ÀÌÅÍ ±×¸®±â
-		FPRenderDevice->DrawPrimitive(FPRHIPT_TRIANGLELIST, 0, *(RenderItem.VertexSize));    //Face ±×¸®±â
+		//ê¸°í•˜ë°ì´í„° ê·¸ë¦¬ê¸°
+		FPRenderDevice->DrawPrimitive(FPRHIPT_TRIANGLELIST, 0, *(RenderItem.VertexSize));    //Face ê·¸ë¦¬ê¸°
 	}
 
 	FPRenderDevice->EndScene();
@@ -249,11 +249,11 @@ void Legacy_Renderer::RenderTargetPresent()
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// ¹®ÀÚ¿­ Ãâ·Â (GDI)
+// ë¬¸ìì—´ ì¶œë ¥ (GDI)
 //
-// \param	x, y	Ãâ·Â È­¸é ÁÂÇ¥.
-// \param	msg		Ãâ·Â ¹®ÀÚ¿­ (Çü½ÄÈ­ ¹®ÀÚ¿­ Áö¿ø)
-// \return	¾øÀ½.
+// \param	x, y	ì¶œë ¥ í™”ë©´ ì¢Œí‘œ.
+// \param	msg		ì¶œë ¥ ë¬¸ìì—´ (í˜•ì‹í™” ë¬¸ìì—´ ì§€ì›)
+// \return	ì—†ìŒ.
 //
 //
 void Legacy_Renderer::DrawText(int x, int y, COLORREF col, const TCHAR* msg, ...)

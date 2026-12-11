@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "Object.h"
 #include "../Define/FPMath.h"
 #include <string>
@@ -11,7 +11,7 @@ class FPActor : public FPObject
 		std::string ActorName = "";
 		FPSceneComponent* RootComponent = nullptr;
 
-		//Actor Bounds (RootComponent + ÇÏÀ§ ¸ğµç SceneComponent Bound¸¦ ÇÕÄ§)
+		//Actor Bounds (RootComponent + í•˜ìœ„ ëª¨ë“  SceneComponent Boundë¥¼ í•©ì¹¨)
 		FPBoxSphereBounds Bounds{};
 
 		void UpdateBounds();
@@ -22,7 +22,7 @@ class FPActor : public FPObject
 		virtual void Initialize() = 0;
 		virtual void BeginPlay() = 0;
 
-		//ÀÓ½Ã·Î Component Tick ¼öÇà ¹İµå½Ã __super·Î ½ÇÇà ½ÃÅ³ °Í
+		//ì„ì‹œë¡œ Component Tick ìˆ˜í–‰ ë°˜ë“œì‹œ __superë¡œ ì‹¤í–‰ ì‹œí‚¬ ê²ƒ
 		virtual void Tick();
 
 		virtual ~FPActor() = default;
@@ -34,27 +34,27 @@ class FPActor : public FPObject
 		bool DetachFromActor();
 		bool SetRootComponent(FPSceneComponent* Component);
 
-		//ÀÌµ¿ World
+		//ì´ë™ World
 		void SetActorLocation(struct FPVector3 Location);
 		void SetActorRotation(struct FPVector3 Rotation);
 		void SetActorScale3D(struct FPVector3 Scale);
 
-		//Transform °¡Á®¿À±â World
+		//Transform ê°€ì ¸ì˜¤ê¸° World
 		struct FTransform GetActorTransform();
 		struct FPVector3 GetActorLocation();
 		struct FPVector3 GetActorRotation();
 		struct FPVector3 GetActorScale3D();
 
-		//Ãà º¤ÅÍ (RootComponent ±âÁØ, DX ±âÁØ : Right +X, Up +Y, Forward +Z)
+		//ì¶• ë²¡í„° (RootComponent ê¸°ì¤€, DX ê¸°ì¤€ : Right +X, Up +Y, Forward +Z)
 		struct FPVector3 GetActorForwardVector();
 		struct FPVector3 GetActorRightVector();
 		struct FPVector3 GetActorUpVector();
 
-		//°¡Àå ÃÖ½ÅÀÇ Bounds Á¤º¸¸¦ °¡Á®¿È (Áï½Ã Àç°è»ê)
+		//ê°€ì¥ ìµœì‹ ì˜ Bounds ì •ë³´ë¥¼ ê°€ì ¸ì˜´ (ì¦‰ì‹œ ì¬ê³„ì‚°)
 		FPBoxSphereBounds GetBounds();
 
-		//»ı¼ºµÈ FPActorÀÇ ÀÌ¸§À» ¼³Á¤
+		//ìƒì„±ëœ FPActorì˜ ì´ë¦„ì„ ì„¤ì •
 		void SetActorName(std::string Name) { ActorName = Name; }
-		//ÀÌ¸§ °¡Á®¿À±â
+		//ì´ë¦„ ê°€ì ¸ì˜¤ê¸°
 		std::string GetName() { return ActorName; }
 };

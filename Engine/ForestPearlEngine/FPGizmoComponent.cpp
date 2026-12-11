@@ -1,4 +1,4 @@
-#include "FPGizmoComponent.h"
+ï»¿#include "FPGizmoComponent.h"
 #include "FPAssetManager.h"
 #include "FPGameInstance.h"
 #include "Renderers/FPRenderingCommon.h"
@@ -30,7 +30,7 @@ void FPGizmoComponent::RegistGizmoRenderList()
 	FPGizmoRenderProxyList* GizmoRenderList = static_cast<FPGizmoRenderProxyList*>(FPGameInstance::Get().GetGizmoRenderList());
 	RenderItem = GizmoRenderList->RegistRenderList();
 
-	if (RenderItem == nullptr) { std::cout << "[GizmoComponent] : µî·Ï ¹ÞÀº ·»´õ ¾ÆÀÌÅÛÀÌ ¾ø½À´Ï´Ù." << "\n"; return; }
+	if (RenderItem == nullptr) { std::cout << "[GizmoComponent] : ë“±ë¡ ë°›ì€ ë Œë” ì•„ì´í…œì´ ì—†ìŠµë‹ˆë‹¤." << "\n"; return; }
 
 	RenderItem->Priority = &(this->Priority);
 	RenderItem->Active = &(this->isActive);

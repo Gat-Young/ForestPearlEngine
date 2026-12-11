@@ -1,4 +1,4 @@
-#include "FPStaticMeshComponent.h"
+ï»¿#include "FPStaticMeshComponent.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include "FPStaticMesh.h"
@@ -8,7 +8,7 @@
 
 FPStaticMeshComponent::FPStaticMeshComponent(FPActor* Owner, std::string StaticMeshName) : FPMeshComponent(Owner, StaticMeshName)
 {
-	//AssetManager·Î ºÎÅÍ MeshPathÀÇ StaticMesh_Json ÆÄÀÏÀ» ÀĞ°í Static_Mesh °´Ã¼¸¦ ¹İÈ¯ ¹Ş¾Æ ÀúÀå.
+	//AssetManagerë¡œ ë¶€í„° MeshPathì˜ StaticMesh_Json íŒŒì¼ì„ ì½ê³  Static_Mesh ê°ì²´ë¥¼ ë°˜í™˜ ë°›ì•„ ì €ì¥.
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	StaticMesh = AssetManager->GetStaticMeshData(StaticMeshName);
 	StencilRefValue = StaticMesh->GetStencilRefValue();
@@ -27,7 +27,7 @@ FPStaticMeshComponent::FPStaticMeshComponent(FPActor* Owner, std::string StaticM
 
 void FPStaticMeshComponent::SetRenderItemData()
 {
-	if (RenderItem == nullptr) { std::cout << "[StaticMeshComponent] : µî·Ï ¹ŞÀº ·»´õ ¾ÆÀÌÅÛÀÌ ¾ø½À´Ï´Ù." << "\n"; }
+	if (RenderItem == nullptr) { std::cout << "[StaticMeshComponent] : ë“±ë¡ ë°›ì€ ë Œë” ì•„ì´í…œì´ ì—†ìŠµë‹ˆë‹¤." << "\n"; }
 
 	RenderItem->Active = &(this->isActive);
 
@@ -77,15 +77,15 @@ FTransform FPStaticMeshComponent::GetSocketTransform(const std::string& SocketNa
 	FTransform SocketTransform;
 	if (StaticMesh->GetSocketTransform(SocketName, SocketTransform))
 	{
-		//Scale °è»ê
+		//Scale ê³„ì‚°
 		SocketTransform.Scale = WorldTransform.Scale * SocketTransform.Scale;
 
 		SocketTransform.QuaternionRotation = FromEuler(SocketTransform.Rotation);
-		//Rotation °è»ê (ºÎ¸ğ »ç¿ø¼ö È¸Àü * ·ÎÄÃ »ç¿ø¼ö È¸Àü)
+		//Rotation ê³„ì‚° (ë¶€ëª¨ ì‚¬ì›ìˆ˜ íšŒì „ * ë¡œì»¬ ì‚¬ì›ìˆ˜ íšŒì „)
 		SocketTransform.QuaternionRotation = (WorldTransform.QuaternionRotation * SocketTransform.QuaternionRotation).Normalize();
 		SocketTransform.Rotation = SocketTransform.QuaternionRotation.ToEuler();
 
-		//Location °è»ê (ºÎ¸ğ À§Ä¡ + Rotate(ºÎ¸ğ È¸Àü »ç¿ø¼ö, (ÀÚ½Ä À§Ä¡ * ºÎ¸ğ Å©±â)) 
+		//Location ê³„ì‚° (ë¶€ëª¨ ìœ„ì¹˜ + Rotate(ë¶€ëª¨ íšŒì „ ì‚¬ì›ìˆ˜, (ìì‹ ìœ„ì¹˜ * ë¶€ëª¨ í¬ê¸°)) 
 		SocketTransform.Location = WorldTransform.Location +
 			Rotate(WorldTransform.QuaternionRotation, (SocketTransform.Location * WorldTransform.Scale));
 
@@ -106,7 +106,7 @@ void FPStaticMeshComponent::SetActive(bool Active)
 
 void FPStaticMeshComponent::SetStaticMesh(std::string StaticMeshName)
 {
-	//AssetManager·Î ºÎÅÍ MeshPathÀÇ StaticMesh_Json ÆÄÀÏÀ» ÀĞ°í Static_Mesh °´Ã¼¸¦ ¹İÈ¯ ¹Ş¾Æ ÀúÀå.
+	//AssetManagerë¡œ ë¶€í„° MeshPathì˜ StaticMesh_Json íŒŒì¼ì„ ì½ê³  Static_Mesh ê°ì²´ë¥¼ ë°˜í™˜ ë°›ì•„ ì €ì¥.
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	StaticMesh = AssetManager->GetStaticMeshData(StaticMeshName);
 	StencilRefValue = StaticMesh->GetStencilRefValue();
@@ -117,7 +117,7 @@ void FPStaticMeshComponent::SetStaticMesh(std::string StaticMeshName)
 
 void FPStaticMeshComponent::SetStencilRefValue(int InStencilRefValue)
 {
-	//Stencil ÂüÁ¶ °ªÀº CustomDepthStencil¿¡ ±â·ÏµÊ (0 ~ 255)
+	//Stencil ì°¸ì¡° ê°’ì€ CustomDepthStencilì— ê¸°ë¡ë¨ (0 ~ 255)
 	if (InStencilRefValue < 0) InStencilRefValue = 0;
 	if (InStencilRefValue > 255) InStencilRefValue = 255;
 	this->StencilRefValue = InStencilRefValue;
@@ -138,7 +138,7 @@ bool FPStaticMeshComponent::GetCustomDepthStencil() const
 	return this->bCustomDepthStencil;
 }
 
-//StaticMeshÀÇ Bounds Á¤º¸¸¦ °¡Á®¿Í Local Bounds·Î »ç¿ë
+//StaticMeshì˜ Bounds ì •ë³´ë¥¼ ê°€ì ¸ì™€ Local Boundsë¡œ ì‚¬ìš©
 FPBoxSphereBounds FPStaticMeshComponent::CalculateBounds()
 {
 	if (StaticMesh == nullptr) { return __super::CalculateBounds(); }

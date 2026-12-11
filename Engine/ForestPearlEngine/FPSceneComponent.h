@@ -1,45 +1,45 @@
-#pragma once
+ï»¿#pragma once
 #include "FPActorComponent.h"
 #include "FTransform.h"
 
 ////////////////////////////////////////////////////////
-//Áö¿À¸ŞÆ®¸® Ç¥ÇöÀÌ ÇÊ¿äÇÏÁö ¾ÊÀº À§Ä¡ ±â¹İ µ¿ÀÛÀ» Áö¿ø
-//½ºÇÇ¸µ ¾Ï, Ä«¸Ş¶ó, ¹°¸®Àû Èû, ÄÁ½ºÆ®·¹ÀÎÆ®, ¿Àµğ¿À µî Æ÷ÇÔ
+//ì§€ì˜¤ë©”íŠ¸ë¦¬ í‘œí˜„ì´ í•„ìš”í•˜ì§€ ì•Šì€ ìœ„ì¹˜ ê¸°ë°˜ ë™ì‘ì„ ì§€ì›
+//ìŠ¤í”¼ë§ ì•”, ì¹´ë©”ë¼, ë¬¼ë¦¬ì  í˜, ì»¨ìŠ¤íŠ¸ë ˆì¸íŠ¸, ì˜¤ë””ì˜¤ ë“± í¬í•¨
 class FPSceneComponent : public FPActorComponent
 {
 	protected:
 		FTransform WorldTransform;
 		FTransform RelativeTransform;
 
-		//BoundSphereBounds (±âº» Å©±â: ¹İÁö¸§ 1)
+		//BoundSphereBounds (ê¸°ë³¸ í¬ê¸°: ë°˜ì§€ë¦„ 1)
 		FPBoxSphereBounds Bounds = { FPVector3(0.0f, 0.0f, 0.0f), FPVector3(1.0f, 1.0f, 1.0f), 1.0f };
 		
 		FPSceneComponent* ParentComponent = nullptr;
 		std::vector<FPSceneComponent*> ChildComponent;
 
 		//Parent Socket
-		//ºñ¾î ÀÖ´Ù¸é SocketÀ» »ç¿ëÇÏÁö ¾Ê´Â °Í
+		//ë¹„ì–´ ìˆë‹¤ë©´ Socketì„ ì‚¬ìš©í•˜ì§€ ì•ŠëŠ” ê²ƒ
 		std::string ParentSocketName = "";
 
-		//¿ùµå Æ®·£½ºÆû °è»ê
+		//ì›”ë“œ íŠ¸ëœìŠ¤í¼ ê³„ì‚°
 		void CalculateWorldTransform();
 		void CalculateWorldScale(const FTransform& ParentWorldTransform);
 		void CalculateWorldRotation(const FTransform& ParentWorldTransform);
 		void CalculateWorldLocation(const FTransform& ParentWorldTransform);
 
-		//·ÎÄÃ Æ®·£½ºÆû °è»ê
+		//ë¡œì»¬ íŠ¸ëœìŠ¤í¼ ê³„ì‚°
 		void CalculateLocalTransform();
 
-		//Transform Çà·Ä(Location/Rotation/Scale Matrix) °è»ê
+		//Transform í–‰ë ¬(Location/Rotation/Scale Matrix) ê³„ì‚°
 		void CalculateTransformMatrices();
 
 		void AttachChildComponent(FPSceneComponent* Child);
 		void DetachChildComponent(FPSceneComponent* Child);
 
-		//Tick¿¡¼­ Æ®·£½ºÆû °è»êÀ» À§ÇÑ ºĞ±â¿ë ÇÔ¼ö (ÇÊ¿ä¿¡ µû¶ó »ó¼ÓÇÑ ÄÄÆ÷³ÍÆ®¿¡¼­ ºĞ±â¸¦ ±¸Çö)
+		//Tickì—ì„œ íŠ¸ëœìŠ¤í¼ ê³„ì‚°ì„ ìœ„í•œ ë¶„ê¸°ìš© í•¨ìˆ˜ (í•„ìš”ì— ë”°ë¼ ìƒì†í•œ ì»´í¬ë„ŒíŠ¸ì—ì„œ ë¶„ê¸°ë¥¼ êµ¬í˜„)
 		virtual void CalculateTransformBranch();
 
-		//Bounds °è»ê(Local) / °»½Å(World·Î º¯È¯ÇØ Bounds¿¡ ¹İ¿µ), GetBounds È£Ãâ ½Ã¿¡¸¸ Ã³¸®
+		//Bounds ê³„ì‚°(Local) / ê°±ì‹ (Worldë¡œ ë³€í™˜í•´ Boundsì— ë°˜ì˜), GetBounds í˜¸ì¶œ ì‹œì—ë§Œ ì²˜ë¦¬
 		virtual FPBoxSphereBounds CalculateBounds();
 		virtual void UpdateBounds();
 
@@ -48,7 +48,7 @@ class FPSceneComponent : public FPActorComponent
 		void SetupAttachment(FPSceneComponent* Parent, std::string SocketName = "");
 		void DetachFromComponent();
 
-		//ÀÌµ¿ ½ÃÅ°±â
+		//ì´ë™ ì‹œí‚¤ê¸°
 		void SetRelativeLocation(FPVector3 Location);
 		void SetRelativeRotation(FPVector3 Rotation);
 		void SetRelativeScale3D(FPVector3 Scale);
@@ -57,19 +57,19 @@ class FPSceneComponent : public FPActorComponent
 		void SetWorldRotation(FPVector3 Rotation);
 		void SetWorldScale3D(FPVector3 Scale);
 
-		//ºÎ¸ğ ±âÁØ º¯È­·® Ãß°¡
+		//ë¶€ëª¨ ê¸°ì¤€ ë³€í™”ëŸ‰ ì¶”ê°€
 		void AddRelativeLocation(FPVector3 Offset);
 		void AddRelativeRotation(FPVector3 Rotation);
 
-		//ÀÚ½Å ±âÁØ º¯È­·® Ãß°¡
+		//ìì‹  ê¸°ì¤€ ë³€í™”ëŸ‰ ì¶”ê°€
 		void AddLocalOffset(FPVector3 Offset);
 		void AddLocalRotation(FPVector3 Rotation);
 
-		//¿ùµå ±âÁØ º¯È­·® Ãß°¡
+		//ì›”ë“œ ê¸°ì¤€ ë³€í™”ëŸ‰ ì¶”ê°€
 		void AddWorldOffset(FPVector3 Offset);
 		void AddWorldRotation(FPVector3 Rotation);
 
-		//Transform °¡Á®¿À±â
+		//Transform ê°€ì ¸ì˜¤ê¸°
 		FTransform GetComponentTransform();
 		FTransform GetRelativeTransform();
 		//Relative
@@ -83,23 +83,23 @@ class FPSceneComponent : public FPActorComponent
 		FPQuaternion GetComponentQuat();
 		FPVector3 GetComponentScale();
 
-		//°¡Àå ÃÖ½ÅÀÇ BoundBox(BoxSphereBounds) Á¤º¸¸¦ °¡Á®¿È (Áï½Ã Àç°è»ê)
+		//ê°€ì¥ ìµœì‹ ì˜ BoundBox(BoxSphereBounds) ì •ë³´ë¥¼ ê°€ì ¸ì˜´ (ì¦‰ì‹œ ì¬ê³„ì‚°)
 		FPBoxSphereBounds GetBounds();
 
-		//Ãà º¤ÅÍ (DX ±âÁØ : Right +X, Up +Y, Forward +Z)
+		//ì¶• ë²¡í„° (DX ê¸°ì¤€ : Right +X, Up +Y, Forward +Z)
 		FPVector3 GetForwardVector();
 		FPVector3 GetRightVector();
 		FPVector3 GetUpVector();
 
-		//Root Component Ã£±â
+		//Root Component ì°¾ê¸°
 		FPSceneComponent* GetAttachmentRoot();
 
-		//Child Component ¸ñ·Ï ¹İÈ¯
+		//Child Component ëª©ë¡ ë°˜í™˜
 		const std::vector<FPSceneComponent*>& GetChildComponents() const;
 
 		//Socekt
 		virtual FTransform GetSocketTransform(const std::string& SocketName) const;
 
-		//ÀÓ½Ã·Î »ç¿ë
+		//ì„ì‹œë¡œ ì‚¬ìš©
 		virtual void Tick();
 };

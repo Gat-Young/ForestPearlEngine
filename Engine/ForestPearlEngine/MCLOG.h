@@ -1,20 +1,20 @@
-#pragma once
+ï»¿#pragma once
 #include <iostream>
 #include <vector>
 #include <cstdio>
 
 /////////////////////////////////////////////////////////////
 //
-//	MCLOG »ç¿ë¹ı!
+//	MCLOG ì‚¬ìš©ë²•!
 //
 //	#include "LogMC.h"
 //
 //	using namespace MIA;
 //
-//	MCLOG("·Î±× ÅÂ±×- LogMC³ª ErrorMC³ª WarningMC »ç¿ë °¡´É", "·Î±×¸Ş½ÃÁö");
-//  e.g., MCLOG(LogMC, "ÇÔ¼ö È£ÃâµÊ %d", 3);
+//	MCLOG("ë¡œê·¸ íƒœê·¸- LogMCë‚˜ ErrorMCë‚˜ WarningMC ì‚¬ìš© ê°€ëŠ¥", "ë¡œê·¸ë©”ì‹œì§€");
+//  e.g., MCLOG(LogMC, "í•¨ìˆ˜ í˜¸ì¶œë¨ %d", 3);
 // 
-//  ·Î±×¸Ş½ÃÁö¸¦ »ı·«ÇÏ°í ""À» ÆÄ¶ó¹ÌÅÍ·Î ÀÔ·ÂÇÏ¸é "Called"°¡ ÀÚµ¿À¸·Î Ãâ·ÂµË´Ï´Ù.
+//  ë¡œê·¸ë©”ì‹œì§€ë¥¼ ìƒëµí•˜ê³  ""ì„ íŒŒë¼ë¯¸í„°ë¡œ ì…ë ¥í•˜ë©´ "Called"ê°€ ìë™ìœ¼ë¡œ ì¶œë ¥ë©ë‹ˆë‹¤.
 //
 /////////////////////////////////////////////////////////////
 
@@ -37,7 +37,7 @@ inline void PrintMCLog(const std::string& FunctionSig = "", const std::string& L
 {
 	std::string ClassName;
 	std::string FunctionName;
-	// Å¬·¡½º¸í ÃßÃâ
+	// í´ë˜ìŠ¤ëª… ì¶”ì¶œ
 	size_t parenPos = FunctionSig.find('(');
 	if (parenPos == std::string::npos)
 	{
@@ -49,7 +49,7 @@ inline void PrintMCLog(const std::string& FunctionSig = "", const std::string& L
 		size_t lastColon = FunctionSig.rfind("::", parenPos);
 		if (lastColon == std::string::npos)
 		{
-			// Àü¿ª ÇÔ¼ö
+			// ì „ì—­ í•¨ìˆ˜
 			ClassName = "(Global)";
 			size_t nameStart = FunctionSig.rfind(' ', parenPos) + 1;
 			FunctionName = FunctionSig.substr(nameStart, parenPos - nameStart);

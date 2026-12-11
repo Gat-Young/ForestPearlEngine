@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <functional>
+#include <unordered_map>
 #include "../../MCLOG.h"
 #include "Windows.h"
 #include "InputMappingContext.h"
@@ -17,14 +18,23 @@ public:
 	FPInputComponent(void* Controller);
 	~FPInputComponent();
 
-	FPInputAction& GetIA(std::string IAName) { return *ActivatedIA[IAName]; }
+	FPInputAction& GetIA(const std::string& IAName)
+	{
+		auto Iter = ActivatedIA.find(IAName);
+		if (Iter != ActivatedIA.end())
+		{
+			return *Iter->second;
+		}
+
+		return *ActivatedIA[IAName];
+	}
 	FPInputMappingContext& GetIMC() { return *IMC; }
 
-	void AddMappingKey(std::string IANAme, USHORT VKey, FModifyInfo MappingInfo);
+	void AddMappingKey(const std::string& IANAme, USHORT VKey, FModifyInfo MappingInfo);
 	//void RemoveMappingKey(USHORT VKey);
 
 	template<typename TObj>
-	void BindMethod(std::string IAName, TObj* BindActor, EKeyState BindKeyState, void(TObj::* FuncPtr)(FInputValue))
+	void BindMethod(const std::string& IAName, TObj* BindActor, EKeyState BindKeyState, void(TObj::* FuncPtr)(FInputValue))
 	{
 		if (ActivatedIA.find(IAName) == ActivatedIA.end())
 		{
@@ -73,7 +83,7 @@ private:
 private:
 	FPInputMappingContext* IMC = nullptr;
 
-	std::map<std::string, FPInputAction*> ActivatedIA;
+	std::unordered_map<std::string, FPInputAction*> ActivatedIA;
 
 	void* PossessedPawn = nullptr;
 	void* PlayerController = nullptr;

@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "Object/Object.h"
 #include <string>
 #include <memory>
@@ -46,7 +46,7 @@ class FPGameInstance : public FPObject
 		FPGameInstance& operator=(const FPGameInstance&) = delete;
 
 		//////////////////////////////////////////
-		// GamePlay½Ã ÇÏ³ª¸¸ Á¸ÀçÇØ¾ßÇÏ´Â °´Ã¼µé
+		// GamePlayì‹œ í•˜ë‚˜ë§Œ ì¡´ì¬í•´ì•¼í•˜ëŠ” ê°ì²´ë“¤
 
 		//World
 		struct WorldContext
@@ -56,19 +56,19 @@ class FPGameInstance : public FPObject
 		};
 		WorldContext GameWorld;
 
-		//GameInstanceSubSystemÀÌ µé¾îÀÖ´Â ¹è¿­
+		//GameInstanceSubSystemì´ ë“¤ì–´ìˆëŠ” ë°°ì—´
 		FPGameInstanceSubSystem* GameInstanceSubSystem[static_cast<size_t>(GameInstanceSubSystemName::GameInstanceSubSystemList_MAX)];
 
 	public:
 		static FPGameInstance& Get() { static FPGameInstance Instance; return Instance; };
 
-		//·¹º§ ÀüÈ¯
+		//ë ˆë²¨ ì „í™˜
 		void OpenLevel(std::string LevelName);
 
-		//¿ùµå ¹İÈ¯
+		//ì›”ë“œ ë°˜í™˜
 		FPWorld* GetWorld() override;
 
-		//GameInstanceSubSystem ¹İÈ¯
+		//GameInstanceSubSystem ë°˜í™˜
 		FPGameInstanceSubSystem* GetInstanceSubSystem(GameInstanceSubSystemName SubSystemName);
 		FPGameInstanceSubSystem* GetClassRegister();
 		FPGameInstanceSubSystem* GetGameTimer();

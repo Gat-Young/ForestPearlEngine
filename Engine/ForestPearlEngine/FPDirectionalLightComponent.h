@@ -1,20 +1,20 @@
-#pragma once
+ï»¿#pragma once
 #include "FPLightComponent.h"
 
 class FPDirectionalLightComponent : public FPLightComponent
 {
 	protected:
-        bool CastShadow = true;                     //ÇØ´ç ±¤¿øÀÇ ±×¸²ÀÚ »ı¼º ¿©ºÎ
-        unsigned int CascadeCount = 4;              //Cascade °³¼ö
-        unsigned int ShadowResolution = 2048;       //Cascade ÇØ»óµµ
-        float DynamicShadowDistance = 150.0f;       //CSM ÃÖ´ë°Å¸® f
-        float CascadeSplitLambda = 0.75f;           //Uniform Split°ú Log SplitÀÇ º¸°£°ª
+        bool CastShadow = true;                     //í•´ë‹¹ ê´‘ì›ì˜ ê·¸ë¦¼ì ìƒì„± ì—¬ë¶€
+        unsigned int CascadeCount = 4;              //Cascade ê°œìˆ˜
+        unsigned int ShadowResolution = 2048;       //Cascade í•´ìƒë„
+        float DynamicShadowDistance = 150.0f;       //CSM ìµœëŒ€ê±°ë¦¬ f
+        float CascadeSplitLambda = 0.75f;           //Uniform Splitê³¼ Log Splitì˜ ë³´ê°„ê°’
 
-        float CascadeTransitionFraction = 0.1f;     // Cascade »çÀÌ º¸°£ ¿µ¿ª
-        float ShadowDistanceFadeoutFraction = 0.1f; // ÃÖ´ë ±×¸²ÀÚ °Å¸®¿¡¼­ Fade Out
-        float ShadowBias = 0.3f;                    // ±íÀÌ ºñ±³ º¸Á¤ (CascadeDepthRange·Î ³ª´² Á¤±ÔÈ­µÇ¹Ç·Î ¿ùµå ´ÜÀ§ °ªÀ» Å©°Ô Àâ¾Æ¾ß ÇÔ)
-        float ShadowSlopeBias = 0.15f;               // Slope-Scaled Depth Bias (°æ»ç¸é Bias °¡ÁßÄ¡, ShadowBias¿Í °°Àº ¿ùµå ´ÜÀ§ ½ºÄÉÀÏ)
-        float DistanceMargin = 200.0f;                 // Cascade Far Æò¸é °Å¸® ¿©À¯°ª
+        float CascadeTransitionFraction = 0.1f;     // Cascade ì‚¬ì´ ë³´ê°„ ì˜ì—­
+        float ShadowDistanceFadeoutFraction = 0.1f; // ìµœëŒ€ ê·¸ë¦¼ì ê±°ë¦¬ì—ì„œ Fade Out
+        float ShadowBias = 0.3f;                    // ê¹Šì´ ë¹„êµ ë³´ì • (CascadeDepthRangeë¡œ ë‚˜ëˆ  ì •ê·œí™”ë˜ë¯€ë¡œ ì›”ë“œ ë‹¨ìœ„ ê°’ì„ í¬ê²Œ ì¡ì•„ì•¼ í•¨)
+        float ShadowSlopeBias = 0.15f;               // Slope-Scaled Depth Bias (ê²½ì‚¬ë©´ Bias ê°€ì¤‘ì¹˜, ShadowBiasì™€ ê°™ì€ ì›”ë“œ ë‹¨ìœ„ ìŠ¤ì¼€ì¼)
+        float DistanceMargin = 200.0f;                 // Cascade Far í‰ë©´ ê±°ë¦¬ ì—¬ìœ ê°’
        
         std::string CascadeShadowMapName = "";
 

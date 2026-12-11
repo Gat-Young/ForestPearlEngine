@@ -1,10 +1,10 @@
-#pragma once
+ï»¿#pragma once
 
 #include "windows.h"
 
 /////////////////////////////////////////////////////////////
 //
-// B3Mia ¹öÆÛ ±Ô°Ý : D3DFORMAT ´ëÀÀ
+// B3Mia ë²„í¼ ê·œê²© : D3DFORMAT ëŒ€ì‘
 //
 enum B3MFORMAT
 {
@@ -18,29 +18,29 @@ enum B3MFORMAT
 
 /////////////////////////////////////////////////////////////
 //
-// B3Mia ÀÚ¿ø ±Ô°Ý : D3DRESOURCETYPE ´ëÀÀ
+// B3Mia ìžì› ê·œê²© : D3DRESOURCETYPE ëŒ€ì‘
 //
 enum B3MRESOURCETYPE {
-	B3MRTYPE_SURFACE = 1,       //ÀÏ¹Ý "¼­ÇÇ½º" ¹öÆÛ
-	B3MRTYPE_TEXTURE = 3,       //ÅØ½ºÃ³
-	B3MRTYPE_VERTEXBUFFER = 6,  //Á¤Á¡ ¹öÆÛ
-	B3MRTYPE_INDEXBUFFER = 7,   //»öÀÎ ¹öÆÛ
+	B3MRTYPE_SURFACE = 1,       //ì¼ë°˜ "ì„œí”¼ìŠ¤" ë²„í¼
+	B3MRTYPE_TEXTURE = 3,       //í…ìŠ¤ì²˜
+	B3MRTYPE_VERTEXBUFFER = 6,  //ì •ì  ë²„í¼
+	B3MRTYPE_INDEXBUFFER = 7,   //ìƒ‰ì¸ ë²„í¼
 };
 
 /////////////////////////////////////////////////////////////
 //
-// B3Mia ¸Þ¸ð¸® Ç®(Memory Pool) Á¾·ù : D3DPOOL ´ëÀÀ
+// B3Mia ë©”ëª¨ë¦¬ í’€(Memory Pool) ì¢…ë¥˜ : D3DPOOL ëŒ€ì‘
 //
 enum B3MPOOL
 {
-	B3MPOOL_SYSTEMMEM = 2,  //½Ã½ºÅÛ ¸Þ¸ð¸® »ç¿ë
+	B3MPOOL_SYSTEMMEM = 2,  //ì‹œìŠ¤í…œ ë©”ëª¨ë¦¬ ì‚¬ìš©
 };
 
-//typedef B3MPOOL	B3MIAPOOL;			//±¸Çü È£È¯¼º À¯Áö
+//typedef B3MPOOL	B3MIAPOOL;			//êµ¬í˜• í˜¸í™˜ì„± ìœ ì§€
 
 /////////////////////////////////////////////////////////////
 //
-// B3Mia ¹öÆÛ ¿ëµµ Á¤ÀÇ : D3DUSAGE_XXX ´ëÀÀ
+// B3Mia ë²„í¼ ìš©ë„ ì •ì˜ : D3DUSAGE_XXX ëŒ€ì‘
 //
 ////////////////////////////////
 // Usages for RT, DS.
@@ -55,7 +55,7 @@ enum B3MPOOL
 
 /////////////////////////////////////////////////////////////
 //
-// ±âÇÏµµÇü Å¸ÀÔ : D3DPRIMITIVETYPE ´ëÀÀ
+// ê¸°í•˜ë„í˜• íƒ€ìž… : D3DPRIMITIVETYPE ëŒ€ì‘
 //
 enum B3MPRIMITIVETYPE
 {
@@ -65,18 +65,18 @@ enum B3MPRIMITIVETYPE
 
 /////////////////////////////////////////////////////////////
 //
-// Á¤Á¡ ±Ô°Ý Á¤ÀÇ (ÇÏ³ª ÀÌ»óÀÇ ±Ô°Ý Á¶ÇÕ °¡´É) : D3DFVF ´ëÀÀ
+// ì •ì  ê·œê²© ì •ì˜ (í•˜ë‚˜ ì´ìƒì˜ ê·œê²© ì¡°í•© ê°€ëŠ¥) : D3DFVF ëŒ€ì‘
 //
-#define  B3MFVF_XY	    0x0001 //2D ÁÂÇ¥. (DX ¹ÌÁö¿ø)
-#define  B3MFVF_XYZ	    0x0002 //3D ÁÂÇ¥. (¹Ì º¯È¯)
-#define  B3MFVF_DIFFUSE 0x0040		//È®»ê»ö(Diffuse) »ö»ó
+#define  B3MFVF_XY	    0x0001 //2D ì¢Œí‘œ. (DX ë¯¸ì§€ì›)
+#define  B3MFVF_XYZ	    0x0002 //3D ì¢Œí‘œ. (ë¯¸ ë³€í™˜)
+#define  B3MFVF_DIFFUSE 0x0040		//í™•ì‚°ìƒ‰(Diffuse) ìƒ‰ìƒ
 
 #define CHECK( value, bit) (((value) & (bit)) == bit)
 
 
 /////////////////////////////////////////////////////////////
 //
-// ·»´õ¸µ »óÅÂ ¿É¼Ç : D3DRENDERSTATETYPE ´ëÀÀ
+// ë Œë”ë§ ìƒíƒœ ì˜µì…˜ : D3DRENDERSTATETYPE ëŒ€ì‘
 //
 enum B3MRENDERSTATETYPE {
 	B3MRS_FILLMODE = 8,
@@ -84,7 +84,7 @@ enum B3MRENDERSTATETYPE {
 	B3MRS_MAX_
 };
 ////////////////////////////////
-// ¸ðµå º° ¿É¼Ç
+// ëª¨ë“œ ë³„ ì˜µì…˜
 enum B3MFILLMODE {
 	B3MFILL_POINT = 1,
 	B3MFILL_WIREFRAME = 2,
@@ -98,10 +98,10 @@ enum B3MCULL {
 
 /////////////////////////////////////////////////////////////
 //
-// ·»´õÅ¸°Ù (¹é¹öÆÛ) - Á¤º¸ ¼³Á¤ ±¸Á¶Ã¼ : D3DPRESENT_PARAMETERS ´ëÀÀ
+// ë Œë”íƒ€ê²Ÿ (ë°±ë²„í¼) - ì •ë³´ ì„¤ì • êµ¬ì¡°ì²´ : D3DPRESENT_PARAMETERS ëŒ€ì‘
 //
-// Mia.h¿¡¼­ °¡Á®¿È
-// ÀÌ¸§ °³Á¤
+// Mia.hì—ì„œ ê°€ì ¸ì˜´
+// ì´ë¦„ ê°œì •
 struct B3MPRESENT_PARAMETERS
 {
 	DWORD Width;
@@ -110,48 +110,48 @@ struct B3MPRESENT_PARAMETERS
 	BOOL  Windowed;
 };
 
-typedef B3MPRESENT_PARAMETERS	MIAPRESENT_PARAMETERS;	// ÀÌ¸§ °³Á¤
+typedef B3MPRESENT_PARAMETERS	MIAPRESENT_PARAMETERS;	// ì´ë¦„ ê°œì •
 typedef B3MPRESENT_PARAMETERS	MCPRESENT_PARAM;
 
 
 /////////////////////////////////////////////////////////////
 //
-// ÇØ»óµµ Á¤º¸ ±¸Á¶Ã¼. : D3DDISPLAYMODE ´ëÀÀ
+// í•´ìƒë„ ì •ë³´ êµ¬ì¡°ì²´. : D3DDISPLAYMODE ëŒ€ì‘
 //
-// Mia.h¿¡¼­ °¡Á®¿È
-// ÀÌ¸§ °³Á¤
+// Mia.hì—ì„œ ê°€ì ¸ì˜´
+// ì´ë¦„ ê°œì •
 struct B3MDISPLAYMODE
 {
 	DWORD Width, Height;
 };
 
-typedef B3MDISPLAYMODE MIADISPLAYMODE;	// ÀÌ¸§ °³Á¤
+typedef B3MDISPLAYMODE MIADISPLAYMODE;	// ì´ë¦„ ê°œì •
 
 /////////////////////////////////////////////////////////////
 //
-// ÀåÄ¡ »ý¼º ÇÃ·¡±× : ¿¬»ê °¡¼ÓÈ­ Á¤ÀÇ, D3DCREATE ´ë
+// ìž¥ì¹˜ ìƒì„± í”Œëž˜ê·¸ : ì—°ì‚° ê°€ì†í™” ì •ì˜, D3DCREATE ëŒ€
 //
-// ÀÌ¸§ °³Á¤
+// ì´ë¦„ ê°œì •
 enum B3MCREATE
 {
-	MIACREATE_SOFTWARE_VERTEXPROCESSING,	//!< CPU °¡ Á¤Á¡ ¿¬»êÀ» Ã³¸®.
-	MIACREATE_HARDWARE_VERTEXPROCESSING,	//!< GPU °¡ Á¤Á¡ ¿¬»êÀ» Ã³¸®.
+	MIACREATE_SOFTWARE_VERTEXPROCESSING,	//!< CPU ê°€ ì •ì  ì—°ì‚°ì„ ì²˜ë¦¬.
+	MIACREATE_HARDWARE_VERTEXPROCESSING,	//!< GPU ê°€ ì •ì  ì—°ì‚°ì„ ì²˜ë¦¬.
 };
 
-typedef B3MCREATE MIACREATE;                  // ÀÌ¸§ °³Á¤
-//typedef MIACREATE	BEHEVIOR_FLAG;			//±¸Çü È£È¯¼º À¯Áö
+typedef B3MCREATE MIACREATE;                  // ì´ë¦„ ê°œì •
+//typedef MIACREATE	BEHEVIOR_FLAG;			//êµ¬í˜• í˜¸í™˜ì„± ìœ ì§€
 
 /////////////////////////////////////////////////////////////
 //
-// Vertex Buffer Description : Á¤Á¡ ¹öÆÛ Á¤º¸ ±â¼ú, D3DVERTEXBUFFER_DESC ´ëÀÀ
+// Vertex Buffer Description : ì •ì  ë²„í¼ ì •ë³´ ê¸°ìˆ , D3DVERTEXBUFFER_DESC ëŒ€ì‘
 //
 struct B3MVERTEXBUFFER_DESC
 {
-	B3MFORMAT        Format;	// ¹öÆÛ Æ÷¸ä
-	B3MRESOURCETYPE  Type;		// ÀÚ¿ø Çü½Ä
-	DWORD            Usage;		// ÀÚ¿ø ¿ëµµ
-	B3MPOOL          Pool;		// ¸Þ¸ð¸® Çü½Ä
-	UINT             Size;		// Å©±â(Bytes)
+	B3MFORMAT        Format;	// ë²„í¼ í¬ë©§
+	B3MRESOURCETYPE  Type;		// ìžì› í˜•ì‹
+	DWORD            Usage;		// ìžì› ìš©ë„
+	B3MPOOL          Pool;		// ë©”ëª¨ë¦¬ í˜•ì‹
+	UINT             Size;		// í¬ê¸°(Bytes)
 
-	DWORD            FVF;		// Á¤Á¡ ±Ô°Ý
+	DWORD            FVF;		// ì •ì  ê·œê²©
 };

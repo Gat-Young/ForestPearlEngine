@@ -1,4 +1,4 @@
-#include "FPAssetLoader.h"
+ï»¿#include "FPAssetLoader.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include <fstream>
@@ -10,7 +10,7 @@
 
 using json = nlohmann::json;
 
-// »ö»ó JSON ÀĞ±â
+// ìƒ‰ìƒ JSON ì½ê¸°
 COLOR_VERTEX ReadColor(const json& ColorJson)
 {
 	COLOR_VERTEX Color;
@@ -23,7 +23,7 @@ COLOR_VERTEX ReadColor(const json& ColorJson)
 	return Color;
 }
 
-//GameSetting Data¸¦ ÀúÀå
+//GameSetting Dataë¥¼ ì €ì¥
 void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -33,7 +33,7 @@ void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 
 	if (!File.is_open())
 	{
-		std::cerr << "GameSetting ÆÄÀÏ ¿­±â ½ÇÆĞ: " << Path << '\n';
+		std::cerr << "GameSetting íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨: " << Path << '\n';
 	}
 
 	try
@@ -47,29 +47,29 @@ void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 		const auto& Graphics = GameSetting.at("Graphics");
 		const auto& Resolution = Graphics.at("Resolution");
 
-		// °ÔÀÓ ÀÌ¸§
+		// ê²Œì„ ì´ë¦„
 		OutSetting.GameName = GameSetting.at("GameName").get<std::string>();
 
-		// ±×·¡ÇÈ ¿É¼Ç
+		// ê·¸ë˜í”½ ì˜µì…˜
 		OutSetting.MSAA = Graphics.at("MSAA").get<int>();
 		if ((OutSetting.MSAA % 2 != 0) || OutSetting.MSAA > 8)
 		{
-			std::cout << "MSAA¸¦ 1·Î ¼³Á¤ ÇÕ´Ï´Ù." << "\n";
+			std::cout << "MSAAë¥¼ 1ë¡œ ì„¤ì • í•©ë‹ˆë‹¤." << "\n";
 			OutSetting.MSAA = 1;
 		}
 
 		OutSetting.AnisotropicFiltering = Graphics.at("AnisotropicFiltering").get<int>();
 		if ((OutSetting.AnisotropicFiltering % 2 != 0) || OutSetting.AnisotropicFiltering > 16)
 		{
-			std::cout << "AnisotropicFilteringÀ» 1·Î ¼³Á¤ÇÕ´Ï´Ù." << "\n";
+			std::cout << "AnisotropicFilteringì„ 1ë¡œ ì„¤ì •í•©ë‹ˆë‹¤." << "\n";
 			OutSetting.AnisotropicFiltering = 1;
 		}
 
-		// ÇØ»óµµ
+		// í•´ìƒë„
 		OutSetting.Width = Resolution.at("Width").get<int>();
 		OutSetting.Height = Resolution.at("Height").get<int>();
 
-		// ÀüÃ¼ È­¸é
+		// ì „ì²´ í™”ë©´
 		OutSetting.FullScreen = Graphics.at("FullScreen").get<bool>();
 
 		// VSync / Refresh Rate
@@ -80,7 +80,7 @@ void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 	}
 	catch (const json::exception& e)
 	{
-		std::cerr << "GameSetting JSON ÀĞ±â ½ÇÆĞ: " << e.what() << '\n';
+		std::cerr << "GameSetting JSON ì½ê¸° ì‹¤íŒ¨: " << e.what() << '\n';
 	}
 }
 
@@ -92,7 +92,7 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 
 	if (!File.is_open())
 	{
-		std::cerr << BuiltInStaticMeshPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BuiltInStaticMeshPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -104,7 +104,7 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -117,7 +117,7 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 
 	if (AssetManager->HasBuiltInMeshData(MeshData.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ BuiltInMesh°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ BuiltInMeshê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
@@ -213,7 +213,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 
 	if (!File.is_open())
 	{
-		std::cerr << BuiltInMaterialPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BuiltInMaterialPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -225,7 +225,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -234,7 +234,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 
 	FPMaterialData MaterialData;
 
-	// Material °´Ã¼
+	// Material ê°ì²´
 	const json& Material = JsonMaterialData.at("Material");
 
 	MaterialData.Name = Material.at("Name").get<std::string>();
@@ -252,20 +252,20 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 	MaterialData.bUsePlanarForwardReflections = Material.value("bUsePlanarForwardReflections", false);
 
 
-	//Material Parameter Á¤º¸ °¡Á®¿À±â
-	//"Parameters"´Â Textures/Samplers¿Í ¸¶Âù°¡Áö·Î ¼±ÅÃ Ç×¸ñ (¾øÀ¸¸é ºó ¹è¿­·Î Ãë±Ş)
+	//Material Parameter ì •ë³´ ê°€ì ¸ì˜¤ê¸°
+	//"Parameters"ëŠ” Textures/Samplersì™€ ë§ˆì°¬ê°€ì§€ë¡œ ì„ íƒ í•­ëª© (ì—†ìœ¼ë©´ ë¹ˆ ë°°ì—´ë¡œ ì·¨ê¸‰)
 	const json Groups = Material.contains("Parameters") ? Material.at("Parameters") : json::array();
 
 	for (const json& Group : Groups)
 	{
-		//VS, PS ÀÎÁö ±¸ºĞ
+		//VS, PS ì¸ì§€ êµ¬ë¶„
 		const FPShaderType Stage = StringToFPShaderType(Group.at("Type").get<std::string>());
-		if (Stage == FPShaderType::None) { std::cout << "MaterialÀÇ TypeÀº VS or PS¿©¾ß ÇÕ´Ï´Ù!" << "\n"; }
+		if (Stage == FPShaderType::None) { std::cout << "Materialì˜ Typeì€ VS or PSì—¬ì•¼ í•©ë‹ˆë‹¤!" << "\n"; }
 
-		//»ó¼ö ¹öÆÛÀÌ¸§ °¡Á®¿À±â
+		//ìƒìˆ˜ ë²„í¼ì´ë¦„ ê°€ì ¸ì˜¤ê¸°
 		const std::string CB = Group.at("ConstantBuffer").get<std::string>();
 
-		//»ó¼ö ¹öÆÛ¿¡ ÀÖ´Â ½Ç¼ö µ¥ÀÌÅÍ(float, float2, float3, float4) ³»ºÎ ¿ä¼Ò °¡Á®¿À±â
+		//ìƒìˆ˜ ë²„í¼ì— ìˆëŠ” ì‹¤ìˆ˜ ë°ì´í„°(float, float2, float3, float4) ë‚´ë¶€ ìš”ì†Œ ê°€ì ¸ì˜¤ê¸°
 		const json Values = Group.at("Values");
 
 		for (json::const_iterator It = Values.begin(); It != Values.end(); ++It)
@@ -277,11 +277,11 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 
 			const json& Value = It.value();
 
-			if (Value.is_number())		// float Å¸ÀÔ Ã³¸®
+			if (Value.is_number())		// float íƒ€ì… ì²˜ë¦¬
 			{
 				Entry.Values.push_back(Value.get<float>());
 			}
-			else if (Value.is_array())	// float2, float3, float4 Ã³¸®, float[] ,float2[], float3[], float4[] Ã³¸®
+			else if (Value.is_array())	// float2, float3, float4 ì²˜ë¦¬, float[] ,float2[], float3[], float4[] ì²˜ë¦¬
 			{
 				for (const json& X : Value)
 				{
@@ -293,7 +293,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 		}
 	}
 
-	// Texture Ã³¸®
+	// Texture ì²˜ë¦¬
 	if (Material.contains("Textures"))
 	{
 		const json& Textures = Material.at("Textures");
@@ -306,11 +306,11 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 			Entry.Name = T.at("Asset").get<std::string>();
 
 			const std::string TextureType = T.at("TextureType").get<std::string>();
-			if (TextureType != "Texture2D" && TextureType != "Texture2DArray" && TextureType != "RenderTargetTexture2D" && TextureType != "DepthStencilTexture2D" && TextureType != "StencilTexture2D" && TextureType != "CubeMap") { std::cout << "Texture2D, Texture2DArray, CubeMap¿ÜÀÇ TypeÀÌ »ç¿ëµÊ"; }
+			if (TextureType != "Texture2D" && TextureType != "Texture2DArray" && TextureType != "RenderTargetTexture2D" && TextureType != "DepthStencilTexture2D" && TextureType != "StencilTexture2D" && TextureType != "CubeMap") { std::cout << "Texture2D, Texture2DArray, CubeMapì™¸ì˜ Typeì´ ì‚¬ìš©ë¨"; }
 
 			Entry.TextureType = StringToTextureType(TextureType);
 
-			//Texture ¹è¿­¿¡ ´ëÇÑ Ã³¸®
+			//Texture ë°°ì—´ì— ëŒ€í•œ ì²˜ë¦¬
 			json::const_iterator It = T.find("ArrayIndex");
 			if (It == T.end()) Entry.ArrayIndex = 0;
 			else
@@ -323,7 +323,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 		}
 	}
 
-	// Sampler Ã³¸®
+	// Sampler ì²˜ë¦¬
 	if (Material.contains("Samplers"))
 	{
 		const json& Samplers = Material.at("Samplers");
@@ -334,7 +334,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 			Entry.Type = StringToFPShaderType(S.at("Type").get<std::string>());
 			Entry.Parameter = S.at("Parameter").get<std::string>();
 
-			//Sampler ¹è¿­¿¡ ´ëÇÑ Ã³¸®
+			//Sampler ë°°ì—´ì— ëŒ€í•œ ì²˜ë¦¬
 			json::const_iterator It = S.find("ArrayIndex");
 			if (It == S.end()) Entry.ArrayIndex = 0;
 			else
@@ -361,7 +361,7 @@ void FPAssetLoader::LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath)
 
 	if (!File.is_open())
 	{
-		std::cerr << BuiltInVertexShaderPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BuiltInVertexShaderPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -373,7 +373,7 @@ void FPAssetLoader::LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -397,7 +397,7 @@ void FPAssetLoader::LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath)
 
 	if (!File.is_open())
 	{
-		std::cerr << BuiltInPixelShaderPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BuiltInPixelShaderPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -409,7 +409,7 @@ void FPAssetLoader::LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -432,7 +432,7 @@ void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTa
 
 	if (!File.is_open())
 	{
-		std::cerr << BuiltInRenderTargetTexture2DPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BuiltInRenderTargetTexture2DPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -444,7 +444,7 @@ void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTa
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -469,7 +469,7 @@ void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTa
 
 	if (AssetManager->HasBuiltInRenderTargetTexture2DData(RenderTargetInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ BuiltIn RenderTargetÀÌ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ BuiltIn RenderTargetì´ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
@@ -484,7 +484,7 @@ void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
 
 	if (!File.is_open())
 	{
-		std::cerr << BuiltInDepthStencilPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BuiltInDepthStencilPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -496,7 +496,7 @@ void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -518,20 +518,20 @@ void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
 
 	if (AssetManager->HasBuiltInDepthStencilInfoData(DepthStencilInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ BuiltIn DepthStencilÀÌ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ BuiltIn DepthStencilì´ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
 	AssetManager->AddBuiltInDepthStencilInfoData(DepthStencilInfo.Name, DepthStencilInfo);
 }
 
-//Level Á¤º¸¸¦ ÀúÀå
+//Level ì •ë³´ë¥¼ ì €ì¥
 void FPAssetLoader::LoadLevelData(std::string LevelName, std::string LevelPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	if (AssetManager->HasLevelData(LevelName))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ LevelÀÌ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ Levelì´ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
@@ -540,7 +540,7 @@ void FPAssetLoader::LoadLevelData(std::string LevelName, std::string LevelPath, 
 
 	if (!File.is_open())
 	{
-		std::cerr << LevelName << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << LevelName << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -552,7 +552,7 @@ void FPAssetLoader::LoadLevelData(std::string LevelName, std::string LevelPath, 
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -613,7 +613,7 @@ void FPAssetLoader::LoadVertexShader(std::string ShaderPath, AssetOwner EngineAs
 
 	if (!File.is_open())
 	{
-		std::cerr << ShaderPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << ShaderPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -625,7 +625,7 @@ void FPAssetLoader::LoadVertexShader(std::string ShaderPath, AssetOwner EngineAs
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -651,7 +651,7 @@ void FPAssetLoader::LoadPixelShader(std::string ShaderPath, AssetOwner EngineAss
 
 	if (!File.is_open())
 	{
-		std::cerr << ShaderPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << ShaderPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -663,7 +663,7 @@ void FPAssetLoader::LoadPixelShader(std::string ShaderPath, AssetOwner EngineAss
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -691,7 +691,7 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 
 	if (!File.is_open())
 	{
-		std::cerr << StaticMeshPath << ".json ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << StaticMeshPath << ".json íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -703,7 +703,7 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -716,11 +716,11 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 
 	if (AssetManager->HasStaticMeshData(Data.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ StaticMesh°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ StaticMeshê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	// MeshData ¹è¿­
+	// MeshData ë°°ì—´
 	if (JsonStaticMeshData.contains("MeshData") && JsonStaticMeshData.at("MeshData").is_array())
 	{
 		for (const auto& Mesh : JsonStaticMeshData.at("MeshData"))
@@ -773,7 +773,7 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 	}
 
 
-	//Material °ª ÀÏ´Ü MaappingÇØ¼­ µé°í ÀÖ±â
+	//Material ê°’ ì¼ë‹¨ Maappingí•´ì„œ ë“¤ê³  ìˆê¸°
 	if (JsonStaticMeshData.contains("Material") && JsonStaticMeshData.at("Material").is_object())
 	{
 		const json& Material = JsonStaticMeshData.at("Material");
@@ -796,7 +796,7 @@ void FPAssetLoader::LoadTexture(std::string TexturePath, AssetOwner EngineAsset)
 
 	if (!File.is_open())
 	{
-		std::cerr << TexturePath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << TexturePath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -808,7 +808,7 @@ void FPAssetLoader::LoadTexture(std::string TexturePath, AssetOwner EngineAsset)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -825,11 +825,11 @@ void FPAssetLoader::LoadTexture(std::string TexturePath, AssetOwner EngineAsset)
 
 	if (AssetManager->HasTextureData(TextureInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ Texture°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ Textureê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddTextureInfoData(TextureInfo.Name, TextureInfo);
 }
 
@@ -842,7 +842,7 @@ void FPAssetLoader::LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwne
 
 	if (!File.is_open())
 	{
-		std::cerr << Texture2DArrayPath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << Texture2DArrayPath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -854,7 +854,7 @@ void FPAssetLoader::LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwne
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -877,11 +877,11 @@ void FPAssetLoader::LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwne
 
 	if (AssetManager->HasTextureArrayInfoData(TextureArrayInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ Texture2DArray°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ Texture2DArrayê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddTextureArrayInfoData(TextureArrayInfo.Name, TextureArrayInfo);
 }
 
@@ -895,7 +895,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 
 	if (!File.is_open())
 	{
-		std::cerr << MaterialPath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << MaterialPath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -907,7 +907,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -916,7 +916,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 
 	FPMaterialData MaterialData;
 
-	// Material °´Ã¼
+	// Material ê°ì²´
 	const json& Material = JsonMaterialData.at("Material");
 
 	MaterialData.Name = Material.at("Name").get<std::string>();
@@ -934,20 +934,20 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 	MaterialData.bUsePlanarForwardReflections = Material.value("bUsePlanarForwardReflections", false);
 
 
-	//Material Parameter Á¤º¸ °¡Á®¿À±â
-	//"Parameters"´Â Textures/Samplers¿Í ¸¶Âù°¡Áö·Î ¼±ÅÃ Ç×¸ñ (¾øÀ¸¸é ºó ¹è¿­·Î Ãë±Ş)
+	//Material Parameter ì •ë³´ ê°€ì ¸ì˜¤ê¸°
+	//"Parameters"ëŠ” Textures/Samplersì™€ ë§ˆì°¬ê°€ì§€ë¡œ ì„ íƒ í•­ëª© (ì—†ìœ¼ë©´ ë¹ˆ ë°°ì—´ë¡œ ì·¨ê¸‰)
 	const json Groups = Material.contains("Parameters") ? Material.at("Parameters") : json::array();
 
 	for (const json& Group : Groups)
 	{
-		//VS, PS ÀÎÁö ±¸ºĞ
+		//VS, PS ì¸ì§€ êµ¬ë¶„
 		const FPShaderType Stage = StringToFPShaderType(Group.at("Type").get<std::string>());
-		if (Stage == FPShaderType::None) { std::cout << "MaterialÀÇ TypeÀº VS or PS¿©¾ß ÇÕ´Ï´Ù!" << "\n"; }
+		if (Stage == FPShaderType::None) { std::cout << "Materialì˜ Typeì€ VS or PSì—¬ì•¼ í•©ë‹ˆë‹¤!" << "\n"; }
 
-		//»ó¼ö ¹öÆÛÀÌ¸§ °¡Á®¿À±â
+		//ìƒìˆ˜ ë²„í¼ì´ë¦„ ê°€ì ¸ì˜¤ê¸°
 		const std::string CB = Group.at("ConstantBuffer").get<std::string>();
 
-		//»ó¼ö ¹öÆÛ¿¡ ÀÖ´Â ½Ç¼ö µ¥ÀÌÅÍ(float, float2, float3, float4) ³»ºÎ ¿ä¼Ò °¡Á®¿À±â
+		//ìƒìˆ˜ ë²„í¼ì— ìˆëŠ” ì‹¤ìˆ˜ ë°ì´í„°(float, float2, float3, float4) ë‚´ë¶€ ìš”ì†Œ ê°€ì ¸ì˜¤ê¸°
 		const json Values = Group.at("Values");
 
 		for (json::const_iterator It = Values.begin(); It != Values.end(); ++It)
@@ -959,11 +959,11 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 
 			const json& Value = It.value();
 
-			if (Value.is_number())		// float Å¸ÀÔ Ã³¸®
+			if (Value.is_number())		// float íƒ€ì… ì²˜ë¦¬
 			{
 				Entry.Values.push_back(Value.get<float>());
 			}
-			else if (Value.is_array())	// float2, float3, float4 Ã³¸®, float[] ,float2[], float3[], float4[] Ã³¸®
+			else if (Value.is_array())	// float2, float3, float4 ì²˜ë¦¬, float[] ,float2[], float3[], float4[] ì²˜ë¦¬
 			{
 				for (const json& X : Value)
 				{
@@ -975,7 +975,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 		}
 	}
 
-	// Texture Ã³¸®
+	// Texture ì²˜ë¦¬
 	if (Material.contains("Textures"))
 	{
 		const json& Textures = Material.at("Textures");
@@ -988,11 +988,11 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 			Entry.Name = T.at("Asset").get<std::string>();
 
 			const std::string TextureType = T.at("TextureType").get<std::string>();
-			if (TextureType != "Texture2D" && TextureType != "Texture2DArray" && TextureType != "RenderTargetTexture2D" && TextureType != "DepthStencilTexture2D" && TextureType != "StencilTexture2D" && TextureType != "CubeMap") { std::cout << "Texture2D, Texture2DArray, CubeMap¿ÜÀÇ TypeÀÌ »ç¿ëµÊ"; }
+			if (TextureType != "Texture2D" && TextureType != "Texture2DArray" && TextureType != "RenderTargetTexture2D" && TextureType != "DepthStencilTexture2D" && TextureType != "StencilTexture2D" && TextureType != "CubeMap") { std::cout << "Texture2D, Texture2DArray, CubeMapì™¸ì˜ Typeì´ ì‚¬ìš©ë¨"; }
 
 			Entry.TextureType = StringToTextureType(TextureType);
 
-			//Texture ¹è¿­¿¡ ´ëÇÑ Ã³¸®
+			//Texture ë°°ì—´ì— ëŒ€í•œ ì²˜ë¦¬
 			json::const_iterator It = T.find("ArrayIndex");
 			if (It == T.end()) Entry.ArrayIndex = 0;
 			else
@@ -1005,7 +1005,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 		}
 	}
 
-	// Sampler Ã³¸®
+	// Sampler ì²˜ë¦¬
 	if (Material.contains("Samplers"))
 	{
 		const json& Samplers = Material.at("Samplers");
@@ -1016,7 +1016,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 			Entry.Type = StringToFPShaderType(S.at("Type").get<std::string>());
 			Entry.Parameter = S.at("Parameter").get<std::string>();
 
-			//Sampler ¹è¿­¿¡ ´ëÇÑ Ã³¸®
+			//Sampler ë°°ì—´ì— ëŒ€í•œ ì²˜ë¦¬
 			json::const_iterator It = S.find("ArrayIndex");
 			if (It == S.end()) Entry.ArrayIndex = 0;
 			else
@@ -1044,7 +1044,7 @@ void FPAssetLoader::LoadRenderTargetTexture2D(std::string RenderTargetTexture2DP
 
 	if (!File.is_open())
 	{
-		std::cerr << RenderTargetTexture2DPath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << RenderTargetTexture2DPath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -1056,7 +1056,7 @@ void FPAssetLoader::LoadRenderTargetTexture2D(std::string RenderTargetTexture2DP
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -1080,11 +1080,11 @@ void FPAssetLoader::LoadRenderTargetTexture2D(std::string RenderTargetTexture2DP
 
 	if (AssetManager->HasRenderTargetTexture2DData(RenderTargetInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ RenderTargetÀÌ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ RenderTargetì´ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddRenderTargetTexture2DData(RenderTargetInfo.Name, RenderTargetInfo);
 }
 
@@ -1097,7 +1097,7 @@ void FPAssetLoader::LoadDepthStencil(std::string DepthStencilPath, AssetOwner En
 
 	if (!File.is_open())
 	{
-		std::cerr << DepthStencilPath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << DepthStencilPath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -1109,7 +1109,7 @@ void FPAssetLoader::LoadDepthStencil(std::string DepthStencilPath, AssetOwner En
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -1130,11 +1130,11 @@ void FPAssetLoader::LoadDepthStencil(std::string DepthStencilPath, AssetOwner En
 
 	if (AssetManager->HasDepthStencilInfoData(DepthStencilInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ DepthStencilÀÌ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ DepthStencilì´ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddDepthStencilInfoData(DepthStencilInfo.Name, DepthStencilInfo);
 }
 
@@ -1147,7 +1147,7 @@ void FPAssetLoader::LoadDepthStencilArray(std::string DepthStencilArrayPath, Ass
 
 	if (!File.is_open())
 	{
-		std::cerr << DepthStencilArrayPath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << DepthStencilArrayPath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -1159,7 +1159,7 @@ void FPAssetLoader::LoadDepthStencilArray(std::string DepthStencilArrayPath, Ass
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -1181,11 +1181,11 @@ void FPAssetLoader::LoadDepthStencilArray(std::string DepthStencilArrayPath, Ass
 
 	if (AssetManager->HasDepthStencilArrayInfoData(DepthStencilArrayInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ DepthStencil Array°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ DepthStencil Arrayê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddDepthStencilArrayInfoData(DepthStencilArrayInfo.Name, DepthStencilArrayInfo);
 }
 
@@ -1198,7 +1198,7 @@ void FPAssetLoader::LoadDepthStencilState(std::string DepthStencilStatePath, Ass
 
 	if (!File.is_open())
 	{
-		std::cerr << DepthStencilStatePath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << DepthStencilStatePath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -1210,7 +1210,7 @@ void FPAssetLoader::LoadDepthStencilState(std::string DepthStencilStatePath, Ass
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -1245,11 +1245,11 @@ void FPAssetLoader::LoadDepthStencilState(std::string DepthStencilStatePath, Ass
 
 	if (AssetManager->HasDepthStencilStateInfoData(DepthStencilStateInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ DepthStencilState°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ DepthStencilStateê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddDepthStencilStateInfoData(DepthStencilStateInfo.Name, DepthStencilStateInfo);
 }
 
@@ -1262,7 +1262,7 @@ void FPAssetLoader::LoadBlendState(std::string BlendStatePath, AssetOwner Engine
 
 	if (!File.is_open())
 	{
-		std::cerr << BlendStatePath << "ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << BlendStatePath << "íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -1274,7 +1274,7 @@ void FPAssetLoader::LoadBlendState(std::string BlendStatePath, AssetOwner Engine
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ: "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨: "
 			<< Error.what()
 			<< '\n';
 
@@ -1314,11 +1314,11 @@ void FPAssetLoader::LoadBlendState(std::string BlendStatePath, AssetOwner Engine
 
 	if (AssetManager->HasBlendStateInfoData(BlendStateInfo.Name))
 	{
-		std::cout << "°°Àº ÀÌ¸§ÀÇ BlendState°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << "ê°™ì€ ì´ë¦„ì˜ BlendStateê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddBlendStateInfoData(BlendStateInfo.Name, BlendStateInfo);
 }
 
@@ -1443,7 +1443,7 @@ void FPAssetLoader::LoadSamplerState(std::string SamplerStatePath, AssetOwner En
 	AssetManager->AddSamplerStateInfoData(SamplerStateInfo.Name, SamplerStateInfo);
 }
 
-//Sound JSON ÆÄÀÏ ·Îµù
+//Sound JSON íŒŒì¼ ë¡œë”©
 void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -1453,7 +1453,7 @@ void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 
 	if (!File.is_open())
 	{
-		std::cerr << SoundPath << " : ÆÄÀÏ ¿­±â ½ÇÆĞ\n";
+		std::cerr << SoundPath << " : íŒŒì¼ ì—´ê¸° ì‹¤íŒ¨\n";
 		return;
 	}
 
@@ -1465,7 +1465,7 @@ void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 	}
 	catch (const json::parse_error& Error)
 	{
-		std::cerr << "JSON ÆÄ½Ì ½ÇÆĞ : "
+		std::cerr << "JSON íŒŒì‹± ì‹¤íŒ¨ : "
 			<< Error.what()
 			<< '\n';
 
@@ -1474,7 +1474,7 @@ void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 
 	if (!JsonSoundData.contains("Name") || !JsonSoundData.contains("Path"))
 	{
-		std::cerr << SoundPath << " : Name ¶Ç´Â Path ÇÊµå°¡ ¾ø½À´Ï´Ù.\n";
+		std::cerr << SoundPath << " : Name ë˜ëŠ” Path í•„ë“œê°€ ì—†ìŠµë‹ˆë‹¤.\n";
 		return;
 	}
 
@@ -1488,10 +1488,10 @@ void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 
 	if (AssetManager->HasSoundInfoData(SoundInfo.Name))
 	{
-		std::cout << SoundInfo.Name << " : °°Àº ÀÌ¸§ÀÇ Sound°¡ Á¸ÀçÇÕ´Ï´Ù." << "\n";
+		std::cout << SoundInfo.Name << " : ê°™ì€ ì´ë¦„ì˜ Soundê°€ ì¡´ì¬í•©ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
-	//AssetManager¿¡ LoadÇÑ Á¤º¸ µî·Ï
+	//AssetManagerì— Loadí•œ ì •ë³´ ë“±ë¡
 	AssetManager->AddSoundInfoData(SoundInfo.Name, SoundInfo);
 }

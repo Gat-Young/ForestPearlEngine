@@ -1,4 +1,4 @@
-#include "FPSceneComponent.h"
+ï»¿#include "FPSceneComponent.h"
 #include <algorithm>
 #include <iostream>
 
@@ -6,7 +6,7 @@ FPSceneComponent::FPSceneComponent(FPActor* Owner) : FPActorComponent(Owner)
 {
 }
 
-//Transform Á÷Á¢ ¼³Á¤
+//Transform ì§ì ‘ ì„¤ì •
 void FPSceneComponent::SetRelativeLocation(FPVector3 Location)
 {
 	RelativeTransform.Location = Location;
@@ -45,7 +45,7 @@ void FPSceneComponent::SetWorldScale3D(FPVector3 Scale)
 	CalculateLocalTransform();
 }
 
-//Transform º¯È­ °ª Ãß°¡
+//Transform ë³€í™” ê°’ ì¶”ê°€
 
 void FPSceneComponent::AddRelativeLocation(FPVector3 Offset)
 {
@@ -57,18 +57,18 @@ void FPSceneComponent::AddRelativeLocation(FPVector3 Offset)
 
 	RelativeTransform.Location = RelativeTransform.Location + RotatedOffset;
 
-	//¿ùµå¸¦ Àç°è»ê
+	//ì›”ë“œë¥¼ ì¬ê³„ì‚°
 	CalculateWorldTransform();
 }
 
 void FPSceneComponent::AddRelativeRotation(FPVector3 Rotation)
 {
-	//ºÎ¸ğ Ãà ±âÁØÀ¸·Î Rotation È¸Àü
+	//ë¶€ëª¨ ì¶• ê¸°ì¤€ìœ¼ë¡œ Rotation íšŒì „
 	FPQuaternion DeltaQuat = FromEuler(Rotation);
 	RelativeTransform.QuaternionRotation = (DeltaQuat * RelativeTransform.QuaternionRotation).Normalize();
 	RelativeTransform.Rotation = RelativeTransform.QuaternionRotation.ToEuler();
 
-	//¿ùµå¸¦ Àç°è»ê
+	//ì›”ë“œë¥¼ ì¬ê³„ì‚°
 	CalculateWorldTransform();
 }
 
@@ -76,7 +76,7 @@ void FPSceneComponent::AddLocalOffset(FPVector3 Offset)
 {
 
 	RelativeTransform.Location = RelativeTransform.Location + Offset;
-	//¿ùµå¸¦ Àç°è»ê
+	//ì›”ë“œë¥¼ ì¬ê³„ì‚°
 	CalculateWorldTransform();
 }
 
@@ -87,17 +87,17 @@ void FPSceneComponent::AddLocalRotation(FPVector3 Rotation)
 	RelativeTransform.QuaternionRotation = NewQuaternionRotation.Normalize();
 	RelativeTransform.Rotation = RelativeTransform.QuaternionRotation.ToEuler();
 
-	//¿ùµå¸¦ Àç°è»ê
+	//ì›”ë“œë¥¼ ì¬ê³„ì‚°
 	CalculateWorldTransform();
 }
 
-//¿ùµå ±âÁØ º¯È­·® Ãß°¡
+//ì›”ë“œ ê¸°ì¤€ ë³€í™”ëŸ‰ ì¶”ê°€
 void FPSceneComponent::AddWorldOffset(FPVector3 Offset)
 {
 	FPVector3 NewLocation = WorldTransform.Location + Offset;
 	WorldTransform.Location = NewLocation;
 
-	//ºÎ¸ğ ±âÁØÀÇ ·ÎÄÃ LocationÀ» Àç°è»ê
+	//ë¶€ëª¨ ê¸°ì¤€ì˜ ë¡œì»¬ Locationì„ ì¬ê³„ì‚°
 	CalculateLocalTransform();
 }
 
@@ -108,11 +108,11 @@ void FPSceneComponent::AddWorldRotation(FPVector3 Rotation)
 	WorldTransform.QuaternionRotation = NewQuaternionRotation.Normalize();
 	WorldTransform.Rotation = WorldTransform.QuaternionRotation.ToEuler();
 
-	//ºÎ¸ğ ±âÁØÀÇ ·ÎÄÃ RotationÀ» Àç°è»ê
+	//ë¶€ëª¨ ê¸°ì¤€ì˜ ë¡œì»¬ Rotationì„ ì¬ê³„ì‚°
 	CalculateLocalTransform();
 }
 
-//Transform Á¤º¸ ¹İÈ¯
+//Transform ì •ë³´ ë°˜í™˜
 FTransform FPSceneComponent::GetComponentTransform()
 {
 	return WorldTransform;
@@ -138,7 +138,7 @@ FPVector3 FPSceneComponent::GetComponentScale()
 	return WorldTransform.Scale;
 }
 
-//°¡Àå ÃÖ½ÅÀÇ BoundBox Á¤º¸¸¦ °¡Á®¿È (Áï½Ã Àç°è»ê ÈÄ ¹İÈ¯)
+//ê°€ì¥ ìµœì‹ ì˜ BoundBox ì •ë³´ë¥¼ ê°€ì ¸ì˜´ (ì¦‰ì‹œ ì¬ê³„ì‚° í›„ ë°˜í™˜)
 FPBoxSphereBounds FPSceneComponent::GetBounds()
 {
 	UpdateBounds();
@@ -174,7 +174,7 @@ const std::vector<FPSceneComponent*>& FPSceneComponent::GetChildComponents() con
 
 FTransform FPSceneComponent::GetSocketTransform(const std::string& SocketName) const
 {
-	//SocketÀ» »ç¿ëÇÏÁö ¾Ê°Å³ª SocketÀÌ ¾ø´Â °æ¿ì´Â ÇöÀç ÄÄÆ÷³ÍÆ®ÀÇ TransformÀ» ¹İÈ¯
+	//Socketì„ ì‚¬ìš©í•˜ì§€ ì•Šê±°ë‚˜ Socketì´ ì—†ëŠ” ê²½ìš°ëŠ” í˜„ì¬ ì»´í¬ë„ŒíŠ¸ì˜ Transformì„ ë°˜í™˜
 	return WorldTransform;
 }
 
@@ -200,7 +200,7 @@ FPVector3 FPSceneComponent::GetRelativeScale3D()
 
 ///////////////////////////////////////////////////////////////////
 //
-//	Transform °è»ê ºĞ±â, virtual ÇÔ¼ö ÀÌ¹Ç·Î ÇÊ¿ä¿¡ µû¶ó »ó¼ÓÀ¸·Î º¯°æ °¡´É
+//	Transform ê³„ì‚° ë¶„ê¸°, virtual í•¨ìˆ˜ ì´ë¯€ë¡œ í•„ìš”ì— ë”°ë¼ ìƒì†ìœ¼ë¡œ ë³€ê²½ ê°€ëŠ¥
 //
 void FPSceneComponent::CalculateTransformBranch()
 {
@@ -215,7 +215,7 @@ void FPSceneComponent::CalculateTransformBranch()
 	}
 }
 
-//Transform Çà·Ä(Location/Rotation/Scale Matrix) °è»ê
+//Transform í–‰ë ¬(Location/Rotation/Scale Matrix) ê³„ì‚°
 void FPSceneComponent::CalculateTransformMatrices()
 {
 	RelativeTransform.LocationMatrix = MatrtixTranslation(RelativeTransform.Location);
@@ -227,13 +227,13 @@ void FPSceneComponent::CalculateTransformMatrices()
 	WorldTransform.ScaleMatrix = MatrixScaling(WorldTransform.Scale);
 }
 
-//Local Bounds °è»ê (±âº»: ¹İÁö¸§ 1 Box/Sphere), ÆÄ»ı Å¬·¡½º¿¡¼­ ÀçÁ¤ÀÇÇÏ¿© »ç¿ë
+//Local Bounds ê³„ì‚° (ê¸°ë³¸: ë°˜ì§€ë¦„ 1 Box/Sphere), íŒŒìƒ í´ë˜ìŠ¤ì—ì„œ ì¬ì •ì˜í•˜ì—¬ ì‚¬ìš©
 FPBoxSphereBounds FPSceneComponent::CalculateBounds()
 {
 	return { FPVector3(0.0f, 0.0f, 0.0f), FPVector3(1.0f, 1.0f, 1.0f), 1.0f };
 }
 
-//Local Bounds¸¦ World TransformÀ¸·Î º¯È¯ÇØ Bounds¿¡ ¹İ¿µ
+//Local Boundsë¥¼ World Transformìœ¼ë¡œ ë³€í™˜í•´ Boundsì— ë°˜ì˜
 void FPSceneComponent::UpdateBounds()
 {
 	FPBoxSphereBounds LocalBounds = CalculateBounds();
@@ -244,10 +244,10 @@ void FPSceneComponent::UpdateBounds()
 }
 
 
-//ÀÓ½Ã·Î »ç¿ë
+//ì„ì‹œë¡œ ì‚¬ìš©
 void FPSceneComponent::Tick()
 {
-	//Transform °è»ê ºĞ±â, virtual ÇÔ¼ö ÀÌ¹Ç·Î ÇÊ¿ä¿¡ µû¶ó »ó¼ÓÀ¸·Î º¯°æ °¡´É
+	//Transform ê³„ì‚° ë¶„ê¸°, virtual í•¨ìˆ˜ ì´ë¯€ë¡œ í•„ìš”ì— ë”°ë¼ ìƒì†ìœ¼ë¡œ ë³€ê²½ ê°€ëŠ¥
 	CalculateTransformBranch();
 
 	for (FPSceneComponent* child : ChildComponent)
@@ -256,7 +256,7 @@ void FPSceneComponent::Tick()
 	}
 }
 
-//ÄÄÆ÷³ÍÆ® µî·Ï ¹× ÇØÁ¦
+//ì»´í¬ë„ŒíŠ¸ ë“±ë¡ ë° í•´ì œ
 void FPSceneComponent::SetupAttachment(FPSceneComponent* Parent, std::string SocketName)
 {
 	DetachFromComponent();
@@ -275,23 +275,23 @@ void FPSceneComponent::DetachFromComponent()
 	CalculateLocalTransform();
 }
 
-//ºÎ¸ğÀÇ ¿ùµå¿Í ³ªÀÇ ·ÎÄÃÀ» ¹ÙÅÁÀ¸·Î ¿ùµå¸¦ °è»ê
+//ë¶€ëª¨ì˜ ì›”ë“œì™€ ë‚˜ì˜ ë¡œì»¬ì„ ë°”íƒ•ìœ¼ë¡œ ì›”ë“œë¥¼ ê³„ì‚°
 void FPSceneComponent::CalculateWorldTransform()
 {
-	//ÀÚ½ÅÀÌ Root ComponentÀÎ °æ¿ì
+	//ìì‹ ì´ Root Componentì¸ ê²½ìš°
 	if (ParentComponent == nullptr) { WorldTransform = RelativeTransform; CalculateTransformMatrices(); return; };
 
-	//SocketÀ» °¡Áö°í ÀÖ´Ù¸é Socket À§Ä¡±îÁö °í·ÁÇÑ ºÎ¸ğÀÇ ¿ùµå¸¦ »ç¿ë
+	//Socketì„ ê°€ì§€ê³  ìˆë‹¤ë©´ Socket ìœ„ì¹˜ê¹Œì§€ ê³ ë ¤í•œ ë¶€ëª¨ì˜ ì›”ë“œë¥¼ ì‚¬ìš©
 	FTransform ParentWorldTransform = ParentComponent->GetSocketTransform(ParentSocketName);
 
 
-	//Scale °è»ê (ºÎ¸ğ ¿ùµå ½ºÄÉÀÏ * ·ÎÄÃ ½ºÄÉÀÏ)
+	//Scale ê³„ì‚° (ë¶€ëª¨ ì›”ë“œ ìŠ¤ì¼€ì¼ * ë¡œì»¬ ìŠ¤ì¼€ì¼)
 	CalculateWorldScale(ParentWorldTransform);
 
-	//Rotation °è»ê (ºÎ¸ğ »ç¿ø¼ö È¸Àü * ·ÎÄÃ »ç¿ø¼ö È¸Àü)
+	//Rotation ê³„ì‚° (ë¶€ëª¨ ì‚¬ì›ìˆ˜ íšŒì „ * ë¡œì»¬ ì‚¬ì›ìˆ˜ íšŒì „)
 	CalculateWorldRotation(ParentWorldTransform);
 
-	//Location °è»ê (ºÎ¸ğ À§Ä¡ + Rotate(ºÎ¸ğ È¸Àü »ç¿ø¼ö, (ÀÚ½Ä À§Ä¡ * ºÎ¸ğ Å©±â)) 
+	//Location ê³„ì‚° (ë¶€ëª¨ ìœ„ì¹˜ + Rotate(ë¶€ëª¨ íšŒì „ ì‚¬ì›ìˆ˜, (ìì‹ ìœ„ì¹˜ * ë¶€ëª¨ í¬ê¸°)) 
 	CalculateWorldLocation(ParentWorldTransform);
 
 	CalculateTransformMatrices();
@@ -299,13 +299,13 @@ void FPSceneComponent::CalculateWorldTransform()
 
 void FPSceneComponent::CalculateWorldScale(const FTransform& ParentWorldTransform)
 {
-	//Scale °è»ê (ºÎ¸ğ ¿ùµå ½ºÄÉÀÏ * ·ÎÄÃ ½ºÄÉÀÏ)
+	//Scale ê³„ì‚° (ë¶€ëª¨ ì›”ë“œ ìŠ¤ì¼€ì¼ * ë¡œì»¬ ìŠ¤ì¼€ì¼)
 	WorldTransform.Scale = ParentWorldTransform.Scale * RelativeTransform.Scale;
 }
 
 void FPSceneComponent::CalculateWorldRotation(const FTransform& ParentWorldTransform)
 {
-	//Rotation °è»ê (ºÎ¸ğ »ç¿ø¼ö È¸Àü * ·ÎÄÃ »ç¿ø¼ö È¸Àü)
+	//Rotation ê³„ì‚° (ë¶€ëª¨ ì‚¬ì›ìˆ˜ íšŒì „ * ë¡œì»¬ ì‚¬ì›ìˆ˜ íšŒì „)
 	WorldTransform.QuaternionRotation = (ParentWorldTransform.QuaternionRotation * RelativeTransform.QuaternionRotation).Normalize();
 	WorldTransform.Rotation = WorldTransform.QuaternionRotation.ToEuler();
 
@@ -313,39 +313,39 @@ void FPSceneComponent::CalculateWorldRotation(const FTransform& ParentWorldTrans
 
 void FPSceneComponent::CalculateWorldLocation(const FTransform& ParentWorldTransform)
 {
-	//Location °è»ê (ºÎ¸ğ À§Ä¡ + Rotate(ºÎ¸ğ È¸Àü »ç¿ø¼ö, (ÀÚ½Ä À§Ä¡ * ºÎ¸ğ Å©±â)) 
+	//Location ê³„ì‚° (ë¶€ëª¨ ìœ„ì¹˜ + Rotate(ë¶€ëª¨ íšŒì „ ì‚¬ì›ìˆ˜, (ìì‹ ìœ„ì¹˜ * ë¶€ëª¨ í¬ê¸°)) 
 	WorldTransform.Location = ParentWorldTransform.Location +
 		Rotate(ParentWorldTransform.QuaternionRotation, (RelativeTransform.Location * ParentWorldTransform.Scale));
 }
 
-//ºÎ¸ğÀÇ ¿ùµå¿Í ³ªÀÇ ¿ùµå·Î ³ªÀÇ ·ÎÄÃÀ» °è»ê
+//ë¶€ëª¨ì˜ ì›”ë“œì™€ ë‚˜ì˜ ì›”ë“œë¡œ ë‚˜ì˜ ë¡œì»¬ì„ ê³„ì‚°
 void FPSceneComponent::CalculateLocalTransform()
 {
-	//ÀÚ½ÅÀÌ Root ComponentÀÎ °æ¿ì
+	//ìì‹ ì´ Root Componentì¸ ê²½ìš°
 	if (ParentComponent == nullptr) { RelativeTransform = WorldTransform; CalculateTransformMatrices(); return; };
 
-	//SocketÀ» °¡Áö°í ÀÖ´Ù¸é Socket À§Ä¡±îÁö °í·ÁÇÑ ºÎ¸ğÀÇ ¿ùµå¸¦ »ç¿ë
+	//Socketì„ ê°€ì§€ê³  ìˆë‹¤ë©´ Socket ìœ„ì¹˜ê¹Œì§€ ê³ ë ¤í•œ ë¶€ëª¨ì˜ ì›”ë“œë¥¼ ì‚¬ìš©
 	FTransform ParentWorldTransform = ParentComponent->GetSocketTransform(ParentSocketName);
 
-	//ºÎ¸ğÀÇ ¿ùµå ½ºÄÉÀÏ ¿ª
+	//ë¶€ëª¨ì˜ ì›”ë“œ ìŠ¤ì¼€ì¼ ì—­
 	FPVector3 ParentInverseScale = { 1 / ParentWorldTransform.Scale.x, 1 / ParentWorldTransform.Scale.y, 1 / ParentWorldTransform.Scale.z };
 
-	//ºÎ¸ğÀÇ ¿ùµå È¸Àü ÄÓ·Ê »ç¿ø¼ö
+	//ë¶€ëª¨ì˜ ì›”ë“œ íšŒì „ ì¼¤ë¡€ ì‚¬ì›ìˆ˜
 	FPQuaternion ParentConjugateRotation = Inverse(ParentWorldTransform.QuaternionRotation);
 
-	//ºÎ¸ğÀÇ ¿ùµå ÀÌµ¿ ¿ª
+	//ë¶€ëª¨ì˜ ì›”ë“œ ì´ë™ ì—­
 	FPVector3 ParentInverseLocation = Rotate(ParentConjugateRotation, -ParentWorldTransform.Location) * ParentInverseScale;
 
-	//Àç°è»êµÈ ·ÎÄÃ
+	//ì¬ê³„ì‚°ëœ ë¡œì»¬
 
-	//½ºÄÉÀÏ
+	//ìŠ¤ì¼€ì¼
 	RelativeTransform.Scale = WorldTransform.Scale * ParentInverseScale;
 
-	//È¸Àü
+	//íšŒì „
 	RelativeTransform.QuaternionRotation = (ParentConjugateRotation * WorldTransform.QuaternionRotation).Normalize();
 	RelativeTransform.Rotation = RelativeTransform.QuaternionRotation.ToEuler();
 
-	// ÀÌµ¿
+	// ì´ë™
 	FPVector3 ParentToWorldLocation =
 		WorldTransform.Location - ParentWorldTransform.Location;
 

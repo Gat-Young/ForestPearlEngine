@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "framework.h"
 #include <vector>
 #include <string>
@@ -19,13 +19,13 @@ class ForestPearlEngine
 		void GameLoop();
 		void Finalize();
 
-	//¿£Áø ±â´É Function
+	//ì—”ì§„ ê¸°ëŠ¥ Function
 	public:
 		void StopEngine();
 
-	//·»´õ·¯ Á¤º¸ Á¦°ø
+	//ë Œë”ëŸ¬ ì •ë³´ ì œê³µ
 	public:
-		//ÀåÄ¡ Á¤º¸ ¹İÈ¯ ÇÔ¼ö
+		//ì¥ì¹˜ ì •ë³´ ë°˜í™˜ í•¨ìˆ˜
 		const TCHAR* GetAdapterDescription(int index);
 		UINT GetAdapterVendorID(int index);
 		UINT GetAdapterDeviceID(int index);
@@ -37,20 +37,20 @@ class ForestPearlEngine
 		LONG GetAdapterLuidHighPart(int index);
 		DWORD GetAdapterLuidLowPart(int index);
 
-		//¸ğ´ÏÅÍ Á¤º¸ ¹İÈ¯
+		//ëª¨ë‹ˆí„° ì •ë³´ ë°˜í™˜
 		const TCHAR* GetMonitorName(int AdapterIndex, int MonitorIndex);
 		RECT GetDesktopCoordinates(int AdapterIndex, int MonitorIndex);
 
-		//VRAM Á¤º¸ ¹İÈ¯
+		//VRAM ì •ë³´ ë°˜í™˜
 		double GetVRAMBudget(int AdapterIndex);
 		double GetVRAMCurrUsage(int AdapterIndex);
 		double GetVRAMAvailableForReservation(int AdapterIndex);
 		double GetVRAMCurrReservation(int AdapterIndex);
 
-		//ÀåÄ¡ °³¼ö ¹İÈ¯
+		//ì¥ì¹˜ ê°œìˆ˜ ë°˜í™˜
 		int GetAdapterSize();
 
-		//ÀåÄ¡ÀÇ ¸ğ´ÏÅÍ °³¼ö ¹İÈ¯
+		//ì¥ì¹˜ì˜ ëª¨ë‹ˆí„° ê°œìˆ˜ ë°˜í™˜
 		int GetAdapterMonitorSize(int index);
 
 
@@ -58,10 +58,10 @@ class ForestPearlEngine
 		UINT GetWidth();
 		UINT GetHeight();
 
-		//±íÀÌ ½ºÅÙ½Ç ¹öÆÛ ¼³Á¤
+		//ê¹Šì´ ìŠ¤í…ì‹¤ ë²„í¼ ì„¤ì •
 		void SetZEnable(bool State);
 		
-		//·»´õ¸µ ¼³Á¤
+		//ë Œë”ë§ ì„¤ì •
 		void SetbFill(bool State);
 		void SetbCull(bool State);
 		void SetbNormal(bool State);
@@ -91,7 +91,7 @@ class ForestPearlEngine
 		// RenderingDevice
 		RenderingDevice* RenderDevice = nullptr;
 
-		// ³ªÁß¿¡ ¼³Á¤ÆÄÀÏ ·Î´õ·Î º¯°æÇÒ °Í
+		// ë‚˜ì¤‘ì— ì„¤ì •íŒŒì¼ ë¡œë”ë¡œ ë³€ê²½í•  ê²ƒ
 		////////////////////////////////
 		// Window Property
 

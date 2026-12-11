@@ -1,9 +1,9 @@
-#pragma once
+ï»¿#pragma once
 #include <chrono>
 #include <string>
 #include <unordered_map>
 
-// Engine°ú ¿¬°áµÇÁö ¾ÊÀº µ¶¸³ÀûÀÎ SingleTone ÇÁ·ÎÆÄÀÏ¸µ Å¸ÀÌ¸Ó
+// Engineê³¼ ì—°ê²°ë˜ì§€ ì•Šì€ ë…ë¦½ì ì¸ SingleTone í”„ë¡œíŒŒì¼ë§ íƒ€ì´ë¨¸
 class FPSystemTimer
 {
 	public :
@@ -15,6 +15,9 @@ class FPSystemTimer
 
 		unsigned int StartProfileTimer();
 		void EndProfileTimer(std::string LogText, unsigned int ProfileID);
+
+		// ê²°ê³¼ë¥¼ ê¸°ë¡í•˜ì§€ ì•Šê³  ProfileIDë¥¼ íê¸° (Startë§Œ í•´ë‘ê³  ì“°ì§€ ì•Šê²Œ ëœ íƒ€ì´ë¨¸ ì •ë¦¬ìš©)
+		void CancelProfileTimer(unsigned int ProfileID);
 
 	private :
 		FPSystemTimer() = default;

@@ -1,4 +1,4 @@
-#include "Actor.h"
+ï»¿#include "Actor.h"
 #include "../FPSceneComponent.h"
 #include <typeinfo>
 
@@ -7,7 +7,7 @@ FPActor::FPActor()
     RootComponent = new FPSceneComponent(this);
 }
 
-//ÀÓ½Ã·Î ÄÄÆ÷³ÍÆ® Tick ¼öÇà
+//ìž„ì‹œë¡œ ì»´í¬ë„ŒíŠ¸ Tick ìˆ˜í–‰
 void FPActor::Tick()
 {
     if (RootComponent != nullptr) RootComponent->Tick();
@@ -59,7 +59,7 @@ bool FPActor::DetachFromActor()
 
 bool FPActor::SetRootComponent(FPSceneComponent* Component)
 {
-    //Default SceneComponent Áö¿ì°í ¼³Á¤, ¾Æ´Ï¶ó¸é ±³Ã¼
+    //Default SceneComponent ì§€ìš°ê³  ì„¤ì •, ì•„ë‹ˆë¼ë©´ êµì²´
     Component->SetWorldLocation(RootComponent->GetComponentLocation());
     Component->SetWorldRotation(RootComponent->GetComponentRotation());
     Component->SetWorldScale3D(RootComponent->GetComponentScale());

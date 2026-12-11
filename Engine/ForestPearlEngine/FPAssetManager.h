@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <string>
 #include <unordered_map>
 #include "../ForestPearlEngine/Define/FPMath.h"
@@ -14,12 +14,12 @@ class FPAssetManager : public FPGameInstanceSubSystem
 {
 private:
 	//GameSetting Data
-	//¹«Á¶°Ç 1°³¸¸ º¸À¯
+	//ë¬´ì¡°ê±´ 1ê°œë§Œ ë³´ìœ 
 	FPGameSettingData* GameSettingData = nullptr;
 
 	//Built-in Engine Asset
-	// ¿£Áø¿¡¼­ ±â´É»ó ÇÊ¿äÇÑ Asset, ½ÇÁ¦ GPUµ¥ÀÌÅÍ´Â ResourceList¸¦ ÅëÇØ µ¿ÀÏÇÏ°Ô °ü¸®
-	// ex) Quad2D_Mesh, È­¸é ÇØ»óµµ¸¦ µû¶ó°¡´Â RenderTarget, DepthStencil µî
+	// ì—”ì§„ì—ì„œ ê¸°ëŠ¥ìƒ í•„ìš”í•œ Asset, ì‹¤ì œ GPUë°ì´í„°ëŠ” ResourceListë¥¼ í†µí•´ ë™ì¼í•˜ê²Œ ê´€ë¦¬
+	// ex) Quad2D_Mesh, í™”ë©´ í•´ìƒë„ë¥¼ ë”°ë¼ê°€ëŠ” RenderTarget, DepthStencil ë“±
 	std::unordered_map<std::string, FPMeshData> LoadedBuiltInMesh;
 	std::unordered_map<std::string, FPMaterialData> LoadedBuiltinMaterialData;
 	std::unordered_map<std::string, FPVertexShaderData> LoadedBuiltInVertexShaderData;
@@ -41,7 +41,7 @@ private:
 	std::unordered_map<std::string, std::vector<FPActorData> > LevelData;
 	std::unordered_map<std::string, std::string> GameModeData;
 
-	//Resource List (½ÇÁ¦ GPU °´Ã¼)
+	//Resource List (ì‹¤ì œ GPU ê°ì²´)
 	std::unordered_map<std::string, FPVertexBufferData> MeshPositionVertexBuffer;
 	std::unordered_map<std::string, FPVertexBufferData> MeshNormalVertexBuffer;
 	std::unordered_map<std::string, FPVertexBufferData> MeshUVVertexBuffer;
@@ -66,17 +66,17 @@ private:
 	std::unordered_map<std::string, FPSoundData> SoundData;
 
 	//Mip Chain RenderTarget (IBL PrefilteredMap)
-	//Mip Chain RenderTarget »ı¼º Á¤º¸ ÀúÀå (ÀÏ¹İ RenderTarget°ú »ı¼º È£ÃâÀÌ ´Ş¶ó º°µµ map »ç¿ë, ¹ü¿ë AssetManager ¿î¿ë ÇÔ¼ö·Î ³²°ÜµÒ)
+	//Mip Chain RenderTarget ìƒì„± ì •ë³´ ì €ì¥ (ì¼ë°˜ RenderTargetê³¼ ìƒì„± í˜¸ì¶œì´ ë‹¬ë¼ ë³„ë„ map ì‚¬ìš©, ë²”ìš© AssetManager ìš´ìš© í•¨ìˆ˜ë¡œ ë‚¨ê²¨ë‘ )
 	std::unordered_map<std::string, FPMipChainRenderTargetTexture2DInfo> LoadedMipChainRenderTargetTexture2DData;
 	std::unordered_map<std::string, FPMipChainRenderTargetData> MipChainRenderTargetData;
 
-	//IBL ±Á±â ´ë±â Å¥ (SetSphereMap¿¡¼­ ½×°í Renderer°¡ ÇÁ·¹ÀÓ¸¶´Ù °¡Á®°¡¼­ ºñ¿ò)
+	//IBL êµ½ê¸° ëŒ€ê¸° í (SetSphereMapì—ì„œ ìŒ“ê³  Rendererê°€ í”„ë ˆì„ë§ˆë‹¤ ê°€ì ¸ê°€ì„œ ë¹„ì›€)
 	std::vector<FPPendingIBLBakeRequest> PendingIBLBakeRequests;
 
-	//BRDF_LUT´Â SkyLight¿Í ¹«°üÇÑ ¿£Áø Àü¿ª ÀÚ¿øÀÌ¶ó º°µµ ÀúÀå¼Ò¸¦ ¾´´Ù (ÀÚ¿ø ¼Ò½Ç½Ã Renderer BakeBRDFLUT ÇÔ¼ö¸¦ ´Ù½Ã È£ÃâÇØ¾ß ÇÔ)
+	//BRDF_LUTëŠ” SkyLightì™€ ë¬´ê´€í•œ ì—”ì§„ ì „ì—­ ìì›ì´ë¼ ë³„ë„ ì €ì¥ì†Œë¥¼ ì“´ë‹¤ (ìì› ì†Œì‹¤ì‹œ Renderer BakeBRDFLUT í•¨ìˆ˜ë¥¼ ë‹¤ì‹œ í˜¸ì¶œí•´ì•¼ í•¨)
 	std::unordered_map<std::string, std::string> LoadedBRDFLUT;
 
-	//IBL Irradiance Prefiltered ¸ÊÀ» BakeQueue¿¡ ´Ù½Ã ³ÖÀ» ¶§ ¾²´Â ÀúÀå¼Ò (Key: °á°ú ÅØ½ºÃ³ ÀÌ¸§, Value: ¿øº» SphereMap ÀÌ¸§)
+	//IBL Irradiance Prefiltered ë§µì„ BakeQueueì— ë‹¤ì‹œ ë„£ì„ ë•Œ ì“°ëŠ” ì €ì¥ì†Œ (Key: ê²°ê³¼ í…ìŠ¤ì²˜ ì´ë¦„, Value: ì›ë³¸ SphereMap ì´ë¦„)
 	std::unordered_map<std::string, std::string> LoadedIrradianceMap;
 	std::unordered_map<std::string, std::string> LoadedPrefilteredMap;
 
@@ -88,10 +88,10 @@ private:
 	std::unordered_map<std::string, FPDepthStencilArrayInfo> LoadedDepthStencilArrayData;
 	std::unordered_map<std::string, FPDepthStencilArrayData> DepthStencilArrayData;
 
-	//Cascade Shadow Map ÀÌ¸§ ÀÚµ¿ »ı¼º¿ë Counter
+	//Cascade Shadow Map ì´ë¦„ ìë™ ìƒì„±ìš© Counter
 	unsigned int CascadeShadowMapCount = 0;
 
-	//Ocean Mesh ÀÌ¸§ ÀÚµ¿ »ı¼º¿¡ »ç¿ëÇÏ´Â Ä«¿îÅÍ
+	//Ocean Mesh ì´ë¦„ ìë™ ìƒì„±ì— ì‚¬ìš©í•˜ëŠ” ì¹´ìš´í„°
 	unsigned int OceanMeshCount = 0;
 
 	//DepthStencill State
@@ -127,13 +127,13 @@ public:
 	FPAssetManager() = default;
 	~FPAssetManager() = default;
 
-	//¸ğµç Asset Data¸¦ °´Ã¼ »ı¼º
+	//ëª¨ë“  Asset Dataë¥¼ ê°ì²´ ìƒì„±
 	void AllAssetDataCreate();
 
-	//Gizmo Vertex Buffer »ı¼º
+	//Gizmo Vertex Buffer ìƒì„±
 	void MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, const std::string& GizemoMeshPath);
 
-	//Buffer »ı¼º
+	//Buffer ìƒì„±
 	void MakeMeshBuffer(FPMeshData& MeshData);
 	void* MakePositionVertexBuffer(std::vector<struct POSITION_VERTEX>& Mesh);
 	void* MakeColorVertexBuffer(std::vector<struct COLOR_VERTEX>& Mesh);
@@ -143,7 +143,7 @@ public:
 	void* MakeIndex32BitBuffer(std::vector<struct INDEX_32BIT>& Mesh);
 	void* MakeTangentVertexBuffer(std::vector<struct TANGENT_VERTEX>& Mesh);
 
-	//Shader »ı¼º
+	//Shader ìƒì„±
 	void MakeVertexShader(FPVertexShaderData& VertexShaderData);
 	void MakePixelShader(FPPixelShaderData& PixelShaderData);
 
@@ -180,7 +180,7 @@ public:
 	void AddBuiltInDepthStencilInfoData(const std::string& DepthStencilName, FPDepthStencilInfo& DepthStencilyData);
 	bool HasBuiltInDepthStencilInfoData(const std::string& DepthStencilName);
 
-	//BuiltIn Render Target / DepthStencil ÀüÃ¼ Å©±â °»½Å (ÇØ»óµµ ´ëÀÀ)
+	//BuiltIn Render Target / DepthStencil ì „ì²´ í¬ê¸° ê°±ì‹  (í•´ìƒë„ ëŒ€ì‘)
 	void ResizeBuiltInRenderTargetAndDepthStencil();
 
 	//Mesh
@@ -195,7 +195,7 @@ public:
 	void RemoveOceanMeshData(std::string MeshName);
 	std::string MakeOceanMeshBuffer(FPMeshData& MeshData);
 
-	//°¢ ÇÊ¿äÇÑ Á¤Á¡ ¹öÆÛ¿¡ °ª Ãß°¡
+	//ê° í•„ìš”í•œ ì •ì  ë²„í¼ì— ê°’ ì¶”ê°€
 
 	//Position
 	void AddPositionVertexBuffer(const std::string& FbxPath, FPVertexBufferData& PositionVertexBuffer);
@@ -278,23 +278,23 @@ public:
 	void AddMipChainRenderTargetData(const std::string& RenderTargetName, FPMipChainRenderTargetData& RenderTargetData);
 	bool HasMipChainRenderTargetData(const std::string& RenderTargetName);
 
-	//Mip Chain Render Target Texture 2D Info (¹ü¿ë AssetManager ¿î¿ë ÇÔ¼ö)
+	//Mip Chain Render Target Texture 2D Info (ë²”ìš© AssetManager ìš´ìš© í•¨ìˆ˜)
 	FPMipChainRenderTargetTexture2DInfo& GetMipChainRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName);
 	void AddMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData);
 	bool HasMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName);
 
 	void MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo);
 
-	//IBL ±Á±â ¿äÃ» (ÀÌ¹Ì ±¸¿öÁ® ÀÖÀ¸¸é Å¥¿¡ ½×Áö ¾Ê°í Àç»ç¿ë) / ¼Òºñ (°¡Á®°¡¸é¼­ Å¥¸¦ ºñ¿ò)
+	//IBL êµ½ê¸° ìš”ì²­ (ì´ë¯¸ êµ¬ì›Œì ¸ ìˆìœ¼ë©´ íì— ìŒ“ì§€ ì•Šê³  ì¬ì‚¬ìš©) / ì†Œë¹„ (ê°€ì ¸ê°€ë©´ì„œ íë¥¼ ë¹„ì›€)
 	void RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName);
 	std::vector<FPPendingIBLBakeRequest> ConsumePendingIBLBakeRequests();
 
-	//BRDF_LUT ÀÚ¿ø ¼Ò½Ç ´ëÀÀ¿ë ÀúÀå¼Ò (º¹±¸½Ã Renderer BakeBRDFLUT¸¦ ´Ù½Ã È£Ãâ)
+	//BRDF_LUT ìì› ì†Œì‹¤ ëŒ€ì‘ìš© ì €ì¥ì†Œ (ë³µêµ¬ì‹œ Renderer BakeBRDFLUTë¥¼ ë‹¤ì‹œ í˜¸ì¶œ)
 	bool HasLoadedBRDFLUT(const std::string& Name);
 	std::string& GetLoadedBRDFLUT(const std::string& Name);
 	void AddLoadedBRDFLUT(const std::string& Name);
 
-	//IBL ÀÚ¿ø ¼Ò½Ç ´ëÀÀ¿ë ÀúÀå¼Ò (BakeQueue¿¡ ´Ù½Ã ³ÖÀ» ¶§ »ç¿ë)
+	//IBL ìì› ì†Œì‹¤ ëŒ€ì‘ìš© ì €ì¥ì†Œ (BakeQueueì— ë‹¤ì‹œ ë„£ì„ ë•Œ ì‚¬ìš©)
 	bool HasLoadedIrradianceMap(const std::string& Name);
 	std::string& GetLoadedIrradianceMap(const std::string& Name);
 	void AddLoadedIrradianceMap(const std::string& Name, const std::string& SourceSphereMap);
@@ -314,7 +314,7 @@ public:
 	bool HastDepthStencilData(const std::string& DepthStencilName);
 	void MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
 	void MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
-	std::unordered_map<std::string, FPDepthStencilData>& GetDepthStencilDataMap(); //»ìÂ¦ ¾Æ½¬¿ò
+	std::unordered_map<std::string, FPDepthStencilData>& GetDepthStencilDataMap(); //ì‚´ì§ ì•„ì‰¬ì›€
 
 	//DepthStencil Array Info
 	FPDepthStencilArrayInfo& GetDepthStencilArrayInfoData(const std::string& DepthStencilArrayName);
@@ -328,7 +328,7 @@ public:
 	void MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencilArrayInfo);
 	std::unordered_map<std::string, FPDepthStencilArrayData>& GetDepthStencilArrayDataMap();
 
-	//Cascade Shadow Map »ı¼º/°»½Å (ÀÚµ¿ ÇÒ´çµÈ NameÀ» ¹İÈ¯)
+	//Cascade Shadow Map ìƒì„±/ê°±ì‹  (ìë™ í• ë‹¹ëœ Nameì„ ë°˜í™˜)
 	std::string CreateCascadeShadowMap(unsigned int CascadeCount, unsigned int ShadowResolution);
 	void UpdateCascadeShadowMap(std::string CascadeShadowMapName, unsigned int CascadeCount, unsigned int ShadowResolution);
 
@@ -383,7 +383,7 @@ public:
 	bool HasMaterialData(const std::string& MaterialName);
 
 	//Material
-	//bPostProcess = true : Vertex Shader¸¦ Built-In "DefaultQuad2DVertexShader"·Î °íÁ¤ (Material JSONÀÇ VertexShader´Â ¹«½Ã)
+	//bPostProcess = true : Vertex Shaderë¥¼ Built-In "DefaultQuad2DVertexShader"ë¡œ ê³ ì • (Material JSONì˜ VertexShaderëŠ” ë¬´ì‹œ)
 	FPMaterialInterface* MakeMaterial(const std::string& MaterialName, bool bPostProcess = false);
 
 	//Sound Info
@@ -418,7 +418,7 @@ public:
 	void AddVertexShaderData(const std::string& VertexShaderName, FPVertexShaderData& VertexShaderData);
 	bool HasVertexShaderData(const std::string& VertexShaderName);
 
-	//Shader°´Ã¼ »ı¼º
+	//Shaderê°ì²´ ìƒì„±
 	bool HasVertexShader(const std::string& ShaderName);
 	void AddVertexShader(const std::string& ShaderName, void* VertexShader, void* VSCode, void* VBLayout);
 	//VertexShader , VSCode, VBLayout
@@ -429,7 +429,7 @@ public:
 	void AddPixelShaderData(const std::string& PixelShaderName, FPPixelShaderData& PixelShaderData);
 	bool HasPixelShaderData(const std::string& PixelShaderName);
 
-	//Shader °´Ã¼ »ı¼º
+	//Shader ê°ì²´ ìƒì„±
 	bool HasPixelShader(const std::string& ShaderName);
 	void AddPixelShader(const std::string& ShaderName, void* PixelShader, void* PSCode);
 	//PixelShader, PSCode

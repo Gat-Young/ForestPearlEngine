@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPSceneCaptureComponent.h"
 #include "FPSceneCaptureRenderProxyList.h"
 
@@ -8,18 +8,18 @@ class FPSceneCaptureComponent2D : public FPSceneCaptureComponent
 
 		SceneCaptureProxy* SceneCaptureItem = nullptr;
 
-		//±âº» Camera ¼Ó¼º
+		//ê¸°ë³¸ Camera ì†ì„±
 		
-		//Åõ¿µ º¯È¯ ¿ë
-		float Fov = DegToRad(45.0f);							//½Ã¾ß°¢			
-		float Aspect = 960.0f / 600.0f;							//°¡·Î:¼¼·Î ºñÀ²
-		float Zn = 1.0f;										//±ÙÆò¸é °Å¸®
-		float Zf = 300.0f;										//¿øÆò¸é °Å¸®
+		//íˆ¬ì˜ ë³€í™˜ ìš©
+		float Fov = DegToRad(45.0f);							//ì‹œì•¼ê°			
+		float Aspect = 960.0f / 600.0f;							//ê°€ë¡œ:ì„¸ë¡œ ë¹„ìœ¨
+		float Zn = 1.0f;										//ê·¼í‰ë©´ ê±°ë¦¬
+		float Zf = 300.0f;										//ì›í‰ë©´ ê±°ë¦¬
 		FPProjectionMode ProjectionMode = Perspective;		
 		float OrthoWidth = 100.0f;								
 		FPMatrix ViewMatrix;									//View Matrix
 		FPMatrix ProjectionMatrix;								//Projection Matrix
-		bool Active = true;										//Ä«¸Ş¶ó »ç¿ë ¿©ºÎ
+		bool Active = true;										//ì¹´ë©”ë¼ ì‚¬ìš© ì—¬ë¶€
 
 	public:
 		FPSceneCaptureComponent2D(FPActor* Owner);
@@ -34,7 +34,7 @@ class FPSceneCaptureComponent2D : public FPSceneCaptureComponent
 
 		void Tick() override;
 
-		//Åõ¿µ º¯È¯ ¼Ó¼º Á¦¾î ÇÔ¼ö
+		//íˆ¬ì˜ ë³€í™˜ ì†ì„± ì œì–´ í•¨ìˆ˜
 		virtual void SetFov(float Fov);
 		virtual void SetAspect(float Aspect);
 		virtual void SetZn(float Zn);
@@ -43,7 +43,7 @@ class FPSceneCaptureComponent2D : public FPSceneCaptureComponent
 		virtual void SetOrthoWidth(float OrthoWidth);
 		virtual FPProjectionMode GetProjectionMode() { return ProjectionMode; }
 
-		//HiddenActors ¿î¿ë ÇÔ¼ö
+		//HiddenActors ìš´ìš© í•¨ìˆ˜
 		void AddHiddenActor(FPActor* Acotr) override;
 		void RemoveHiddenAcotr(FPActor* Actor) override;
 		void EmptyHiddenActor() override;

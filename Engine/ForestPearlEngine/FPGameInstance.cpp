@@ -1,4 +1,4 @@
-#include "FPGameInstance.h"
+ï»¿#include "FPGameInstance.h"
 #include "FPWorld.h"
 #include "FPGameTimer.h"
 #include "FPGameProjectClassRegistry.h"
@@ -56,12 +56,12 @@ FPGameInstance::FPGameInstance()
 
 FPGameInstance::~FPGameInstance() = default;
 
-//LevelÀ» ¿­°í »ı¼º
+//Levelì„ ì—´ê³  ìƒì„±
 void FPGameInstance::OpenLevel(std::string LevelName)
 {
 	if (GameWorld.World != nullptr)
 	{
-		//¿ùµå ÀüÈ¯ : ±âÁ¸ World ¹× °ü·Ã ¸®¼Ò½º°¡ ÇØÁ¦µÇ±â Àü¿¡ EffectSystem Reset ¼öÇà
+		//ì›”ë“œ ì „í™˜ : ê¸°ì¡´ World ë° ê´€ë ¨ ë¦¬ì†ŒìŠ¤ê°€ í•´ì œë˜ê¸° ì „ì— EffectSystem Reset ìˆ˜í–‰
 		static_cast<FPEffectRenderList*>(GetEffectRenderList())->Clear();
 		static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Reset();
 
@@ -98,10 +98,10 @@ void FPGameInstance::Tick()
 	static_cast<FPGameTimer*>(GetGameTimer())->Tick();
 	GameWorld.World->Tick();
 
-	//World Tick ÀÌÈÄ µî·ÏµÈ ¸ğµç EffectSystemÀÇ Update ¼öÇà
+	//World Tick ì´í›„ ë“±ë¡ëœ ëª¨ë“  EffectSystemì˜ Update ìˆ˜í–‰
 	static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
 
-	//AudioComponent¿Í CameraÀÇ World TransformÀÌ ¸ğµÎ °»½ÅµÈ ÀÌÈÄ AudioSystem Update
+	//AudioComponentì™€ Cameraì˜ World Transformì´ ëª¨ë‘ ê°±ì‹ ëœ ì´í›„ AudioSystem Update
 	static_cast<FPAudioSystem*>(GetAudioSystem())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
 }
 

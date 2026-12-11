@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPLightComponentBase.h"
 #include "FPLightRenderProxyList.h"
 
@@ -39,7 +39,7 @@ class FPLightComponent : public FPLightComponentBase
 		void SetSpecular(FPVector4& Specular);
 		void SetAttenuation(FPVector4& Attenuation);
 
-		//¿ÜºÎ¿¡¼­ Direction/LightColor¸¦ ÀĞ±â À§ÇÑ Getter (¸¶Ä¿ Actor°¡ ¸Å Tick¸¶´Ù ÃßÀûÇÒ ¶§ »ç¿ë)
+		//ì™¸ë¶€ì—ì„œ Direction/LightColorë¥¼ ì½ê¸° ìœ„í•œ Getter (ë§ˆì»¤ Actorê°€ ë§¤ Tickë§ˆë‹¤ ì¶”ì í•  ë•Œ ì‚¬ìš©)
 		FPVector3 GetDirection() const;
 		FPVector4 GetLightColor() const;
 };

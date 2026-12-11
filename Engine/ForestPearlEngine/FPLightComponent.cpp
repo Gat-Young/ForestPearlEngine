@@ -1,4 +1,4 @@
-#include "FPLightComponent.h"
+ï»¿#include "FPLightComponent.h"
 #include "FPGameInstance.h"
 #include <iostream>
 
@@ -8,11 +8,11 @@ FPLightComponent::FPLightComponent(FPActor* Owner) : FPLightComponentBase(Owner)
 
 void FPLightComponent::RegistLightRenderList()
 {
-	//Light Render List¿¡ µî·Ï
+	//Light Render Listì— ë“±ë¡
 	FPLightRenderProxyList* LightRenderList = static_cast<FPLightRenderProxyList*>(FPGameInstance::Get().GetLightRenderList());
 	RenderItem = LightRenderList->RegistRenderList();
 
-	if (RenderItem == nullptr) { std::cout << "[DirectionalLightComponent] : µî·Ï ¹ŞÀº ·»´õ ¾ÆÀÌÅÛÀÌ ¾ø½À´Ï´Ù." << "\n"; return; }
+	if (RenderItem == nullptr) { std::cout << "[DirectionalLightComponent] : ë“±ë¡ ë°›ì€ ë Œë” ì•„ì´í…œì´ ì—†ìŠµë‹ˆë‹¤." << "\n"; return; }
 
 	RenderItem->LightType = &(this->LightConstantBuffer.LightType);
 	RenderItem->Active = &(this->isActive);
@@ -29,7 +29,7 @@ void FPLightComponent::RegistLightRenderList()
 	RenderItem->Scale = &(this->WorldTransform.ScaleMatrix);
 }
 
-//SetÇÑ ÀÌÈÄ ¹öÆÛ µ¥ÀÌÅÍ¸¦ ¾÷µ¥ÀÌÆ®
+//Setí•œ ì´í›„ ë²„í¼ ë°ì´í„°ë¥¼ ì—…ë°ì´íŠ¸
 void FPLightComponent::SetDirection(FPVector3& Dir)
 {
 	LightConstantBuffer.Direction = (Dir.Normalize());

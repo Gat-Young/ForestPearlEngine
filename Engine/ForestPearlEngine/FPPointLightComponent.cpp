@@ -1,4 +1,4 @@
-#include "FPPointLightComponent.h"
+ï»¿#include "FPPointLightComponent.h"
 
 FPPointLightComponent::FPPointLightComponent(FPActor* Owner) : FPLocalLightComponent(Owner)
 {
@@ -15,7 +15,7 @@ FPPointLightComponent::FPPointLightComponent(FPActor* Owner) : FPLocalLightCompo
 
 	LightConstantBuffer = PointLightSetting;
 
-	//»ó¼ö ¹öÆÛ¸¦ Á¤Á¡ »ó¼ö ¹öÆÛ¿¡ µî·Ï
+	//ìƒìˆ˜ ë²„í¼ë¥¼ ì •ì  ìƒìˆ˜ ë²„í¼ì— ë“±ë¡
 	RegistLightRenderList();
 }
 

@@ -1,10 +1,10 @@
-#include "d3dcompiler.h"				//DX ¼ÎÀÌ´õ ÄÄÆÄÀÏ·¯ Çì´õ.
-#pragma comment(lib, "d3dcompiler")		//DX ¼ÎÀÌ´õ ÄÄÆÄÀÏ·¯ ¶óÀÌºê·¯¸®.  D3DCompiler.dll ÇÊ¿ä.
+ï»¿#include "d3dcompiler.h"				//DX ì…°ì´ë” ì»´íŒŒì¼ëŸ¬ í—¤ë”.
+#pragma comment(lib, "d3dcompiler")		//DX ì…°ì´ë” ì»´íŒŒì¼ëŸ¬ ë¼ì´ë¸ŒëŸ¬ë¦¬.  D3DCompiler.dll í•„ìš”.
 #include "ShaderFactory.h"
 #include "../Renderers/RenderingDevice.h"
 #include <iostream>
 
-//½Ì±ÛÅæ ¼ÎÀÌ´õ Factory °¡Á®¿À±â
+//ì‹±ê¸€í†¤ ì…°ì´ë” Factory ê°€ì ¸ì˜¤ê¸°
 ShaderFactory& ShaderFactory::GetShaderFactory()
 {
 	static ShaderFactory ShaderFactorySingleton;
@@ -16,16 +16,16 @@ HRESULT ShaderFactory::VertexShaderLoad(const TCHAR* Objectname, void** ppVS, vo
 {
 	ID3DBlob* pCode = nullptr;
 	
-	//Á¤Á¡ ¼ÎÀÌ´õ ÆÄÀÏ ·Îµå
+	//ì •ì  ì…°ì´ë” íŒŒì¼ ë¡œë“œ
 	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¼ÎÀÌ´õ ·Îµù ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ì…°ì´ë” ë¡œë”© ì‹¤íŒ¨");
 
-	//Á¤Á¡ ¼ÎÀÌ´õ °´Ã¼ »ı¼º
+	//ì •ì  ì…°ì´ë” ê°ì²´ ìƒì„±
 	ID3D11VertexShader* pVS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¼ÎÀÌ´õ °´Ã¼ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ì…°ì´ë” ê°ì²´ ìƒì„± ì‹¤íŒ¨");
 
-	//¿Ï·áÈÄ ¿ÜºÎ ¸®ÅÏ
+	//ì™„ë£Œí›„ ì™¸ë¶€ ë¦¬í„´
 	*ppVS = pVS;
 	*ppCode = pCode;
 
@@ -37,16 +37,16 @@ HRESULT ShaderFactory::NormalVertexShaderLoad(const TCHAR* Objectname, void** pp
 {
 	ID3DBlob* pCode = nullptr;
 
-	//Á¤Á¡ ¼ÎÀÌ´õ ÆÄÀÏ ·Îµå
+	//ì •ì  ì…°ì´ë” íŒŒì¼ ë¡œë“œ
 	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¼ÎÀÌ´õ ·Îµù ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ì…°ì´ë” ë¡œë”© ì‹¤íŒ¨");
 
-	//Á¤Á¡ ¼ÎÀÌ´õ °´Ã¼ »ı¼º
+	//ì •ì  ì…°ì´ë” ê°ì²´ ìƒì„±
 	ID3D11VertexShader* pVS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¼ÎÀÌ´õ °´Ã¼ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ì…°ì´ë” ê°ì²´ ìƒì„± ì‹¤íŒ¨");
 
-	//¿Ï·áÈÄ ¿ÜºÎ ¸®ÅÏ
+	//ì™„ë£Œí›„ ì™¸ë¶€ ë¦¬í„´
 	*ppVS = pVS;
 	*ppCode = pCode;
 
@@ -58,47 +58,47 @@ HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* Objectname, void** ppPS, voi
 {
 	ID3DBlob* pCode = nullptr;
 
-	//ÇÈ¼¿ ¼ÎÀÌ´õ ÆÄÀÏ ·Îµå
+	//í”½ì…€ ì…°ì´ë” íŒŒì¼ ë¡œë“œ
 	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "ÇÈ¼¿ ¼ÎÀÌ´õ ·Îµù ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "í”½ì…€ ì…°ì´ë” ë¡œë”© ì‹¤íŒ¨");
 
-	//ÇÈ¼¿ ¼ÎÀÌ´õ °´Ã¼ »ı¼º
+	//í”½ì…€ ì…°ì´ë” ê°ì²´ ìƒì„±
 	ID3D11PixelShader* pPS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreatePixelShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pPS);
-	assert(SUCCEEDED(hr) && "ÇÈ¼¿ ¼ÎÀÌ´õ °´Ã¼ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "í”½ì…€ ì…°ì´ë” ê°ì²´ ìƒì„± ì‹¤íŒ¨");
 
-	//¿Ï·áÈÄ ¿ÜºÎ ¸®ÅÏ
+	//ì™„ë£Œí›„ ì™¸ë¶€ ë¦¬í„´
 	*ppPS = pPS;
 	*ppCode = pCode;
 
 	return hr;
 }
 
-// Á¤Á¡ ¼ÎÀÌ´õ ·Îµå
-// ÁöÁ¤ ¼ÎÀÌ´õ ÆÄÀÏ(FX)À» ÄÄÆÄÀÏ ÇÏ°í ¼ÎÀÌ´õ °´Ã¼¿¡ ´ã¾Æ¸®ÅÏ
+// ì •ì  ì…°ì´ë” ë¡œë“œ
+// ì§€ì • ì…°ì´ë” íŒŒì¼(FX)ì„ ì»´íŒŒì¼ í•˜ê³  ì…°ì´ë” ê°ì²´ì— ë‹´ì•„ë¦¬í„´
 //
-// param		fxname		¼ÎÀÌ´õ ÆÄÀÏ¸í
-// param		entry		¼ÎÀÌ´õ ÁøÀÔÁ¡
-// param		sm			¼ÎÀÌ´õ ¸ğµ¨¸í
-// param[out]	ppShader	¼ÎÀÌ´õ ¿ÀºêÁ§Æ®
-// param[out]	ppCode		¼ÎÀÌ´õ ÄÚµå (ÄÄÆÄÀÏµÈ, ¹ÙÀÌ³Ê¸®)
-// return	¼º°ø½Ã S_OK, ½ÇÆĞ½Ã DX ¿¡·¯ÄÚµå
+// param		fxname		ì…°ì´ë” íŒŒì¼ëª…
+// param		entry		ì…°ì´ë” ì§„ì…ì 
+// param		sm			ì…°ì´ë” ëª¨ë¸ëª…
+// param[out]	ppShader	ì…°ì´ë” ì˜¤ë¸Œì íŠ¸
+// param[out]	ppCode		ì…°ì´ë” ì½”ë“œ (ì»´íŒŒì¼ëœ, ë°”ì´ë„ˆë¦¬)
+// return	ì„±ê³µì‹œ S_OK, ì‹¤íŒ¨ì‹œ DX ì—ëŸ¬ì½”ë“œ
 //
 HRESULT ShaderFactory::VertexShaderLoad(const TCHAR* filename, const CHAR* entry, const CHAR* target, void** ppVS, void** ppCode, void** ppVBLayout)
 {
 	HRESULT hr = S_OK;
 
-	//¼ÎÀÌ´õ ÄÄÆÄÀÏ
+	//ì…°ì´ë” ì»´íŒŒì¼
 	ID3DBlob* pCode = nullptr;
 	hr = ShaderCompile(filename, entry, target, &pCode);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¼ÎÀÌ´õ ÄÄÆÄÀÏ ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ì…°ì´ë” ì»´íŒŒì¼ ì‹¤íŒ¨");
 
-	//Á¤Á¡ ¼ÎÀÌ´õ °´Ã¼ »ı¼º
+	//ì •ì  ì…°ì´ë” ê°ì²´ ìƒì„±
 	ID3D11VertexShader* pVS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¼ÎÀÌ´õ °´Ã¼ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ì…°ì´ë” ê°ì²´ ìƒì„± ì‹¤íŒ¨");
 
-	//¿Ï·áÈÄ ¿ÜºÎ ¸®ÅÏ
+	//ì™„ë£Œí›„ ì™¸ë¶€ ë¦¬í„´
 	*ppVS = pVS;
 	*ppCode = pCode;
 
@@ -106,73 +106,73 @@ HRESULT ShaderFactory::VertexShaderLoad(const TCHAR* filename, const CHAR* entry
 	return hr;
 }
 
-// ÇÈ¼¿ ¼ÎÀÌ´õ ·Îµå
-// ÇÈ¼¿ ¼ÎÀÌ´õ ÆÄÀÏ(FX)À» ÄÄÆÄÀÏ ÇÏ°í ¼ÎÀÌ´õ °´Ã¼¿¡ ´ã¾Æ¸®ÅÏ
+// í”½ì…€ ì…°ì´ë” ë¡œë“œ
+// í”½ì…€ ì…°ì´ë” íŒŒì¼(FX)ì„ ì»´íŒŒì¼ í•˜ê³  ì…°ì´ë” ê°ì²´ì— ë‹´ì•„ë¦¬í„´
 //
-// param		fxname		¼ÎÀÌ´õ ÆÄÀÏ¸í
-// param		entry		¼ÎÀÌ´õ ÁøÀÔÁ¡
-// param		sm			¼ÎÀÌ´õ ¸ğµ¨¸í
-// param[out]	ppShader	¼ÎÀÌ´õ ¿ÀºêÁ§Æ®
-// param[out]	ppCode		¼ÎÀÌ´õ ÄÚµå (ÄÄÆÄÀÏµÈ, ¹ÙÀÌ³Ê¸®)
-// return	¼º°ø½Ã S_OK, ½ÇÆĞ½Ã DX ¿¡·¯ÄÚµå
+// param		fxname		ì…°ì´ë” íŒŒì¼ëª…
+// param		entry		ì…°ì´ë” ì§„ì…ì 
+// param		sm			ì…°ì´ë” ëª¨ë¸ëª…
+// param[out]	ppShader	ì…°ì´ë” ì˜¤ë¸Œì íŠ¸
+// param[out]	ppCode		ì…°ì´ë” ì½”ë“œ (ì»´íŒŒì¼ëœ, ë°”ì´ë„ˆë¦¬)
+// return	ì„±ê³µì‹œ S_OK, ì‹¤íŒ¨ì‹œ DX ì—ëŸ¬ì½”ë“œ
 //
 
 HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* filename, const CHAR* entry, const CHAR* target, void** ppPS, void** ppCode)
 {
 	HRESULT hr = S_OK;
 
-	//¼ÎÀÌ´õ ÄÄÆÄÀÏ
+	//ì…°ì´ë” ì»´íŒŒì¼
 	ID3DBlob* pCode = nullptr;
 	hr = ShaderCompile(filename, entry, target, &pCode);
-	assert(SUCCEEDED(hr) && "ÇÈ¼¿ ¼ÎÀÌ´õ ÄÄÆÄÀÏ ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "í”½ì…€ ì…°ì´ë” ì»´íŒŒì¼ ì‹¤íŒ¨");
 
-	//ÇÈ¼¿ ¼ÎÀÌ´õ °´Ã¼ »ı¼º
+	//í”½ì…€ ì…°ì´ë” ê°ì²´ ìƒì„±
 	ID3D11PixelShader* pPS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreatePixelShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pPS);
-	assert(SUCCEEDED(hr) && "ÇÈ¼¿ ¼ÎÀÌ´õ °´Ã¼ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "í”½ì…€ ì…°ì´ë” ê°ì²´ ìƒì„± ì‹¤íŒ¨");
 
-	//¿Ï·áÈÄ ¿ÜºÎ ¸®ÅÏ
+	//ì™„ë£Œí›„ ì™¸ë¶€ ë¦¬í„´
 	*ppPS = pPS;
 	*ppCode = pCode;
 
 	return hr;
 }
 
-// ¼ÎÀÌ´õ ¼Ò½º ÄÄÆÄÀÏ
+// ì…°ì´ë” ì†ŒìŠ¤ ì»´íŒŒì¼
 //
-// param		FileName	¼ÎÀÌ´õ ÆÄÀÏ¸í
-// param		EntryPoint	¼ÎÀÌ´õ ÁøÀÔÁ¡
-// param		ShaderModel	¼ÎÀÌ´õ ¸ğµ¨
-// param[out]	ppCode		¼ÎÀÌ´õ ÄÚµå (ÄÄÆÄÀÏµÈ, ¹ÙÀÌ³Ê¸®)
-// return	¼º°ø½Ã S_OK, ½ÇÆĞ½Ã DX ¿¡·¯ÄÚµå
+// param		FileName	ì…°ì´ë” íŒŒì¼ëª…
+// param		EntryPoint	ì…°ì´ë” ì§„ì…ì 
+// param		ShaderModel	ì…°ì´ë” ëª¨ë¸
+// param[out]	ppCode		ì…°ì´ë” ì½”ë“œ (ì»´íŒŒì¼ëœ, ë°”ì´ë„ˆë¦¬)
+// return	ì„±ê³µì‹œ S_OK, ì‹¤íŒ¨ì‹œ DX ì—ëŸ¬ì½”ë“œ
 //
 HRESULT ShaderFactory::ShaderCompile(const TCHAR* FileName, const CHAR* EntryPoint, const CHAR* ShaderModel, ID3DBlob** ppCode)
 {
 	HRESULT hr = S_OK;
 	ID3DBlob* pError = nullptr;
 
-	//ÄÄÆÄÀÏ ¿É¼Ç 1.
-	UINT Flags = D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;	//Çà¿ì¼± Çà·Ä Ã³¸®, ±¸Çü DX ÀÌÀü±îÁöÀÇ ÀüÅëÀûÀÎ ¹æ½Ä. ¼Óµµ°¡ ¿ä±¸µÈ´Ù¸é "¿­¿ì¼±"À¸·Î Ã³¸®ÇÒ °Í
-	//UINT Flags = D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR;	//¿­¿ì¼± Çà·Ä Ã³¸®. ¼ÓµµÀÇ Çâ»óÀÌ ÀÖÁö¸¸, Çà·ÄÀ» ÀüÄ¡ ÈÄ GPU¿¡ °ø±ŞÇØ¾ß ÇÔ
+	//ì»´íŒŒì¼ ì˜µì…˜ 1.
+	UINT Flags = D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;	//í–‰ìš°ì„  í–‰ë ¬ ì²˜ë¦¬, êµ¬í˜• DX ì´ì „ê¹Œì§€ì˜ ì „í†µì ì¸ ë°©ì‹. ì†ë„ê°€ ìš”êµ¬ëœë‹¤ë©´ "ì—´ìš°ì„ "ìœ¼ë¡œ ì²˜ë¦¬í•  ê²ƒ
+	//UINT Flags = D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR;	//ì—´ìš°ì„  í–‰ë ¬ ì²˜ë¦¬. ì†ë„ì˜ í–¥ìƒì´ ìˆì§€ë§Œ, í–‰ë ¬ì„ ì „ì¹˜ í›„ GPUì— ê³µê¸‰í•´ì•¼ í•¨
 	//UINT Flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
 #ifdef _DEBUG
-	Flags |= D3DCOMPILE_DEBUG;								//µğ¹ö±ë ¿É¼Ç Ãß°¡.
+	Flags |= D3DCOMPILE_DEBUG;								//ë””ë²„ê¹… ì˜µì…˜ ì¶”ê°€.
 #endif
 	
-	//¼ÎÀÌ´õ ¼Ò½º ÄÄÆÄÀÏ
+	//ì…°ì´ë” ì†ŒìŠ¤ ì»´íŒŒì¼
 	hr = D3DCompileFromFile(FileName,
 		nullptr, nullptr,
 		EntryPoint,
 		ShaderModel,
-		Flags,						//ÄÄÆÄÀÏ ¿É¼Ç 1
-		0,							//ÄÄÆÄÀÏ ¿É¼Ç 2, Effect ÄÄÆÄÀÏ½Ã Àû¿ëµÊ. ÀÌ¿Ü¿¡´Â ¹«½ÃµÊ.
-		ppCode,						//[Ãâ·Â] ÄÄÆÄÀÏµÈ ¼ÎÀÌ´õ ÄÚµå
-		&pError						//[Ãâ·Â] ÄÄÆÄÀÏ ¿¡·¯ ÄÚµå
+		Flags,						//ì»´íŒŒì¼ ì˜µì…˜ 1
+		0,							//ì»´íŒŒì¼ ì˜µì…˜ 2, Effect ì»´íŒŒì¼ì‹œ ì ìš©ë¨. ì´ì™¸ì—ëŠ” ë¬´ì‹œë¨.
+		ppCode,						//[ì¶œë ¥] ì»´íŒŒì¼ëœ ì…°ì´ë” ì½”ë“œ
+		&pError						//[ì¶œë ¥] ì»´íŒŒì¼ ì—ëŸ¬ ì½”ë“œ
 		);
 
-	assert(SUCCEEDED(hr) && "¼ÎÀÌ´õ ÄÄÆÄÀÏ ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì…°ì´ë” ì»´íŒŒì¼ ì‹¤íŒ¨");
 
-	//ÀÓ½Ã °´Ã¼ Á¦°Å
+	//ì„ì‹œ ê°ì²´ ì œê±°
 	if (pError != nullptr)
 	{
 		pError->Release();
@@ -186,20 +186,20 @@ HRESULT ShaderFactory::CreateInputLayout(void* InVSCode, void** ReturnLayout)
 {
 	HRESULT hr = S_OK;
 
-	//Á¤Á¡ ÀÔ·Â±¸Á¶ °´Ã¼ »ı¼º
-	//ÇÔ²² »ç¿ëµÉ ¼ÎÀÌ´õ(ÄÄÆÄÀÏµÈ ¹ÙÀÌ³Ê¸® ÄÚµå)°¡ ÇÊ¿ä
+	//ì •ì  ì…ë ¥êµ¬ì¡° ê°ì²´ ìƒì„±
+	//í•¨ê»˜ ì‚¬ìš©ë  ì…°ì´ë”(ì»´íŒŒì¼ëœ ë°”ì´ë„ˆë¦¬ ì½”ë“œ)ê°€ í•„ìš”
 	ID3D11InputLayout* Layout = nullptr;
 	ID3DBlob* VScode = static_cast<ID3DBlob*>(InVSCode);
 	
-	// Á¤Á¡ ÀÔ·Â ±¸Á¶ 
-	// GPU¿¡ °ø±ŞµÉ ±âÇÏµ¥ÀÌÅÍ - °³º° Á¤Á¡ÀÇ µ¥ÀÌÅÍ ±¸Á¶¿Í ¿ëµµµîÀÇ Á¤º¸¸¦ ±¸¼º
+	// ì •ì  ì…ë ¥ êµ¬ì¡° 
+	// GPUì— ê³µê¸‰ë  ê¸°í•˜ë°ì´í„° - ê°œë³„ ì •ì ì˜ ë°ì´í„° êµ¬ì¡°ì™€ ìš©ë„ë“±ì˜ ì •ë³´ë¥¼ êµ¬ì„±
 	//
-	// ÀÏ¹İÀûÀÎ È¯°æÇÏ¿¡¼­ ¿Ã¹Ù¸¥ ·»´õ¸µ °á°ú¸¦ ±â´ëÇÑ´Ù¸é ¾Æ·¡ÀÇ Á¶°ÇÀÌ µ¿ÀÏ ¶Ç´Â È£È¯
-	// 1.Á¤Á¡ ¹öÆÛ µ¥ÀÌÅÍ.  Vertex Buffer Data
-	// 2.Á¤Á¡ ±¸Á¶ Vertex Format (Input Layout)
-	// 3.¼ÎÀÌ´õ (ÇÔ¼ö) ÀÔ·Â±¸Á¶.  Vertex Shader (Input Layout)
-	// 4.¼ÎÀÌ´õ (ÇÔ¼ö) ÀÔÃâ·Â ½Ã¸àÆ½ (Semantics)
-	// 5.°¢Á¾ º¯È¯ Ã³¸® Vertex Transform
+	// ì¼ë°˜ì ì¸ í™˜ê²½í•˜ì—ì„œ ì˜¬ë°”ë¥¸ ë Œë”ë§ ê²°ê³¼ë¥¼ ê¸°ëŒ€í•œë‹¤ë©´ ì•„ë˜ì˜ ì¡°ê±´ì´ ë™ì¼ ë˜ëŠ” í˜¸í™˜
+	// 1.ì •ì  ë²„í¼ ë°ì´í„°.  Vertex Buffer Data
+	// 2.ì •ì  êµ¬ì¡° Vertex Format (Input Layout)
+	// 3.ì…°ì´ë” (í•¨ìˆ˜) ì…ë ¥êµ¬ì¡°.  Vertex Shader (Input Layout)
+	// 4.ì…°ì´ë” (í•¨ìˆ˜) ì…ì¶œë ¥ ì‹œë©˜í‹± (Semantics)
+	// 5.ê°ì¢… ë³€í™˜ ì²˜ë¦¬ Vertex Transform
 	// 
 	D3D11_INPUT_ELEMENT_DESC layout[] =
 	{
@@ -221,20 +221,20 @@ HRESULT ShaderFactory::CreateNormalInputLayout(void* InVSCode, void** ReturnLayo
 {
 	HRESULT hr = S_OK;
 
-	//Á¤Á¡ ÀÔ·Â±¸Á¶ °´Ã¼ »ı¼º
-	//ÇÔ²² »ç¿ëµÉ ¼ÎÀÌ´õ(ÄÄÆÄÀÏµÈ ¹ÙÀÌ³Ê¸® ÄÚµå)°¡ ÇÊ¿ä
+	//ì •ì  ì…ë ¥êµ¬ì¡° ê°ì²´ ìƒì„±
+	//í•¨ê»˜ ì‚¬ìš©ë  ì…°ì´ë”(ì»´íŒŒì¼ëœ ë°”ì´ë„ˆë¦¬ ì½”ë“œ)ê°€ í•„ìš”
 	ID3D11InputLayout* Layout = nullptr;
 	ID3DBlob* VScode = static_cast<ID3DBlob*>(InVSCode);
 
-	// Á¤Á¡ ÀÔ·Â ±¸Á¶ 
-	// GPU¿¡ °ø±ŞµÉ ±âÇÏµ¥ÀÌÅÍ - °³º° Á¤Á¡ÀÇ µ¥ÀÌÅÍ ±¸Á¶¿Í ¿ëµµµîÀÇ Á¤º¸¸¦ ±¸¼º
+	// ì •ì  ì…ë ¥ êµ¬ì¡° 
+	// GPUì— ê³µê¸‰ë  ê¸°í•˜ë°ì´í„° - ê°œë³„ ì •ì ì˜ ë°ì´í„° êµ¬ì¡°ì™€ ìš©ë„ë“±ì˜ ì •ë³´ë¥¼ êµ¬ì„±
 	//
-	// ÀÏ¹İÀûÀÎ È¯°æÇÏ¿¡¼­ ¿Ã¹Ù¸¥ ·»´õ¸µ °á°ú¸¦ ±â´ëÇÑ´Ù¸é ¾Æ·¡ÀÇ Á¶°ÇÀÌ µ¿ÀÏ ¶Ç´Â È£È¯
-	// 1.Á¤Á¡ ¹öÆÛ µ¥ÀÌÅÍ.  Vertex Buffer Data
-	// 2.Á¤Á¡ ±¸Á¶ Vertex Format (Input Layout)
-	// 3.¼ÎÀÌ´õ (ÇÔ¼ö) ÀÔ·Â±¸Á¶.  Vertex Shader (Input Layout)
-	// 4.¼ÎÀÌ´õ (ÇÔ¼ö) ÀÔÃâ·Â ½Ã¸àÆ½ (Semantics)
-	// 5.°¢Á¾ º¯È¯ Ã³¸® Vertex Transform
+	// ì¼ë°˜ì ì¸ í™˜ê²½í•˜ì—ì„œ ì˜¬ë°”ë¥¸ ë Œë”ë§ ê²°ê³¼ë¥¼ ê¸°ëŒ€í•œë‹¤ë©´ ì•„ë˜ì˜ ì¡°ê±´ì´ ë™ì¼ ë˜ëŠ” í˜¸í™˜
+	// 1.ì •ì  ë²„í¼ ë°ì´í„°.  Vertex Buffer Data
+	// 2.ì •ì  êµ¬ì¡° Vertex Format (Input Layout)
+	// 3.ì…°ì´ë” (í•¨ìˆ˜) ì…ë ¥êµ¬ì¡°.  Vertex Shader (Input Layout)
+	// 4.ì…°ì´ë” (í•¨ìˆ˜) ì…ì¶œë ¥ ì‹œë©˜í‹± (Semantics)
+	// 5.ê°ì¢… ë³€í™˜ ì²˜ë¦¬ Vertex Transform
 	// 
 	D3D11_INPUT_ELEMENT_DESC layout[] =
 	{

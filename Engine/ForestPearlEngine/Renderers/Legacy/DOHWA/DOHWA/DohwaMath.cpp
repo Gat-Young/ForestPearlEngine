@@ -1,4 +1,4 @@
-#include "Windows.h"  
+ï»¿#include "Windows.h"  
 #include "stdio.h"
 #include "stdlib.h" 
 #include "math.h"
@@ -18,24 +18,24 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 //
-// »ý¼ºÀÚ ¿À¹ö·Îµù.
+// ìƒì„±ìž ì˜¤ë²„ë¡œë”©.
 //
 // BYTE(r, g, b, a) -> float (r, g, b, a)
 //
 DOHWAXCOLOR::DOHWAXCOLOR(BYTE _r, BYTE _g, BYTE _b, BYTE _a)
 {
-	b = _b/255.0f;					//½Ç¼öÇüÀ¸·Î ÀüÈ¯.  0~ 1.0f
+	b = _b/255.0f;					//ì‹¤ìˆ˜í˜•ìœ¼ë¡œ ì „í™˜.  0~ 1.0f
 	g = _g/255.0f;
 	r = _r/255.0f;
 	a = _a/255.0f;
 }
 
-// DWORD Çü »ö»ó¿¡¼­ float Å¸ÀÔÀ¸·Î »ö»óÁ¤º¸¸¦ ÀüÈ¯ÇÕ´Ï´Ù.¡Ú
-// DWORD(a, r, g, b) --> float(r, g, b, a) ·Î ÀüÈ¯. (GDI¿ë)  
+// DWORD í˜• ìƒ‰ìƒì—ì„œ float íƒ€ìž…ìœ¼ë¡œ ìƒ‰ìƒì •ë³´ë¥¼ ì „í™˜í•©ë‹ˆë‹¤.â˜…
+// DWORD(a, r, g, b) --> float(r, g, b, a) ë¡œ ì „í™˜. (GDIìš©)  
 //   0x AA RR GG BB 
 DOHWAXCOLOR::DOHWAXCOLOR(DWORD col)
 {
-	// ÇÊ¿ä ÄÚµå¸¦ ¿Ï¼ºÇÏ½Ê½Ã¿ä.
+	// í•„ìš” ì½”ë“œë¥¼ ì™„ì„±í•˜ì‹­ì‹œìš”.
 	//
 
 	DWORD A = (col & 0xff000000) >> 24;
@@ -43,16 +43,16 @@ DOHWAXCOLOR::DOHWAXCOLOR(DWORD col)
 	DWORD G = (col & 0x0000ff00) >> 8;
 	DWORD B = (col & 0x000000ff);
 
-	//<Blue>> º¯È¯
-	b = B / 255.0f;						//¿©±â¼­ ´Ù½Ã ½Ç¼öÇüÀ¸·Î ÀüÈ¯.  0~ 1.0f 
+	//<Blue>> ë³€í™˜
+	b = B / 255.0f;						//ì—¬ê¸°ì„œ ë‹¤ì‹œ ì‹¤ìˆ˜í˜•ìœ¼ë¡œ ì „í™˜.  0~ 1.0f 
 
-	//<Green> º¯È¯
+	//<Green> ë³€í™˜
 	g = G / 255.0f;
 
-	//<Red> º¯È¯
+	//<Red> ë³€í™˜
 	r = R / 255.0f;
 
-	//<Alpha> º¯È¯.
+	//<Alpha> ë³€í™˜.
 	a = A / 255.0f;
 
 }
@@ -61,13 +61,13 @@ DOHWAXCOLOR::DOHWAXCOLOR(DWORD col)
 
 
 // 
-// »ö»ó ¿¬»ê ¿À¹ö·Îµù/
+// ìƒ‰ìƒ ì—°ì‚° ì˜¤ë²„ë¡œë”©/
 //
-// ¸ðµç ¿¬»ê¿¡ »ö»ó Æ÷È­µµ(Saturation) Á¦ÇÑÀ» Ã³¸®ÇÕ´Ï´Ù.
+// ëª¨ë“  ì—°ì‚°ì— ìƒ‰ìƒ í¬í™”ë„(Saturation) ì œí•œì„ ì²˜ë¦¬í•©ë‹ˆë‹¤.
 // 0 ~ 1.0f ( 0~ 255)
 //
 
-// »ö»ó Ã¤³Îº° °ö¼À.  
+// ìƒ‰ìƒ ì±„ë„ë³„ ê³±ì…ˆ.  
 DOHWAXCOLOR DOHWAXCOLOR::operator * (DOHWAXCOLOR rhs)
 {
 	DOHWAXCOLOR v;
@@ -82,7 +82,7 @@ DOHWAXCOLOR DOHWAXCOLOR::operator * (DOHWAXCOLOR rhs)
 }
 
 
-// »ö»ó ½ºÄ®¶ó °ö.: 
+// ìƒ‰ìƒ ìŠ¤ì¹¼ë¼ ê³±.: 
 DOHWAXCOLOR DOHWAXCOLOR::operator * (float rhs)
 {
 	DOHWAXCOLOR v;
@@ -95,7 +95,7 @@ DOHWAXCOLOR DOHWAXCOLOR::operator * (float rhs)
 	return v;
 }
 
-// »ö»ó È¥ÇÕ.¡Ú
+// ìƒ‰ìƒ í˜¼í•©.â˜…
 DOHWAXCOLOR DOHWAXCOLOR::operator + (DOHWAXCOLOR rhs)
 {
 	DOHWAXCOLOR v;
@@ -108,7 +108,7 @@ DOHWAXCOLOR DOHWAXCOLOR::operator + (DOHWAXCOLOR rhs)
 	return v;
 }
 
-// »ö»ó »¬¼À.¡Ú
+// ìƒ‰ìƒ ëº„ì…ˆ.â˜…
 DOHWAXCOLOR DOHWAXCOLOR::operator - (DOHWAXCOLOR rhs)
 {
 	DOHWAXCOLOR v;
@@ -122,9 +122,9 @@ DOHWAXCOLOR DOHWAXCOLOR::operator - (DOHWAXCOLOR rhs)
 }
 
 
-// GDI ´ëÀÀ Çüº¯È¯
-// float(r, g, b, a) -> DWORD(a, b, g, r) ·Î ÀüÈ¯. (GDI¿ë) 
-// Blue Ã¤³ÎÀÌ 16¹øºñÆ®..ÁÖÀÇ.¡Ú
+// GDI ëŒ€ì‘ í˜•ë³€í™˜
+// float(r, g, b, a) -> DWORD(a, b, g, r) ë¡œ ì „í™˜. (GDIìš©) 
+// Blue ì±„ë„ì´ 16ë²ˆë¹„íŠ¸..ì£¼ì˜.â˜…
 //
 DOHWAXCOLOR::operator DWORD ()
 {
@@ -148,7 +148,7 @@ DOHWAXCOLOR::operator DWORD ()
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 //
-// VECTOR2 :  2¼ººÐ º¤ÅÍ ¿¬»êÀÚ ¿À¹ö·Îµù
+// VECTOR2 :  2ì„±ë¶„ ë²¡í„° ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -181,19 +181,19 @@ DOHWAXVECTOR2::operator DOHWAVECTOR2* ()
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// 2¼ººÐ ¿ÜÀû : ¿ÜÀûÀÇ °á°ú°¡ ¾ç¼ö¸é, 'CCW' .Back-Face Culling ¿¡ »ç¿ë.
-//			  : D3DXVec2CCW ´ëÀÀ
+// 2ì„±ë¶„ ì™¸ì  : ì™¸ì ì˜ ê²°ê³¼ê°€ ì–‘ìˆ˜ë©´, 'CCW' .Back-Face Culling ì— ì‚¬ìš©.
+//			  : D3DXVec2CCW ëŒ€ì‘
 //  
-// 2¼ººÐÀ¸·Î´Â ±¸Á¶ÀûÀ¸·Î ¿ÜÀûÀÌ ºÒ°¡´ÉÇÏ¹Ç·Î 3Â÷¿øÀ¸·Î È®Àå »ç¿ëÇÕ´Ï´Ù. 
-//		v0=(x1,y1,0) ¨ä v1=(x2,y2,0). 
+// 2ì„±ë¶„ìœ¼ë¡œëŠ” êµ¬ì¡°ì ìœ¼ë¡œ ì™¸ì ì´ ë¶ˆê°€ëŠ¥í•˜ë¯€ë¡œ 3ì°¨ì›ìœ¼ë¡œ í™•ìž¥ ì‚¬ìš©í•©ë‹ˆë‹¤. 
+//		v0=(x1,y1,0) â“§ v1=(x2,y2,0). 
 //
-// ¶Ç´Â ¾Æ·¡ ¼ö½ÄÀ» ÂüÁ¶
+// ë˜ëŠ” ì•„ëž˜ ìˆ˜ì‹ì„ ì°¸ì¡°
 //
-// [3¼ººÐ ¿ÜÀû] 
+// [3ì„±ë¶„ ì™¸ì ] 
 // VECTOR3 v;
 // v.x = v0.y * v1.z - v0.z * v1.y;
 // v.y = v0.z * v1.x - v0.x * v1.z;
-// v.z = v0.x * v1.y - v0.y * v1.x; <- 2Â÷¿ø¿¡¼­ »ç¿ëµÇ´Â °ª
+// v.z = v0.x * v1.y - v0.y * v1.x; <- 2ì°¨ì›ì—ì„œ ì‚¬ìš©ë˜ëŠ” ê°’
 //
 float DOHWAXVec2CCW(DOHWAXVECTOR2* v0, DOHWAXVECTOR2* v1)
 {
@@ -206,7 +206,7 @@ float DOHWAXVec2Dot(DOHWAXVECTOR2* v0, DOHWAXVECTOR2* v1)
 	return (v0->x * v1->x + v0->y * v1->y);
 }
 
-//¼±Çü º¸°£
+//ì„ í˜• ë³´ê°„
 float DOHWAXLerp(float start, float end, float t)
 {
 	t = min(max(t, 0), 1);
@@ -216,7 +216,7 @@ float DOHWAXLerp(float start, float end, float t)
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-//  2¼ººÐ º¤ÅÍ : ±æÀÌ ±¸ÇÏ±â.
+//  2ì„±ë¶„ ë²¡í„° : ê¸¸ì´ êµ¬í•˜ê¸°.
 //
 float DOHWAXVec2Length(DOHWAXVECTOR2* v)
 {
@@ -280,17 +280,17 @@ DOHWAXVECTOR4::operator DOHWAXVECTOR2 ()
 
 ////////////////////////////////////////////////////////////////////////////////
 // 
-//	DOHWAXLerp : ¼±Çüº¸°£ : Á¤¼öÇü 
+//	DOHWAXLerp : ì„ í˜•ë³´ê°„ : ì •ìˆ˜í˜• 
 // 
-//	v	º¸°£µÈ °ª
-//	v0	½ÃÀÛ °ª
-//	v1	³¡ °ª
-//	a	º¸°£À² (alpha : 0.0~1.0)
+//	v	ë³´ê°„ëœ ê°’
+//	v0	ì‹œìž‘ ê°’
+//	v1	ë ê°’
+//	a	ë³´ê°„ìœ¨ (alpha : 0.0~1.0)
 
 void DOHWAXLerp(int* v, int v0, int v1, float a)
 {
 	//if (a < 0) a = 0;	if (a > 1) a = 1;
-	a = min(max(a, 0), 1);					//0~1 Á¦ÇÑ
+	a = min(max(a, 0), 1);					//0~1 ì œí•œ
 
 	*v = (int)((float)v0 * (1 - a) + (float)v1 * (a));
 }
@@ -298,17 +298,17 @@ void DOHWAXLerp(int* v, int v0, int v1, float a)
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// DOHWAXLerp »ö»ó ¼±Çüº¸°£.
+// DOHWAXLerp ìƒ‰ìƒ ì„ í˜•ë³´ê°„.
 //
 // 
-//	c	º¸°£µÈ »ö»ó
-//	c0	½ÃÀÛ »ö
-//	c1	³¡ »ö
-//	a	º¸°£À² (alpha : 0.0~1.0)
+//	c	ë³´ê°„ëœ ìƒ‰ìƒ
+//	c0	ì‹œìž‘ ìƒ‰
+//	c1	ë ìƒ‰
+//	a	ë³´ê°„ìœ¨ (alpha : 0.0~1.0)
 //
-void DOHWAXLerp(DOHWAXCOLOR* c, DOHWAXCOLOR c0, DOHWAXCOLOR c1, float a)  //¡Ú
+void DOHWAXLerp(DOHWAXCOLOR* c, DOHWAXCOLOR c0, DOHWAXCOLOR c1, float a)  //â˜…
 {
-	a = min(max(a, 0), 1);					//0~1 Á¦ÇÑ
+	a = min(max(a, 0), 1);					//0~1 ì œí•œ
 
 	*c = c0 * (1 - a) + c1 * (a);
 }
@@ -318,13 +318,13 @@ void DOHWAXLerp(DOHWAXCOLOR* c, DOHWAXCOLOR c0, DOHWAXCOLOR c1, float a)  //¡Ú
 /////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////
 //
-//	Çà·Ä
+//	í–‰ë ¬
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
-//! \brief	º¤ÅÍ-Çà·Ä °ö ÇÔ¼ö. 
+//! \brief	ë²¡í„°-í–‰ë ¬ ê³± í•¨ìˆ˜. 
 //!			Out = v * M;
-//! \todo2	[°úÁ¦] º¤ÅÍ-Çà·Ä °ö ÇÔ¼ö ¸¸µé±â
+//! \todo2	[ê³¼ì œ] ë²¡í„°-í–‰ë ¬ ê³± í•¨ìˆ˜ ë§Œë“¤ê¸°
 //!
 DOHWAXVECTOR4* DOHWAXVec4Transform(DOHWAXVECTOR4* pOut, CONST DOHWAXVECTOR4* pV, CONST DOHWAXMATRIX* pM)
 {
@@ -335,7 +335,7 @@ DOHWAXVECTOR4* DOHWAXVec4Transform(DOHWAXVECTOR4* pOut, CONST DOHWAXVECTOR4* pV,
 	v.z = (pV->x * pM->_13) + (pV->y * pM->_23) + (pV->z * pM->_33) + (pV->w * pM->_43);
 	v.w = (pV->x * pM->_14) + (pV->y * pM->_24) + (pV->z * pM->_34) + (pV->w * pM->_44);
 
-	if (pOut) *pOut = v;		//°á°ú¸¦ ¿ÜºÎ·Î º¹»ç..
+	if (pOut) *pOut = v;		//ê²°ê³¼ë¥¼ ì™¸ë¶€ë¡œ ë³µì‚¬..
 
 	return pOut;
 }
@@ -347,7 +347,7 @@ DOHWAXMATRIX* DOHWAXMatrixIdentity(DOHWAXMATRIX* pOut)
 
 	m._11 = m._22 = m._33 = m._44 = 1;
 
-	if (pOut) *pOut = m;		//°á°ú¸¦ ¿ÜºÎ·Î º¹»ç..
+	if (pOut) *pOut = m;		//ê²°ê³¼ë¥¼ ì™¸ë¶€ë¡œ ë³µì‚¬..
 
 	return pOut;
 }

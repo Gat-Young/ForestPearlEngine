@@ -1,4 +1,4 @@
-#include "FPCameraComponent.h"
+Ôªø#include "FPCameraComponent.h"
 #include "FPGameInstance.h"
 #include "FPGameProjectSetting.h"
 #include "FPAssetManager.h"
@@ -18,7 +18,7 @@ FPCameraComponent::~FPCameraComponent()
 	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
 	CameraList->UnregistRenderList(CamItem);
 
-	//PostProcess Material «ÿ¡¶
+	//PostProcess Material Ìï¥Ï†ú
 	delete PostProcessMaterial;
 	PostProcessMaterial = nullptr;
 }
@@ -59,7 +59,7 @@ void FPCameraComponent::Tick()
 
 void FPCameraComponent::SetPostProcessMaterial(std::string MaterialName)
 {
-	//±‚¡∏ PostProcess Material «ÿ¡¶
+	//Í∏∞Ï°¥ PostProcess Material Ìï¥Ï†ú
 	delete PostProcessMaterial;
 	PostProcessMaterial = nullptr;
 
@@ -67,14 +67,14 @@ void FPCameraComponent::SetPostProcessMaterial(std::string MaterialName)
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	//MakeMaterial¿∫ æ¯¥¬ ¿Ã∏ß¿Ã∏È DefaultMaterial∑Œ ¥Î√º«œπ«∑Œ ¿Ã∏ß¿ª ∏’¿˙ »Æ¿Œ
+	//MakeMaterialÏùÄ ÏóÜÎäî Ïù¥Î¶ÑÏù¥Î©¥ DefaultMaterialÎ°ú ÎåÄÏ≤¥ÌïòÎØÄÎ°ú Ïù¥Î¶ÑÏùÑ Î®ºÏ†Ä ÌôïÏù∏
 	if (!AssetManager->HasMaterialData(MaterialName))
 	{
 		std::cout << "PostProcess Material not loaded: " << MaterialName << "\n";
 		return;
 	}
 
-	//Vertex Shader∞° DefaultQuad2DVertexShader∑Œ ∞Ì¡§µ» PostProcessøÎ Material ª˝º∫
+	//Vertex ShaderÍ∞Ä DefaultQuad2DVertexShaderÎ°ú Í≥†Ï†ïÎêú PostProcessÏö© Material ÏÉùÏÑ±
 	PostProcessMaterial = AssetManager->MakeMaterial(MaterialName, true);
 }
 

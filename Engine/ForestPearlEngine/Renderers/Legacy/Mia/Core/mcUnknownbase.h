@@ -1,16 +1,16 @@
-#pragma once
+ï»¿#pragma once
 
 ////////////////////////////////
-// ½Ã½ºÅÛ / ÇÃ·§Æû Çì´õ
+// ì‹œìŠ¤í…œ / í”Œë«í¼ í—¤ë”
 #include "windows.h"
 
 
 /////////////////////////////////////////////////////////////
 //
-// ¼ÒÇÁÆ®¿ş¾î COM »ó¼ö Á¤ÀÇ
+// ì†Œí”„íŠ¸ì›¨ì–´ COM ìƒìˆ˜ ì •ì˜
 //
 ////////////////////////////////
-// Interface Á¤ÀÇ : VC/COM Àº "combaseapi.h" ¿¡ Á¤ÀÇµÊ
+// Interface ì •ì˜ : VC/COM ì€ "combaseapi.h" ì— ì •ì˜ë¨
 #ifndef interface
 	#define __STRUCT__ struct
 	#define interface __STRUCT__
@@ -19,39 +19,39 @@
 #endif
 
 ////////////////////////////////
-// (DX11 ´ëÀÀ) Interface/GUID °ü·Ã ÀçÁ¤ÀÇ : VC/COM Àº "rpcndr.h" ¿¡ Á¤ÀÇµÊ
-#define MC_IID    const MCID &                                  // ÀÎÅÍÆäÀÌ½º ID, GUID/REFFID ´ëÀÀ
-//#define MC_REFIID const IID &                               // ÀÎÅÍÆäÀÌ½º ID, GUID/REFFID ´ëÀÀ
-//#define MC_DECLSPEC_UUID(x)     __declspec(uuid(x))         //ÀÎÅÍÆäÀÌ½º ID ÄÄÆÄÀÏ·¯ ÁöÁ¤,  COM/DECLSPEC_UUID ´ëÀÀ
-//#define MC_DECLSPEC_NOVTABLE    __declspec(novtable)        //ÀÎÅÍÆäÀÌ½º Á¢±Ù(»ı¼º)Á¦ÇÑ ÄÄÆÄÀÏ·¯ ¿É¼Ç ¿É¼Ç ¼³Á¤, COM/DECLSPEC_NOVTABLE ´ëÀÀ
+// (DX11 ëŒ€ì‘) Interface/GUID ê´€ë ¨ ì¬ì •ì˜ : VC/COM ì€ "rpcndr.h" ì— ì •ì˜ë¨
+#define MC_IID    const MCID &                                  // ì¸í„°í˜ì´ìŠ¤ ID, GUID/REFFID ëŒ€ì‘
+//#define MC_REFIID const IID &                               // ì¸í„°í˜ì´ìŠ¤ ID, GUID/REFFID ëŒ€ì‘
+//#define MC_DECLSPEC_UUID(x)     __declspec(uuid(x))         //ì¸í„°í˜ì´ìŠ¤ ID ì»´íŒŒì¼ëŸ¬ ì§€ì •,  COM/DECLSPEC_UUID ëŒ€ì‘
+//#define MC_DECLSPEC_NOVTABLE    __declspec(novtable)        //ì¸í„°í˜ì´ìŠ¤ ì ‘ê·¼(ìƒì„±)ì œí•œ ì»´íŒŒì¼ëŸ¬ ì˜µì…˜ ì˜µì…˜ ì„¤ì •, COM/DECLSPEC_NOVTABLE ëŒ€ì‘
 //#define MC_MIDL_INTERFACE(x)    struct MC_DECLSPEC_UUID(x) MC_DECLSPEC_NOVTABLE
 ////#define MC_INTERFACE            struct MC_DECLSPEC_NOVTABLE
 //#define MC_INTERFACE(x)         struct MC_DECLSPEC_UUID(x) MC_DECLSPEC_NOVTABLE
 
 ////////////////////////////////
-// (DX9 ´ëÀÀ) Interface/GUID °ü·Ã ÀçÁ¤ÀÇ : VC/COM Àº "combaseapi.h" ¿¡ Á¤ÀÇµÊ
+// (DX9 ëŒ€ì‘) Interface/GUID ê´€ë ¨ ì¬ì •ì˜ : VC/COM ì€ "combaseapi.h" ì— ì •ì˜ë¨
 #define MC_DECLARE_INTERFACE(iface)                interface MC_DECLSPEC_NOVTABLE iface
 #define MC_DECLARE_INTERFACE_(iface, baseiface)    interface MC_DECLSPEC_NOVTABLE iface : public baseiface
 
 ////////////////////////////////
-// (DX9/11) ÀÎÅÍÆäÀÌ½º Á¤ÀÇ ¸ÅÅ©·Î
+// (DX9/11) ì¸í„°í˜ì´ìŠ¤ ì •ì˜ ë§¤í¬ë¡œ
 #define BEGIN_INTERFACE
 #define END_INTERFACE
 
 ////////////////////////////////
-// SW-COM È£Ãâ ±Ô¾à, COM/STDMETHODCALLTYPE ´ëÀÀ (__stcall : Win32 API ±âº» È£Ãâ±Ô¾à)
+// SW-COM í˜¸ì¶œ ê·œì•½, COM/STDMETHODCALLTYPE ëŒ€ì‘ (__stcall : Win32 API ê¸°ë³¸ í˜¸ì¶œê·œì•½)
 #define MC_STDMETHODCALLTYPE    __stdcall
 #define MC_STDMETHOD(method)    virtual int method
 
 ////////////////////////////////
-// ¸Ş¼Òµå ¼ø¼ö °¡»óÇÔ¼ö Ç¥½Ã¿ë
+// ë©”ì†Œë“œ ìˆœìˆ˜ ê°€ìƒí•¨ìˆ˜ í‘œì‹œìš©
 #ifndef pure
 	#define pure =0
 #endif
 
 /////////////////////////////////////////////////////////////
 //
-// mcUnKnown : Mia SWR ÃÖ»óÀ§ ÀÎÅÍÆäÀÌ½º
+// mcUnKnown : Mia SWR ìµœìƒìœ„ ì¸í„°í˜ì´ìŠ¤
 //
 mcinterface mcIUnknown
 {
@@ -64,7 +64,7 @@ mcinterface mcIUnknown
 /////////////////////////////////////////////////////////////
 //
 // mcGetClassObject
-// : ÀÎÅÍÆäÀÌ½º¿Í ¿¬°áµÈ ½ÇÁ¦ ±¸Çö Å¬·¡½º °´Ã¼¸¦ È¹µæ
+// : ì¸í„°í˜ì´ìŠ¤ì™€ ì—°ê²°ëœ ì‹¤ì œ êµ¬í˜„ í´ë˜ìŠ¤ ê°ì²´ë¥¼ íšë“
 //
 template<class T>
 T* mcGetClassObject(mcIUnknown* ypInterface)

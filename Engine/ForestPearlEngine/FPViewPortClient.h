@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPGameInstanceSubSystem.h"
 #include <vector>
 
@@ -23,7 +23,7 @@ class FPViewPortClient : public FPGameInstanceSubSystem
 {
 	private:
 
-		//ViewPort°¡ µé¾î ÀÖ´Â ¹è¿­ (¿©·¯°³ÀÎ °æ¿ì ´ëÀÀ)
+		//ViewPortê°€ ë“¤ì–´ ìˆëŠ” ë°°ì—´ (ì—¬ëŸ¬ê°œì¸ ê²½ìš° ëŒ€ì‘)
 		std::vector<FPViewPort*> ViewPortArray[static_cast<size_t>(FPViewPortName::FPViewPort_MAX_SIZE)];
 
 	public:

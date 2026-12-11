@@ -1,11 +1,11 @@
-#include "FPAGameMode.h"
+ï»¿#include "FPAGameMode.h"
 #include "FPWorld.h"
 
 void FPAGameMode::Initialize()
 {
 	for (std::string ControllerName : ControllerList)
 	{
-		//°ÔÀÓ¿¡ »ç¿ëÇÒ ÄÁÆ®·Ñ·¯ ¿ÀºêÁ§Æ®¸¦ ¸¸µç´Ù.
+		//ê²Œìž„ì— ì‚¬ìš©í•  ì»¨íŠ¸ë¡¤ëŸ¬ ì˜¤ë¸Œì íŠ¸ë¥¼ ë§Œë“ ë‹¤.
 		GameController.push_back(GetWorld()->CreateClassInstnce<FPAController>(ControllerName));
 		GameController.back()->SetOuter(this);
 		GameController.back()->Initialize();

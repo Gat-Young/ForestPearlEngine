@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPRHITypes.h"
 #include <stack>
 
@@ -32,7 +32,7 @@ class FPRHIDevice
         virtual HRESULT SetStreamSource(UINT StreamNumber, FPRHIVertexBuffer* pStreamData, UINT OffsetInBytes, UINT Stride) = 0;
         virtual HRESULT SetFVF(DWORD FVF) = 0;
 
-        //³ªÁß¿¡ ²À ¼öÁ¤
+        //ë‚˜ì¤‘ì— ê¼­ ìˆ˜ì •
         virtual HRESULT SetTransform(FPRHITRANSFORMSTATETYPE State, FPRHITRANSFORMMATRIX* pMatrix) = 0;
 
 };
@@ -45,5 +45,5 @@ class FPRHI
 
 };
 
-//RHI »ı¼º ÇÔ¼ö
+//RHI ìƒì„± í•¨ìˆ˜
 FPRHI* CreateRHI(UINT DeviceVersion);

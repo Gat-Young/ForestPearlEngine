@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPGizmoRenderProxyList.h"
 #include "FPPrimitiveComponent.h"
 #include "FPMaterial.h"
@@ -15,7 +15,7 @@ class FPGizmoComponent : public FPPrimitiveComponent
 	protected:
 		std::string GizmoMeshPath;
 
-		//°ªÀÌ Å¬¼ö·Ï ¸ÕÀú ±×·ÁÁü(ÀÛÀ» ¼ö·Ï ¾ÕÀ¸·Î ±×·ÁÁü)
+		//ê°’ì´ í´ìˆ˜ë¡ ë¨¼ì € ê·¸ë ¤ì§(ì‘ì„ ìˆ˜ë¡ ì•ìœ¼ë¡œ ê·¸ë ¤ì§)
 		int Priority = 0;
 		bool isActive = true;
 

@@ -1,11 +1,11 @@
-#pragma once
+ï»¿#pragma once
 #include <Windows.h>
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//'µµ'->'¶óµð¾È' À¸·Î º¯°æ ¸ÞÅ©·Î.
+//'ë„'->'ë¼ë””ì•ˆ' ìœ¼ë¡œ ë³€ê²½ ë©”í¬ë¡œ.
 // pi : 180 = r : 1 
-// r = pi / 180      Áï  1 ¶óµð¾È : 0.017444444444444444
+// r = pi / 180      ì¦‰  1 ë¼ë””ì•ˆ : 0.017444444444444444
 
 #define DOHWA_PI   3.141592f
 #define DOHWAToRadian(a)  (a/180.0f * DOHWA_PI)
@@ -14,20 +14,20 @@
 
 ////////////////////////////////////////////////////////////////////////////
 //
-// º¤ÅÍ µ¥ÀÌÅÍ
+// ë²¡í„° ë°ì´í„°
 // 
-//  ¸â¹öµ¥ÀÌÅÍ¸¦ Çàº¤ÅÍ·Î ³ª¿­ÇßÁö¸¸,
-//  º¤ÅÍ/Çà·Ä ¿¬»ê½Ã¿¡´Â ¿­º¤ÅÍ·Î Ã³¸®µÊ
+//  ë©¤ë²„ë°ì´í„°ë¥¼ í–‰ë²¡í„°ë¡œ ë‚˜ì—´í–ˆì§€ë§Œ,
+//  ë²¡í„°/í–‰ë ¬ ì—°ì‚°ì‹œì—ëŠ” ì—´ë²¡í„°ë¡œ ì²˜ë¦¬ë¨
 //
 ///////////////////////////////////////////////////////////////////////////
 
-// 2¼ººÐ º¤ÅÍ ±¸Á¶Ã¼
+// 2ì„±ë¶„ ë²¡í„° êµ¬ì¡°ì²´
 struct DOHWAVECTOR2
 {
 	float x, y;
 };
 
-//DOHWAVECTOR2 ÀÏ¹Ý ±¸Á¶Ã¼ + »ý¼ºÀÚ/¿¬»êÀÚ ¿À¹ö·Îµù
+//DOHWAVECTOR2 ì¼ë°˜ êµ¬ì¡°ì²´ + ìƒì„±ìž/ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 class DOHWAXVECTOR2 : public DOHWAVECTOR2
 {
 public:
@@ -38,7 +38,7 @@ public:
 	DOHWAXVECTOR2(float _x, float _y) { x = _x;  y = _y; }
 	DOHWAXVECTOR2(const DOHWAVECTOR2& v) { x = v.x;  y = v.y; }
 
-	//¿¬»êÀÚ ¿À¹ö·Îµù
+	//ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 	DOHWAXVECTOR2 operator + (DOHWAXVECTOR2 rhs);
 	DOHWAXVECTOR2 operator - (DOHWAXVECTOR2 rhs);
 	operator DOHWAVECTOR2* ();
@@ -47,23 +47,23 @@ public:
 	operator POINT() { return POINT{ (LONG)x, (LONG)y }; }
 };
 
-//2¼ººÐ ¿ÜÀû
+//2ì„±ë¶„ ì™¸ì 
 float DOHWAXVec2CCW(DOHWAXVECTOR2* v0, DOHWAXVECTOR2* v1);
 
-//2¼ººÐ Dot
+//2ì„±ë¶„ Dot
 float DOHWAXVec2Dot(DOHWAXVECTOR2* v0, DOHWAXVECTOR2* v1);
 
-//2¼ººÐ º¤ÅÍ ±æÀÌ ±¸ÇÏ±â
+//2ì„±ë¶„ ë²¡í„° ê¸¸ì´ êµ¬í•˜ê¸°
 float B3YXVec2Length(DOHWAXVECTOR2* v);			
 float B3YXVec2Length(float x, float y);			
 
-//3¼ººÐ º¤ÅÍ ±¸Á¶Ã¼
+//3ì„±ë¶„ ë²¡í„° êµ¬ì¡°ì²´
 struct DOHWAVECTOR3
 {
 	float x, y, z;
 };
 
-//DOHWAVECTOR3 ÀÏ¹Ý ±¸Á¶Ã¼ + »ý¼ºÀÚ/¿¬»êÀÚ ¿À¹ö·Îµù
+//DOHWAVECTOR3 ì¼ë°˜ êµ¬ì¡°ì²´ + ìƒì„±ìž/ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 class DOHWAXVECTOR3 : public DOHWAVECTOR3
 {
 public:
@@ -75,20 +75,20 @@ public:
 	DOHWAXVECTOR3(const DOHWAVECTOR3& v) { x = v.x;  y = v.y;  z = v.z; }
 	DOHWAXVECTOR3(const class DOHWAXVECTOR4& v);
 
-	//¿¬»êÀÚ ¿À¹ö·Îµù
+	//ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 	operator DOHWAXVECTOR2();
 };
 
-//Àü¿ª ¿¬»êÀÚ ¿À¹ö·Îµù
+//ì „ì—­ ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 DOHWAXVECTOR3  operator - (DOHWAXVECTOR3 rhs);
 
-//4¼ººÐ º¤ÅÍ ±¸Á¶Ã¼
+//4ì„±ë¶„ ë²¡í„° êµ¬ì¡°ì²´
 struct DOHWAVECTOR4
 {
 	float x, y, z, w;
 };
 
-//DOHWAVECTOR4 ÀÏ¹Ý ±¸Á¶Ã¼ + »ý¼ºÀÚ/¿¬»êÀÚ ¿À¹ö·Îµù
+//DOHWAVECTOR4 ì¼ë°˜ êµ¬ì¡°ì²´ + ìƒì„±ìž/ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 class DOHWAXVECTOR4 : public DOHWAVECTOR4
 {
 public:
@@ -99,18 +99,18 @@ public:
 	DOHWAXVECTOR4(const DOHWAVECTOR4& v) { x = v.x;  y = v.y;  z = v.z; w = v.w; }
 	DOHWAXVECTOR4(const DOHWAVECTOR3& v) { x = v.x; y = v.y; z = v.z; w = 1; }
 
-	//¿¬»êÀÚ ¿À¹ö·Îµù
+	//ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©
 	DOHWAXVECTOR4 operator = (const DOHWAXVECTOR3& rhs);
 	operator DOHWAXVECTOR2();
 };
 
-// º¤ÅÍ-Çà·Ä °ö ÇÔ¼ö. <Dohwa> Out = v * M; ¡Ú
+// ë²¡í„°-í–‰ë ¬ ê³± í•¨ìˆ˜. <Dohwa> Out = v * M; â˜…
 DOHWAXVECTOR4* DOHWAXVec4Transform(DOHWAXVECTOR4* pOut, CONST DOHWAXVECTOR4* pV, CONST class DOHWAXMATRIX* pM);
 
 ////////////////////////////////////////////////////////////////////////////////
 // 
 // DOHWAMATRIX 
-// Çà·Ä ±¸Á¶Ã¼
+// í–‰ë ¬ êµ¬ì¡°ì²´
 //
 struct DOHWAMATRIX
 {
@@ -132,16 +132,16 @@ struct DOHWAMATRIX
 ////////////////////////////////////////////////////////////////////////////////
 // 
 // DOHWAXMATRIX 
-// Çà·Ä Å¬·¡½º
+// í–‰ë ¬ í´ëž˜ìŠ¤
 // 
-// DX Çà·Ä Å¬·¡½º¸¦ Âü°íÇÏ¿© ÇÊ¿äÇÑ ±â´ÉÀ» ±¸ÇöÇÏ½Ê½Ã¿À.
+// DX í–‰ë ¬ í´ëž˜ìŠ¤ë¥¼ ì°¸ê³ í•˜ì—¬ í•„ìš”í•œ ê¸°ëŠ¥ì„ êµ¬í˜„í•˜ì‹­ì‹œì˜¤.
 // [D3DXMATRIX](https://learn.microsoft.com/en-us/windows/win32/direct3d9/d3dxmatrix)
 // [XMMATRIX](https://learn.microsoft.com/en-us/windows/win32/api/directxmath/ns-directxmath-xmmatrix)
 //
 class DOHWAXMATRIX : public DOHWAMATRIX
 {
 public:
-	//4X4 Çà·Ä ±â´É Ãß°¡....(ÇÊ¿ä½Ã)(°úÁ¦) ¡Ú 
+	//4X4 í–‰ë ¬ ê¸°ëŠ¥ ì¶”ê°€....(í•„ìš”ì‹œ)(ê³¼ì œ) â˜… 
 
 public:
 	DOHWAXMATRIX() {}
@@ -163,7 +163,7 @@ public:
 		_41 = m41; _42 = m42; _43 = m43; _44 = m44;
 	}
 
-	//¿¬»êÀÚ ¿À¹ö·Îµùµµ ÇÊ¿äÇÕ´Ï´Ù.(ÇÊ¿ä½Ã)(°úÁ¦) ¡Ú
+	//ì—°ì‚°ìž ì˜¤ë²„ë¡œë”©ë„ í•„ìš”í•©ë‹ˆë‹¤.(í•„ìš”ì‹œ)(ê³¼ì œ) â˜…
 
     DOHWAXMATRIX operator * (const DOHWAXMATRIX& rhs);
 
@@ -171,14 +171,14 @@ public:
 typedef DOHWAXMATRIX MATRIX;
 
 
-//Çà·Ä ´ÜÀ§È­(ÃÊ±âÈ­) ÇÔ¼ö <DX> Out = I. 
+//í–‰ë ¬ ë‹¨ìœ„í™”(ì´ˆê¸°í™”) í•¨ìˆ˜ <DX> Out = I. 
 //D3DXMATRIX* D3DXMatrixIdentity ( D3DXMATRIX *pOut );
-//Çà·Ä ´ÜÀ§È­(ÃÊ±âÈ­) ÇÔ¼ö <DOHWA> Out = I. ¡Ú
+//í–‰ë ¬ ë‹¨ìœ„í™”(ì´ˆê¸°í™”) í•¨ìˆ˜ <DOHWA> Out = I. â˜…
 DOHWAXMATRIX* DOHWAXMatrixIdentity(DOHWAXMATRIX* pOut);
 
 #define Radian(degree) (degree * 3.141592f / 180.0f)
 
-//¸ðµ¨¸µ Çà·ÄÀ» À§ÇÑ ¼öÇÐ ÇÔ¼ö
+//ëª¨ë¸ë§ í–‰ë ¬ì„ ìœ„í•œ ìˆ˜í•™ í•¨ìˆ˜
 void DOHWAXMatrixScale(DOHWAXMATRIX* Matrix, float Scale[3]);
 
 //Pitch
@@ -195,12 +195,12 @@ void DOHWAXMatrixRotation(DOHWAXMATRIX* Matrix, float Rotation[3]);
 void DOHWAXMatrixTransform(DOHWAXMATRIX* Matrix, float Transform[3]);
 
 
-//¼±Çü º¸°£
+//ì„ í˜• ë³´ê°„
 float DOHWAXLerp(float start, float end, float t);
 
 ////////////////////////////////////////////////////////////////////////////
 //
-// ÄÃ·¯ ±¸Á¶Ã¼
+// ì»¬ëŸ¬ êµ¬ì¡°ì²´
 // 
 struct DOHWACOLOR4
 {
@@ -218,19 +218,19 @@ public:
 	//float r, g, b, a;
 
 public:
-	DOHWAXCOLOR() { r = g = b = 0; a = 1.0f; }	//±âº»»ö (0,0,0,a=1) 
+	DOHWAXCOLOR() { r = g = b = 0; a = 1.0f; }	//ê¸°ë³¸ìƒ‰ (0,0,0,a=1) 
 	DOHWAXCOLOR(float _r, float _g, float _b, float _a = 1) { r = _r; g = _g; b = _b; a = _a; }
 	DOHWAXCOLOR(BYTE _r, BYTE _g, BYTE _b, BYTE _a);						
 	DOHWAXCOLOR(DWORD col);		
 
-	DOHWAXCOLOR operator* (DOHWAXCOLOR rhs);		//»ö»ó Ã¤³Îº° °ö.¡Ú
-	DOHWAXCOLOR operator* (float rhs);				//»ö»ó ½ºÄ®¶ó °ö.¡Ú
-	DOHWAXCOLOR operator+ (DOHWAXCOLOR rhs);		//»ö»ó µ¡¼À (Ã¤³Îº°)¡Ú
-	DOHWAXCOLOR operator- (DOHWAXCOLOR rhs);		//»ö»ó »¬¼À (Ã¤³Îº°)¡Ú
-	operator DWORD ();								//DWORD Çüº¯È¯.¡Ú
+	DOHWAXCOLOR operator* (DOHWAXCOLOR rhs);		//ìƒ‰ìƒ ì±„ë„ë³„ ê³±.â˜…
+	DOHWAXCOLOR operator* (float rhs);				//ìƒ‰ìƒ ìŠ¤ì¹¼ë¼ ê³±.â˜…
+	DOHWAXCOLOR operator+ (DOHWAXCOLOR rhs);		//ìƒ‰ìƒ ë§ì…ˆ (ì±„ë„ë³„)â˜…
+	DOHWAXCOLOR operator- (DOHWAXCOLOR rhs);		//ìƒ‰ìƒ ëº„ì…ˆ (ì±„ë„ë³„)â˜…
+	operator DWORD ();								//DWORD í˜•ë³€í™˜.â˜…
 };
 typedef DOHWAXCOLOR COLOR;
 
-//¼±Çüº¸°£ (Linear Interpolation) ÇÔ¼ö 
+//ì„ í˜•ë³´ê°„ (Linear Interpolation) í•¨ìˆ˜ 
 void  DOHWAXLerp(int* v, int v0, int v1, float a);
-void  DOHWAXLerp(DOHWAXCOLOR* c, DOHWAXCOLOR c0, DOHWAXCOLOR c1, float a);	//»ö»ó(DOHWAXCOLOR)
+void  DOHWAXLerp(DOHWAXCOLOR* c, DOHWAXCOLOR c0, DOHWAXCOLOR c1, float a);	//ìƒ‰ìƒ(DOHWAXCOLOR)

@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <vector>
 #include <cassert>
 
@@ -18,11 +18,11 @@ struct FPConstantBufferRenderData
 
 namespace FPConstantBufferRenderDataUtil
 {
-	//CustomÇÑ »ó¼ö ¹öÆÛ°¡ ÀÖ´Ù¸é »ı¼ºÀÚ¿¡¼­ È£Ãâ
+	//Customí•œ ìƒìˆ˜ ë²„í¼ê°€ ìˆë‹¤ë©´ ìƒì„±ìì—ì„œ í˜¸ì¶œ
 	template<typename T>
 	void AddConstantBuffer(FPConstantBufferRenderData& RenderData, unsigned int Slot, const T& Data)
 	{
-		//memcpy ÇÏ±â ¾ÈÀüÇÑÁö È®ÀÎ
+		//memcpy í•˜ê¸° ì•ˆì „í•œì§€ í™•ì¸
 		static_assert(std::is_trivially_copyable_v<T>);
 
 		const size_t Offset = RenderData.Buffer.size();
@@ -35,20 +35,20 @@ namespace FPConstantBufferRenderDataUtil
 		RenderData.ConstantBuffers.push_back({ Slot, Offset, Size });
 	};
 
-	//CustomÇÔ »ó¼ö ¹öÆÛ¸¦ ¾÷µ¥ÀÌÆ® ÇØ¾ßÇÑ´Ù¸é UpdateMaterial¿¡¼­ È£Ãâ
+	//Customí•¨ ìƒìˆ˜ ë²„í¼ë¥¼ ì—…ë°ì´íŠ¸ í•´ì•¼í•œë‹¤ë©´ UpdateMaterialì—ì„œ í˜¸ì¶œ
 	template<typename T>
 	void UpdateConstantBuffer(FPConstantBufferRenderData& RenderData, unsigned int Slot, const T& Data)
 	{
-		//memcpy ÇÏ±â ¾ÈÀüÇÑÁö È®ÀÎ
+		//memcpy í•˜ê¸° ì•ˆì „í•œì§€ í™•ì¸
 		static_assert(std::is_trivially_copyable_v<T>);
 
 		const size_t Offset = RenderData.ConstantBuffers[Slot].Offset;
 		const size_t Size = RenderData.ConstantBuffers[Slot].Size;
 
-		// µî·ÏµÈ CB Å©±â¿Í ½ÇÁ¦ ±¸Á¶Ã¼ Å©±â°¡ °°ÀºÁö È®ÀÎ
+		// ë“±ë¡ëœ CB í¬ê¸°ì™€ ì‹¤ì œ êµ¬ì¡°ì²´ í¬ê¸°ê°€ ê°™ì€ì§€ í™•ì¸
 		assert(Size == sizeof(T));
 
-		// Buffer ¹üÀ§ È®ÀÎ
+		// Buffer ë²”ìœ„ í™•ì¸
 		assert(Offset + Size <= RenderData.Buffer.size());
 
 		std::memcpy(RenderData.Buffer.data() + Offset, &Data, Size);

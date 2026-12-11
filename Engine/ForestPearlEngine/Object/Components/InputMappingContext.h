@@ -1,5 +1,5 @@
 #pragma once
-#include <map>
+#include <unordered_map>
 #include <string>
 #include <set>
 #include "../../Systems/KeyStateEnum.h"
@@ -30,12 +30,12 @@ typedef unsigned short USHORT;
 class FPInputMappingContext
 {
 public:
-	void AddMappingKey(std::string IAName, USHORT VKey, FModifyInfo MappingInfo);
+	void AddMappingKey(const std::string& IAName, USHORT VKey, FModifyInfo MappingInfo);
 	bool SearchMappingInfo(USHORT VKey, std::string& IAName, FModifyInfo& OutMappingInfo);
 	bool GetMappedKeys(const std::string& IAName, std::set<USHORT>& MappedKeys);
 	//void RemoveMappingKey(USHORT VKey);
 
 private:
-	std::map<USHORT/*Key*/, std::pair<std::string, FModifyInfo>> MappingKeys;
+	std::unordered_map<USHORT/*Key*/, std::pair<std::string, FModifyInfo>> MappingKeys;
 };
 

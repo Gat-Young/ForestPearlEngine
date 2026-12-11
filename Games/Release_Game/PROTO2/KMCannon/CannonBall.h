@@ -60,4 +60,6 @@ public:
 
 	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
 	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
+	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
+	static float GetGravity();
 };

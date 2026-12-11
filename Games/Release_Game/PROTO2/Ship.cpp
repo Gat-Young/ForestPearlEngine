@@ -190,6 +190,8 @@ void Ship::Initialize()
 	PlayerCamera = new FPCameraComponent(this);
 	PlayerCamera->SetupAttachment(SpringArm);
 
+	Aim.Init(this, RootComponent);	//타겟 구슬 4개 (배 자식, 회전은 안 따라감)
+
 	FPAController* Controller = GetWorld()->GetController(0);
 
 	if (Controller == nullptr)
@@ -197,7 +199,7 @@ void Ship::Initialize()
 
 	Controller->GetInputComponent().BindMethod("IA_SetMoveTriangel", this, EKeyState::Pressed, &Ship::Move);
 
-	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (화살표 · 휠 · Tab · F9)
+	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (화살표 · 휠 · 오른Shift + T · F9)
 	Input_KMCannon::Setup(Controller->GetInputComponent(), this, &Ship::CannonInput);	//대포 키 등록 + 연결 (Enter + 1 ~ 6)
 	Weapons.Init(GetWorld());
 	Controller->Possess(this);
@@ -231,7 +233,10 @@ void Ship::Tick()
 	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
 	UpdateShipSwitch();
 	UpdateCameraSave();
-	Aim.Update();
+	{
+		FPVector3 Cam = PlayerCamera->GetComponentLocation();
+		Aim.Update(GetWorld()->GetGameTimer()->DeltaTime(), Cam, CameraPivot->GetComponentLocation() - Cam);
+	}
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	//  X : 정지 상태 (W 누르면 Move 에서 풀림)
@@ -299,6 +304,11 @@ void Ship::Move(FInputValue Value)
 {
 	// 왼Ctrl 누르는 동안엔 W A S D 가 회전 중심 조정용 (Ship::AdjustPivot) → 배 안 움직임
 	if (IsKeyHeld(VK_LCONTROL))
+	{
+		return;
+	}
+	// 조준 중(타겟 · 혼합 모드 + 왼Shift)엔 W A S D 가 타겟 이동 (PlayerAim) → 배 안 움직임
+	if (Aim.IsAiming())
 	{
 		return;
 	}
@@ -376,6 +386,12 @@ void Ship::ToggleMouseLookButton(FInputValue Value)
 void Ship::TurnCamera(float move_x, float move_y)
 {
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
+	// 조준 중엔 카메라 고정 (화살표 · 마우스 모두 여기로 옴)
+	if (Aim.IsAiming())
+	{
+		return;
+	}
+
 	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
@@ -440,6 +456,11 @@ void Ship::AdjustPivot(float DeltaTime)
 }
 void Ship::ToggleCameraMode(FInputValue Value)
 {
+	// 오른Shift + T 일 때만 (T 만 누르면 무시)
+	if (!IsKeyHeld(VK_RSHIFT))
+	{
+		return;
+	}
 	// 모드만 바꿈 (화살표 회전 방향 · V + 숫자 위치 표가 바뀜). 카메라 위치는 V + 숫자 로
 	CameraMode = (CameraMode == ECameraMode::ThirdPerson) ? ECameraMode::FirstPerson : ECameraMode::ThirdPerson;
 }
@@ -538,7 +559,15 @@ void Ship::CannonInput(FInputValue Value)
 	}
 
 	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
-	int Count = Input_KMCannon::OnKeyDown(Weapons, GetLookTarget());
+	int Count = 0;
+	if (Aim.FiresAtTarget() && IsKeyHeld(VK_SPACE))	//타겟 모드, 또는 혼합 모드 + 왼Shift
+	{
+		Count = (std::max)(0, Model->FireTarget(Aim.GetTarget()));
+	}
+	else
+	{
+		Count = Input_KMCannon::OnKeyDown(Weapons, GetLookTarget());
+	}
 	if (Mode != nullptr)
 	{
 		Mode->OnShot(Count);

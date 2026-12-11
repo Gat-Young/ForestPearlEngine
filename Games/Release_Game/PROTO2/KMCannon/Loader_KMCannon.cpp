@@ -92,6 +92,12 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadMaterial("KM/Sky/Sky_Trapdoor_Material.json", AssetOwner::User);
 	}
 
+	//타겟 구슬 (PlayerAim) : 조명 없이 한 색 + 깊이 0 으로 항상 맨 앞. 안 불러오면 MakeMaterial 이 DefaultMaterial 로 바꿔치기함
+	{
+		AssetLoader->LoadPixelShader("KM/AimMarkPixelShader.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/AimMarkMaterial.json", AssetOwner::User);
+	}
+
 	//배 : Ships.json 의 종류마다 폴더 통째로 (Texture · Material · StaticMesh/KM/<id>/)
 	//  배 추가 = 폴더 넣고 Ships.json 에 한 줄. 코드는 안 고침
 	{

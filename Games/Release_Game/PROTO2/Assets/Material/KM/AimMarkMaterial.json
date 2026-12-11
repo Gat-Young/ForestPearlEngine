@@ -1,0 +1,23 @@
+{
+    "Material": {
+        "Name": "AimMarkMaterial",
+        "VertexShader": "DefaultVertexShader",
+        "PixelShader": "AimMarkPixelShader",
+        "TwoSided": false,
+        "Details": "Opaque",
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [ 1.0, 1.0, 1.0, 1.0 ],
+                    "Material.Diffuse": [ 1.0, 1.0, 1.0, 1.0 ],
+                    "Material.Ambient": [ 1.0, 1.0, 1.0, 1.0 ],
+                    "Material.Specular": [ 0.0, 0.0, 0.0, 1.0 ],
+                    "Material.Roughness": [ 1.0, 1.0, 1.0, 1.0 ],
+                    "Material.Emissive": [ 0.0, 0.0, 0.0, 0.0 ]
+                }
+            }
+        ]
+    }
+}

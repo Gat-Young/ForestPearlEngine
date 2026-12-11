@@ -126,7 +126,7 @@ public:
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
 	void AdjustPivot(float DeltaTime);	// 왼Ctrl + QWEASD 로 회전 중심 이동
 
-	// 카메라 모드 (Tab 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
+	// 카메라 모드 (오른Shift + T 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::FirstPerson;
 	float CameraTurnSign[2] = { 1.0f, -1.0f };	// 화살표 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
 	void ToggleCameraMode(FInputValue Value);
@@ -159,6 +159,6 @@ public:
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지
-	PlayerAim Aim;							// 발사 모드 (오른Shift + T 순환, Q 누르는 동안 화면 중심)
+	PlayerAim Aim;							// 발사 모드 (Tab 순환, Q 누르는 동안 화면 중심)
 	void CannonInput(FInputValue Value);	// 숫자 키 → KMGameMode::OnKey (P+숫자 · Enter) → V+숫자 = 카메라 위치 → 쏠 수 있는 상태면 Input_KMCannon::OnKeyDown(Weapons)
 };

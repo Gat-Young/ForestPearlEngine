@@ -23,7 +23,7 @@ struct FPVector3;
 //    Enter 만                : 아무것도 안 함 (로비 · 결과에서는 KMGameMode::OnKey 가 먼저 가져감)
 //    P 누른 채 1 ~ 7         : 게임 상태 강제 SET (KMGameMode::OnKey). 7 은 이것만 씀 (발사 표에 없음)
 //
-//  카메라 키 (F9 · Tab · 휠 · W A S D) 는 Input_Camera 에서
+//  카메라 키 (F9 · 오른Shift + T · 휠 · W A S D) 는 Input_Camera 에서
 //
 //  ※ 엔진은 키 하나에 액션 하나 (먼저 등록한 것이 이김) → 다른 곳에서 Enter · 1 ~ 6 을 쓰면 안 됨
 //     V + 숫자 (카메라 위치) 는 이 액션으로 들어온 걸 Ship::CannonInput 이 먼저 가로챔

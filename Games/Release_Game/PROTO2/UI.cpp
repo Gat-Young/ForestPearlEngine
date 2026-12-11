@@ -127,6 +127,22 @@ void UI::ShowAim()
 	float Deg = atan2f(L.x, L.z) * 180.0f / 3.14159265f;
 	const TCHAR* Dir = (fabsf(Deg) <= 45.0f) ? _T("앞") : (fabsf(Deg) >= 135.0f) ? _T("뒤") : (Deg < 0) ? _T("왼쪽") : _T("오른쪽");
 
+	if (PlayerShip->Aim.FiresAtTarget())	//타겟 모드, 또는 혼합 모드 + 왼Shift : 타겟 구슬 기준 문구
+	{
+		FPVector3 T = PlayerShip->Aim.GetTarget();
+		FPVector3 TL = Model->ToLocal(T);
+		float TDeg = atan2f(TL.x, TL.z) * 180.0f / 3.14159265f;
+		const TCHAR* Side = (fabsf(TDeg) <= 45.0f) ? _T("앞") : (fabsf(TDeg) >= 135.0f) ? _T("뒤") : (TDeg < 0) ? _T("왼쪽") : _T("오른쪽");
+		FPVector3 H = T - PlayerShip->GetActorTransform().Location;	H.y = 0;
+		int N = Model->CountTargetCannons(T);
+
+		TCHAR text[128];
+		if (N < 0) _stprintf_s(text, _T("조준 [%s]%s %s %.0fm  Space → 베럴 준비 중"), PlayerAim::GetModeName(PlayerShip->Aim.GetMode()), PlayerShip->Aim.IsAiming() ? _T(" 조준중") : _T(""), Side, H.Length());
+		else       _stprintf_s(text, _T("조준 [%s]%s %s %.0fm  Space → %s 뱃전 %d문"), PlayerAim::GetModeName(PlayerShip->Aim.GetMode()), PlayerShip->Aim.IsAiming() ? _T(" 조준중") : _T(""), Side, H.Length(), TL.x < 0 ? _T("왼쪽") : _T("오른쪽"), N);
+		AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
+		return;
+	}
+
 	bool bLeft = false, bRight = false;
 	Model->GetAimSides(Look, bLeft, bRight);
 	const TCHAR* Fire = (bLeft && bRight) ? _T("양쪽 뱃전") : bLeft ? _T("왼쪽 뱃전") : bRight ? _T("오른쪽 뱃전") : _T("쏠 포 없음");

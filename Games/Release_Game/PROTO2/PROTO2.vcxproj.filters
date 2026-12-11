@@ -198,6 +198,7 @@
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\ShipPinnacePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh" />
@@ -230,6 +231,8 @@
     <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePBRPixelShader.json" />
     <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\AimMarkPixelShader.json" />
+    <None Include="Assets\Material\KM\AimMarkMaterial.json" />
     <None Include="Assets\Shader\KM\R8AlbedoPBRPixelShader.json" />
     <None Include="Assets\Shader\KM\ShipPinnacePBRPixelShader.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />

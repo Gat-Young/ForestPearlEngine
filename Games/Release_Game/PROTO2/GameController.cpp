@@ -32,7 +32,7 @@ void GameController::Initialize()
 
 	// 기획 키 배치 (GameFlow.html 3장)
 	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · S 카메라 정면으로)
-	//  카메라 (화살표 · 마우스 · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
+	//  카메라 (화살표 · 마우스 · 휠 · 오른Shift + T · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
 	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'W', ModifyInfoW);
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'A', ModifyInfoA);

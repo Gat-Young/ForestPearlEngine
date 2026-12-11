@@ -6,6 +6,7 @@
 #include "KMCannon/ShipBuoyancy.h"
 #include "KMCannon/ShipWeapons.h"
 #include "KMCannon/PlayerAim.h"
+#include "KMCannon/CameraShake.h"
 #include "KMCannon/KMGameState.h"
 #include <vector>
 
@@ -33,7 +34,7 @@ class Ship : public FPPawn
 {
 private:
 	// 부력 컴포넌트
-	ShipBuoyancy Buoyancy{this};
+	ShipBuoyancy Buoyancy{ this };
 
 	FTransform InitialShipTransform;	// 처음 배 위치·회전·크기
 	FTransform InitialArmTransform;		// 처음 스프링암 상대 위치·회전·크기
@@ -161,4 +162,8 @@ public:
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지
 	PlayerAim Aim;							// 발사 모드 (Tab 순환, Q 누르는 동안 화면 중심)
 	void CannonInput(FInputValue Value);	// 숫자 키 → KMGameMode::OnKey (P+숫자 · Enter) → V+숫자 = 카메라 위치 → 쏠 수 있는 상태면 Input_KMCannon::OnKeyDown(Weapons)
+
+	// 카메라 흔들림 · 피격 표시
+	CameraShake Shake;						// 쏠 때 · 맞을 때 카메라 흔들림
+	void OnHitBy(const FPVector3& FromDir);	// 적 포탄에 맞음 (CannonBall) : 흔들림
 };

@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <vector>
 #include "ForestPearlEngine/FPEffectSystem.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "CannonBall.h"		//AmmoType, SurfaceType
@@ -45,6 +46,8 @@ class CannonFireEffectSystem : public FPEffectSystem
 		{
 			FPVector3 Pos, Dir;
 			float T = 0;			//남은 시간 : > 0 이면 그림
+			float Glow = 0;			//빛번짐 남은 시간 (섬광보다 조금 오래)
+			bool  bDrawn = false;	//한 번이라도 그렸나 : 프레임이 느려도 (FPS 7 이면 한 프레임 0.14초) 최소 한 번은 보이게
 			float Rot = 0;			//정면 별 각도 : 쏠 때마다 다르게
 		};
 
@@ -59,6 +62,10 @@ class CannonFireEffectSystem : public FPEffectSystem
 		FPMaterialInterface* SmokeMaterial = nullptr;
 		FPMaterialInterface* MuzzleFrontMaterial = nullptr;
 		FPMaterialInterface* MuzzleSideMaterial = nullptr;
+		FPMaterialInterface* MuzzleGlowMaterial = nullptr;	//점광원 대신 빛번짐 판 (항상 맨 앞)
+
+		struct ChargeGlow { FPVector3 Pos; float k; };
+		std::vector<ChargeGlow> Charges;		//이번 프레임 발포 예고 빛 (그린 뒤 비움)
 
 		//새 퍼프 한 칸 (빈 칸 없으면 거의 사라진 퍼프를 뺏음) : 모양은 Desc 대로, 속도는 부르는 쪽에서
 		Puff* EmitSmoke(const FPVector3& Pos, const SmokeDesc& Desc);
@@ -71,6 +78,9 @@ class CannonFireEffectSystem : public FPEffectSystem
 
 		//쏜 순간 한 번 : Pos = 총구(월드), Dir = 포신 방향(월드, 정규화). 연기 + 섬광 Billboard
 		void Fire(const FPVector3& Pos, const FPVector3& Dir);
+
+		//발포 예고 : 매 프레임 부름 (안 부르면 사라짐). k = 0 → 1 (쏘기 직전) : 빨간 빛번짐이 점점 커지고 진해짐
+		void Charge(const FPVector3& Pos, float k) { Charges.push_back({ Pos, k }); }
 
 		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로 (표면마다 두 겹). 섬광 빛을 켜야 하면 true
 		bool Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);

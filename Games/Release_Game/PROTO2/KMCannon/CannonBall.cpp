@@ -2,6 +2,7 @@
 #include "CannonFireFX.h"
 #include "ShipModel.h"
 #include "KMGameMode.h"
+#include "../Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 
 #include "ForestPearlEngine/FPSceneComponent.h"
@@ -91,6 +92,7 @@ ShipModel* CannonBall::FindHitShip(const Ball& b)
 
 float CannonBall::GetSpeed(AmmoType Type) { return AMMO[(int)Type].Speed; }
 float CannonBall::GetGravity() { return GRAVITY; }
+float CannonBall::GetWaterY() { return WATER_Y; }
 
 void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type)
 {
@@ -132,8 +134,14 @@ void CannonBall::Tick()
 		b.Pos = b.Pos + b.Vel * dTime;
 
 		//배에 맞음 : 물 · 땅보다 먼저 봄 (배는 수면 위에 떠 있음)
-		if (FindHitShip(b) != nullptr)
+		if (ShipModel* HitShip = FindHitShip(b))
 		{
+			//플레이어 배가 맞음 : 흔들림 + 날아온 방향 표시 (날아온 쪽 = 속도 반대)
+			if (HitShip->GetTeam() == ETeam::Player)
+			{
+				Ship* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+				if (Player != nullptr) Player->OnHitBy(b.Vel * -1.0f);
+			}
 			if (FireFX != nullptr) FireFX->Impact(b.Type, SurfaceType::Ship, b.Pos);
 			KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 			if (Mode != nullptr) Mode->OnHit(b.Team, false);

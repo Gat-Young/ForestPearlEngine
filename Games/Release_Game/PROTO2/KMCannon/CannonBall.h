@@ -62,4 +62,5 @@ public:
 	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
 	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
 	static float GetGravity();
+	static float GetWaterY();	//물 높이 : 착탄 예고 (HitIndicator) 가 같은 값으로 계산
 };

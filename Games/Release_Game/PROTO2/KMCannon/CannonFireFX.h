@@ -40,6 +40,9 @@ class CannonFireFX : public FPActor
 		//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), bLight = 이 자리에 빛도 켬
 		void Fire(const FPVector3& Pos, const FPVector3& Dir, bool bLight = true);
 
+		//발포 예고 빨간 빛 : 쏘기 전 매 프레임 (EffectSystem 에 위임). k = 0 → 1
+		void Charge(const FPVector3& Pos, float k);
+
 		//빛만 켬 (빈 칸, 없으면 가장 오래된 칸) : 일제 사격 때 뱃전 가운데에 한 번
 		void FlashLight(const FPVector3& Pos);
 

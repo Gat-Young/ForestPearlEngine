@@ -57,6 +57,12 @@ void CannonFireFX::Fire(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
 	if (bLight) FlashLight(Pos + Dir * LIGHT_FORWARD);
 }
 
+void CannonFireFX::Charge(const FPVector3& Pos, float k)
+{
+	CannonFireEffectSystem* FireEffect = GetEffect();
+	if (FireEffect != nullptr) FireEffect->Charge(Pos, k);
+}
+
 void CannonFireFX::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos)
 {
 	CannonFireEffectSystem* FireEffect = GetEffect();

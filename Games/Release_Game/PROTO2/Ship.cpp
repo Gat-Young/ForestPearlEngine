@@ -191,6 +191,7 @@ void Ship::Initialize()
 	PlayerCamera->SetupAttachment(SpringArm);
 
 	Aim.Init(this, RootComponent);	//타겟 구슬 4개 (배 자식, 회전은 안 따라감)
+	Shake.Init(PlayerCamera);	//카메라 흔들림 (쏠 때 · 맞을 때)
 
 	FPAController* Controller = GetWorld()->GetController(0);
 
@@ -237,6 +238,7 @@ void Ship::Tick()
 		FPVector3 Cam = PlayerCamera->GetComponentLocation();
 		Aim.Update(GetWorld()->GetGameTimer()->DeltaTime(), Cam, CameraPivot->GetComponentLocation() - Cam);
 	}
+	Shake.Update(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	//  X : 정지 상태 (W 누르면 Move 에서 풀림)
@@ -572,4 +574,13 @@ void Ship::CannonInput(FInputValue Value)
 	{
 		Mode->OnShot(Count);
 	}
+	if (Count > 0)
+	{
+		Shake.OnFire();	// 쏜 반동 : 맞을 때보다 약하고 짧게
+	}
+}
+
+void Ship::OnHitBy(const FPVector3& FromDir)
+{
+	Shake.OnHit();	// 방향 호는 적이 쏠 때 뜸 (ShipModel::Shoot)
 }

@@ -6,6 +6,7 @@
 #include "CannonBall.h"
 #include "ShipWakeFX.h"
 #include "ShipWakeEffectSystem.h"
+#include "HitIndicator.h"
 #include "ShipModel.h"
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include <filesystem>
@@ -35,6 +36,7 @@ void Loader_KMCannon::RegisterClasses()
 	//Custom EffectSystem : 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
 	ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
 	ClassRegistry->RegisterEffectSystem<ShipWakeEffectSystem>("ShipWakeEffectSystem");	//배 물거품 (ShipWakeFX 가 씀)
+	ClassRegistry->RegisterEffectSystem<HitIndicator>("HitIndicator");	//적 포탄 착탄 예고 (ShipModel 이 씀)
 }
 
 //★ 모듈 에셋은 종류별 폴더 안의 KM 하위 폴더에 있음 (Assets/Texture/KM, Assets/Material/KM ...)
@@ -71,6 +73,9 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadMaterial("KM/FX/FX_Smoke_Material.json", AssetOwner::User);
 		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleFront_Material.json", AssetOwner::User);
 		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleSide_Material.json", AssetOwner::User);
+		//포구 빛번짐 : 점광원 대신 빛 색 둥근 판 (텍스처 없음, 깊이 0 = 항상 맨 앞)
+		AssetLoader->LoadPixelShader("KM/FXGlowFrontPixelShader.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleGlow_Material.json", AssetOwner::User);
 	}
 
 	//배 물거품 (ShipWakeFX) : 뱃머리 V자 판 · 고물 거품 조각. 텍스처 원본 = TextureResource/ShipWake
@@ -98,6 +103,10 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadMaterial("KM/AimMarkMaterial.json", AssetOwner::User);
 	}
 
+	//적 포탄 착탄 예고 (HitIndicator) : 수면에 눕힌 빨간 원 (Vertex = 물거품 셰이더, 위에서 불러옴. Pixel = 깊이 쓰는 둥근 원 → 배에 가려짐)
+	AssetLoader->LoadPixelShader("KM/HitMarkPixelShader.json", AssetOwner::User);
+	AssetLoader->LoadMaterial("KM/HitMark_Material.json", AssetOwner::User);
+
 	//배 : Ships.json 의 종류마다 폴더 통째로 (Texture · Material · StaticMesh/KM/<id>/)
 	//  배 추가 = 폴더 넣고 Ships.json 에 한 줄. 코드는 안 고침
 	{
@@ -108,18 +117,18 @@ void Loader_KMCannon::LoadAssets()
 
 		//폴더 안 파일 이름들 (Assets 기준 Dir, 끝이 Suffix 인 것만)
 		auto ListFiles = [](const std::string& Dir, const std::string& Suffix)
-		{
-			std::vector<std::string> Out;
-			std::error_code Err;
-			for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath(Dir), Err))
 			{
-				std::string Name = Entry.path().filename().string();
-				if (Name.size() >= Suffix.size() && Name.compare(Name.size() - Suffix.size(), Suffix.size(), Suffix) == 0)
-					Out.push_back(Name);
-			}
-			if (Err) std::cout << "[Loader_KMCannon] folder not found : " << Dir << std::endl;
-			return Out;
-		};
+				std::vector<std::string> Out;
+				std::error_code Err;
+				for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath(Dir), Err))
+				{
+					std::string Name = Entry.path().filename().string();
+					if (Name.size() >= Suffix.size() && Name.compare(Name.size() - Suffix.size(), Suffix.size(), Suffix) == 0)
+						Out.push_back(Name);
+				}
+				if (Err) std::cout << "[Loader_KMCannon] folder not found : " << Dir << std::endl;
+				return Out;
+			};
 
 		for (const FShipType& T : ShipModel::GetShipTypes())
 		{

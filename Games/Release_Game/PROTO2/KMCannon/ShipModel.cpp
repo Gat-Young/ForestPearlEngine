@@ -1,6 +1,9 @@
 ﻿#include "ShipModel.h"
 #include "EnemyShip.h"
 #include "CannonFireFX.h"
+#include "HitIndicator.h"
+#include "ForestPearlEngine/FPEffectSystemManager.h"
+#include "ForestPearlEngine/FPGameInstance.h"
 #include "CannonBall.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPStaticMesh.h"
@@ -331,6 +334,24 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 	return Rotate(Conjugate(T.QuaternionRotation), WorldPoint - T.Location);
 }
 
+//포구 위치는 배 종류와 상관없이 같은 값이라 작은 배에서는 허공에 뜸 → 섬광 · 연기를 선체 겉면으로 당겨 옴
+//  ponytail: 배 종류마다 Cannon_Muzzles.json 포구를 제대로 넣으면 필요 없음
+FPVector3 ShipModel::HullPoint(const FPVector3& WorldPoint)
+{
+	FPVector3 L = ToLocal(WorldPoint);
+	const FPVector3& C = HitBox.Origin;
+	const FPVector3& E = HitBox.BoxExtent;
+	FPVector3 D(C.x - L.x, 0.0f, C.z - L.z);		//상자 가운데 쪽 (수평)
+	if (fabsf(L.x - C.x) <= E.x && fabsf(L.z - C.z) <= E.z) return WorldPoint;	//이미 안
+
+	//선 L + D t (0 ~ 1) 가 x · z 판 사이로 들어오는 t 중 늦은 쪽 = 상자 겉면
+	float tEnter = 0.0f;
+	if (fabsf(D.x) > 0.0001f) tEnter = (std::max)(tEnter, (std::min)((C.x - E.x - L.x) / D.x, (C.x + E.x - L.x) / D.x));
+	if (fabsf(D.z) > 0.0001f) tEnter = (std::max)(tEnter, (std::min)((C.z - E.z - L.z) / D.z, (C.z + E.z - L.z) / D.z));
+	tEnter = (std::min)(tEnter, 1.0f);
+	return WorldPoint + Rotate(GetActorTransform().QuaternionRotation, D * tEnter);
+}
+
 bool ShipModel::HitTest(const FPVector3& WorldPoint, float Radius)
 {
 	if (!bShown || Variants.empty()) return false;
@@ -371,6 +392,24 @@ int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)
 		FPVector3 Pos, Dir;
 		MuzzleWorld(Ship, M, Pos, Dir);
 		Shoot(Pos, Dir, bLight);
+		++Count;
+	}
+	return Count;
+}
+
+int ShipModel::ChargeAt(const FPVector3& Target, float k)
+{
+	if (Variants.empty() || FireFX == nullptr) return 0;
+	FTransform Ship = GetActorTransform();
+
+	int Count = 0;
+	for (const Muzzle& M : Cur().Muzzles)
+	{
+		FPVector3 Pos, Dir;
+		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;	//FireAt 과 같은 포만
+		FireFX->Charge(HullPoint(Pos), k);					//섬광 뜨는 자리 (선체 겉면)
+		if (MyTeam == ETeam::Enemy)							//떨어질 자리 원도 같이 커짐 (쏘면 AddShot 이 이어받음)
+			static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->Preview(Pos, Dir * CannonBall::GetSpeed(), k);
 		++Count;
 	}
 	return Count;
@@ -502,6 +541,10 @@ void ShipModel::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& 
 
 void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
 {
-	if (FireFX != nullptr) FireFX->Fire(Pos, Dir, bLight);	//섬광 + 연기 (+ 빛)
+	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir, bLight);	//섬광 + 연기 (+ 빛) : 선체 겉면에서. 포탄은 포구에서
 	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
+	if (MyTeam == ETeam::Enemy)	//적이 쏨 → 떨어질 자리에 빨간 원 (HitIndicator)
+	{
+		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->AddShot(Pos, Dir * CannonBall::GetSpeed());
+	}
 }

@@ -15,6 +15,17 @@ namespace
 	const float SIDE_WIDTH = 2.25f;
 	const float SIDE_BACK = 0.3f;		//옆 불꽃 왼쪽 꽃잎을 총구 뒤로 이만큼
 
+	//빛번짐 : 점광원 대신 빛 색 둥근 판 (FXGlowFrontPixelShader, 항상 맨 앞). 일제 사격이면 여러 장이 더해져 더 밝아짐
+	const float GLOW_TIME = 0.25f;		//보이는 시간 (초) : 섬광(MUZZLE_TIME)보다 조금 오래
+	const float GLOW_SIZE = 10.0f;		//지름 (m)
+	const FPVector3 GLOW_COLOR(1.0f, 0.6f, 0.25f);	//주황 불빛
+	const float GLOW_STRENGTH = 1.0f;
+
+	//발포 예고 빛 (적이 쏘기 전) : 같은 빛번짐 판, 빨강. k (0 → 1) 에 따라 커지고 진해짐
+	const FPVector3 CHARGE_COLOR(1.0f, 0.08f, 0.02f);
+	const float CHARGE_SIZE_MIN = 0.2f, CHARGE_SIZE_MAX = 1.0f;	//지름 (m)
+	const float CHARGE_STRENGTH = 1.2f;	//판 한 장 세기 (더하기라 겹치면 밝아짐)
+
 	float Rand(float a, float b) { return a + (b - a) * (rand() / (float)RAND_MAX); }
 
 	using SmokeDesc = CannonFireEffectSystem::SmokeDesc;
@@ -46,11 +57,11 @@ namespace
 		{
 			/*Ground*/ { { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },			3.0f, 1.5f, false }, {} },
 			/*Water*/  { { { 16, 0.5f, 0.9f, 1.0f, 1.4f, WATER_A, WATER_B, 9.8f, 0.1f, 0.6f },	10.0f, 0.6f, false },	//물기둥 : 위로 빠르게 솟고 떨어짐
-			             { {  6, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f, false } },	//옅은 연기
+			{ {  6, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f, false } },	//옅은 연기
 			/*Air*/    { {}, {} },
 			/*Ship*/   { { {  8, 0.4f, 0.7f, 0.5f, 0.9f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f, true },		//불 + 섬광
-			             { { 10, 0.7f, 1.2f, 3.0f, 4.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f, false } },	//검은 연기 (오래 남음)
-		},
+						 { { 10, 0.7f, 1.2f, 3.0f, 4.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f, false } },	//검은 연기 (오래 남음)
+			},
 	};
 
 	//꼬리부 : [탄 종류] 순서 = AmmoType. Count = 한 칸(TrailStep)마다 뿜는 수, 0 = 꼬리 없음
@@ -69,6 +80,7 @@ void CannonFireEffectSystem::Initialize()
 	SmokeMaterial = AssetManager->MakeMaterial("FX_Smoke_Material");
 	MuzzleFrontMaterial = AssetManager->MakeMaterial("FX_MuzzleFront_Material");
 	MuzzleSideMaterial = AssetManager->MakeMaterial("FX_MuzzleSide_Material");
+	MuzzleGlowMaterial = AssetManager->MakeMaterial("FX_MuzzleGlow_Material");
 }
 
 void CannonFireEffectSystem::Fire(const FPVector3& Pos, const FPVector3& Dir)
@@ -76,8 +88,10 @@ void CannonFireEffectSystem::Fire(const FPVector3& Pos, const FPVector3& Dir)
 	//섬광 : 빈 칸 (없으면 가장 오래된 칸) 에 자리 · 방향 기억
 	Flash* f = &Flashes[0];
 	for (Flash& c : Flashes)
-		if (c.T < f->T) f = &c;
+		if (c.Glow < f->Glow) f = &c;
 	f->T = MUZZLE_TIME;
+	f->Glow = GLOW_TIME;
+	f->bDrawn = false;
 	f->Pos = Pos;
 	f->Dir = Dir;
 	f->Rot = Rand(0, 2 * PI);
@@ -164,12 +178,32 @@ void CannonFireEffectSystem::Update(float DeltaTime)
 
 	for (Flash& f : Flashes)
 	{
+		if (!f.bDrawn) continue;	//아직 한 번도 안 그림 → 줄이지 않음
 		f.T = (std::max)(f.T - DeltaTime, 0.0f);
+		f.Glow = (std::max)(f.Glow - DeltaTime, 0.0f);
 	}
 }
 
 void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
 {
+	//발포 예고 빛 : 이번 프레임에 들어온 것만 그리고 비움
+	if (MuzzleGlowMaterial != nullptr)
+	{
+		for (const ChargeGlow& c : Charges)
+		{
+			float g = c.k * c.k * CHARGE_STRENGTH;		//처음엔 거의 안 보이다가 쏘기 직전에 확
+			float size = CHARGE_SIZE_MIN + (CHARGE_SIZE_MAX - CHARGE_SIZE_MIN) * c.k;
+			FPEffectRenderData Data;
+			Data.Position = c.Pos;
+			Data.Axis = FPVector4(0.0f, 0.0f, 1.0f, 0.0f);
+			Data.Size = FPVector4(size, size, 0.0f, 0.0f);
+			Data.Color = FPVector4(CHARGE_COLOR.x * g, CHARGE_COLOR.y * g, CHARGE_COLOR.z * g, 1.0f);
+			Data.Material = MuzzleGlowMaterial;
+			RenderList.Submit(Data);
+		}
+	}
+	Charges.clear();
+
 	for (const Puff& p : Smoke)
 	{
 		if (!p.bLive) continue;
@@ -190,8 +224,23 @@ void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
 		RenderList.Submit(Data);
 	}
 
-	for (const Flash& f : Flashes)
+	for (Flash& f : Flashes)
 	{
+		if (f.Glow <= 0 && f.T <= 0) continue;
+		f.bDrawn = true;
+
+		//빛번짐 : 확 켜졌다 서서히 꺼짐
+		if (f.Glow > 0 && MuzzleGlowMaterial != nullptr)
+		{
+			float g = f.Glow / GLOW_TIME * GLOW_STRENGTH;
+			FPEffectRenderData GlowData;
+			GlowData.Position = f.Pos + f.Dir * 0.5f;	//포구 조금 앞
+			GlowData.Axis = FPVector4(0.0f, 0.0f, 1.0f, 0.0f);
+			GlowData.Size = FPVector4(GLOW_SIZE, GLOW_SIZE, 0.0f, 0.0f);
+			GlowData.Color = FPVector4(GLOW_COLOR.x * g, GLOW_COLOR.y * g, GLOW_COLOR.z * g, 1.0f);
+			GlowData.Material = MuzzleGlowMaterial;
+			RenderList.Submit(GlowData);
+		}
 		if (f.T <= 0) continue;
 
 		float k = f.T / MUZZLE_TIME;			//1 -> 0 : 확 켜졌다 꺼짐 (더하기라 색 = 세기)
@@ -222,5 +271,6 @@ void CannonFireEffectSystem::CollectRenderData(FPEffectRenderList& RenderList)
 void CannonFireEffectSystem::Reset()
 {
 	for (Puff& p : Smoke) p.bLive = false;
-	for (Flash& f : Flashes) f.T = 0.0f;
+	for (Flash& f : Flashes) f.T = f.Glow = 0.0f;
+	Charges.clear();
 }

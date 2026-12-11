@@ -21,6 +21,7 @@ public:
 private:
 	EnemyShip* Owner = nullptr;		//이 AI 가 움직이는 배
 	float FireTimer = 0;			//다음 사격까지 남은 시간 (초)
+	float ChargeTime = -1;			//발포 예고 지난 시간 (초) : < 0 = 예고 중 아님
 
 	FPActor* Target = nullptr;	// 플레이어 = Ship (모델이 뭐든 상관없음)
 	FPActor* FindTarget() const;

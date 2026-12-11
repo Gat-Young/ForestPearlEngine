@@ -1,0 +1,18 @@
+//적 포탄 착탄 예고 Pixel 셰이더 : 텍스처 없이 가운데가 진하고 가장자리로 옅어지는 둥근 원
+//  FXGlowFrontPixelShader 와 같은 모양이지만 깊이를 안 건드림 → 배 · 파도에 가려짐
+//  알파 블렌드 (BS_FX_ALPHA) : 색 = Color.rgb, 진하기 = 원 모양 × Color.a
+//  ※ fxc 는 BOM 을 못 읽음 → 이 파일은 BOM 없이 저장
+
+//머티리얼 JSON 의 "FXPixelCB" 와 이름이 같아야 함 (Color = HitIndicator 가 매 프레임 넣는 색 · 진하기)
+cbuffer FXPixelCB : register(b3)
+{
+    float4 Color;
+};
+
+float4 PS_Main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET
+{
+    float r = length(uv * 2.0f - 1.0f);     //가운데 0 → 모서리 1 이상
+    float a = saturate(1.0f - r);
+    a = sqrt(a);                            //가운데는 고르게 진하고 가장자리만 부드럽게
+    return float4(Color.rgb, a * Color.a);
+}

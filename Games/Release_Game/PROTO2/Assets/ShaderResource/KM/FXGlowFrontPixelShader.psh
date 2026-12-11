@@ -1,0 +1,27 @@
+//포구 빛번짐 Pixel 셰이더 : 텍스처 없이 가운데가 밝고 가장자리로 갈수록 사라지는 둥근 빛 + 항상 맨 앞
+//  점광원 대신 : 화면에 빛 색 판 하나 (더하기 블렌드 BS_FX_ADD 라 검정 = 안 보임)
+//  깊이 = 0 을 직접 내보냄 → 배 · 연기에 가려지지 않음 (AimMarkPixelShader 와 같은 방법)
+//  ※ fxc 는 BOM 을 못 읽음 → 이 파일은 BOM 없이 저장
+
+//머티리얼 JSON 의 "FXPixelCB" 와 이름이 같아야 함 (Color = CannonFireEffectSystem 이 매 프레임 넣는 빛 색 × 세기)
+cbuffer FXPixelCB : register(b3)
+{
+    float4 Color;
+};
+
+struct PS_OUT
+{
+    float4 Color : SV_TARGET;
+    float  Depth : SV_DEPTH;
+};
+
+PS_OUT PS_Main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0)
+{
+    PS_OUT o;
+    float r = length(uv * 2.0f - 1.0f);     //가운데 0 → 모서리 1 이상
+    float a = saturate(1.0f - r);
+    a = a * a;                              //가운데로 몰린 부드러운 빛
+    o.Color = float4(Color.rgb * a, a * Color.a);
+    o.Depth = 0.0f;
+    return o;
+}

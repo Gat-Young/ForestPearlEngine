@@ -119,10 +119,12 @@ public:
 	//쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)
 	virtual int FireAt(const FPVector3& Target, bool bLight = false);		//Target 쪽을 볼 수 있는 포만 (수평 ±반각 + 경계 겹침). 0 = 그쪽에 포 없음
+	int ChargeAt(const FPVector3& Target, float k);	//발포 예고 : FireAt 으로 쏠 포마다 빨간 빛 (매 프레임, k = 0 → 1). 반환 = 포 수
 	int FireTarget(const FPVector3& Target, bool bLight = false);	//타겟 모드 : Target 까지 포물선. 좌우 = 그쪽 뱃전 전부, 앞 = 뱃머리 쪽 절반, -1 = 뒤 (베럴 준비 중)
 	int CountTargetCannons(const FPVector3& Target);	//FireTarget 하면 몇 문 쏘나 (안 쏘고 확인만, UI). -1 = 뒤
 	bool GetTargetArc(const FPVector3& From, const FPVector3& Target, FPVector3& OutVel);	//From 에서 Target 까지 포물선 발사 속도 (산포 없이). 쏠 포 없으면 false (UI 포물선)
 	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
 
 	FPVector3 ToLocal(const FPVector3& WorldPoint);	//월드 점 → 모델 기준 (모델 위치 · 회전을 뺌). x < 0 = 왼쪽, +z = 앞
+	FPVector3 HullPoint(const FPVector3& WorldPoint);	//점 → 배 가운데로 수평으로 그은 선이 충돌 상자에 처음 닿는 점 (이미 상자 안이면 그대로)
 };

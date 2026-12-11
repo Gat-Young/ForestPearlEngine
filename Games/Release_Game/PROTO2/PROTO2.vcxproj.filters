@@ -96,6 +96,12 @@
     <ClInclude Include="KMCannon\PlayerAim.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\HitIndicator.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\CameraShake.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ShipWeapons.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -188,6 +194,12 @@
     <ClCompile Include="KMCannon\PlayerAim.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\HitIndicator.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\CameraShake.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\ShaderResource\WaterVertexShader.vsh" />
@@ -199,6 +211,8 @@
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\HitMarkPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\FXGlowFrontPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\ShipPinnacePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh" />
@@ -233,6 +247,10 @@
     <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json" />
     <None Include="Assets\Shader\KM\AimMarkPixelShader.json" />
     <None Include="Assets\Material\KM\AimMarkMaterial.json" />
+    <None Include="Assets\Shader\KM\FXGlowFrontPixelShader.json" />
+    <None Include="Assets\Material\KM\FX\FX_MuzzleGlow_Material.json" />
+    <None Include="Assets\Material\KM\HitMark_Material.json" />
+    <None Include="Assets\Shader\KM\HitMarkPixelShader.json" />
     <None Include="Assets\Shader\KM\R8AlbedoPBRPixelShader.json" />
     <None Include="Assets\Shader\KM\ShipPinnacePBRPixelShader.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />

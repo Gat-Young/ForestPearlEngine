@@ -16,16 +16,16 @@ namespace
 		float AmplitudeScale;
 		float WavelengthScale;
 		float SteepnessScale;
-		float BumpRepeat;
+		//float BumpRepeat;		// Height맵 반복(Tilling)수를 Setting마다 다르게 해주고 싶다면 주석 지우고 Mode별 값을 넣어주면된다.
 		float ScrollU, ScrollV;
 		float MinVariation, MaxVariation;
 	};
 
 	const WaveSettings& GetWaveSettings(EOceanWaveMode Mode)
 	{
-		static constexpr WaveSettings Rough  {1.0f, 1.0f, 1.0f, 30.0f, 0.06f, 0.04f, 0.7f, 5.2f};
-		static constexpr WaveSettings Medium {0.8f, 1.25f, 0.8f, 24.0f, 0.04f, 0.025f, 0.85f, 1.8f};
-		static constexpr WaveSettings Calm   {0.18f, 1.4f, 0.4f, 18.0f, 0.015f, 0.01f, 0.9f, 1.1f};
+		static constexpr WaveSettings Rough  {1.0f, 1.0f, 1.0f, 0.06f, 0.04f, 0.7f, 5.2f};
+		static constexpr WaveSettings Medium {0.8f, 1.25f, 0.8f, 0.04f, 0.025f, 0.85f, 1.8f};
+		static constexpr WaveSettings Calm   {0.18f, 1.4f, 0.4f, 0.015f, 0.01f, 0.9f, 1.1f};
 		switch (Mode)
 		{
 		case EOceanWaveMode::Calm: return Calm;
@@ -87,7 +87,7 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		// Bump UV 타일링(RepeatCount) + 흐르는 속도(ScrollSpeedU/V) : BumpWaterPixelShader에서 사용
 		WaterBumpParameter BumpParam;
 		const auto& Settings = GetWaveSettings(WaveMode);
-		BumpParam.RepeatCount = 30.0f;
+		BumpParam.RepeatCount = 30;					// 모드별 범프맵 타일링 횟수를 넣고싶다면 -> BumpParam.RepeatCount = Settings.BumpRepeat
 		BumpParam.ScrollSpeedU = Settings.ScrollU;
 		BumpParam.ScrollSpeedV = Settings.ScrollV;
 		OceanComponent->SetWaterBumpParam(0, BumpParam);

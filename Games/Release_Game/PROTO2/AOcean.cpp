@@ -87,7 +87,7 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		// Bump UV 타일링(RepeatCount) + 흐르는 속도(ScrollSpeedU/V) : BumpWaterPixelShader에서 사용
 		WaterBumpParameter BumpParam;
 		const auto& Settings = GetWaveSettings(WaveMode);
-		BumpParam.RepeatCount = Settings.BumpRepeat;
+		BumpParam.RepeatCount = 30.0f;
 		BumpParam.ScrollSpeedU = Settings.ScrollU;
 		BumpParam.ScrollSpeedV = Settings.ScrollV;
 		OceanComponent->SetWaterBumpParam(0, BumpParam);

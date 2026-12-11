@@ -3,6 +3,10 @@
 
 namespace
 {
+    using uint = uint32_t;
+    using std::floor;
+    #include "Assets/ShaderResource/OceanPhaseNoise.hlsli"
+
     // Same displacement as SampleGerstnerWave in OceanWave.hlsli.
     FPVector3 Displacement(const FPOceanComponent& Ocean, float X, float Z, float Seconds)
     {
@@ -16,11 +20,16 @@ namespace
                 continue;
             
             const float Dx = Wave.dx / Length, Dz = Wave.dz / Length;
-            const float K = 2 * PI / (std::max)(Wave.Wavelength, 0.001f);
-            const float Phase = K * (Dx * X + Dz * Z) - std::sqrt(9.81f * K) * Seconds + Wave.Phase;
-            const float Horizontal = Wave.Steepness * Wave.Amplitude * std::cos(Phase);
+            const float wavelength = (std::max)(Wave.Wavelength, 0.001f);
+            const float K = 6.28318530718f / wavelength;
+            const float omega = std::sqrt(9.81f * K);
+            const auto envelope = SampleOceanAmplitude(X, Z, Dx, Dz, wavelength, Seconds * (0.5f * omega / K), i);
+            const float amplitude = Wave.Amplitude * envelope.Scale;
+            const auto noise = SampleOceanPhaseNoise(X, Z, wavelength, i);
+            const float Phase = K * (Dx * X + Dz * Z) - omega * Seconds + Wave.Phase + noise.Offset;
+            const float Horizontal = Wave.Steepness * amplitude * std::cos(Phase);
             
-            Sum = Sum + FPVector3{Dx * Horizontal, Wave.Amplitude * std::sin(Phase), Dz * Horizontal};
+            Sum = Sum + FPVector3{Dx * Horizontal, amplitude * std::sin(Phase), Dz * Horizontal};
         }
         return Sum;
     }

@@ -82,7 +82,7 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
 
         float2 Direction = normalize(float2(Wave.dx, Wave.dz));
 
-        FPGerstnerWaveResult WaveResult = SampleGerstnerWave(BaseXZ, ElapsedTime, Direction, Wave.Amplitude, Wave.Wavelength, Wave.Steepness, Wave.Phase);
+        FPGerstnerWaveResult WaveResult = SampleGerstnerWave(BaseXZ, ElapsedTime, Direction, Wave.Amplitude, Wave.Wavelength, Wave.Steepness, Wave.Phase, i);
 
         TotalDisplacement += WaveResult.Displacement;
         TangentU += WaveResult.DerivativeX;

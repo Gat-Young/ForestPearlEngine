@@ -1,0 +1,3659 @@
+{
+  "gamemode": "GameMode",
+  "actors": [
+    {
+      "class": "ASkyLight",
+      "name": "SkyLight_1",
+      "transform": {
+        "location": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ASkySphere",
+      "name": "SkySphere_1",
+      "transform": {
+        "location": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ADirectionalLight",
+      "name": "DirectionalLight_1",
+      "transform": {
+        "location": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "AFreeCam",
+      "name": "FreeCam_1",
+      "transform": {
+        "location": {
+          "x": 0,
+          "y": 65,
+          "z": -37.5
+        },
+        "rotation": {
+          "x": 60,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACubeFieldMesh",
+      "name": "CubeFieldMesh_1",
+      "transform": {
+        "location": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_1",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_2",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_3",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_4",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_5",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_6",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_7",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_8",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_9",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_10",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_11",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_12",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_13",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": -18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_14",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_15",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_16",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_17",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_18",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_19",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_20",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_21",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_22",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_23",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_24",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_25",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_26",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": -15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_27",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_28",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_29",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_30",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_31",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_32",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_33",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_34",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_35",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_36",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_37",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_38",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_39",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": -12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_40",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_41",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_42",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_43",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_44",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_45",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_46",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_47",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_48",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_49",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_50",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_51",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_52",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": -9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_53",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_54",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_55",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_56",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_57",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_58",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_59",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_60",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_61",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_62",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_63",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_64",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_65",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": -6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_66",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_67",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_68",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_69",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_70",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_71",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_72",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_73",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_74",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_75",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_76",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_77",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_78",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": -3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_79",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_80",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_81",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_82",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_83",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_84",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_85",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_86",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_87",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_88",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_89",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_90",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_91",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 0.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_92",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_93",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_94",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_95",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_96",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_97",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_98",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_99",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_100",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_101",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_102",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_103",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_104",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 3.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_105",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_106",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_107",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_108",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_109",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_110",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_111",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_112",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_113",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_114",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_115",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_116",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_117",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 6.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_118",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_119",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_120",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_121",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_122",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_123",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_124",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_125",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_126",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_127",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_128",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_129",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_130",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 9.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_131",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_132",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_133",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_134",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_135",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_136",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_137",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_138",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_139",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_140",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_141",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_142",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_143",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 12.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_144",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_145",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_146",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_147",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_148",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_149",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_150",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_151",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_152",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_153",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_154",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_155",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_156",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 15.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_157",
+      "transform": {
+        "location": {
+          "x": -18.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_158",
+      "transform": {
+        "location": {
+          "x": -15.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_159",
+      "transform": {
+        "location": {
+          "x": -12.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_160",
+      "transform": {
+        "location": {
+          "x": -9.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_161",
+      "transform": {
+        "location": {
+          "x": -6.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_162",
+      "transform": {
+        "location": {
+          "x": -3.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_163",
+      "transform": {
+        "location": {
+          "x": 0.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_164",
+      "transform": {
+        "location": {
+          "x": 3.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_165",
+      "transform": {
+        "location": {
+          "x": 6.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_166",
+      "transform": {
+        "location": {
+          "x": 9.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_167",
+      "transform": {
+        "location": {
+          "x": 12.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_168",
+      "transform": {
+        "location": {
+          "x": 15.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "class": "ACube",
+      "name": "Cube_169",
+      "transform": {
+        "location": {
+          "x": 18.0,
+          "y": 0,
+          "z": 18.0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    }
+  ]
+}

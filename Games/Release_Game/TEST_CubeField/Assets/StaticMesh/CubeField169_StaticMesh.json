@@ -1,0 +1,17 @@
+{
+  "Name": "CubeField169_StaticMesh",
+  "NodeName": "CubeField169_CubeFieldMesh",
+
+  "MeshData": [
+    {
+      "Path": "CubeField169.fbx",
+      "Topology": "TRIANGLELIST"
+    }
+  ],
+
+  "Sockets": [],
+
+  "Material": {
+    "Name" : "CubeField_Red_Material"
+  }
+}

@@ -832,8 +832,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\TEST_DECAL\TEST_DECAL.vcxproj">
-      <Project>{8287c25d-c8b2-4c67-8ce6-38fda244098f}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\TEST_CubeField\TEST_CubeField.vcxproj">
+      <Project>{e501668a-1ec1-4dc4-bf15-8d4c5648fd0c}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -11,6 +11,8 @@
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FTransform.h"
+#include "ForestPearlEngine/FPGameTimer.h"
+#include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
@@ -50,7 +52,7 @@ const std::vector<FShipType>& ShipModel::GetShipTypes()
 	{
 		FShipType T;
 
-		const nlohmann::json J = Entry.is_string() ? nlohmann::json{{"Id", Entry}} : Entry;
+		const nlohmann::json J = Entry.is_string() ? nlohmann::json{ {"Id", Entry} } : Entry;
 		if (!J.is_object()) continue;
 		T.Id = J.value("Id", std::string());
 		if (T.Id.empty()) continue;
@@ -149,11 +151,11 @@ void ShipModel::SaveCameraPresets(const std::vector<FCameraPreset>& Presets)
 	}
 
 	auto Vec = [](const FPVector3& V)
-	{
-		char Buf[96];
-		snprintf(Buf, sizeof(Buf), "[%.2f, %.2f, %.2f]", V.x, V.y, V.z);
-		return std::string(Buf);
-	};
+		{
+			char Buf[96];
+			snprintf(Buf, sizeof(Buf), "[%.2f, %.2f, %.2f]", V.x, V.y, V.z);
+			return std::string(Buf);
+		};
 	File << "{\n  \"Presets\": [\n";
 	for (size_t i = 0; i < Presets.size(); ++i)
 	{
@@ -301,9 +303,34 @@ const FShipType& ShipModel::GetCurrentType() const
 	return Current < (int)Types.size() ? Types[Current] : None;
 }
 
+void ShipModel::OnHit(const FPVector3& WorldPoint)
+{
+	FPVector3 Local = ToLocal(WorldPoint);
+	Burn.Add(Local);	//모델 기준 자리로 기억 → 배가 움직이고 돌아도 같은 자리에서 탐
+	Rock.OnHit(Local, HitBox, GetWorld()->GetGameTimer()->TotalTime());	//롤 = 맞은 반대쪽으로 밀림
+}
+
+void ShipModel::OnSplash(const FPVector3& WorldPoint)
+{
+	if (!bShown || Variants.empty()) return;
+	Rock.OnSplash(ToLocal(WorldPoint), HitBox, GetWorld()->GetGameTimer()->TotalTime());
+}
+
+void ShipModel::ApplyHitRock()
+{
+	Rock.Apply(RootComponent, BaseRotation, GetWorld()->GetGameTimer()->TotalTime());
+}
+
+void ShipModel::Tick()
+{
+	Burn.Tick(GetWorld()->GetGameTimer()->DeltaTime(), GetActorTransform(), FireFX);
+	__super::Tick();
+}
+
 void ShipModel::SetShown(bool bInShown)
 {
 	bShown = bInShown;
+	if (!bShown) { Burn.Clear(); Rock.Reset(); }	//숨기면 (전투 끝 · 다음 전투) 불 · 흔들림 정리
 	if (!Variants.empty())
 		for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
 }

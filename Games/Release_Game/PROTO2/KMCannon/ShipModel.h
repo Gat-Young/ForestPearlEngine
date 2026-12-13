@@ -4,6 +4,8 @@
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
 #include "CannonBall.h"		//ETeam
+#include "ShipBurn.h"
+#include "ShipRock.h"
 #include "../Ship.h"		//FCameraPreset
 #include <string>
 #include <vector>
@@ -79,6 +81,9 @@ protected:
 	CannonFireFX* FireFX = nullptr;
 	CannonBall* Balls = nullptr;
 
+	ShipBurn Burn;		//맞은 자리에 붙는 불
+	ShipRock Rock;		//근처 착수 파도 흔들림
+
 	const Variant& Cur() const { return Variants[Current]; }
 	static void LoadMuzzles(const std::string& Id, Variant& Out);	//Model/KM/<id>/Cannon_Muzzles.json → Out.Muzzles · Out.FireArc
 	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
@@ -91,6 +96,7 @@ protected:
 public:
 	virtual void Initialize() override;
 	virtual void BeginPlay() override;
+	virtual void Tick() override;				//붙은 불 뿜기
 
 	//배 종류 : 플레이어(LShift + ← →) · 적(전투 데이터) 모두 이걸로
 	bool SetShipType(const std::string& Id);	//없는 id = false (그대로)
@@ -124,6 +130,10 @@ public:
 	int CountTargetCannons(const FPVector3& Target);	//FireTarget 하면 몇 문 쏘나 (안 쏘고 확인만, UI). -1 = 뒤
 	bool GetTargetArc(const FPVector3& From, const FPVector3& Target, FPVector3& OutVel);	//From 에서 Target 까지 포물선 발사 속도 (산포 없이). 쏠 포 없으면 false (UI 포물선)
 	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
+
+	void OnHit(const FPVector3& WorldPoint);		//포탄에 맞음 : 그 자리에 불 + 맞은 반대쪽으로 롤
+	void OnSplash(const FPVector3& WorldPoint);		//근처 물에 포탄이 떨어짐 : 가까울수록 세게, 떨어진 반대쪽으로 흔들림
+	void ApplyHitRock();							//파도 흔들림을 모델 회전에 덧씌움 (Ship · EnemyShip 이 UpdatePose 바로 뒤에 부름)
 
 	FPVector3 ToLocal(const FPVector3& WorldPoint);	//월드 점 → 모델 기준 (모델 위치 · 회전을 뺌). x < 0 = 왼쪽, +z = 앞
 	FPVector3 HullPoint(const FPVector3& WorldPoint);	//점 → 배 가운데로 수평으로 그은 선이 충돌 상자에 처음 닿는 점 (이미 상자 안이면 그대로)

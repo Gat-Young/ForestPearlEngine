@@ -70,6 +70,12 @@ void CannonFireFX::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& P
 		FlashLight(Pos + FPVector3(0.0f, 0.5f, 0.0f));	//땅에 묻히지 않게 조금 위
 }
 
+void CannonFireFX::Burn(const FPVector3& Pos, float DeltaTime, float k)
+{
+	CannonFireEffectSystem* FireEffect = GetEffect();
+	if (FireEffect != nullptr) FireEffect->Burn(Pos, DeltaTime, k);
+}
+
 void CannonFireFX::Trail(AmmoType Ammo, const FPVector3& Pos)
 {
 	CannonFireEffectSystem* FireEffect = GetEffect();

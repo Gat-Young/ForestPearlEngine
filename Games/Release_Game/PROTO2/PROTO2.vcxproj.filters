@@ -102,6 +102,12 @@
     <ClInclude Include="KMCannon\CameraShake.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\ShipBurn.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipRock.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ShipWeapons.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -198,6 +204,12 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\CameraShake.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipBurn.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipRock.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
   </ItemGroup>

@@ -143,6 +143,7 @@ void CannonBall::Tick()
 				if (Player != nullptr) Player->OnHitBy(b.Vel * -1.0f);
 			}
 			if (FireFX != nullptr) FireFX->Impact(b.Type, SurfaceType::Ship, b.Pos);
+			HitShip->OnHit(b.Pos);	//맞은 자리에 불
 			KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 			if (Mode != nullptr) Mode->OnHit(b.Team, false);
 			b.bLive = false;
@@ -164,6 +165,8 @@ void CannonBall::Tick()
 			if (s == SurfaceType::Ground) Hit.y = GROUND_Y;	//표면 높이에 딱 붙여서
 			if (s == SurfaceType::Water) Hit.y = WATER_Y;
 			if (FireFX != nullptr) FireFX->Impact(b.Type, s, Hit);
+			if (s == SurfaceType::Water)
+				for (ShipModel* Near : Ships) Near->OnSplash(Hit);	//근처 배 = 파도에 흔들림
 
 			b.bLive = false;
 			b.Mesh->SetActive(false);

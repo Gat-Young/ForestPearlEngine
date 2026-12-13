@@ -64,6 +64,19 @@ namespace
 			},
 	};
 
+	//맞은 배에 붙은 불 : 초당 뿜는 수 × 모양 (불 = 짧고 진함, 연기 = 길고 검음)
+	const float BURN_FIRE_RATE = 14.0f, BURN_SMOKE_RATE = 4.0f;		//초당 퍼프 수
+	const SmokeDesc BURN_FIRE  = { 1, 0.5f, 0.9f, 0.4f, 0.7f, FIRE_A, FIRE_B, 0.0f, 0.3f, 0.9f };
+	const SmokeDesc BURN_SMOKE = { 1, 0.8f, 1.4f, 2.5f, 3.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.5f };
+
+	//초당 Rate 개를 이번 프레임에 몇 개 : 소수점 아래는 확률로 (느린 프레임에도 평균이 맞게)
+	int EmitCount(float Rate, float DeltaTime)
+	{
+		float n = Rate * DeltaTime;
+		int c = (int)n;
+		return c + (Rand(0.0f, 1.0f) < n - c ? 1 : 0);
+	}
+
 	//꼬리부 : [탄 종류] 순서 = AmmoType. Count = 한 칸(TrailStep)마다 뿜는 수, 0 = 꼬리 없음
 	const FPVector3 TRAIL_A(0.7f, 0.5f, 0.1f), TRAIL_B(0.6f, 0.6f, 0.6f);	//TRAIL_A(1.0f, 0.15f, 0.05f), TRAIL_B(0.5f, 0.08f, 0.04f);	//빨강 → 어두운 빨강
 	const SmokeDesc TRAIL[(int)AmmoType::COUNT] =
@@ -116,6 +129,20 @@ bool CannonFireEffectSystem::Impact(AmmoType Ammo, SurfaceType Surface, const FP
 		bLight = bLight || (d.Smoke.Count > 0 && d.bLight);
 	}
 	return bLight;
+}
+
+void CannonFireEffectSystem::Burn(const FPVector3& Pos, float DeltaTime, float k)
+{
+	for (int i = EmitCount(BURN_FIRE_RATE * k, DeltaTime); i > 0; i--)
+	{
+		Puff* p = EmitSmoke(Pos, BURN_FIRE);
+		p->Vel = FPVector3(Rand(-0.4f, 0.4f), Rand(1.5f, 3.0f), Rand(-0.4f, 0.4f));	//위로 날름
+	}
+	for (int i = EmitCount(BURN_SMOKE_RATE * k, DeltaTime); i > 0; i--)
+	{
+		Puff* p = EmitSmoke(Pos + FPVector3(0.0f, 0.5f, 0.0f), BURN_SMOKE);
+		p->Vel = FPVector3(Rand(-0.3f, 0.3f), Rand(1.0f, 2.0f), Rand(-0.3f, 0.3f));
+	}
 }
 
 void CannonFireEffectSystem::Trail(AmmoType Ammo, const FPVector3& Pos)

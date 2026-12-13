@@ -254,6 +254,7 @@ void Ship::Tick()
 	}
 
 	Buoyancy.UpdatePose(Model, *RootComponent, ShipRoll, ShipPitch);
+	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 
 	__super::Tick();
 }

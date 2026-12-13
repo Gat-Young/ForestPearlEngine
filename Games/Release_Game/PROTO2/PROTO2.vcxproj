@@ -49,6 +49,8 @@
     <ClInclude Include="KMCannon\PlayerAim.h" />
     <ClInclude Include="KMCannon\HitIndicator.h" />
     <ClInclude Include="KMCannon\CameraShake.h" />
+    <ClInclude Include="KMCannon\ShipBurn.h" />
+    <ClInclude Include="KMCannon\ShipRock.h" />
     <ClInclude Include="KMCannon\ShipWeapons.h" />
   </ItemGroup>
   <ItemGroup>
@@ -83,6 +85,8 @@
     <ClCompile Include="KMCannon\PlayerAim.cpp" />
     <ClCompile Include="KMCannon\HitIndicator.cpp" />
     <ClCompile Include="KMCannon\CameraShake.cpp" />
+    <ClCompile Include="KMCannon\ShipBurn.cpp" />
+    <ClCompile Include="KMCannon\ShipRock.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\GameSetting\GameSetting.json" />

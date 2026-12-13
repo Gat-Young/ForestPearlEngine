@@ -49,6 +49,9 @@ class CannonFireFX : public FPActor
 		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → 연기는 EffectSystem, 필요하면 빛
 		void Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
 
+		//맞은 배에 붙은 불 : 불이 붙어 있는 동안 매 프레임 (EffectSystem 에 위임). k = 1 → 0
+		void Burn(const FPVector3& Pos, float DeltaTime, float k);
+
 		//날아가는 포탄 꼬리 : CannonBall 이 TrailStep(m) 마다 한 번 (EffectSystem 에 위임)
 		void Trail(AmmoType Ammo, const FPVector3& Pos);
 

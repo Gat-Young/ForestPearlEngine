@@ -6,6 +6,15 @@ FPSceneComponent::FPSceneComponent(FPActor* Owner) : FPActorComponent(Owner)
 {
 }
 
+FPSceneComponent::~FPSceneComponent()
+{
+	//남아있는 하위 Component를 재귀적으로 정리 (Parent인 자신의 ChildComponent는 이미 소멸 중이므로 별도 Detach 불필요)
+	for (FPSceneComponent* Child : ChildComponent)
+	{
+		delete Child;
+	}
+}
+
 //Transform 직접 설정
 void FPSceneComponent::SetRelativeLocation(FPVector3 Location)
 {
@@ -250,7 +259,10 @@ void FPSceneComponent::Tick()
 	//Transform 계산 분기, virtual 함수 이므로 필요에 따라 상속으로 변경 가능
 	CalculateTransformBranch();
 
-	for (FPSceneComponent* child : ChildComponent)
+	//자식이 자신의 Tick 중에 스스로 Detach/소멸하는 경우(Decal LifeTime 만료 등)에도 안전하게 순회하기 위해 복사본을 사용
+	std::vector<FPSceneComponent*> ChildComponentSnapshot = ChildComponent;
+
+	for (FPSceneComponent* child : ChildComponentSnapshot)
 	{
 		child->Tick();
 	}

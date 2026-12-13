@@ -25,7 +25,7 @@ class FPActor : public FPObject
 		//임시로 Component Tick 수행 반드시 __super로 실행 시킬 것
 		virtual void Tick();
 
-		virtual ~FPActor() = default;
+		virtual ~FPActor();
 
 		virtual FPWorld* GetWorld() override final{ return Outer->GetWorld(); }
 
@@ -33,6 +33,13 @@ class FPActor : public FPObject
 		bool AttachToActor(FPActor* Parent, std::string SocketName = "");
 		bool DetachFromActor();
 		bool SetRootComponent(FPSceneComponent* Component);
+
+		//현재 RootComponent 반환 (제거된 경우 nullptr일 수 있음)
+		FPSceneComponent* GetRootComponent() const { return RootComponent; }
+
+		//RootComponent가 스스로 소멸(self-delete)하는 경우, Actor가 들고 있는 dangling 참조를 정리하기 위해 호출
+		//Component가 현재 RootComponent와 일치할 때만 nullptr로 비움 (삭제는 호출자의 책임)
+		void ClearRootComponent(FPSceneComponent* Component);
 
 		//이동 World
 		void SetActorLocation(struct FPVector3 Location);

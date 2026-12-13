@@ -1,0 +1,83 @@
+﻿#pragma once
+#include "FPSceneComponent.h"
+#include <cstdint>
+
+class FPMaterialInterface;
+struct FPDecalRenderProxy;
+
+////////////////////////////////////////////////////////////////////
+//Screen Space Decal을 표현하는 Component
+//기존 Mesh의 Vertex/Index/UV를 수정하지 않고 표면에 Material을 투영하기 위한 용도
+//FPPrimitiveComponent를 상속하지 않으며 별도의 Mesh Resource를 소유하지 않음(공용 Cube 사용)
+class FPDecalComponent : public FPSceneComponent
+{
+	protected:
+
+		FPMaterialInterface* Material = nullptr;
+
+		FPDecalRenderProxy* RenderItem = nullptr;
+
+		bool bIsActive = false;
+		bool bPendingDestroy = false;
+
+		//Local X : Projection Width, Local Y : Projection Height, Local Z : Projection Depth
+		FPVector3 DecalSize = { 1.0f, 1.0f, 1.0f };
+
+		FPVector4 DecalColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+		//LifeTime < 0 : 영구 유지, = 0 : 즉시 만료, > 0 : 지정 시간(초) 이후 제거
+		float LifeTime = -1.0f;
+		float ElapsedTime = 0.0f;
+
+		float FadeInDuration = 0.0f;
+		float FadeOutDuration = 0.0f;
+
+		float Opacity = 1.0f;
+		float FinalOpacity = 1.0f;
+
+		//Projection Angle Fade 범위 (기본값은 동일한 값으로 두어 비활성화 상태로 유지)
+		float MinFacing = 0.0f;
+		float MaxFacing = 0.0f;
+
+	public:
+
+		FPDecalComponent(FPActor* Owner);
+		virtual ~FPDecalComponent() override;
+
+		void Tick() override;
+
+		//FPDecalRenderProxyList에 RenderItem을 등록/재등록하고 SetRenderItemData로 채움
+		void RegistDecalRenderList();
+
+		//RenderItem의 각 포인터 필드를 현재 멤버로 채움
+		void SetRenderItemData();
+
+		void SetMaterial(FPMaterialInterface* InMaterial);
+
+		void SetDecalSize(const FPVector3& InSize);
+		void SetDecalColor(const FPVector4& InColor);
+
+		void SetLifeTime(float InLifeTime);
+
+		void SetFadeInDuration(float InDuration);
+		void SetFadeOutDuration(float InDuration);
+
+		void SetOpacity(float InOpacity);
+
+		//Geometry Normal과 Decal 투영 방향 사이의 각도(Facing)에 따른 Opacity Fade 범위를 지정
+		//MinFacing >= MaxFacing이면 Fade를 적용하지 않음 (기본값)
+		void SetProjectionAngleFade(float InMinFacing, float InMaxFacing);
+
+		void SetActive(bool bActive);
+
+		//LifeTime 만료 또는 외부 요청으로 제거를 수행
+		//RenderList에서 즉시 해제하고, Parent에 Attach되어 있었다면 Detach하고, Owner Actor의 RootComponent였다면
+		//그 참조를 정리한 뒤 스스로 delete함 (Owner Actor는 자신의 Tick에서 Root가 비었음을 감지해 스스로 정리됨)
+		//호출 이후에는 이 Component의 어떤 멤버에도 접근하지 않아야 함 (delete this와 동일)
+		void RequestDestroy();
+
+		float CalculateOpacity() const;
+
+		bool GetIsActive() const { return bIsActive; }
+		bool GetPendingDestroy() const { return bPendingDestroy; }
+};

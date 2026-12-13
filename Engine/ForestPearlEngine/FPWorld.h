@@ -61,6 +61,10 @@ class FPWorld : public FPObject
 		//ActorList 참조 전달
 		std::vector<FPActor*>& GetGameActorList();
 
+		//런타임에 생성된 Actor 하나를 GameActorList에서 제거하고 delete함
+		//(Actor 자신의 Tick 도중 호출되어도 안전: Tick()은 GameActorList의 복사본을 순회함)
+		void DestroyActor(FPActor* Actor);
+
 		//가장 최신의 World Bounds 정보를 가져옴 (즉시 재계산)
 		FPBoxSphereBounds GetBounds();
 

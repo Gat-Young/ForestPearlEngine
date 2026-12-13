@@ -4,6 +4,7 @@
 #include "Object/Actor.h"
 #include "FPGameTimer.h"
 #include <iostream>
+#include <algorithm>
 
 FPWorld::FPWorld() = default;
 
@@ -31,7 +32,10 @@ void FPWorld::Tick()
 {
 	GameMode->Tick();
 
-	for (FPActor* actor : GameActorList)
+	//Actor가 자신의 Tick 도중 스스로를 제거(DestroyActor)하는 경우에도 안전하게 순회하기 위해 복사본을 사용
+	std::vector<FPActor*> GameActorListSnapshot = GameActorList;
+
+	for (FPActor* actor : GameActorListSnapshot)
 	{
 		actor->Tick();
 	}
@@ -61,6 +65,9 @@ void FPWorld::UnLoadData()
 	{
 		delete(actor);
 	}
+
+	//중복 해제를 방지하기 위해 비워둠
+	GameActorList.clear();
 }
 
 void FPWorld::Finalize()
@@ -146,4 +153,19 @@ FPAGameMode* FPWorld::GetAuthGameMode()
 std::vector<FPActor*>& FPWorld::GetGameActorList()
 {
 	return GameActorList;
+}
+
+void FPWorld::DestroyActor(FPActor* Actor)
+{
+	if (Actor == nullptr) { return; }
+
+	auto it = std::find(GameActorList.begin(), GameActorList.end(), Actor);
+
+	if (it != GameActorList.end())
+	{
+		GameActorList.erase(it);
+	}
+
+	//Actor 자신의 Tick 호출 스택 안에서 호출되어도 안전함 (Tick()은 GameActorList의 복사본을 순회하기 때문)
+	delete Actor;
 }

@@ -21,6 +21,7 @@ namespace RenderingData
 	struct GizmoRenderItemCompare;
 	struct LightRenderItem;
 	struct FPSkyLightRenderItem;
+	struct DecalRenderItem;
 }
 
 struct FPEffectRenderData;
@@ -81,6 +82,9 @@ class Renderer
 
 		//Ocean Render Item
 		std::vector<RenderingData::OceanRenderItem> OceanRenderList;
+
+		//Decal Render Item (Phase 1 : 실제 Draw는 Phase 2에서 구현)
+		std::vector<RenderingData::DecalRenderItem> DecalRenderList;
 
 		//Debug Render Item
 		std::vector<RenderingData::GizmoRenderItem> GizmoRenderList;
@@ -152,6 +156,17 @@ class Renderer
 		void MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
+		//MSAA가 켜진 프로젝트에서 Decal이 BackBuffer Depth(Texture2DMS)를 Texture2D로 잘못 읽는 것을 막기 위해,
+		//Decal을 그리기 직전 Scene Depth의 Sample 0번 값을 1-Sample Render Target(R32F)에 미리 Resolve해 둔다
+		void ResolveDecalSceneDepth();
+
+		//MeshRenderPass/PlanarReflectionRenderPass에서 Masked 이후, Translucent 이전에 View(또는 Reflection View)당 1회만 호출
+		//공용 Cube(DecalCube)로 Pixel Shader 실행 영역을 제한하고, Scene Depth로부터 World Position을 복원해 투영함
+		//bUseResolvedSceneDepth가 true면 SceneDepth 대신 ResolveDecalSceneDepth가 만들어 둔 1-Sample 사본을 사용함
+		void DrawDecalRenderItem(const RenderingData::DecalRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull = false, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, bool bUseResolvedSceneDepth = false);
+		//HiddenActors가 주어지면(Reflection View) 해당 Actor 소유의 Decal은 제외함
+		void DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull = false, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, const std::vector<std::string>* HiddenActors = nullptr, bool bUseResolvedSceneDepth = false);
+
 		//MeshRenderPass/SceneCaptureRenderPass에서 기존 Mesh들을 모두 그린 뒤 1회만 호출 (PlanarReflectionRenderPass에서는 호출하지 않음)
 		void DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
@@ -214,6 +229,7 @@ class Renderer
 		void CreateCamList();
 		void CreateMeshRenderList();
 		void CreateOceanRenderList();
+		void CreateDecalRenderList();
 		void CreateGizmoRenderList();
 		void CreateUIRenderList();
 		void CreateLightRenderList();

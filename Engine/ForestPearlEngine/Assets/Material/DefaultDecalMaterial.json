@@ -1,0 +1,50 @@
+{
+    "Material": {
+        "Name": "DefaultDecalMaterial",
+        "VertexShader": "DefaultDecalVertexShader",
+        "PixelShader": "DefaultDecalPixelShader",
+        "TwoSided": false,
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.5,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 1.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.5
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "BaseColorTexture",
+                "Asset": "Default_Texture512",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "DecalSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
+            }
+        ]
+    }
+}

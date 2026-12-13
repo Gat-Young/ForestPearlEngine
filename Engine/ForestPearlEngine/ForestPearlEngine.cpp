@@ -172,6 +172,7 @@ void ForestPearlEngine::GameLoop()
         Render->CreateLightRenderList();
         Render->CreateSkyLightRenderList();
         Render->CreateMeshRenderList();
+        Render->CreateDecalRenderList();
         Render->CreateOceanRenderList();
         Render->CreateGizmoRenderList();
         Render->CreateNormalRenderList();

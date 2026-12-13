@@ -864,6 +864,35 @@ struct OceanRenderProxy
 	OceanConstructBuffer* OceanBuffer = nullptr;
 };
 
+class FPMaterialInterface;
+
+//FPDecalRenderProxy: FPDecalComponent의 Rendering 관련 정보를 참조 (Component/Material의 소유권을 가지지 않음)
+//LifeTime/ElapsedTime 등의 Gameplay 로직 정보는 포함하지 않음
+struct FPDecalRenderProxy
+{
+	//FPActor*
+	void* OwnActor = nullptr;
+
+	bool* Active = nullptr;
+
+	FPMatrix* Location = nullptr;
+	FPMatrix* Rotation = nullptr;
+	FPMatrix* Scale = nullptr;
+
+	FPVector3* DecalSize = nullptr;
+	FPVector4* DecalColor = nullptr;
+
+	//Component가 계산한 FinalOpacity를 참조
+	float* Opacity = nullptr;
+
+	//Projection Angle Fade 범위 (Facing이 MinFacing 이하면 0, MaxFacing 이상이면 1, 그 사이는 smoothstep)
+	float* MinFacing = nullptr;
+	float* MaxFacing = nullptr;
+
+	//Component가 다른 Material로 변경하더라도 최신 값을 참조할 수 있도록 이중 포인터로 구성
+	FPMaterialInterface** Material = nullptr;
+};
+
 struct GizmoRenderProxy
 {
 	int* Priority = nullptr;
@@ -1461,6 +1490,55 @@ namespace RenderingData
 		OceanConstructBuffer OceanBuffer;
 	};
 
+	//Decal Component : CreateDecalRenderList가 매 프레임 수집하는 Draw 단위 데이터
+	//World Matrix의 역행렬은 여기에 저장하지 않고 DrawDecalRenderItem에서 계산함
+	struct DecalRenderItem
+	{
+		FPMatrix WorldMatrix;
+
+		FPBoxSphereBounds Bounds;
+
+		std::string ActorName;
+
+		FPVector4 DecalColor;
+
+		float Opacity;
+
+		//Projection Angle Fade 범위 (MinFacing >= MaxFacing이면 비활성화로 간주해 항상 Fade 없음)
+		float MinFacing;
+		float MaxFacing;
+
+		std::string VertexShaderPath;
+		std::string PixelShaderPath;
+
+		std::vector<FPReflectionResourceInfo> Resources;
+		std::vector<FPReflectionSamplerInfo> Samplers;
+
+		FPConstantBufferRenderData VertexConstBuffer;
+		FPConstantBufferRenderData PixelConstBuffer;
+
+		//식별 및 조회 목적으로만 사용 (수명은 Renderer가 보장하지 않음, 호출 Frame 동안만 유효)
+		FPMaterialInterface* Material = nullptr;
+	};
+
+	//Decal 전용 Property / Viewport 정보 (Decal.psh의 register(b11)과 1:1 대응)
+	//Material Parameter가 아니라 DrawDecalRenderItem이 매 Draw마다 직접 채워 올림
+	struct alignas(16) FPDecalConstantBuffer
+	{
+		FPVector4 DecalColor;
+
+		//x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
+		FPVector4 Viewport;
+
+		float Opacity;
+
+		//Projection Angle Fade 범위 (MinFacing >= MaxFacing이면 Shader에서 Fade를 적용하지 않음)
+		float MinFacing;
+		float MaxFacing;
+
+		float Padding;
+	};
+
 	//SceneCapture Component
 	struct SceneCaptureItem
 	{
@@ -1520,7 +1598,12 @@ namespace FPDefaultAssetName
 	const static std::string RasterizerState_Solid = "RS_SOLID";
 	const static std::string RasterizerState_WireCullBack = "RS_WIRECULLBACK";
 	const static std::string RasterizerState_WireFrame = "RS_WIREFRM";
+	const static std::string RasterizerState_CullFront = "RS_CULLFRONT";
 	const static std::string RasterizerState_FrontCounterClockwiseSuffix = "_FCCW";
+
+	//Decal 전용 CullFront (DepthClipEnable = false) : 카메라가 Decal Box 가까이/내부로 들어가도 Near Plane에
+	//Box Mesh가 Clipping되어 사라지지 않게 함
+	const static std::string RasterizerState_DecalCullFront = "RS_DECAL_CULLFRONT";
 
 	//DepthStencilState
 	const static std::string DepthStencilState_DepthOff = "DS_DEPTH_OFF";
@@ -1531,6 +1614,7 @@ namespace FPDefaultAssetName
 	//BlendState
 	const static std::string BlendState_Default = "BS_DEFAULT";
 	const static std::string BlendState_PremultAlpha = "BS_PREMULT_ALPHA";
+	const static std::string BlendState_DecalAlpha = "BS_DECAL_ALPHA";
 
 	//SamplerState
 	const static std::string SamplerState_TriLinearClamp = "Filter_Tri_Linear_Sampler_CLAMP";
@@ -1547,8 +1631,12 @@ namespace FPDefaultAssetName
 	//RenderTarget
 	const static std::string RenderTarget_BRDFLUT = "BRDF_LUT";
 
+	//Decal이 Scene Depth를 안전하게(MSAA 영향 없이) 읽을 수 있도록 미리 1-Sample로 Resolve해 두는 전용 RenderTarget
+	const static std::string RenderTarget_DecalSceneDepthResolve = "DecalSceneDepthResolve-RT-BuiltIn";
+
 	//Mesh / VertexBuffer / IndexBuffer
 	const static std::string Mesh_Quad2D = "Quad2D";
+	const static std::string Mesh_DecalCube = "DecalCube";
 	const static std::string StaticMesh_Plane = "Plane_StaticMesh";
 
 	//VertexShader
@@ -1559,4 +1647,5 @@ namespace FPDefaultAssetName
 	const static std::string PixelShader_IBLBRDFIntegration = "IBLBRDFIntegrationPixelShader";
 	const static std::string PixelShader_IBLIrradianceConvolution = "IBLIrradianceConvolutionPixelShader";
 	const static std::string PixelShader_IBLPrefilterConvolution = "IBLPrefilterConvolutionPixelShader";
+	const static std::string PixelShader_DecalSceneDepthResolve = "DecalSceneDepthResolvePixelShader";
 }

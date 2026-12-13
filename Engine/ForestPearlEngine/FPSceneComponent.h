@@ -45,6 +45,10 @@ class FPSceneComponent : public FPActorComponent
 
 	public:
 		FPSceneComponent(FPActor* Owner);
+
+		//ChildComponent에 남아있는 하위 Component를 재귀적으로 delete (소유권을 가짐)
+		virtual ~FPSceneComponent();
+
 		void SetupAttachment(FPSceneComponent* Parent, std::string SocketName = "");
 		void DetachFromComponent();
 

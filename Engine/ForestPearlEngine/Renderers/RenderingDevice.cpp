@@ -1,10 +1,10 @@
-#include "RenderingDevice.h"
+ï»¿#include "RenderingDevice.h"
 #include "../Utility/FPPathManager.h"
 #include <assert.h>
 #include <set>
 #include <iostream>
 
-//°´Ã¼ ÇØÁ¦/Á¦°Å ¸ÅÅ©·Î()
+//ê°ì²´ í•´ì œ/ì œê±° ë§¤í¬ë¡œ()
 #ifndef SafeRelease
 template<typename T> void _SafeRelease(T*& ptr)
 {
@@ -12,12 +12,12 @@ template<typename T> void _SafeRelease(T*& ptr)
 }
 template<typename T> void _SafeDelete(T*& ptr)
 {
-	//if (ptr)					//Á¶°Ç »ı·«°¡.
+	//if (ptr)					//ì¡°ê±´ ìƒëµê°€.
 	{ delete ptr;	ptr = nullptr; }
 }
 template<typename T> void _SafeDelArray(T*& ptr)
 {
-	//if (ptr)					//Á¶°Ç »ı·«°¡.
+	//if (ptr)					//ì¡°ê±´ ìƒëµê°€.
 	{ delete[] ptr;	ptr = nullptr; }
 }
 #define SafeRelease		_SafeRelease
@@ -25,10 +25,10 @@ template<typename T> void _SafeDelArray(T*& ptr)
 #define SafeDelArray	_SafeDelArray
 #endif
 
-//»ı¼ºÀÚ
+//ìƒì„±ì
 RenderingDevice::RenderingDevice()
 {
-	//»ó¼ö ¹öÆÛ¸¦ ´ãÀ» °ø°£ÀÇ Å©±â¸¦ MAX_BufferSize·Î ¼³Á¤
+	//ìƒìˆ˜ ë²„í¼ë¥¼ ë‹´ì„ ê³µê°„ì˜ í¬ê¸°ë¥¼ MAX_BufferSizeë¡œ ì„¤ì •
 	VertexShaderConstBuffer.resize(MAX_BufferSize);
 	PixelShaderConstBuffer.resize(MAX_BufferSize);
 }
@@ -56,7 +56,7 @@ DXGI_FORMAT RenderingDevice::FPRenderTargetFormatToDXGI_FORMAT(FPRenderTargetFor
 		return it->second;
 	}
 
-	//±âº»°ªÀ¸·Î ¼³Á¤µÈ RGBA8
+	//ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ RGBA8
 	return DXGI_FORMAT_R8G8B8A8_UNORM;
 }
 
@@ -77,7 +77,7 @@ DXGI_FORMAT RenderingDevice::FPDepthStencilFormatToDXGI_FORMAT(FPDepthStencilFor
 		return it->second;
 	}
 
-	//±âº»°ªÀ¸·Î ¼³Á¤µÈ D24_S8_UINT
+	//ê¸°ë³¸ê°’ìœ¼ë¡œ ì„¤ì •ëœ D24_S8_UINT
 	return DXGI_FORMAT_D24_UNORM_S8_UINT;
 }
 
@@ -374,7 +374,7 @@ D3D11_TEXTURE_ADDRESS_MODE RenderingDevice::FPTextureAddressModeToD3DAddressMode
 }
 
 
-//½Ì±ÛÅæ ·»´õ¸µ µğ¹ÙÀÌ½º °´Ã¼ °¡Á®¿À±â
+//ì‹±ê¸€í†¤ ë Œë”ë§ ë””ë°”ì´ìŠ¤ ê°ì²´ ê°€ì ¸ì˜¤ê¸°
 RenderingDevice& RenderingDevice::GetRenderingDevice()
 {
 	static RenderingDevice RenderingDeviceSingleton;
@@ -390,12 +390,12 @@ void RenderingDevice::SetHz(int Hz) { this->RefreshRate = Hz; }
 void RenderingDevice::SetSwapChainRect(int Width, int Height) { this->SwapChainWidth = Width; this->SwapChainHeight = Height; }
 
 
-// DisplayMode ¼³Á¤
+// DisplayMode ì„¤ì •
 HRESULT RenderingDevice::SetDisplayMode(HWND hwnd)
 {
 	HRESULT hr = S_OK;
 
-	//DXGI Display ¸ğµå ¼³Á¤
+	//DXGI Display ëª¨ë“œ ì„¤ì •
 	RECT rect;
 	GetClientRect(hwnd, &rect);
 	int BackBufferWidth = rect.right - rect.left;
@@ -409,12 +409,12 @@ HRESULT RenderingDevice::SetDisplayMode(HWND hwnd)
 	return hr;
 }
 
-// Factory»ı¼º
+// Factoryìƒì„±
 HRESULT RenderingDevice::CreateFactory()
 {
 	HRESULT hr = S_OK;
 
-	//DXGI Factory »ı¼º
+	//DXGI Factory ìƒì„±
 	UINT DXGIFactoryFlags = 0;
 #if defined(_DEBUG) || !defined(NDEBUG)
 	DXGIFactoryFlags |= DXGI_CREATE_FACTORY_DEBUG;
@@ -424,12 +424,12 @@ HRESULT RenderingDevice::CreateFactory()
 	return hr;
 }
 
-// VRAMÀÌ Å« Adapter¸¦ Ã£¾Æ¼­ µğ¹ÙÀÌ½º¸¦ »ı¼º
+// VRAMì´ í° Adapterë¥¼ ì°¾ì•„ì„œ ë””ë°”ì´ìŠ¤ë¥¼ ìƒì„±
 HRESULT RenderingDevice::CreateHighSpecDevice()
 {
 	HRESULT hr = S_OK;
 
-	//ÇöÀç »ç¿ëÁßÀÎ Adapter(GPU)¸¦ Ã£°í D3D11À» Áö¿øÇÏ´Â Áö È®ÀÎ
+	//í˜„ì¬ ì‚¬ìš©ì¤‘ì¸ Adapter(GPU)ë¥¼ ì°¾ê³  D3D11ì„ ì§€ì›í•˜ëŠ” ì§€ í™•ì¸
 	IDXGIAdapter1* Adapter = nullptr;
 	IDXGIAdapter1* SelectedAdapter = nullptr;
 	SIZE_T MaxDedicatedMemory = 0;
@@ -439,10 +439,10 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 		DXGI_ADAPTER_DESC1 Desc;
 		Adapter->GetDesc1(&Desc);
 
-		//CPU ±â¹İ ¼ÒÇÁÆ®¿ş¾î ·»´õ·¯¶ó¸é ¹«½Ã
+		//CPU ê¸°ë°˜ ì†Œí”„íŠ¸ì›¨ì–´ ë Œë”ëŸ¬ë¼ë©´ ë¬´ì‹œ
 		if (Desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
 
-		//Adapter°¡ DX11À» Áö¿øÇÏ´ÂÁö È®ÀÎ
+		//Adapterê°€ DX11ì„ ì§€ì›í•˜ëŠ”ì§€ í™•ì¸
 		if (SUCCEEDED(D3D11CreateDevice(
 			Adapter,
 			D3D_DRIVER_TYPE_UNKNOWN,
@@ -455,7 +455,7 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 			nullptr,
 			nullptr)))
 		{
-			//°¡Àå ºñµğ¿À ¸Ş¸ğ¸®°¡ Å« Adapter·Î ¼±ÅÃ
+			//ê°€ì¥ ë¹„ë””ì˜¤ ë©”ëª¨ë¦¬ê°€ í° Adapterë¡œ ì„ íƒ
 			if (Desc.DedicatedVideoMemory > MaxDedicatedMemory)
 			{
 				MaxDedicatedMemory = Desc.DedicatedVideoMemory;
@@ -466,7 +466,7 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 
 	assert(SelectedAdapter != nullptr && "No Compatible DX11 Adapter Found");
 
-	//»ö»ó Format ¼³Á¤
+	//ìƒ‰ìƒ Format ì„¤ì •
 	UINT DeviceFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 #if defined(_DEBUG) || !defined(NDEBUG)
 	DeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
@@ -477,56 +477,56 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 	return hr;
 }
 
-//µğ¹ÙÀÌ½º »ı¼º
+//ë””ë°”ì´ìŠ¤ ìƒì„±
 HRESULT RenderingDevice::CreateDevice(IDXGIAdapter1* Adapter, UINT DeviceFlags)
 {
 	HRESULT hr = S_OK;
-	//D3D Device »ı¼º
+	//D3D Device ìƒì„±
 	hr = D3D11CreateDevice(
-		Adapter,					//ºñµğ¿À ¾î´ğÅÍ Æ÷ÀÎÅÍ (±âº»ÀåÄ¡´Â NULL)
-		D3D_DRIVER_TYPE_UNKNOWN,	//¾î´ğÅÍ¸¦ ÀÛÁ¢ °í¸¥ °æ¿ì UNKNOWN
-		nullptr,					//SW Resterizer DLL ÇÚµé, HW °¡¼Ó½Ã¿¡´Â NULL
-		DeviceFlags,				//µğ¹ÙÀÌ½º »ı¼º ÇÃ·¡±×. (±âº»°ª)
-		FeatureLevels,				//(»ı¼ºÇÒ) µğ¹ÙÀÌ½º ±â´É ·¹º§(Feature Level) ¹è¿­
-		_countof(FeatureLevels),	//(»ı¼ºÇÒ) µğ¹ÙÀÌ½º ±â´É ·¹º§(Feature Level) ¹è¿­ Å©±â
-		D3D11_SDK_VERSION,			//DX SDK ¹öÀü.
-		Device.GetAddressOf(),		//[Ãâ·Â] µğ¹ÙÀÌ½º ÀÎÅÍÆäÀÌ½º ¾ò±â
-		&ActualLevel,				//[Ãâ·Â] (»ı¼ºµÈ) µğ¹ÙÀÌ½º ±â´É ·¹º§. ÇÊ¿ä¾ø´Ù¸é NULL ¼³Á¤.
-		nullptr						//[Ãâ·Â] µğ¹ÙÀÌ½º ÄÁÅØ½ºÆ® ¾ò±â. ÇÊ¿ä¾ø´Ù¸é NULL ¼³Á¤.
+		Adapter,					//ë¹„ë””ì˜¤ ì–´ëŒ‘í„° í¬ì¸í„° (ê¸°ë³¸ì¥ì¹˜ëŠ” NULL)
+		D3D_DRIVER_TYPE_UNKNOWN,	//ì–´ëŒ‘í„°ë¥¼ ì‘ì ‘ ê³ ë¥¸ ê²½ìš° UNKNOWN
+		nullptr,					//SW Resterizer DLL í•¸ë“¤, HW ê°€ì†ì‹œì—ëŠ” NULL
+		DeviceFlags,				//ë””ë°”ì´ìŠ¤ ìƒì„± í”Œë˜ê·¸. (ê¸°ë³¸ê°’)
+		FeatureLevels,				//(ìƒì„±í• ) ë””ë°”ì´ìŠ¤ ê¸°ëŠ¥ ë ˆë²¨(Feature Level) ë°°ì—´
+		_countof(FeatureLevels),	//(ìƒì„±í• ) ë””ë°”ì´ìŠ¤ ê¸°ëŠ¥ ë ˆë²¨(Feature Level) ë°°ì—´ í¬ê¸°
+		D3D11_SDK_VERSION,			//DX SDK ë²„ì „.
+		Device.GetAddressOf(),		//[ì¶œë ¥] ë””ë°”ì´ìŠ¤ ì¸í„°í˜ì´ìŠ¤ ì–»ê¸°
+		&ActualLevel,				//[ì¶œë ¥] (ìƒì„±ëœ) ë””ë°”ì´ìŠ¤ ê¸°ëŠ¥ ë ˆë²¨. í•„ìš”ì—†ë‹¤ë©´ NULL ì„¤ì •.
+		nullptr						//[ì¶œë ¥] ë””ë°”ì´ìŠ¤ ì»¨í…ìŠ¤íŠ¸ ì–»ê¸°. í•„ìš”ì—†ë‹¤ë©´ NULL ì„¤ì •.
 	);
 	assert(Device != nullptr && "Failed To Create DX11 Device");
 
-	Device->GetImmediateContext(&DeviceContext);	//ÇöÀç µğ¹ÙÀÌ½º ÄÁÅÙ½ºÆ® ¾ò±â
+	Device->GetImmediateContext(&DeviceContext);	//í˜„ì¬ ë””ë°”ì´ìŠ¤ ì»¨í…ìŠ¤íŠ¸ ì–»ê¸°
 
 	return hr;
 }
 
-//SwapChain »ı¼º
+//SwapChain ìƒì„±
 HRESULT RenderingDevice::CreateSwapChain(HWND hwnd)
 {
 	HRESULT hr = S_OK;
-	//Swap Chain »ı¼º
+	//Swap Chain ìƒì„±
 	DXGI_SWAP_CHAIN_DESC1 SwapChainDesc = {};
 	ZeroMemory(&SwapChainDesc, sizeof(SwapChainDesc));
 
 	int BackBufferWidth = (SwapChainWidth > 0) ? SwapChainWidth : DisplayMode.Width;
 	int BackBufferHeight = (SwapChainHeight > 0) ? SwapChainHeight : DisplayMode.Height;
-	SwapChainDesc.Width = BackBufferWidth;						//ÇØ»óµµ °áÁ¤(¹é¹öÆÛ Å©±â)
+	SwapChainDesc.Width = BackBufferWidth;						//í•´ìƒë„ ê²°ì •(ë°±ë²„í¼ í¬ê¸°)
 	SwapChainDesc.Height = BackBufferHeight;
-	SwapChainDesc.Format = DisplayMode.Format;						//¹é¹öÆÛ »ö»ó±Ô°İ
-	SwapChainDesc.Stereo = FALSE;									//½ºÅ×·¹¿À 3D·»´õ¸µ ¿É¼Ç
-	SwapChainDesc.SampleDesc = { dwAA, 0 };							//¸ÖÆ¼ »ùÇÃ¸µ ¼³Á¤ {Count, Quality} AA ¼³Á¤ "MSAA"
-	SwapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;	//¿ëµµ ¼³Á¤ : ·»´õ Å¸°Ù
-	SwapChainDesc.BufferCount = 1;									//¹é¹öÆÛ °³¼ö
-	SwapChainDesc.Scaling = DXGI_SCALING_STRETCH;					//Ãâ·Â È­¸é Å©±â°¡ ¸ğ´ÏÅÍÀÇ ½ÇÁ¦ ÇØ»óµµ¿Í ´Ù¸¦ ¶§ ¾î¶»°Ô ½ºÄÉÀÏ¸µ ÇÒÁö ¿©ºÎ
-	SwapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;			//Present() ÀÌÈÄ ¹é¹öÆÛ°¡ ¾î¶»°Ô Ã³¸®µÇ´ÂÁö, ±×¸®°í È­¸é¿¡ Ç¥½ÃÇÏ´Â ¹æ½ÄÀÌ ¹«¾ùÀÎÁö Á¤ÇÑ´Ù.
-	SwapChainDesc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;				//¾ËÆÄ Ã³¸® ¹æ½Ä
-	SwapChainDesc.Flags = 0;										//µ¿ÀÛ ¿É¼Ç ÇÃ·¢±×
+	SwapChainDesc.Format = DisplayMode.Format;						//ë°±ë²„í¼ ìƒ‰ìƒê·œê²©
+	SwapChainDesc.Stereo = FALSE;									//ìŠ¤í…Œë ˆì˜¤ 3Dë Œë”ë§ ì˜µì…˜
+	SwapChainDesc.SampleDesc = { dwAA, 0 };							//ë©€í‹° ìƒ˜í”Œë§ ì„¤ì • {Count, Quality} AA ì„¤ì • "MSAA"
+	SwapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;	//ìš©ë„ ì„¤ì • : ë Œë” íƒ€ê²Ÿ
+	SwapChainDesc.BufferCount = 1;									//ë°±ë²„í¼ ê°œìˆ˜
+	SwapChainDesc.Scaling = DXGI_SCALING_STRETCH;					//ì¶œë ¥ í™”ë©´ í¬ê¸°ê°€ ëª¨ë‹ˆí„°ì˜ ì‹¤ì œ í•´ìƒë„ì™€ ë‹¤ë¥¼ ë•Œ ì–´ë–»ê²Œ ìŠ¤ì¼€ì¼ë§ í• ì§€ ì—¬ë¶€
+	SwapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;			//Present() ì´í›„ ë°±ë²„í¼ê°€ ì–´ë–»ê²Œ ì²˜ë¦¬ë˜ëŠ”ì§€, ê·¸ë¦¬ê³  í™”ë©´ì— í‘œì‹œí•˜ëŠ” ë°©ì‹ì´ ë¬´ì—‡ì¸ì§€ ì •í•œë‹¤.
+	SwapChainDesc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;				//ì•ŒíŒŒ ì²˜ë¦¬ ë°©ì‹
+	SwapChainDesc.Flags = 0;										//ë™ì‘ ì˜µì…˜ í”Œë™ê·¸
 
-	//ÀüÃ¼È­¸é ¸ğµå Á¤º¸
+	//ì „ì²´í™”ë©´ ëª¨ë“œ ì •ë³´
 	DXGI_SWAP_CHAIN_FULLSCREEN_DESC FsDesc = {};
 	ZeroMemory(&FsDesc, sizeof(FsDesc));
-	FsDesc.RefreshRate.Numerator = IsVSync ? RefreshRate : 0;				//¹öÆÛ °»½ÅÀ². (¼öÁ÷µ¿±âÈ­ VSync È°¼ºÈ­½Ã Ç¥ÁØ°»½ÅÀ² Àû¿ë : 60hz)
+	FsDesc.RefreshRate.Numerator = IsVSync ? RefreshRate : 0;				//ë²„í¼ ê°±ì‹ ìœ¨. (ìˆ˜ì§ë™ê¸°í™” VSync í™œì„±í™”ì‹œ í‘œì¤€ê°±ì‹ ìœ¨ ì ìš© : 60hz)
 	FsDesc.RefreshRate.Denominator = IsVSync ? 1 : 0;
 	FsDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 	FsDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
@@ -540,7 +540,7 @@ HRESULT RenderingDevice::CreateSwapChain(HWND hwnd)
 		nullptr,
 		SwapChain.GetAddressOf());
 
-	assert(SUCCEEDED(hr) && "½º¿ÒÃ¼ÀÎ »ı¼º ½ÇÆĞ\n");
+	assert(SUCCEEDED(hr) && "ìŠ¤ì™‘ì²´ì¸ ìƒì„± ì‹¤íŒ¨\n");
 
 	return hr;
 }
@@ -548,46 +548,46 @@ HRESULT RenderingDevice::CreateSwapChain(HWND hwnd)
 HRESULT RenderingDevice::CreateRTTex(UINT SizeX, UINT SizeY, UINT MSAA, bool MipMap, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex, void** OutResolveTexture)
 {
 	HRESULT hr = S_OK;
-	//ÅØ½ºÃ³ Á¤º¸ ±¸¼º
+	//í…ìŠ¤ì²˜ ì •ë³´ êµ¬ì„±
 
-	//RenderTarget¿ë Texture
+	//RenderTargetìš© Texture
 	D3D11_TEXTURE2D_DESC TextureDesc = {};
 	TextureDesc.Width = SizeX;
 	TextureDesc.Height = SizeY;
-	TextureDesc.MipLevels = 1;					//MSAA¸¦ »ç¿ëÇÏ´Â °æ¿ì MipLevels¸¦ 1·Î ¼³Á¤
-	TextureDesc.ArraySize = 1;					//ÃßÈÄ ´Ù¸¥ TypeÀÇ RT Tex¸¦ ¸¸µé¶§ º¯°æ ÇÊ¿ä
+	TextureDesc.MipLevels = 1;					//MSAAë¥¼ ì‚¬ìš©í•˜ëŠ” ê²½ìš° MipLevelsë¥¼ 1ë¡œ ì„¤ì •
+	TextureDesc.ArraySize = 1;					//ì¶”í›„ ë‹¤ë¥¸ Typeì˜ RT Texë¥¼ ë§Œë“¤ë•Œ ë³€ê²½ í•„ìš”
 	TextureDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);
-	TextureDesc.SampleDesc.Count = MSAA;		//±âº» ¼³Á¤Àº 1ÀÌ³ª MSAA°¡ »ç¿ëµÉ ¼ö ÀÖÀ¸¹Ç·Î SRV Texture´Â ResolveÇÔ
+	TextureDesc.SampleDesc.Count = MSAA;		//ê¸°ë³¸ ì„¤ì •ì€ 1ì´ë‚˜ MSAAê°€ ì‚¬ìš©ë  ìˆ˜ ìˆìœ¼ë¯€ë¡œ SRV TextureëŠ” Resolveí•¨
 	TextureDesc.Usage = D3D11_USAGE_DEFAULT;
-	TextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET;	//¿ëµµ RT
+	TextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET;	//ìš©ë„ RT
 	TextureDesc.CPUAccessFlags = 0;
 	TextureDesc.MiscFlags = 0;
 
 	ID3D11Texture2D* RTTex = nullptr;
 	hr = Device->CreateTexture2D(&TextureDesc, NULL, &RTTex);
-	if (FAILED(hr)) { std::cout << "RT Tex »ı¼º ½ÇÆĞ" << "\n"; }
+	if (FAILED(hr)) { std::cout << "RT Tex ìƒì„± ì‹¤íŒ¨" << "\n"; }
 
-	//¿ÜºÎ·Î Return
+	//ì™¸ë¶€ë¡œ Return
 	*OutRTTex = RTTex;
 
-	//SRV¿ë Texture
-	//RenderTarget¿ë Texture¿Í ±¸¼ºÀº °°À¸³ª ÀÏºÎ ¼³Á¤ÀÌ ´Ù¸§
-	TextureDesc.SampleDesc.Count = 1;		//Texture2D Sample ¹× MipMap »ı¼ºÀ» À§ÇØ¼­ MSAA ¼³Á¤À» ²ö Texture »ı¼º
-	TextureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;	//¿ëµµ Shader Resource
-	//ÀÚµ¿ MipMap ¼³Á¤À» Å² °æ¿ì
+	//SRVìš© Texture
+	//RenderTargetìš© Textureì™€ êµ¬ì„±ì€ ê°™ìœ¼ë‚˜ ì¼ë¶€ ì„¤ì •ì´ ë‹¤ë¦„
+	TextureDesc.SampleDesc.Count = 1;		//Texture2D Sample ë° MipMap ìƒì„±ì„ ìœ„í•´ì„œ MSAA ì„¤ì •ì„ ëˆ Texture ìƒì„±
+	TextureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;	//ìš©ë„ Shader Resource
+	//ìë™ MipMap ì„¤ì •ì„ í‚¨ ê²½ìš°
 	if (MipMap)
 	{
-		TextureDesc.MipLevels = 0;	//ÀüÃ¼ MipMap »ı¼º
-		TextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;	//¿ëµµ RT + SRV, MipMap ÀÚµ¿ »ı¼ºÀ» À§ÇØ
+		TextureDesc.MipLevels = 0;	//ì „ì²´ MipMap ìƒì„±
+		TextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;	//ìš©ë„ RT + SRV, MipMap ìë™ ìƒì„±ì„ ìœ„í•´
 		TextureDesc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
 	}
 
 
 	ID3D11Texture2D* SRVTex = nullptr;
 	hr = Device->CreateTexture2D(&TextureDesc, NULL, &SRVTex);
-	if (FAILED(hr)) { std::cout << "SRV Tex »ı¼º ½ÇÆĞ" << "\n"; return hr; }
+	if (FAILED(hr)) { std::cout << "SRV Tex ìƒì„± ì‹¤íŒ¨" << "\n"; return hr; }
 
-	//¿ÜºÎ·Î Return
+	//ì™¸ë¶€ë¡œ Return
 	*OutResolveTexture = SRVTex;
 
 	return hr;
@@ -597,24 +597,24 @@ HRESULT RenderingDevice::CreateRTView(FPRenderTargetFormat& RenderTargetFormat, 
 {
 	D3D11_RENDER_TARGET_VIEW_DESC  RTVDesc = {};
 
-	RTVDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);		//Texture ¿Í µ¿ÀÏ Format  À¯Áö
+	RTVDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);		//Texture ì™€ ë™ì¼ Format  ìœ ì§€
 	RTVDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;						//2D RT
-	RTVDesc.Texture2D.MipSlice = MipSlice;												//2D RT ¿ë Ãß°¡ ¼³Á¤ : ¹Ó¸Ê ºĞÇÒ¿ë ¹Ó¸Ê·¹º§ ÀÎµ¦½º
+	RTVDesc.Texture2D.MipSlice = MipSlice;												//2D RT ìš© ì¶”ê°€ ì„¤ì • : ë°‰ë§µ ë¶„í• ìš© ë°‰ë§µë ˆë²¨ ì¸ë±ìŠ¤
 
-	//MSAA ¼³Á¤ »ç¿ë
+	//MSAA ì„¤ì • ì‚¬ìš©
 	if (MSAA > 1)
 	{
 		RTVDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2DMS;
 		RTVDesc.Texture2DMS.UnusedField_NothingToDefine = 0;
 	}
 
-	//·»´õÅ¸°Ù ºä »ı¼º
+	//ë Œë”íƒ€ê²Ÿ ë·° ìƒì„±
 	ID3D11RenderTargetView* RTView = nullptr;
 	ID3D11Texture2D* InTex = static_cast<ID3D11Texture2D*>(InRTTex);
 	HRESULT hr = Device->CreateRenderTargetView(InTex, &RTVDesc, &RTView);
-	if (FAILED(hr)) { std::cout << "RTV »ı¼º ½ÇÆĞ" << "\n"; return hr; }
+	if (FAILED(hr)) { std::cout << "RTV ìƒì„± ì‹¤íŒ¨" << "\n"; return hr; }
 
-	//¿ÜºÎ ¸®ÅÏ
+	//ì™¸ë¶€ ë¦¬í„´
 	*OutRTView = RTView;
 
 	return hr;
@@ -625,20 +625,20 @@ HRESULT RenderingDevice::CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat
 	
 	D3D11_SHADER_RESOURCE_VIEW_DESC  SRVVDesc = {};
 
-	SRVVDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);		//Texture ¿Í µ¿ÀÏ Format  À¯Áö
+	SRVVDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);		//Texture ì™€ ë™ì¼ Format  ìœ ì§€
 	SRVVDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;							//2D RT
-	SRVVDesc.Texture2D.MipLevels = -1;												//2D SRV¿ë Ãß°¡ ¼³Á¤ : ¹Ó¸Ê ºĞÇÒ¿ë ¹Ó¸Ê·¹º§ ÀÎµ¦½º
+	SRVVDesc.Texture2D.MipLevels = -1;												//2D SRVìš© ì¶”ê°€ ì„¤ì • : ë°‰ë§µ ë¶„í• ìš© ë°‰ë§µë ˆë²¨ ì¸ë±ìŠ¤
 	SRVVDesc.Texture2D.MostDetailedMip = 0;
-	//MSAA ¼³Á¤Àº ÇÊ¿ä½Ã ÁøÇà
+	//MSAA ì„¤ì •ì€ í•„ìš”ì‹œ ì§„í–‰
 	
 
-	//·»´õÅ¸°Ù ºä »ı¼º
+	//ë Œë”íƒ€ê²Ÿ ë·° ìƒì„±
 	ID3D11ShaderResourceView* SRVView = nullptr;
 	ID3D11Texture2D* InTex = static_cast<ID3D11Texture2D*>(InRTRelsolveTex);
 	HRESULT hr = Device->CreateShaderResourceView(InTex, &SRVVDesc, &SRVView);
-	if (FAILED(hr)) { std::cout << "RTSRV »ı¼º ½ÇÆĞ" << "\n"; return hr; }
+	if (FAILED(hr)) { std::cout << "RTSRV ìƒì„± ì‹¤íŒ¨" << "\n"; return hr; }
 
-	//¿ÜºÎ ¸®ÅÏ
+	//ì™¸ë¶€ ë¦¬í„´
 	*OutSRVView = SRVView;
 
 	return hr;
@@ -646,7 +646,7 @@ HRESULT RenderingDevice::CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat
 
 HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCount, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex)
 {
-	//RT + SRV °â¿ë Texture ÇÏ³ª¿¡ ¹Ó ·¹º§ ÀüÃ¼¸¦ Á÷Á¢ ´ãÀ½ (MSAA ¾øÀ½, ÀÚµ¿ ¹Ó »ı¼ºµµ »ç¿ëÇÏÁö ¾ÊÀ½ : ¹Ó¸¶´Ù Á÷Á¢ ·»´õ¸µÇØ¼­ Ã¤¿ò)
+	//RT + SRV ê²¸ìš© Texture í•˜ë‚˜ì— ë°‰ ë ˆë²¨ ì „ì²´ë¥¼ ì§ì ‘ ë‹´ìŒ (MSAA ì—†ìŒ, ìë™ ë°‰ ìƒì„±ë„ ì‚¬ìš©í•˜ì§€ ì•ŠìŒ : ë°‰ë§ˆë‹¤ ì§ì ‘ ë Œë”ë§í•´ì„œ ì±„ì›€)
 	D3D11_TEXTURE2D_DESC TextureDesc = {};
 	TextureDesc.Width = SizeX;
 	TextureDesc.Height = SizeY;
@@ -662,7 +662,7 @@ HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCou
 
 	ID3D11Texture2D* RTTex = nullptr;
 	HRESULT hr = Device->CreateTexture2D(&TextureDesc, NULL, &RTTex);
-	if (FAILED(hr)) { std::cout << "Mip Chain RT Tex »ı¼º ½ÇÆĞ" << "\n"; return hr; }
+	if (FAILED(hr)) { std::cout << "Mip Chain RT Tex ìƒì„± ì‹¤íŒ¨" << "\n"; return hr; }
 
 	*OutRTTex = RTTex;
 
@@ -671,11 +671,11 @@ HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCou
 
 void RenderingDevice::ResolveRenderTarget(FPRenderTargetFormat& RenderTargetFormat, void* InRTTex, void* InResolveTex)
 {
-	// MSAA RT¸¦ SRV¿ë Resolve Texture·Î ¿Å°Ü¾ß ÇÏ¹Ç·Î(¼­·Î ´Ù¸¥ GPU ¸®¼Ò½º) MSAA==1ÀÌ¾îµµ È£ÃâÀº ÇÊ¿äÇÔ
+	// MSAA RTë¥¼ SRVìš© Resolve Textureë¡œ ì˜®ê²¨ì•¼ í•˜ë¯€ë¡œ(ì„œë¡œ ë‹¤ë¥¸ GPU ë¦¬ì†ŒìŠ¤) MSAA==1ì´ì–´ë„ í˜¸ì¶œì€ í•„ìš”í•¨
 	ID3D11Texture2D* RTTex = static_cast<ID3D11Texture2D*>(InRTTex);
 	ID3D11Texture2D* ResolveTex = static_cast<ID3D11Texture2D*>(InResolveTex);
 
-	//½ÇÁ¦ Sample Count¸¦ È®ÀÎÇØ¼­, MSAA°¡ ¾Æ´Ï¸é(1) ResolveSubresource ´ë½Å ´õ °¡º­¿î CopyResource·Î ºĞ±â
+	//ì‹¤ì œ Sample Countë¥¼ í™•ì¸í•´ì„œ, MSAAê°€ ì•„ë‹ˆë©´(1) ResolveSubresource ëŒ€ì‹  ë” ê°€ë²¼ìš´ CopyResourceë¡œ ë¶„ê¸°
 	D3D11_TEXTURE2D_DESC RTTexDesc = {};
 	RTTex->GetDesc(&RTTexDesc);
 
@@ -693,23 +693,23 @@ HRESULT RenderingDevice::CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT 
 {
 	HRESULT hr = S_OK;
 
-	//±íÀÌ - ½ºÅÙ½Ç ¹öÆÛ¿ë Á¤º¸ ±¸¼º
+	//ê¹Šì´ - ìŠ¤í…ì‹¤ ë²„í¼ìš© ì •ë³´ êµ¬ì„±
 	D3D11_TEXTURE2D_DESC TextureDesc;
 	TextureDesc.Width = SizeX;
 	TextureDesc.Height = SizeY;
 	TextureDesc.MipLevels = 1;
 	TextureDesc.ArraySize = 1;
-	TextureDesc.Format = FPDepthStencilFormatToDXGI_FORMAT(DepthStencilFormat);						//±íÀÌ ¹öÆÛ Format
-	TextureDesc.SampleDesc = { MSAA, 0 };				//MSAA ¼³Á¤
+	TextureDesc.Format = FPDepthStencilFormatToDXGI_FORMAT(DepthStencilFormat);						//ê¹Šì´ ë²„í¼ Format
+	TextureDesc.SampleDesc = { MSAA, 0 };				//MSAA ì„¤ì •
 	TextureDesc.Usage = D3D11_USAGE_DEFAULT;
-	TextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;	//±íÀÌ-½ºÅÙ½Ç ¹öÆÛ¿ëÀ¸·Î ¼³Á¤
+	TextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;	//ê¹Šì´-ìŠ¤í…ì‹¤ ë²„í¼ìš©ìœ¼ë¡œ ì„¤ì •
 	TextureDesc.CPUAccessFlags = 0;
 	TextureDesc.MiscFlags = 0;
 
 	if (ShaderResource)
 	{
-		TextureDesc.Format = DSVFormatToTextureFormat(TextureDesc.Format);			//ShaderResource·Îµµ »ç¿ëµÈ´Ù¸é ÇØ´ç ÇØ´ç Å¸ÀÔÀ¸·Î º¯È¯
-		TextureDesc.BindFlags |= D3D11_BIND_SHADER_RESOURCE;						//ShaderResource Binding Ãß°¡
+		TextureDesc.Format = DSVFormatToTextureFormat(TextureDesc.Format);			//ShaderResourceë¡œë„ ì‚¬ìš©ëœë‹¤ë©´ í•´ë‹¹ í•´ë‹¹ íƒ€ì…ìœ¼ë¡œ ë³€í™˜
+		TextureDesc.BindFlags |= D3D11_BIND_SHADER_RESOURCE;						//ShaderResource Binding ì¶”ê°€
 	}
 
 	ID3D11Texture2D* Texture;
@@ -809,23 +809,23 @@ HRESULT RenderingDevice::CreateDepthStencilArrayTexture(UINT SizeX, UINT SizeY, 
 {
 	HRESULT hr = S_OK;
 
-	//Cascade Shadow Map µî Depth-Stencil Texture2DArray¿ë Á¤º¸ ±¸¼º
+	//Cascade Shadow Map ë“± Depth-Stencil Texture2DArrayìš© ì •ë³´ êµ¬ì„±
 	D3D11_TEXTURE2D_DESC TextureDesc;
 	TextureDesc.Width = SizeX;
 	TextureDesc.Height = SizeY;
 	TextureDesc.MipLevels = 1;
 	TextureDesc.ArraySize = ArraySize;
-	TextureDesc.Format = FPDepthStencilFormatToDXGI_FORMAT(DepthStencilFormat);						//±íÀÌ ¹öÆÛ Format
-	TextureDesc.SampleDesc = { MSAA, 0 };				//MSAA ¼³Á¤
+	TextureDesc.Format = FPDepthStencilFormatToDXGI_FORMAT(DepthStencilFormat);						//ê¹Šì´ ë²„í¼ Format
+	TextureDesc.SampleDesc = { MSAA, 0 };				//MSAA ì„¤ì •
 	TextureDesc.Usage = D3D11_USAGE_DEFAULT;
-	TextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;	//±íÀÌ-½ºÅÙ½Ç ¹öÆÛ¿ëÀ¸·Î ¼³Á¤
+	TextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;	//ê¹Šì´-ìŠ¤í…ì‹¤ ë²„í¼ìš©ìœ¼ë¡œ ì„¤ì •
 	TextureDesc.CPUAccessFlags = 0;
 	TextureDesc.MiscFlags = 0;
 
 	if (ShaderResource)
 	{
-		TextureDesc.Format = DSVFormatToTextureFormat(TextureDesc.Format);			//ShaderResource·Îµµ »ç¿ëµÈ´Ù¸é ÇØ´ç ÇØ´ç Å¸ÀÔÀ¸·Î º¯È¯
-		TextureDesc.BindFlags |= D3D11_BIND_SHADER_RESOURCE;						//ShaderResource Binding Ãß°¡
+		TextureDesc.Format = DSVFormatToTextureFormat(TextureDesc.Format);			//ShaderResourceë¡œë„ ì‚¬ìš©ëœë‹¤ë©´ í•´ë‹¹ í•´ë‹¹ íƒ€ì…ìœ¼ë¡œ ë³€í™˜
+		TextureDesc.BindFlags |= D3D11_BIND_SHADER_RESOURCE;						//ShaderResource Binding ì¶”ê°€
 	}
 
 	ID3D11Texture2D* Texture;
@@ -844,7 +844,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayViews(FPDepthStencilFormat& Dept
 	OutDSViews->clear();
 	OutDSViews->reserve(ArraySize);
 
-	//Cascade¸¶´Ù 1°³¾¿, Array Sliceº° DSV »ı¼º
+	//Cascadeë§ˆë‹¤ 1ê°œì”©, Array Sliceë³„ DSV ìƒì„±
 	for (UINT i = 0; i < ArraySize; i++)
 	{
 		D3D11_DEPTH_STENCIL_VIEW_DESC DSVDesc = {};
@@ -953,23 +953,23 @@ HRESULT RenderingDevice::CreateDepthStencilState(FPDepthStencilStateInfo& DepthS
 	HRESULT hr = S_OK;
 	D3D11_DEPTH_STENCIL_DESC Desc = {};
 
-	//Depth ¼³Á¤
+	//Depth ì„¤ì •
 	Desc.DepthEnable = DepthStencilInfo.DepthEnable ? TRUE : FALSE;
 	Desc.DepthWriteMask = FPDepthWriteMaskToD3DDepthWriteMask(DepthStencilInfo.DepthWriteMask);
 	Desc.DepthFunc = FPCompraisionFuncToD3DComparisonFunc(DepthStencilInfo.DepthFunc);
 
-	// Stencil ¼³Á¤
+	// Stencil ì„¤ì •
 	Desc.StencilEnable = DepthStencilInfo.StencilEnable ? TRUE : FALSE;
 	Desc.StencilReadMask = static_cast<UINT8>(DepthStencilInfo.StencilReadMask);
 	Desc.StencilWriteMask = static_cast<UINT8>(DepthStencilInfo.StencilWriteMask);
 
-	// ¾Õ¸é Stencil ¿¬»ê
+	// ì•ë©´ Stencil ì—°ì‚°
 	Desc.FrontFace.StencilFailOp = FPStencilOPToD3DStencilOP(DepthStencilInfo.FrontFaceStencilFailOp);
 	Desc.FrontFace.StencilDepthFailOp = FPStencilOPToD3DStencilOP(DepthStencilInfo.FrontStencilDepthFailOp);
 	Desc.FrontFace.StencilPassOp = FPStencilOPToD3DStencilOP(DepthStencilInfo.FrontStencilPassOp);
 	Desc.FrontFace.StencilFunc = FPCompraisionFuncToD3DComparisonFunc(DepthStencilInfo.FrontStencilFunc);
 
-	// µŞ¸é Stencil ¿¬»ê
+	// ë’·ë©´ Stencil ì—°ì‚°
 	Desc.BackFace.StencilFailOp = FPStencilOPToD3DStencilOP(DepthStencilInfo.BackFaceStencilFailOp);
 	Desc.BackFace.StencilDepthFailOp = FPStencilOPToD3DStencilOP(DepthStencilInfo.BackStencilDepthFailOp);
 	Desc.BackFace.StencilPassOp = FPStencilOPToD3DStencilOP(DepthStencilInfo.BackStencilPassOp);
@@ -983,18 +983,18 @@ HRESULT RenderingDevice::CreateDepthStencilState(FPDepthStencilStateInfo& DepthS
 	return hr;
 }
 
-//BackBuffer¸¦ °¡Á®¿Â ÈÄ RenderTargetView »ı¼º
+//BackBufferë¥¼ ê°€ì ¸ì˜¨ í›„ RenderTargetView ìƒì„±
 HRESULT RenderingDevice::CreateBackBufferRenderTarget()
 {
 	HRESULT hr = S_OK;
-	//·»´õ Å¸°Ù(¹é¹öÆÛ) È¹µæ
+	//ë Œë” íƒ€ê²Ÿ(ë°±ë²„í¼) íšë“
 	ID3D11Texture2D* BackBuffer = nullptr;
 	hr = SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&BackBuffer);
-	assert(SUCCEEDED(hr) && "¹é¹öÆÛ °¡Á®¿À±â ½ÇÆĞ\n");
+	assert(SUCCEEDED(hr) && "ë°±ë²„í¼ ê°€ì ¸ì˜¤ê¸° ì‹¤íŒ¨\n");
 
-	//È¹µæÇÑ ¹é¹öÆÛ¿¡ ·»´õÅ¸°Ù ºä »ı¼º(·»´õÅ¸°Ù "Çü"À¸·Î ¼³Á¤ÇÔ)
+	//íšë“í•œ ë°±ë²„í¼ì— ë Œë”íƒ€ê²Ÿ ë·° ìƒì„±(ë Œë”íƒ€ê²Ÿ "í˜•"ìœ¼ë¡œ ì„¤ì •í•¨)
 	hr = Device->CreateRenderTargetView(BackBuffer, NULL, BackBufferRenderTargetView.GetAddressOf());
-	assert(SUCCEEDED(hr) && "¹é¹öÆÛ - ·»´õÅ¸°Ùºä »ı¼º ½ÇÆĞ\n");
+	assert(SUCCEEDED(hr) && "ë°±ë²„í¼ - ë Œë”íƒ€ê²Ÿë·° ìƒì„± ì‹¤íŒ¨\n");
 
 	BackBuffer->Release();
 
@@ -1033,12 +1033,12 @@ HRESULT RenderingDevice::OMResetRenderTargets()
 	return hr;
 }
 
-//ViewPort ¼³Á¤
+//ViewPort ì„¤ì •
 HRESULT RenderingDevice::SetViewPort(float TopLeftX, float TopLeftY, float Width, float Height, float MinDepth, float MaxDepth)
 {
 	HRESULT hr = S_OK;
 
-	// ºäÆ÷Æ® ¼³Á¤
+	// ë·°í¬íŠ¸ ì„¤ì •
 	D3D11_VIEWPORT ViewPort;
 	ZeroMemory(&ViewPort, sizeof(ViewPort));
 	ViewPort.TopLeftX = TopLeftX;
@@ -1084,82 +1084,82 @@ void RenderingDevice::ClearDepthStencilView(void* InDepthStencilView, float Clea
 
 void RenderingDevice::RenderTargetPresent()
 {
-	//Present½Ã Ã¹¹øÂ° ÀÎÀÚ SyncIntervalÀÌ VSync ¿©ºÎ ( 0 : ²û , 1 : ÄÔ(¸ğ´ÏÅÍ ÁÖ»çÀ²¿¡ ¸ÂÃã) , 2 : ¼öÁ÷µ¿±â¸¶´Ù Ãâ·Â)
+	//Presentì‹œ ì²«ë²ˆì§¸ ì¸ì SyncIntervalì´ VSync ì—¬ë¶€ ( 0 : ë” , 1 : ì¼¬(ëª¨ë‹ˆí„° ì£¼ì‚¬ìœ¨ì— ë§ì¶¤) , 2 : ìˆ˜ì§ë™ê¸°ë§ˆë‹¤ ì¶œë ¥)
 	SwapChain->Present(IsVSync ? 1 : 0, 0);
 }
 
 //
-// [DX ¹öÆÛÀÇ Á¾·ù]
+// [DX ë²„í¼ì˜ ì¢…ë¥˜]
 // 
 // D3D11_BUFFER_DESC.Usage
 // 
-//	1. ±âº» ¹öÆÛ : Default , GPUÀÇ ÀĞ±â/¾²±â. Åë»óÁ¤ÀÎ ¹öÆÛ »ç¿ë. ³»¿ëÀ» °»½ÅÇÒ¶§´Â UpdateSubResource »ç¿ë (VRAM)
-//  2. µ¿Àû ¹öÆÛ : Dynamic , CPU (¾²±â) GPU (ÀĞ±â), ºó¹øÇÑ ³»¿ë º¯È­½Ã, ³»¿ëÀ» °»½ÅÇÒ¶§´Â Map / Unmap »ç¿ë (RAMÀÇ °øÀ¯ ¸Ş¸ğ¸®)
-//  3. ±âÅ¸ :	Immutable	: GPU(ÀĞ±â Àü¿ë), CPU Á¢±Ù ºÒ°¡, ³»¿ë º¯°æ ºÒ°¡ (VRAM)
-//				Staging		: GPU¿¡¼­ CPU·Î º¹»ç °¡´É.	 (RAMÀÇ °øÀ¯ ¸Ş¸ğ¸® Áß¿¡¼­µµ GPU Write¿¡ ÃÖÀûÈ­µÈ ¸Ş¸ğ¸®)
+//	1. ê¸°ë³¸ ë²„í¼ : Default , GPUì˜ ì½ê¸°/ì“°ê¸°. í†µìƒì •ì¸ ë²„í¼ ì‚¬ìš©. ë‚´ìš©ì„ ê°±ì‹ í• ë•ŒëŠ” UpdateSubResource ì‚¬ìš© (VRAM)
+//  2. ë™ì  ë²„í¼ : Dynamic , CPU (ì“°ê¸°) GPU (ì½ê¸°), ë¹ˆë²ˆí•œ ë‚´ìš© ë³€í™”ì‹œ, ë‚´ìš©ì„ ê°±ì‹ í• ë•ŒëŠ” Map / Unmap ì‚¬ìš© (RAMì˜ ê³µìœ  ë©”ëª¨ë¦¬)
+//  3. ê¸°íƒ€ :	Immutable	: GPU(ì½ê¸° ì „ìš©), CPU ì ‘ê·¼ ë¶ˆê°€, ë‚´ìš© ë³€ê²½ ë¶ˆê°€ (VRAM)
+//				Staging		: GPUì—ì„œ CPUë¡œ ë³µì‚¬ ê°€ëŠ¥.	 (RAMì˜ ê³µìœ  ë©”ëª¨ë¦¬ ì¤‘ì—ì„œë„ GPU Writeì— ìµœì í™”ëœ ë©”ëª¨ë¦¬)
 //
 
 
 
-//VertexBuffer »ı¼º
+//VertexBuffer ìƒì„±
 //
-// DX10 ºÎÅÍ ¹öÆÛ ÀÚ¿øÀÇ ±Ô°İÀÌ ÅëÇÕ
-// ¹öÆÛ »ı¼º½Ã ±× ¿ëµµ(VB, IB..)¸¦ °áÁ¤
+// DX10 ë¶€í„° ë²„í¼ ìì›ì˜ ê·œê²©ì´ í†µí•©
+// ë²„í¼ ìƒì„±ì‹œ ê·¸ ìš©ë„(VB, IB..)ë¥¼ ê²°ì •
 // 
-// param		VertexData		Á¤Á¡ µ¥ÀÌÅÍÆ÷ÀÎÅÍ
-// param		Size			Á¤Á¡ µ¥ÀÌÅÍÅ©±â
-// param		Stride			Á¤Á¡ µ¥ÀÌÅÍ ÇÏ³ªÀÇ Å©±â
+// param		VertexData		ì •ì  ë°ì´í„°í¬ì¸í„°
+// param		Size			ì •ì  ë°ì´í„°í¬ê¸°
+// param		Stride			ì •ì  ë°ì´í„° í•˜ë‚˜ì˜ í¬ê¸°
 //
 void* RenderingDevice::CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride)
 {
-	// Á¤Á¡ ¹öÆÛ Á¤º¸ ±¸¼º
+	// ì •ì  ë²„í¼ ì •ë³´ êµ¬ì„±
 	D3D11_BUFFER_DESC Bd = {};
 	ZeroMemory(&Bd, sizeof(Bd));
-	Bd.Usage			= D3D11_USAGE_DEFAULT;		//¹öÆÛ »ç¿ë¹æ½Ä
-	Bd.ByteWidth		= Size * Stride;						//¹öÆÛ Å©±â
-	Bd.BindFlags		= D3D11_BIND_VERTEX_BUFFER;	//¹öÆÛ ¿ëµµ : Á¤Á¡ ¹öÆÛ
+	Bd.Usage			= D3D11_USAGE_DEFAULT;		//ë²„í¼ ì‚¬ìš©ë°©ì‹
+	Bd.ByteWidth		= Size * Stride;						//ë²„í¼ í¬ê¸°
+	Bd.BindFlags		= D3D11_BIND_VERTEX_BUFFER;	//ë²„í¼ ìš©ë„ : ì •ì  ë²„í¼
 	Bd.CPUAccessFlags	= 0;
 
 	D3D11_SUBRESOURCE_DATA Rd;
 	ZeroMemory(&Rd, sizeof(Rd));
-	Rd.pSysMem = VertexData;						//¹öÆÛ¿¡ ÀúÀåµÉ µ¥ÀÌÅÍ : "Á¤Á¡µé"
+	Rd.pSysMem = VertexData;						//ë²„í¼ì— ì €ì¥ë  ë°ì´í„° : "ì •ì ë“¤"
 
-	//Á¤Á¡ ¹öÆÛ »ı¼º
+	//ì •ì  ë²„í¼ ìƒì„±
 	ID3D11Buffer* VertexBuffer = nullptr;
 
 	HRESULT hr = Device->CreateBuffer(&Bd, &Rd, &VertexBuffer);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¹öÆÛ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ë²„í¼ ìƒì„± ì‹¤íŒ¨");
 
 	return VertexBuffer;
 }
 
 void* RenderingDevice::CreateIndexBuffer(void* IndexData, UINT Size, UINT Stride)
 {
-	// Á¤Á¡ ¹öÆÛ Á¤º¸ ±¸¼º
+	// ì •ì  ë²„í¼ ì •ë³´ êµ¬ì„±
 	D3D11_BUFFER_DESC Bd = {};
 	ZeroMemory(&Bd, sizeof(Bd));
-	Bd.Usage = D3D11_USAGE_DEFAULT;		//¹öÆÛ »ç¿ë¹æ½Ä
-	Bd.ByteWidth = Size * Stride;			//¹öÆÛ Å©±â
-	Bd.BindFlags = D3D11_BIND_INDEX_BUFFER;	//¹öÆÛ ¿ëµµ : »öÀÎ ¹öÆÛ
+	Bd.Usage = D3D11_USAGE_DEFAULT;		//ë²„í¼ ì‚¬ìš©ë°©ì‹
+	Bd.ByteWidth = Size * Stride;			//ë²„í¼ í¬ê¸°
+	Bd.BindFlags = D3D11_BIND_INDEX_BUFFER;	//ë²„í¼ ìš©ë„ : ìƒ‰ì¸ ë²„í¼
 	Bd.CPUAccessFlags = 0;
 
 	D3D11_SUBRESOURCE_DATA Rd;
 	ZeroMemory(&Rd, sizeof(Rd));
-	Rd.pSysMem = IndexData;						//¹öÆÛ¿¡ ÀúÀåµÉ µ¥ÀÌÅÍ : "Á¤Á¡µé"
+	Rd.pSysMem = IndexData;						//ë²„í¼ì— ì €ì¥ë  ë°ì´í„° : "ì •ì ë“¤"
 
-	//Á¤Á¡ ¹öÆÛ »ı¼º
+	//ì •ì  ë²„í¼ ìƒì„±
 	ID3D11Buffer* IndexBuffer = nullptr;
 
 	HRESULT hr = Device->CreateBuffer(&Bd, &Rd, &IndexBuffer);
-	assert(SUCCEEDED(hr) && "Á¤Á¡ ¹öÆÛ »ı¼º ½ÇÆĞ");
+	assert(SUCCEEDED(hr) && "ì •ì  ë²„í¼ ìƒì„± ì‹¤íŒ¨");
 
 	return IndexBuffer;
 }
 
-// »ó¼ö ¹öÆÛ »ı¼º
+// ìƒìˆ˜ ë²„í¼ ìƒì„±
 //
-// 14°³ µî·Ï °¡´É. ´Ù¸¥ ¼ÎÀÌ´õ¿Í È¥¿ë °¡´É.
-// ¼ÎÀÌ´õ ¼Ò½º¿¡ ÀÓÀÇ ÁöÁ¤ °¡´É. register(b#)À¸·Î ÁöÁ¤, ¾à¾î b = »ó¼ö¹öÆÛ
+// 14ê°œ ë“±ë¡ ê°€ëŠ¥. ë‹¤ë¥¸ ì…°ì´ë”ì™€ í˜¼ìš© ê°€ëŠ¥.
+// ì…°ì´ë” ì†ŒìŠ¤ì— ì„ì˜ ì§€ì • ê°€ëŠ¥. register(b#)ìœ¼ë¡œ ì§€ì •, ì•½ì–´ b = ìƒìˆ˜ë²„í¼
 //
 
 HRESULT RenderingDevice::CreateVertexShaderConstBuffer(UINT Size)
@@ -1195,10 +1195,10 @@ int RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuff
 	BufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 	BufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 
-	//»ó¼ö ¹öÆÛ »ı¼º
+	//ìƒìˆ˜ ë²„í¼ ìƒì„±
 	ID3D11Buffer* pConstBuffer = nullptr;
 	hr = Device->CreateBuffer(&BufferDesc, nullptr, &pConstBuffer);
-	assert(SUCCEEDED(hr) && "»ó¼ö ¹öÆÛ »ı¼º ½ÇÆĞ\n");
+	assert(SUCCEEDED(hr) && "ìƒìˆ˜ ë²„í¼ ìƒì„± ì‹¤íŒ¨\n");
 
 	*ReturnConstBuffer = pConstBuffer;
 
@@ -1227,7 +1227,7 @@ HRESULT RenderingDevice::UpdateVertexShaderSubresource(UINT Slot, const uint8_t*
 	assert(VertexShaderConstBuffer[Slot] != nullptr);
 
 	HRESULT hr = S_OK;
-	//memcpy Çü½ÄÀ¸·Î º¯°æ (°íÁ¤ Å©±â »ó¼ö ¹öÆÛ¿¡ ´ëÇØ¼­ »ó¼ö ¹öÆÛº¸´Ù Å©±â°¡ ÀÛÀº °¡º¯ Å©±â »ç¿ëÀÚ »ó¼ö ¹öÆÛ¸¦ ´ëÀÀÇÏ±â À§ÇØ)
+	//memcpy í˜•ì‹ìœ¼ë¡œ ë³€ê²½ (ê³ ì • í¬ê¸° ìƒìˆ˜ ë²„í¼ì— ëŒ€í•´ì„œ ìƒìˆ˜ ë²„í¼ë³´ë‹¤ í¬ê¸°ê°€ ì‘ì€ ê°€ë³€ í¬ê¸° ì‚¬ìš©ì ìƒìˆ˜ ë²„í¼ë¥¼ ëŒ€ì‘í•˜ê¸° ìœ„í•´)
 	D3D11_MAPPED_SUBRESOURCE Mapped{};
 	
 	hr = DeviceContext->Map(VertexShaderConstBuffer[Slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
@@ -1254,7 +1254,7 @@ HRESULT RenderingDevice::UpdatePixelShaderSubresource(UINT Slot, const uint8_t* 
 	assert(PixelShaderConstBuffer[Slot] != nullptr);
 
 	HRESULT hr = S_OK;
-	//memcpy Çü½ÄÀ¸·Î º¯°æ (°íÁ¤ Å©±â »ó¼ö ¹öÆÛ¿¡ ´ëÇØ¼­ »ó¼ö ¹öÆÛº¸´Ù Å©±â°¡ ÀÛÀº °¡º¯ Å©±â »ç¿ëÀÚ »ó¼ö ¹öÆÛ¸¦ ´ëÀÀÇÏ±â À§ÇØ)
+	//memcpy í˜•ì‹ìœ¼ë¡œ ë³€ê²½ (ê³ ì • í¬ê¸° ìƒìˆ˜ ë²„í¼ì— ëŒ€í•´ì„œ ìƒìˆ˜ ë²„í¼ë³´ë‹¤ í¬ê¸°ê°€ ì‘ì€ ê°€ë³€ í¬ê¸° ì‚¬ìš©ì ìƒìˆ˜ ë²„í¼ë¥¼ ëŒ€ì‘í•˜ê¸° ìœ„í•´)
 	D3D11_MAPPED_SUBRESOURCE Mapped{};
 
 	hr = DeviceContext->Map(PixelShaderConstBuffer[Slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
@@ -1275,7 +1275,7 @@ HRESULT RenderingDevice::UpdatePixelShaderSubresource(UINT Slot, const uint8_t* 
 }
 
 
-//ÃßÈÄ¿¡ Shader Factory¿¡¼­ Ã³¸®ÇÒÁö °í¹Î (Ã¥ÀÓ ºĞ¸®)
+//ì¶”í›„ì— Shader Factoryì—ì„œ ì²˜ë¦¬í• ì§€ ê³ ë¯¼ (ì±…ì„ ë¶„ë¦¬)
 HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std::set<std::pair<FPShaderType, std::string> >& ManagedCBs, FPShaderReflectionData* OutReflectionData, FPConstantBufferRenderData* OutVS, FPConstantBufferRenderData* OutPS)
 {
 	HRESULT hr = S_OK;
@@ -1291,14 +1291,14 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 		FPConstantBufferRenderData& Destination = Pass == 0 ? NextVS : NextPS;
 		ID3DBlob* ByteCode = Pass == 0 ? static_cast<ID3DBlob*>(VScode) : static_cast<ID3DBlob*>(PScode);
 
-		//¼ÎÀÌ´õ ¸®ÇÃ·º¼Ç Á¤º¸¸¦ ¹Ş¾Æ¿È
+		//ì…°ì´ë” ë¦¬í”Œë ‰ì…˜ ì •ë³´ë¥¼ ë°›ì•„ì˜´
 		ID3D11ShaderReflection* Reflection = nullptr;
 		hr = D3DReflect(ByteCode->GetBufferPointer(), ByteCode->GetBufferSize(), IID_ID3D11ShaderReflection, reinterpret_cast<void**>(&Reflection));
 		if (FAILED(hr) || Reflection == nullptr) { std::cout << "Shader Reflection Fail!" << "\n"; return E_FAIL; }
 
 		D3D11_SHADER_DESC ShaderDesc = {};
 		hr = Reflection->GetDesc(&ShaderDesc);
-		if (FAILED(hr)) { std::cout << "Shader ¸ŞÅ¸µ¥ÀÌÅÍ Á¶È¸ ½ÇÆĞ!" << "\n"; return E_FAIL; }
+		if (FAILED(hr)) { std::cout << "Shader ë©”íƒ€ë°ì´í„° ì¡°íšŒ ì‹¤íŒ¨!" << "\n"; return E_FAIL; }
 
 		for (UINT Index = 0; Index < ShaderDesc.BoundResources; ++Index)
 		{
@@ -1308,23 +1308,23 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 
 			const std::string Name = Binding.Name;
 
-			//¹ÙÀÎµù Å¸ÀÔÀÌ »ó¼ö¹öÆÛÀÎ°æ¿ì
+			//ë°”ì¸ë”© íƒ€ì…ì´ ìƒìˆ˜ë²„í¼ì¸ê²½ìš°
 			if (Binding.Type == D3D_SIT_CBUFFER)
 			{
-				// JSON¿¡ ¾ø´Â CBµé (ex: Light/Object/Viewport )µîÀº ³»ºÎ Á¤º¸µµ Á¶È¸ÇÏÁö ¾ÊÀ½
+				// JSONì— ì—†ëŠ” CBë“¤ (ex: Light/Object/Viewport )ë“±ì€ ë‚´ë¶€ ì •ë³´ë„ ì¡°íšŒí•˜ì§€ ì•ŠìŒ
 				if (ManagedCBs.count(std::make_pair(Stage, Name)) == 0) continue;
 
-				//»ó¼ö¹öÆÛ Á¤º¸¸¦ °¡Á®¿È
+				//ìƒìˆ˜ë²„í¼ ì •ë³´ë¥¼ ê°€ì ¸ì˜´
 				ID3D11ShaderReflectionConstantBuffer* CB = Reflection->GetConstantBufferByName(Name.c_str());
 				D3D11_SHADER_BUFFER_DESC CBDesc = {};
 				hr = CB->GetDesc(&CBDesc);
 				if (CB == nullptr || FAILED(hr) || CBDesc.Size == 0 || CBDesc.Size % 16 != 0 || CBDesc.Size > 9232)
 				{
-					std::cout << "»ó¼ö ¹öÆÛ ¸ŞÅ¸µ¥ÀÌÅÍ ¶Ç´Â Å©±â°¡ À¯È¿ÇÏÁö ¾ÊÀ½ : " + Name << "\n";
+					std::cout << "ìƒìˆ˜ ë²„í¼ ë©”íƒ€ë°ì´í„° ë˜ëŠ” í¬ê¸°ê°€ ìœ íš¨í•˜ì§€ ì•ŠìŒ : " + Name << "\n";
 					return E_FAIL;
 				}
 
-				// CPU ¹öÆÛ´Â VS, PSº° ¿¬¼Ó ¸Ş¸ğ¸®·Î È®º¸ÇÏ°í °³º° CBÀÇ À§Ä¡¸¦ ±â·Ï
+				// CPU ë²„í¼ëŠ” VS, PSë³„ ì—°ì† ë©”ëª¨ë¦¬ë¡œ í™•ë³´í•˜ê³  ê°œë³„ CBì˜ ìœ„ì¹˜ë¥¼ ê¸°ë¡
 				const size_t CBStart = Destination.Buffer.size();
 				Destination.Buffer.resize(CBStart + CBDesc.Size, 0);
 				Destination.ConstantBuffers.push_back({ Binding.BindPoint, CBStart, CBDesc.Size });
@@ -1333,45 +1333,45 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 				const size_t OldCount = NextLayout.Parameters.size();
 				for (UINT VariableIndex = 0; VariableIndex < CBDesc.Variables; ++VariableIndex)
 				{
-					//°¢ ¹öÆÛÀÇ µ¥ÀÌÅÍ¸¦ °¡Á®¿È
+					//ê° ë²„í¼ì˜ ë°ì´í„°ë¥¼ ê°€ì ¸ì˜´
 					ID3D11ShaderReflectionVariable* Variable = CB->GetVariableByIndex(VariableIndex);
 					D3D11_SHADER_VARIABLE_DESC VarDesc = {};
 					hr = Variable->GetDesc(&VarDesc);
 					if (FAILED(hr) || VarDesc.Name == nullptr) continue;
 					if (VarDesc.StartOffset > CBDesc.Size || VarDesc.Size > CBDesc.Size - VarDesc.StartOffset)
 					{
-						std::cout << "»ó¼ö ¹öÆÛ º¯¼ö ¹üÀ§¸¦ ¹ş¾î³²: " + Name << "\n";
+						std::cout << "ìƒìˆ˜ ë²„í¼ ë³€ìˆ˜ ë²”ìœ„ë¥¼ ë²—ì–´ë‚¨: " + Name << "\n";
 						return E_FAIL;
 					}
 
-					//AppendMaterialParameter (°¢ ¹öÆÛÀÇ µ¥ÀÌÅÍ µî·Ï)
+					//AppendMaterialParameter (ê° ë²„í¼ì˜ ë°ì´í„° ë“±ë¡)
 					hr = AppendMaterialParameter(Variable->GetType(), VarDesc.Name, VarDesc.StartOffset, CBDesc.Size, CBStart, Stage, Name, NextLayout);
 					if (FAILED(hr))
 					{
-						std::cout << "±¸Á¶Ã¼ ºĞ¼® ½ÇÆĞ: " + Name << "\n";
+						std::cout << "êµ¬ì¡°ì²´ ë¶„ì„ ì‹¤íŒ¨: " + Name << "\n";
 						return E_FAIL;
 					}
 				}
 
 				if (NextLayout.Parameters.size() == OldCount)
 				{
-					std::cout << "MaterialConstBuffer¿¡¼­ Áö¿øÇÏ´Â Parameter°¡ ¾øÀ½" + Name << "\n";
+					std::cout << "MaterialConstBufferì—ì„œ ì§€ì›í•˜ëŠ” Parameterê°€ ì—†ìŒ" + Name << "\n";
 					return E_FAIL;
 				}
 			}
-			else if (Stage == FPShaderType::PS && (Binding.Type == D3D_SIT_TEXTURE || Binding.Type == D3D_SIT_SAMPLER)) //PS ÀÌ¸é¼­, Texture, Sampler Ã³¸®
+			else if (Stage == FPShaderType::PS && (Binding.Type == D3D_SIT_TEXTURE || Binding.Type == D3D_SIT_SAMPLER)) //PS ì´ë©´ì„œ, Texture, Sampler ì²˜ë¦¬
 			{
-				// ¹è¿­Àº BindPoint¿¡¼­ ½ÃÀÛÇÏ¿© BindCount°³ÀÇ ¿¬¼Ó ½½·ÔÀ» Á¡À¯
+				// ë°°ì—´ì€ BindPointì—ì„œ ì‹œì‘í•˜ì—¬ BindCountê°œì˜ ì—°ì† ìŠ¬ë¡¯ì„ ì ìœ 
 				const unsigned int Limit = Binding.Type == D3D_SIT_TEXTURE ? 128u : 16u;
 				if (Binding.BindCount == 0 || Binding.BindPoint >= Limit || Binding.BindCount > Limit - Binding.BindPoint)
 				{
-					std::cout << "¼ÎÀÌ´õ ¸®¼Ò½ºÀÇ ½½·Ô ¹üÀ§°¡ À¯È¿ÇÏÁö ¾ÊÀ½: " + Name << "\n";
+					std::cout << "ì…°ì´ë” ë¦¬ì†ŒìŠ¤ì˜ ìŠ¬ë¡¯ ë²”ìœ„ê°€ ìœ íš¨í•˜ì§€ ì•ŠìŒ: " + Name << "\n";
 					return E_FAIL;
 				}
 
 				if (Binding.Type == D3D_SIT_SAMPLER)
 				{
-					// »ùÇÃ·¯ ¹è¿­µµ ¿ø¼Ò¸¶´Ù µ¶¸³µÈ »óÅÂ¿Í ½ÇÁ¦ ½½·ÔÀ» º¸°ü
+					// ìƒ˜í”ŒëŸ¬ ë°°ì—´ë„ ì›ì†Œë§ˆë‹¤ ë…ë¦½ëœ ìƒíƒœì™€ ì‹¤ì œ ìŠ¬ë¡¯ì„ ë³´ê´€
 					for (unsigned int ArrayIndex = 0; ArrayIndex < Binding.BindCount; ++ArrayIndex)
 					{
 						FPReflectionSamplerInfo Entry;
@@ -1383,7 +1383,7 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 						{
 							if (NextLayout.Samplers[Index].Name == Entry.Name || NextLayout.Samplers[Index].Slot == Entry.Slot)
 							{
-								std::cout << "Sampler ÀÌ¸§ ¶Ç´Â ½½·ÔÀÌ Áßº¹µÊ: " + Name << "\n";
+								std::cout << "Sampler ì´ë¦„ ë˜ëŠ” ìŠ¬ë¡¯ì´ ì¤‘ë³µë¨: " + Name << "\n";
 								return E_FAIL;
 							}
 						}
@@ -1398,13 +1398,13 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 					else if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2DARRAY) { TextureType = Texture2DArray; }
 					else if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURECUBE) { TextureType = CubeMap; }
 					else if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2DMS) { TextureType = Texture2DMS; }
-					else { std::cout <<  "Áö¿øÇÏÁö ¾Ê´Â ÅØ½ºÃ³ Â÷¿ø: " + Name << "\n"; return E_FAIL; }
+					else { std::cout <<  "ì§€ì›í•˜ì§€ ì•ŠëŠ” í…ìŠ¤ì²˜ ì°¨ì›: " + Name << "\n"; return E_FAIL; }
 
 					FPReflectionResourceInfo Entry;
 					Entry.Name = Name;
 					Entry.Slot = Binding.BindPoint;
 					Entry.BindCount = Binding.BindCount;
-					// ¹è¿­ ¿ä¼Ò¸¶´Ù AssetNameÀ» °³º° °ü¸®ÇÒ ¼ö ÀÖµµ·Ï Ç×¸ñÀ» ³ª´®
+					// ë°°ì—´ ìš”ì†Œë§ˆë‹¤ AssetNameì„ ê°œë³„ ê´€ë¦¬í•  ìˆ˜ ìˆë„ë¡ í•­ëª©ì„ ë‚˜ëˆ”
 					for (unsigned int ArrayIndex = 0; ArrayIndex < Binding.BindCount; ++ArrayIndex)
 					{
 						FPReflectionResourceInfo Entry;
@@ -1417,7 +1417,7 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 						{
 							if (NextLayout.Resources[Index].Name == Entry.Name || NextLayout.Resources[Index].Slot == Entry.Slot)
 							{
-								std::cout << "Texture ÀÌ¸§ ¶Ç´Â ½½·ÔÀÌ Áßº¹µÊ: " + Entry.Name << "\n";
+								std::cout << "Texture ì´ë¦„ ë˜ëŠ” ìŠ¬ë¡¯ì´ ì¤‘ë³µë¨: " + Entry.Name << "\n";
 								return E_FAIL;
 							}
 						}
@@ -1428,12 +1428,12 @@ HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std:
 		}
 	}
 
-	// JSONÀÌ ¿äÃ»ÇÑ CB°¡ ÃÖÀûÈ­·Î Á¦°ÅµÇ¾ú°Å³ª ´Ù¸¥ Stage¿¡ ÀÖÀ¸¸é ¿À·ù
+	// JSONì´ ìš”ì²­í•œ CBê°€ ìµœì í™”ë¡œ ì œê±°ë˜ì—ˆê±°ë‚˜ ë‹¤ë¥¸ Stageì— ìˆìœ¼ë©´ ì˜¤ë¥˜
 	for (std::set < std::pair<FPShaderType, std::string> >::const_iterator It = ManagedCBs.begin(); It != ManagedCBs.end(); ++It)
 	{
 		if (FoundCBs.count(*It) == 0)
 		{
-			std::cout << "ÄÄÆÄÀÏµÈ ¼ÎÀÌ´õ¿¡¼­ Ã£Áö ¸øÇÑ »ó¼ö ¹öÆÛ: " + It->second << "\n";
+			std::cout << "ì»´íŒŒì¼ëœ ì…°ì´ë”ì—ì„œ ì°¾ì§€ ëª»í•œ ìƒìˆ˜ ë²„í¼: " + It->second << "\n";
 			return E_FAIL;
 
 		}
@@ -1455,10 +1455,10 @@ HRESULT RenderingDevice::AppendMaterialParameter(ID3D11ShaderReflectionType* Ref
 	hr = ReflectedType->GetDesc(&TypeDesc);
 	if (FAILED(hr)) return E_FAIL;
 
-	//±¸Á¶Ã¼ÀÎ °æ¿ì
+	//êµ¬ì¡°ì²´ì¸ ê²½ìš°
 	if (TypeDesc.Class == D3D_SVC_STRUCT)
 	{
-		// ±¸Á¶Ã¼ ¹è¿­Àº º°µµ ÆĞÅ· ±ÔÄ¢ÀÌ ÇÊ¿äÇÏ¹Ç·Î ÀÌ¹ø Áö¿ø ´ë»ó¿¡¼­ Á¦¿Ü
+		// êµ¬ì¡°ì²´ ë°°ì—´ì€ ë³„ë„ íŒ¨í‚¹ ê·œì¹™ì´ í•„ìš”í•˜ë¯€ë¡œ ì´ë²ˆ ì§€ì› ëŒ€ìƒì—ì„œ ì œì™¸
 		if (TypeDesc.Elements != 0)
 		{
 			return E_FAIL;
@@ -1476,11 +1476,11 @@ HRESULT RenderingDevice::AppendMaterialParameter(ID3D11ShaderReflectionType* Ref
 
 			if (RelativeOffset > ConstantBufferSize || ChildDesc.Offset > ConstantBufferSize - RelativeOffset)
 			{
-				std::cout << "±¸Á¶Ã¼ ¸â¹ö ¿ÀÇÁ¼ÂÀÌ »ó¼ö ¹öÆÛ ¹üÀ§¸¦ ¹ş¾î³²: " + MemberName << "\n";
+				std::cout << "êµ¬ì¡°ì²´ ë©¤ë²„ ì˜¤í”„ì…‹ì´ ìƒìˆ˜ ë²„í¼ ë²”ìœ„ë¥¼ ë²—ì–´ë‚¨: " + MemberName << "\n";
 				return E_FAIL;
 			}
 
-			//Àç±Í¸¦ ÅëÇØ ±¸Á¶Ã¼ ¾È¿¡ °¢ ¿ä¼Ò¸¦ µî·Ï
+			//ì¬ê·€ë¥¼ í†µí•´ êµ¬ì¡°ì²´ ì•ˆì— ê° ìš”ì†Œë¥¼ ë“±ë¡
 			hr = AppendMaterialParameter(ChildType, MemberName + "." + ChildName, RelativeOffset + ChildDesc.Offset, ConstantBufferSize, BufferStart, Stage, ConstantBufferName, Layout);
 			if (FAILED(hr))
 			{
@@ -1490,32 +1490,32 @@ HRESULT RenderingDevice::AppendMaterialParameter(ID3D11ShaderReflectionType* Ref
 		return S_OK;
 	}
 
-	//flot , float2 , float3, floa4 Çü½Ä¿ÜÀÇ Çü½ÄÀº ³Ñ¾î°¨
+	//flot , float2 , float3, floa4 í˜•ì‹ì™¸ì˜ í˜•ì‹ì€ ë„˜ì–´ê°
 	if ((TypeDesc.Class != D3D_SVC_SCALAR && TypeDesc.Class != D3D_SVC_VECTOR) || TypeDesc.Type != D3D_SVT_FLOAT || TypeDesc.Rows != 1 || TypeDesc.Columns == 0 || TypeDesc.Columns > 4)
 	{
-		std::cout << "MaterialConstBuffer¿¡¼­ Áö¿øÇÏÁö ¾Ê´Â Parameter: " + MemberName << "\n";
+		std::cout << "MaterialConstBufferì—ì„œ ì§€ì›í•˜ì§€ ì•ŠëŠ” Parameter: " + MemberName << "\n";
 		return E_FAIL;
 	}
 
-	// HLSLÀÇ float °è¿­ ¹è¿­Àº °¢ ¿ø¼Ò°¡ 16¹ÙÀÌÆ® °æ°è¿¡¼­ ½ÃÀÛÇÔ
+	// HLSLì˜ float ê³„ì—´ ë°°ì—´ì€ ê° ì›ì†Œê°€ 16ë°”ì´íŠ¸ ê²½ê³„ì—ì„œ ì‹œì‘í•¨
 	const size_t DataSize = sizeof(float) * TypeDesc.Columns;
 	const unsigned int ArrayCount = TypeDesc.Elements == 0 ? 1u : TypeDesc.Elements;
 	const size_t ArrayStride = TypeDesc.Elements == 0 ? 0u : 16u;
 
 	if (RelativeOffset > ConstantBufferSize || DataSize > ConstantBufferSize - RelativeOffset)
 	{
-		std::cout << "Parameter°¡ »ó¼ö ¹öÆÛ Å©±â¸¦ ÃÊ°úÇÔ " + MemberName << "\n";
+		std::cout << "Parameterê°€ ìƒìˆ˜ ë²„í¼ í¬ê¸°ë¥¼ ì´ˆê³¼í•¨ " + MemberName << "\n";
 		return E_FAIL;
 	}
 
-	//¹è¿­ÀÎ °æ¿ì
+	//ë°°ì—´ì¸ ê²½ìš°
 	if (TypeDesc.Elements != 0)
 	{
-		// Ã¹ ¿ø¼Ò ÀÌ¿ÜÀÇ ¸ğµç ¿ø¼Òµµ »ó¼ö ¹öÆÛ ¹üÀ§ ¾ÈÀÎÁö È®ÀÎ
+		// ì²« ì›ì†Œ ì´ì™¸ì˜ ëª¨ë“  ì›ì†Œë„ ìƒìˆ˜ ë²„í¼ ë²”ìœ„ ì•ˆì¸ì§€ í™•ì¸
 		const size_t Remaining = ConstantBufferSize - RelativeOffset - DataSize;
 		if (static_cast<size_t>(ArrayCount - 1) > Remaining / ArrayStride)
 		{
-			std::cout << "¹è¿­ Parameter°¡ »ó¼ö ¹öÆÛ Å©±â¸¦ ÃÊ°úÇÔ: " + MemberName << "\n";
+			std::cout << "ë°°ì—´ Parameterê°€ ìƒìˆ˜ ë²„í¼ í¬ê¸°ë¥¼ ì´ˆê³¼í•¨: " + MemberName << "\n";
 			return E_FAIL;
 		}
 	}
@@ -1525,7 +1525,7 @@ HRESULT RenderingDevice::AppendMaterialParameter(ID3D11ShaderReflectionType* Ref
 		const FPReflectionParameterInfo& Existing = Layout.Parameters[Index];
 		if (Existing.Type == Stage && Existing.ConstantBufferName == ConstantBufferName && Existing.ParameterName == MemberName)
 		{
-			std::cout << "Áßº¹ Parameter: " + ConstantBufferName + "." + MemberName << "\n";
+			std::cout << "ì¤‘ë³µ Parameter: " + ConstantBufferName + "." + MemberName << "\n";
 			return E_FAIL;
 		}
 	}
@@ -1548,8 +1548,8 @@ HRESULT RenderingDevice::CreateInputLayout(D3D11_INPUT_ELEMENT_DESC* Ed, DWORD N
 
 	HRESULT hr = S_OK;
 
-	//Á¤Á¡ ÀÔ·Â±¸Á¶ °´Ã¼ »ı¼º
-	//ÇÔ²² »ç¿ëµÉ ¼ÎÀÌ´õ(ÄÄÆÄÀÏµÈ ¹ÙÀÌ³Ê¸® ÄÚµå)°¡ ÇÊ¿ä
+	//ì •ì  ì…ë ¥êµ¬ì¡° ê°ì²´ ìƒì„±
+	//í•¨ê»˜ ì‚¬ìš©ë  ì…°ì´ë”(ì»´íŒŒì¼ëœ ë°”ì´ë„ˆë¦¬ ì½”ë“œ)ê°€ í•„ìš”
 
 	hr = Device->CreateInputLayout(Ed, Num, InVSCode->GetBufferPointer(), InVSCode->GetBufferSize(), ReturnLayout);
 	assert(SUCCEEDED(hr));
@@ -1599,7 +1599,7 @@ HRESULT RenderingDevice::PSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamp
 
 ///////////////////////////////////
 //
-// ºí·»µå »óÅÂ °´Ã¼ »ı¼º
+// ë¸”ë Œë“œ ìƒíƒœ ê°ì²´ ìƒì„±
 //
 HRESULT RenderingDevice::CreateBlendState(FPBlendStateInfo& BlendStateInfo, void** OutBSState)
 {
@@ -1631,7 +1631,7 @@ HRESULT RenderingDevice::CreateBlendState(FPBlendStateInfo& BlendStateInfo, void
 
 		RTDesc.RenderTargetWriteMask = FPColorWriteMaskVectorToD3DColorWriteMask(RTBlend.RenderTargetWriteMask);
 
-		//IndependentBlendEnableÀÌ false¸é RenderTarget[0] ¼³Á¤ÀÌ ÀüÃ¼ ½½·Ô¿¡ Àû¿ëµÊ
+		//IndependentBlendEnableì´ falseë©´ RenderTarget[0] ì„¤ì •ì´ ì „ì²´ ìŠ¬ë¡¯ì— ì ìš©ë¨
 		if (!BlendStateInfo.IndependentBlendEnable)
 		{
 			break;
@@ -1659,22 +1659,22 @@ SpriteFont* RenderingDevice::CreateSpriteFont()
 {
 	HRESULT hr = S_OK;
 
-	//ÀåÄ¡ ¸ñ·Ï È¹µæ
+	//ì¥ì¹˜ ëª©ë¡ íšë“
 	ID3D11DeviceContext* DC = nullptr;
 	Device->GetImmediateContext(&DC);
 
-	//DirectX Toolkit : Sprite Font °´Ã¼ »ı¼º
-	//ASCII 0 ~ 255 + Æ¯¼ö¹®ÀÚ'¡á' + Unicode ÇÑ±Û ¿Ï¼ºÇü ÃÑ 11,440 ±ÛÀÚ, Å©±â:9	
-	//exe ½ÇÇàÆÄÀÏ ±âÁØÀÇ °æ·Î
-	std::wstring WidePath = std::filesystem::path(FPPathManager::Get().GetEngineAssetPath("Font/±¼¸²9k.sfont").c_str()).wstring();
+	//DirectX Toolkit : Sprite Font ê°ì²´ ìƒì„±
+	//ASCII 0 ~ 255 + íŠ¹ìˆ˜ë¬¸ì'â– ' + Unicode í•œê¸€ ì™„ì„±í˜• ì´ 11,440 ê¸€ì, í¬ê¸°:9	
+	//exe ì‹¤í–‰íŒŒì¼ ê¸°ì¤€ì˜ ê²½ë¡œ
+	std::wstring WidePath = std::filesystem::path(FPPathManager::Get().GetEngineAssetPath("Font/êµ´ë¦¼9k.sfont").c_str()).wstring();
 	const TCHAR* Filename = WidePath.c_str();
 
 	SpriteFont* Font = nullptr;
 	try
 	{
 		Font = new SpriteFont(Device.Get(), Filename);
-		Font->SetLineSpacing(14.0f);					//ÆùÆ® 9 ±âÁØ, ÁÙ°£°İ ¼³Á¤, '´ÙÁß¶óÀÎ Ãâ·Â½Ã Èå·ÁÁü ¹æÁö¿ë'
-		Font->SetDefaultCharacter('_');					//Ãâ·Â ±ÛÀÚ°ª ¹Ì°Ë»ö½Ã ´ë½Å Ãâ·ÂÇÒ Å°°ª.
+		Font->SetLineSpacing(14.0f);					//í°íŠ¸ 9 ê¸°ì¤€, ì¤„ê°„ê²© ì„¤ì •, 'ë‹¤ì¤‘ë¼ì¸ ì¶œë ¥ì‹œ íë ¤ì§ ë°©ì§€ìš©'
+		Font->SetDefaultCharacter('_');					//ì¶œë ¥ ê¸€ìê°’ ë¯¸ê²€ìƒ‰ì‹œ ëŒ€ì‹  ì¶œë ¥í•  í‚¤ê°’.
 	}
 	catch (std::exception& e)
 	{
@@ -1689,11 +1689,11 @@ SpriteFont* RenderingDevice::CreateSpriteFont()
 			_TRUNCATE
 		);
 
-		std::wcout << L"ÆùÆ® »ı¼º ½ÇÆĞ : " << msg << Filename << "\n";
-		assert(FALSE && "ÆùÆ® »ı¼º ½ÇÆĞ");
+		std::wcout << L"í°íŠ¸ ìƒì„± ì‹¤íŒ¨ : " << msg << Filename << "\n";
+		assert(FALSE && "í°íŠ¸ ìƒì„± ì‹¤íŒ¨");
 	}
 
-	//»ç¿ë ÈÄ, ÀåÄ¡ ¸ñ·Ï ÇØÁ¦
+	//ì‚¬ìš© í›„, ì¥ì¹˜ ëª©ë¡ í•´ì œ
 	SafeRelease(DC);
 
 	return Font;
@@ -1702,29 +1702,29 @@ SpriteFont* RenderingDevice::CreateSpriteFont()
 //Font Batch Create
 SpriteBatch* RenderingDevice::CreateSpriteBatch()
 {
-	//ÀåÄ¡ ¸ñ·Ï È¹µæ
+	//ì¥ì¹˜ ëª©ë¡ íšë“
 	ID3D11DeviceContext* DC = nullptr;
 	Device->GetImmediateContext(&DC);
 
 	SpriteBatch* Batch = new SpriteBatch(DC);
 
-	//»ç¿ë ÈÄ, ÀåÄ¡ ¸ñ·Ï ÇØÁ¦
+	//ì‚¬ìš© í›„, ì¥ì¹˜ ëª©ë¡ í•´ì œ
 	SafeRelease(DC);
 
 	return Batch;
 }
 
-//Device Á¤º¸ ¾ò±â
+//Device ì •ë³´ ì–»ê¸°
 void RenderingDevice::GetDeviceInfo()
 {
-	//ÀåÄ¡ ±â´É·¹º§ È®ÀÎ
+	//ì¥ì¹˜ ê¸°ëŠ¥ë ˆë²¨ í™•ì¸
 	GetFeatureLevel();
 
-	//GPU Á¤º¸ ¾ò±â
+	//GPU ì •ë³´ ì–»ê¸°
 	GetAdapterInfo();
 }
 
-//DX ±â´É ·¹º§ ±¸ÇÏ±â
+//DX ê¸°ëŠ¥ ë ˆë²¨ êµ¬í•˜ê¸°
 void RenderingDevice::GetFeatureLevel()
 {
 	static const TCHAR* StrFeature[4][5] =
@@ -1741,8 +1741,8 @@ void RenderingDevice::GetFeatureLevel()
 
 #define OFFSET 0x9;
 
-	Ver = ((Feat & 0xf000) >> 12) - OFFSET;	//¸ŞÀÎ ¹öÀü »êÃâ
-	Sub = ((Feat & 0x0f00) >> 8);			//ÇÏÀ§ ¹öÀü »êÃâ
+	Ver = ((Feat & 0xf000) >> 12) - OFFSET;	//ë©”ì¸ ë²„ì „ ì‚°ì¶œ
+	Sub = ((Feat & 0x0f00) >> 8);			//í•˜ìœ„ ë²„ì „ ì‚°ì¶œ
 
 	StrFeatureLevel = StrFeature[Ver][Sub];
 }
@@ -1758,7 +1758,7 @@ HRESULT RenderingDevice::GetAdapterInfo()
 		DEVICEINFO Di;
 		ZeroMemory(&Di, sizeof(Di));
 		Di.Index = i;
-		Adapter->GetDesc1(&Di.AdapterDescription);				//¾îµªÅÍ Á¤º¸ È¹µæ.
+		Adapter->GetDesc1(&Di.AdapterDescription);				//ì–´ëí„° ì •ë³´ íšë“.
 		GetDXMonitorInfo(Adapter, Di);
 		GetDXVRAMInfo(Adapter, Di);
 		DevInfo.push_back(Di);
@@ -1766,7 +1766,7 @@ HRESULT RenderingDevice::GetAdapterInfo()
 		SafeRelease(Adapter);
 	}
 
-	//Á¤º¸ ÃëµæÈÄ, Á¢±ÙÇÑ ÀÎÅÍÆäÀÌ½º¸¦ ÇØÁ¦ (¸Ş¸ğ¸® ´©¼ö ¹æÁö
+	//ì •ë³´ ì·¨ë“í›„, ì ‘ê·¼í•œ ì¸í„°í˜ì´ìŠ¤ë¥¼ í•´ì œ (ë©”ëª¨ë¦¬ ëˆ„ìˆ˜ ë°©ì§€
 	SafeRelease(Adapter);
 
 	return S_OK;
@@ -1780,7 +1780,7 @@ HRESULT RenderingDevice::GetDXMonitorInfo(IDXGIAdapter1* Adapter, DEVICEINFO& Di
 
 	for (UINT i = 0; Adapter->EnumOutputs(i, &Output) != DXGI_ERROR_NOT_FOUND; ++i)
 	{
-		Output->GetDesc(&od); //Á¤º¸ È¹µæ
+		Output->GetDesc(&od); //ì •ë³´ íšë“
 		Di.OuputDesc.push_back(od);
 
 		SafeRelease(Output);
@@ -1890,10 +1890,10 @@ void RenderingDevice::IASetPrimitiveTopology(Topology topo)
 	DeviceContext->IASetPrimitiveTopology(D3DTopo);
 }
 
-//ÀåÄ¡ Á¦°Å
+//ì¥ì¹˜ ì œê±°
 HRESULT RenderingDevice::DeviceFinalize()
 {
-	//ÀåÄ¡ »óÅÂ ¸®¼Â : Á¦°Å Àü¿¡ ÃÊ±âÈ­ ÇÊ¼ö (¸Ş¸ğ¸® ´©¼ö ¹æÁö)
+	//ì¥ì¹˜ ìƒíƒœ ë¦¬ì…‹ : ì œê±° ì „ì— ì´ˆê¸°í™” í•„ìˆ˜ (ë©”ëª¨ë¦¬ ëˆ„ìˆ˜ ë°©ì§€)
 	if (DeviceContext) DeviceContext->ClearState();
 
 	BackBufferRenderTargetView->Release();
@@ -1929,22 +1929,22 @@ HRESULT RenderingDevice::CreateWICTextureFromFile(std::string& FilePath, void** 
 
 	size_t Maxsize = 0;
 	D3D11_USAGE Usage = D3D11_USAGE_DEFAULT;
-	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ¹Ó¸ÊÀÌ ¾ø°í ¾ĞÃà Æ÷¸ËÀÌ ¾Æ´Ñ °æ¿ì¿¡¸¸ DirectXTK°¡ ÀÚµ¿À¸·Î RenderTarget/GenerateMips¸¦ ºÙ¿©ÁÜ
+	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ë°‰ë§µì´ ì—†ê³  ì••ì¶• í¬ë§·ì´ ì•„ë‹Œ ê²½ìš°ì—ë§Œ DirectXTKê°€ ìë™ìœ¼ë¡œ RenderTarget/GenerateMipsë¥¼ ë¶™ì—¬ì¤Œ
 	unsigned int CpuAccessFlag = 0;
 	unsigned int MiscFlag = 0;
 
 	hr = DirectX::CreateWICTextureFromFileEx(DevicePointer, DeviceContextPointer, TexturePath.c_str(), 
-		Maxsize, 								//Mip-map ÅØ½ºÃ³ »ı¼º.
+		Maxsize, 								//Mip-map í…ìŠ¤ì²˜ ìƒì„±.
 		Usage,
 		BindFlag,
 		CpuAccessFlag,
-		MiscFlag,		//¹Ó¸ã »ı¼º ÇÃ·¡±×.¡Ú
+		MiscFlag,		//ë°‰ë©¥ ìƒì„± í”Œë˜ê·¸.â˜…
 		WIC_LOADER_DEFAULT,
 		nullptr, &TextureRV);
 
 	if (FAILED(hr))
 	{
-		std::cout << FilePath << " ÅØ½ºÃ³ ·Îµå ½ÇÆĞ" << "\n";
+		std::cout << FilePath << " í…ìŠ¤ì²˜ ë¡œë“œ ì‹¤íŒ¨" << "\n";
 		return hr;
 	}
 
@@ -1964,7 +1964,7 @@ HRESULT RenderingDevice::CreateDDSTextureFromFile(std::string& FilePath, void** 
 
 	size_t Maxsize = 0;
 	D3D11_USAGE Usage = D3D11_USAGE_DEFAULT;
-	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ¹Ó¸ÊÀÌ ¾ø°í ¾ĞÃà Æ÷¸ËÀÌ ¾Æ´Ñ °æ¿ì¿¡¸¸ DirectXTK°¡ ÀÚµ¿À¸·Î RenderTarget/GenerateMips¸¦ ºÙ¿©ÁÜ
+	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ë°‰ë§µì´ ì—†ê³  ì••ì¶• í¬ë§·ì´ ì•„ë‹Œ ê²½ìš°ì—ë§Œ DirectXTKê°€ ìë™ìœ¼ë¡œ RenderTarget/GenerateMipsë¥¼ ë¶™ì—¬ì¤Œ
 	unsigned int CpuAccessFlag = 0;
 	unsigned int MiscFlag = 0;
 
@@ -1981,7 +1981,7 @@ HRESULT RenderingDevice::CreateDDSTextureFromFile(std::string& FilePath, void** 
 
 	if (FAILED(hr))
 	{
-		std::cout << FilePath << " ÅØ½ºÃ³ ·Îµå ½ÇÆĞ" << "\n";
+		std::cout << FilePath << " í…ìŠ¤ì²˜ ë¡œë“œ ì‹¤íŒ¨" << "\n";
 		return hr;
 	}
 	*TextureResourceView = TextureRV;
@@ -2000,23 +2000,23 @@ HRESULT RenderingDevice::CreateWICCubeTextureFromFile(std::string& FilePath, voi
 
 	size_t Maxsize = 0;
 	D3D11_USAGE Usage = D3D11_USAGE_DEFAULT;
-	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ¹Ó¸ÊÀÌ ¾ø°í ¾ĞÃà Æ÷¸ËÀÌ ¾Æ´Ñ °æ¿ì¿¡¸¸ DirectXTK°¡ ÀÚµ¿À¸·Î RenderTarget/GenerateMips¸¦ ºÙ¿©ÁÜ
+	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ë°‰ë§µì´ ì—†ê³  ì••ì¶• í¬ë§·ì´ ì•„ë‹Œ ê²½ìš°ì—ë§Œ DirectXTKê°€ ìë™ìœ¼ë¡œ RenderTarget/GenerateMipsë¥¼ ë¶™ì—¬ì¤Œ
 	unsigned int CpuAccessFlag = 0;
 	unsigned int MiscFlag = D3D11_RESOURCE_MISC_TEXTURECUBE;
 
 
 	hr = DirectX::CreateWICTextureFromFileEx(DevicePointer, DeviceContextPointer, TexturePath.c_str(),
-		Maxsize, 								//Mip-map ÅØ½ºÃ³ »ı¼º.
+		Maxsize, 								//Mip-map í…ìŠ¤ì²˜ ìƒì„±.
 		Usage,
 		BindFlag,
 		CpuAccessFlag,
-		MiscFlag,		//¹Ó¸ã »ı¼º ÇÃ·¡±×.¡Ú
+		MiscFlag,		//ë°‰ë©¥ ìƒì„± í”Œë˜ê·¸.â˜…
 		WIC_LOADER_DEFAULT,
 		nullptr, &TextureRV);
 
 	if (FAILED(hr))
 	{
-		std::cout << FilePath << " Å¥ºê¸Ê ÅØ½ºÃ³ ·Îµå ½ÇÆĞ" << "\n";
+		std::cout << FilePath << " íë¸Œë§µ í…ìŠ¤ì²˜ ë¡œë“œ ì‹¤íŒ¨" << "\n";
 		return hr;
 	}
 
@@ -2036,23 +2036,23 @@ HRESULT RenderingDevice::CreateDDSCubeTextureFromFile(std::string& FilePath, voi
 
 	size_t Maxsize = 0;
 	D3D11_USAGE Usage = D3D11_USAGE_DEFAULT;
-	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ¹Ó¸ÊÀÌ ¾ø°í ¾ĞÃà Æ÷¸ËÀÌ ¾Æ´Ñ °æ¿ì¿¡¸¸ DirectXTK°¡ ÀÚµ¿À¸·Î RenderTarget/GenerateMips¸¦ ºÙ¿©ÁÜ
+	unsigned int BindFlag = D3D11_BIND_SHADER_RESOURCE;	// ë°‰ë§µì´ ì—†ê³  ì••ì¶• í¬ë§·ì´ ì•„ë‹Œ ê²½ìš°ì—ë§Œ DirectXTKê°€ ìë™ìœ¼ë¡œ RenderTarget/GenerateMipsë¥¼ ë¶™ì—¬ì¤Œ
 	unsigned int CpuAccessFlag = 0;
 	unsigned int MiscFlag = D3D11_RESOURCE_MISC_TEXTURECUBE;
 
 
 	hr = DirectX::CreateDDSTextureFromFileEx(DevicePointer, DeviceContextPointer, TexturePath.c_str(),
-												Maxsize, 								//Mip-map ÅØ½ºÃ³ »ı¼º.
+												Maxsize, 								//Mip-map í…ìŠ¤ì²˜ ìƒì„±.
 												Usage,
 												BindFlag,
 												CpuAccessFlag,
-												MiscFlag,		//¹Ó¸ã »ı¼º ÇÃ·¡±×.¡Ú
+												MiscFlag,		//ë°‰ë©¥ ìƒì„± í”Œë˜ê·¸.â˜…
 												DDS_LOADER_DEFAULT,
 												nullptr, &TextureRV);
 
 	if (FAILED(hr))
 	{
-		std::cout << FilePath << " Å¥ºê¸Ê ÅØ½ºÃ³ ·Îµå ½ÇÆĞ" << "\n";
+		std::cout << FilePath << " íë¸Œë§µ í…ìŠ¤ì²˜ ë¡œë“œ ì‹¤íŒ¨" << "\n";
 		return hr;
 	}
 
@@ -2060,18 +2060,18 @@ HRESULT RenderingDevice::CreateDDSCubeTextureFromFile(std::string& FilePath, voi
 	return hr;
 }
 
-//Textre Á¤º¸ È¹µæ
+//Textre ì •ë³´ íšë“
 HRESULT RenderingDevice::GetTextureDesc(void* TextureResourceView, void** Desc)
 {
 	HRESULT hr = S_OK;
 
 	ID3D11ShaderResourceView* TextureRV = static_cast<ID3D11ShaderResourceView*>(TextureResourceView);
 
-	//¼ÎÀÌ´õ ¸®¼Ò½º ºä Á¤º¸ È¹µæ
+	//ì…°ì´ë” ë¦¬ì†ŒìŠ¤ ë·° ì •ë³´ íšë“
 	D3D11_SHADER_RESOURCE_VIEW_DESC ResourceDesc;
 	TextureRV->GetDesc(&ResourceDesc);
 
-	//ÅØ½ºÃ³ Á¤º¸ È¹µæ
+	//í…ìŠ¤ì²˜ ì •ë³´ íšë“
 	ID3D11Resource* Res = nullptr;
 	TextureRV->GetResource(&Res);
 
@@ -2101,28 +2101,28 @@ HRESULT RenderingDevice::CheckTextureArrayData(UINT Texture2DArrayWidth, UINT Te
 	{
 		ID3D11ShaderResourceView* SourceSRV = static_cast<ID3D11ShaderResourceView*>((*(CheckTexture))[i]);
 
-		if (!SourceSRV) { std::cout << "[CheckTextureArrayData] : À¯È¿ÇÏÁö ¾ÊÀº SRV" << "\n"; return E_FAIL; }
+		if (!SourceSRV) { std::cout << "[CheckTextureArrayData] : ìœ íš¨í•˜ì§€ ì•Šì€ SRV" << "\n"; return E_FAIL; }
 
-		//GPU ¸®¼Ò½º È¹µæ
+		//GPU ë¦¬ì†ŒìŠ¤ íšë“
 		ID3D11Resource* Resource;
 		SourceSRV->GetResource(&Resource);
 
-		//SRV¿¡¼­ ½ÇÁ¦ ¸®¼Ò½º È¹µæ
+		//SRVì—ì„œ ì‹¤ì œ ë¦¬ì†ŒìŠ¤ íšë“
 		ID3D11Texture2D* SourceTexture;
 		
 		HRESULT hr = Resource->QueryInterface(__uuidof(ID3D11Texture2D),reinterpret_cast<void**>(&SourceTexture));
 
-		// GetResource()·Î È¹µæÇÑ ÂüÁ¶ ÇØÁ¦
+		// GetResource()ë¡œ íšë“í•œ ì°¸ì¡° í•´ì œ
 		Resource->Release();
 		Resource = nullptr;
 
 		if (FAILED(hr))
 		{
-			std::cout << "[CheckTextureArrayData] : Texture2D ¸®¼Ò½º°¡ ¾Æ´Ô!" << "\n";
+			std::cout << "[CheckTextureArrayData] : Texture2D ë¦¬ì†ŒìŠ¤ê°€ ì•„ë‹˜!" << "\n";
 			return hr;
 		}
 
-		//Texture Á¤º¸ Á¶È¸
+		//Texture ì •ë³´ ì¡°íšŒ
 
 		D3D11_TEXTURE2D_DESC Desc = {};
 		SourceTexture->GetDesc(&Desc);
@@ -2130,51 +2130,51 @@ HRESULT RenderingDevice::CheckTextureArrayData(UINT Texture2DArrayWidth, UINT Te
 		D3D11_SHADER_RESOURCE_VIEW_DESC SRVDesc = {};
 		SourceSRV->GetDesc(&SRVDesc);
 
-		//MSAA ¹ÌÁö¿ø
+		//MSAA ë¯¸ì§€ì›
 		if (Desc.SampleDesc.Count != 1)
 		{
-			std::cout << "[CheckTextureArrayData] : Texture Array´Â NSAA ¹ÌÁö¿ø" << "\n";
+			std::cout << "[CheckTextureArrayData] : Texture ArrayëŠ” NSAA ë¯¸ì§€ì›" << "\n";
 			return E_FAIL;
 		}
 
-		//´ÜÀÏ Texture 2D¸¸ Çã¿ë
+		//ë‹¨ì¼ Texture 2Dë§Œ í—ˆìš©
 		if (Desc.ArraySize != 1 || SRVDesc.ViewDimension != D3D11_SRV_DIMENSION_TEXTURE2D)
 		{
-			std::cout << "[CheckTextureArrayData] : Texture Array´Â ´ÜÀÏ Texture2D¸¸ Áö¿ø" << "\n";
+			std::cout << "[CheckTextureArrayData] : Texture ArrayëŠ” ë‹¨ì¼ Texture2Dë§Œ ì§€ì›" << "\n";
 			return E_FAIL;
 		}
 
-		//ÇØ»óµµ È®ÀÎ
+		//í•´ìƒë„ í™•ì¸
 		if (Desc.Width != Texture2DArrayWidth || Desc.Height != Texture2DArrayHeight)
 		{
-			std::cout << "[CheckTextureArrayData] : Texture°¡ TextureArray2D ÇØ»óµµ¿Í µğ¸¨´Ï´Ù!" << "\n";
+			std::cout << "[CheckTextureArrayData] : Textureê°€ TextureArray2D í•´ìƒë„ì™€ ë””ë¦…ë‹ˆë‹¤!" << "\n";
 			return E_FAIL;
 		}
 
-		//MipMap °ËÁõ
+		//MipMap ê²€ì¦
 		if (Desc.MipLevels == 0)
 		{
-			std::cout << "[CheckTextureArrayData] : Texture°¡ Á¤»óÀûÀÎ Texture°¡ ¾Æ´Õ´Ï´Ù!" << "\n";
+			std::cout << "[CheckTextureArrayData] : Textureê°€ ì •ìƒì ì¸ Textureê°€ ì•„ë‹™ë‹ˆë‹¤!" << "\n";
 			return E_FAIL;
 		}
 
 		if (i == 0)
 		{
-			// Ã¹ ¹øÂ° ÅØ½ºÃ³¸¦ ±âÁØÀ¸·Î ¼³Á¤
+			// ì²« ë²ˆì§¸ í…ìŠ¤ì²˜ë¥¼ ê¸°ì¤€ìœ¼ë¡œ ì„¤ì •
 			BaseDesc = Desc;
 			BaseSRVDesc = SRVDesc;
 		}
 		else
 		{
-			// Æ÷¸Ë °ËÁõ
+			// í¬ë§· ê²€ì¦
 			if (Desc.Format != BaseDesc.Format || SRVDesc.Format != BaseSRVDesc.Format)
 			{
-				std::cout << "[CheckTextureArrayData] : Texture³¢¸® FormatÀÌ ´Ù¸¨´Ï´Ù." << "\n";
+				std::cout << "[CheckTextureArrayData] : Textureë¼ë¦¬ Formatì´ ë‹¤ë¦…ë‹ˆë‹¤." << "\n";
 				return E_FAIL;
 			}
 		}
 
-		//ÃÖ¼Ò MipLevels °è»ê
+		//ìµœì†Œ MipLevels ê³„ì‚°
 		MinMipLevels = (std::min)(MinMipLevels, Desc.MipLevels);
 		TextureMiplevels->push_back(Desc.MipLevels);
 		TextureSources->push_back(SourceTexture);
@@ -2189,6 +2189,8 @@ HRESULT RenderingDevice::CheckTextureArrayData(UINT Texture2DArrayWidth, UINT Te
 	(*OutBaseDesc) = BucketBaseDesc;
 	(*OutBaseSRVDesc) = BucketBaseSRVDesc;
 	*(MinMiplevels) = MinMipLevels;
+
+	return S_OK;
 }
 
 HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT ArraySize, std::vector<void*>* TextureSources, std::vector<UINT>* SourceMipLevels, void* BaseDesc, void* BaseSRVDesc, UINT MinMiplevels, void** Texture2DArraySRV)
@@ -2204,7 +2206,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 	ArrayDesc.Width = Width;
 	ArrayDesc.Height = Height;
 
-	// ÃÖ¼Ò °øÅë MipLevels »ç¿ë
+	// ìµœì†Œ ê³µí†µ MipLevels ì‚¬ìš©
 	ArrayDesc.MipLevels = MinMiplevels;
 
 	ArrayDesc.ArraySize = ArraySize;
@@ -2222,23 +2224,23 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 
 	if (FAILED(hr))
 	{
-		std::cout << "[CreateTextureArray2D] : Texture2D ¸¸µé±â ½ÇÆĞ!" << "\n";
+		std::cout << "[CreateTextureArray2D] : Texture2D ë§Œë“¤ê¸° ì‹¤íŒ¨!" << "\n";
 		return hr;
 	}
 
-	// °¢ SliceÀÇ °øÅë MipLevels º¹»ç
+	// ê° Sliceì˜ ê³µí†µ MipLevels ë³µì‚¬
 	for (UINT Slice = 0; Slice < ArraySize; ++Slice)
 	{
 		for (UINT Mip = 0; Mip < MinMiplevels; ++Mip)
 		{
-			// ´ë»ó Texture2DArrayÀÇ ¼­ºê¸®¼Ò½º
+			// ëŒ€ìƒ Texture2DArrayì˜ ì„œë¸Œë¦¬ì†ŒìŠ¤
 			UINT DestSubresource = D3D11CalcSubresource(
 				Mip,
 				Slice,
 				ArrayDesc.MipLevels
 			);
 
-			// ¿øº» Texture2DÀÇ ¼­ºê¸®¼Ò½º
+			// ì›ë³¸ Texture2Dì˜ ì„œë¸Œë¦¬ì†ŒìŠ¤
 			UINT SrcSubresource = D3D11CalcSubresource(
 				Mip,
 				0,
@@ -2256,7 +2258,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 		}
 	}
 
-	//Texture2DArray SRV »ı¼º
+	//Texture2DArray SRV ìƒì„±
 	D3D11_SHADER_RESOURCE_VIEW_DESC ViewDesc = {};
 
 	ViewDesc.Format = InBaseSRVDesc->Format;
@@ -2266,7 +2268,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 
 	ViewDesc.Texture2DArray.MostDetailedMip = 0;
 
-	// ÃÖ¼Ò MipLevels¸¸ ³ëÃâ
+	// ìµœì†Œ MipLevelsë§Œ ë…¸ì¶œ
 	ViewDesc.Texture2DArray.MipLevels = MinMiplevels;
 
 	ViewDesc.Texture2DArray.FirstArraySlice = 0;
@@ -2276,11 +2278,13 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 
 	if (FAILED(hr))
 	{
-		std::cout << "[CreateTextureArray2D] : SRV ¸¸µé±â ½ÇÆĞ!" << "\n";
+		std::cout << "[CreateTextureArray2D] : SRV ë§Œë“¤ê¸° ì‹¤íŒ¨!" << "\n";
 		return hr;
 	}
 
 	(*Texture2DArraySRV) = NewSRV;
+
+	return S_OK;
 }
 
 HRESULT RenderingDevice::PSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView)
@@ -2299,14 +2303,14 @@ HRESULT RenderingDevice::DrawInstanced(UINT VertexCountPerInstance, UINT Instanc
 
 
 
-//RenderTargetView, Depth °ü·Ã °´Ã¼ ÇØÁ¦
+//RenderTargetView, Depth ê´€ë ¨ ê°ì²´ í•´ì œ
 void RenderingDevice::ResetRTVandDepthObj()
 {
 	BackBufferRenderTargetView.Reset();
 }
 
 
-//SwapChainBuffer Å©±â Àç¼³Á¤
+//SwapChainBuffer í¬ê¸° ì¬ì„¤ì •
 void RenderingDevice::ResizeSwapChainBuffer(int Width, int Height)
 {
 	SwapChainWidth = Width;

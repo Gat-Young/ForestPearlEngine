@@ -1,10 +1,10 @@
-#pragma once
+ï»¿#pragma once
 #include "Object/Object.h"
 
 ////////////////////////////////////////////////////
 //
-// ·»´õ¸µ¿¡ »ç¿ëµÇ¸é¼­, ÇÊ¿äÇÒ ¶§ ¸Ş¸ğ¸®¿¡ ½ºÆ®¸®¹ÖÇÒ ¼ö ÀÖ´Â ¿¡¼Â
-// StaticMesh, Texture, SkinnedMesh, SkeletalMesh µîµî
+// ë Œë”ë§ì— ì‚¬ìš©ë˜ë©´ì„œ, í•„ìš”í•  ë•Œ ë©”ëª¨ë¦¬ì— ìŠ¤íŠ¸ë¦¬ë°í•  ìˆ˜ ìˆëŠ” ì—ì…‹
+// StaticMesh, Texture, SkinnedMesh, SkeletalMesh ë“±ë“±
 class FPStreamableRenderAsset : public FPObject
 {
 

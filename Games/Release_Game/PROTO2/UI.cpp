@@ -201,10 +201,10 @@ void UI::CalFPS(int x, int y)
 	static UINT  frm = 0;
 	static float fps = 0.0f;
 	++frm;
-	static ULONGLONG oldtime = GetWorld()->GetGameTimer()->DeltaTimeMS();
-	ULONGLONG		 nowtime = GetWorld()->GetGameTimer()->DeltaTimeMS();
+	static ULONGLONG oldtime = static_cast<ULONGLONG>(GetWorld()->GetGameTimer()->DeltaTimeMS());
+	ULONGLONG		 nowtime = static_cast<ULONGLONG>(GetWorld()->GetGameTimer()->DeltaTimeMS());
 
-	time += GetWorld()->GetGameTimer()->DeltaTimeMS();
+	time += static_cast<unsigned int>(GetWorld()->GetGameTimer()->DeltaTimeMS());
 	if (time >= 1000)
 	{
 		fps = (float)(frm * 1000) / (float)time;
@@ -359,5 +359,5 @@ void UI::OnTorch(struct FInputValue Value)
 
 void UI::ChangeSeason(float SeasonCnt)
 {
-	this->SeasonCnt = SeasonCnt;
+	this->SeasonCnt = static_cast<int>(SeasonCnt);
 }

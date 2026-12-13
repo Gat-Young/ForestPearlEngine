@@ -1,9 +1,9 @@
-#pragma once
+ï»¿#pragma once
 #include "Actor.h"
 
 //////////////////////////////
 //
-//	PlayerController°¡ Posses ÇÒ ¼ö ÀÖ´Â Class
+//	PlayerControllerê°€ Posses í•  ìˆ˜ ìˆëŠ” Class
 //
 
 class FPAController;
@@ -14,7 +14,7 @@ class FPPawn : public FPActor
 		FPAController* Controller;
 
 	public:
-		//ControllerÀÇ RotationÀ» »ç¿ëÇÏ´ÂÁö¿¡ ´ëÇÑ ¼Ó¼º (ÃßÈÄ ±¸Çö)
+		//Controllerì˜ Rotationì„ ì‚¬ìš©í•˜ëŠ”ì§€ì— ëŒ€í•œ ì†ì„± (ì¶”í›„ êµ¬í˜„)
 		bool bUseControllerRotationYaw = false;
 		bool bUseControllerRotationPitch = false;
 		bool bUseControllerRotationRoll = false;
@@ -25,7 +25,7 @@ class FPPawn : public FPActor
 		virtual void PossessedBy(FPAController* NewController);
 		virtual void UnPossesed();
 
-		//ControllerRotation Áõ°¡¿ë ÇÔ¼ö
+		//ControllerRotation ì¦ê°€ìš© í•¨ìˆ˜
 		void AddControllerYawInput(float Value);
 		void AddControllerPitchInput(float Value);
 		void AddControllerRollInput(float Value);

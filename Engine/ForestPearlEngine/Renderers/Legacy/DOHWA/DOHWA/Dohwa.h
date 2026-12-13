@@ -1,8 +1,8 @@
-#pragma once
+ï»¿#pragma once
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// ½Ã½ºÅÛ / ÇÃ·§Æû Çì´õ
+// ì‹œìŠ¤í…œ / í”Œë«í¼ í—¤ë”
 //
 #include "windows.h"
 #include "tchar.h"
@@ -16,19 +16,19 @@ using namespace std;
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// Dohwa SW Renderer Çì´õ
+// Dohwa SW Renderer í—¤ë”
 
 //
-#include "DohwaMath.h"			//¼öÇĞ ¶óÀÌºê·¯¸®
+#include "DohwaMath.h"			//ìˆ˜í•™ ë¼ì´ë¸ŒëŸ¬ë¦¬
 
-// Dohwa SWR ÀåÄ¡/°øÅë ÀÎÅÍÆäÀÌ½º
-#include "DohwaDefine.h"		//!< Dohwa SWR ±âº»/°øÅë »ó¼ö Á¤ÀÇ
-#include "DOHWAUnknownbase.h"	//!< Dohwa SWR COM Çì´õ, ±â¹İ ÀÎÅÍÆäÀÌ½º Çì´õ
-#include "DOHWAx9types.h"		//!< Dohwa SWR ÀÚ·áÇü Á¤ÀÇ : D3D9 ´ëÀÀ
-#include "DOHWAx9.h"			//!< Dohwa SWR ÀåÄ¡ Çì´õ : D3D9 ´ëÀÀ
+// Dohwa SWR ì¥ì¹˜/ê³µí†µ ì¸í„°í˜ì´ìŠ¤
+#include "DohwaDefine.h"		//!< Dohwa SWR ê¸°ë³¸/ê³µí†µ ìƒìˆ˜ ì •ì˜
+#include "DOHWAUnknownbase.h"	//!< Dohwa SWR COM í—¤ë”, ê¸°ë°˜ ì¸í„°í˜ì´ìŠ¤ í—¤ë”
+#include "DOHWAx9types.h"		//!< Dohwa SWR ìë£Œí˜• ì •ì˜ : D3D9 ëŒ€ì‘
+#include "DOHWAx9.h"			//!< Dohwa SWR ì¥ì¹˜ í—¤ë” : D3D9 ëŒ€ì‘
 
 
 
-// Dohwa È®Àå ±â´É Å¬·¡½º
+// Dohwa í™•ì¥ ê¸°ëŠ¥ í´ë˜ìŠ¤
 
-#include "DohwaGraphics.h"		//Dohwa SWR ±×·¡ÇÈ½º ¿£Áø
+#include "DohwaGraphics.h"		//Dohwa SWR ê·¸ë˜í”½ìŠ¤ ì—”ì§„

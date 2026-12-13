@@ -1,37 +1,37 @@
-#pragma once
+ï»¿#pragma once
 
 //////////////////////////////////////////
 //
-// DOHWA ÀÎÅÍÆäÀÌ½º/Å¬·¡½º Àü¹æ ¼±¾ğ
+// DOHWA ì¸í„°í˜ì´ìŠ¤/í´ë˜ìŠ¤ ì „ë°© ì„ ì–¸
 //
-DHinterface IDohwa;					//IDirect3D9 ´ëÀÀ
-DHinterface IDohwaDevice9;			//IDohwa3DDevice9 ´ëÀÀ
-DHinterface IDohwaVertexBuffer9;			//IDohwa3DDevice9 ´ëÀÀ
+DHinterface IDohwa;					//IDirect3D9 ëŒ€ì‘
+DHinterface IDohwaDevice9;			//IDohwa3DDevice9 ëŒ€ì‘
+DHinterface IDohwaVertexBuffer9;			//IDohwa3DDevice9 ëŒ€ì‘
 
 #define DOHWA_VERSION 9;
 
 ////////////////////////////////////////
 //
-//DOHWA ÀÚ·áÇü ¼±¾ğ
+//DOHWA ìë£Œí˜• ì„ ì–¸
 //
 #include "DOHWAx9Types.h"
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// interface IDohwaResource9 : ·»´õ¸µ ÀÚ¿ø ¿î¿ë ÀÎÅÍÆäÀÌ½º
-// 			 				 : IDirect3DResource9 ´ëÀÀ ¡Ú 
+// interface IDohwaResource9 : ë Œë”ë§ ìì› ìš´ìš© ì¸í„°í˜ì´ìŠ¤
+// 			 				 : IDirect3DResource9 ëŒ€ì‘ â˜… 
 // 
 DHinterface IDohwaResource9 : public DHIUnknown
 {
-	//ÀÚ¿ø ¹öÆÛ È¹µæ : DOHWA Àü¿ë
+	//ìì› ë²„í¼ íšë“ : DOHWA ì „ìš©
 	virtual void* GetBuffer(void) pure;
 	virtual int	  GetPrivateData(_out_ void** ppBuffer, _out_ UINT* pSizeData) pure;
 };
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// interface IDohwaVertexBuffer9 : Á¤Á¡ ¹öÆÛ ¿î¿ë ÀÎÅÍÆäÀÌ½º
-//								: IDirect3DVertexBuffer9 ´ëÀÀ ¡Ú 
+// interface IDohwaVertexBuffer9 : ì •ì  ë²„í¼ ìš´ìš© ì¸í„°í˜ì´ìŠ¤
+//								: IDirect3DVertexBuffer9 ëŒ€ì‘ â˜… 
 // 
 
 DHinterface IDohwaVertexBuffer9 : public IDohwaResource9
@@ -40,7 +40,7 @@ DHinterface IDohwaVertexBuffer9 : public IDohwaResource9
 	virtual int Unlock(void) pure;
 	virtual int GetDesc(_out_ DOHWAVERTEXBUFFER_DESC* pDesc) pure;
 
-	//ÀÚ¿ø ¹öÆÛ È¹µæ : DOHWA Àü¿ë 
+	//ìì› ë²„í¼ íšë“ : DOHWA ì „ìš© 
 	virtual void* GetBuffer(void) pure;
 	virtual UINT  GetVertexCount(void) pure;
 	virtual int	  GetPrivateData(_out_ void** ppBuffer, _out_ UINT* pSizeData) pure;
@@ -48,51 +48,51 @@ DHinterface IDohwaVertexBuffer9 : public IDohwaResource9
 
 ///////////////////////////////////////
 //
-// DOHWA SWR 3D ¿î¿ë ±â¹İ, ÀÎÅÍÆäÀÌ½º : IDirect3D9 ´ëÀÀ
+// DOHWA SWR 3D ìš´ìš© ê¸°ë°˜, ì¸í„°í˜ì´ìŠ¤ : IDirect3D9 ëŒ€ì‘
 //
 DHinterface IDohwa : public DHIUnknown
 {
-	//DOHWA ·»´õ¸µ µğ¹ÙÀÌ½º °´Ã¼ »ı¼º : D3D9 ´ëÀÀ
+	//DOHWA ë Œë”ë§ ë””ë°”ì´ìŠ¤ ê°ì²´ ìƒì„± : D3D9 ëŒ€ì‘
 	virtual int CreateDevice(
-							HWND hwnd,						//[in] µğ¹ÙÀÌ½ºÀÇ ·»´õ¸µ ¸ñÇ¥ À©µµ¿ì ÇÚµé.
-							DOHWAPRESENT_PARAMETERS * pp,	//[in] µğ¹ÙÀÌ½º È­¸é ±¸¼º Á¤º¸.	
-							DWORD vp,						//[in] Á¤Á¡¿¬»ê ¹æ¹ı °áÁ¤ (ÇöÀç´Â SW ¸¸ °¡´É)
-							 _out_ IDohwaDevice9** pDev		//[out] ¼º°ø½Ã ¸®ÅÏ¹ŞÀ» µğ¹ÙÀÌ½º °³Ã¼ Æ÷ÀÎÅÍ.
+							HWND hwnd,						//[in] ë””ë°”ì´ìŠ¤ì˜ ë Œë”ë§ ëª©í‘œ ìœˆë„ìš° í•¸ë“¤.
+							DOHWAPRESENT_PARAMETERS * pp,	//[in] ë””ë°”ì´ìŠ¤ í™”ë©´ êµ¬ì„± ì •ë³´.	
+							DWORD vp,						//[in] ì •ì ì—°ì‚° ë°©ë²• ê²°ì • (í˜„ì¬ëŠ” SW ë§Œ ê°€ëŠ¥)
+							 _out_ IDohwaDevice9** pDev		//[out] ì„±ê³µì‹œ ë¦¬í„´ë°›ì„ ë””ë°”ì´ìŠ¤ ê°œì²´ í¬ì¸í„°.
 							) pure;
 };
 
 /////////////////////////////////////////
 //
-// DOHWA ·»´õ¸µ µğ¹ÙÀÌ½º ¿î¿ë ÀÎÅÍÆäÀÌ½º : IDirect3DDevice ´ëÀÀ
+// DOHWA ë Œë”ë§ ë””ë°”ì´ìŠ¤ ìš´ìš© ì¸í„°í˜ì´ìŠ¤ : IDirect3DDevice ëŒ€ì‘
 //
 DHinterface IDohwaDevice9 : public DHIUnknown
 {
 	public:
-		// ½º¿ÒÃ¼ÀÎ ¹× ·»´õÅ¸°Ù ¿î¿ë ¸Ş¼Òµå
+		// ìŠ¤ì™‘ì²´ì¸ ë° ë Œë”íƒ€ê²Ÿ ìš´ìš© ë©”ì†Œë“œ
 		virtual int BeginScene() pure;
 		virtual int EndScene() pure;
 		virtual int Clear(COLORREF col) pure;
 		virtual int Present() pure;
 
-		//±âÇÏ ¹öÆÛ ¹× ·»´õ¸µ ¸Ş¼Òµå
+		//ê¸°í•˜ ë²„í¼ ë° ë Œë”ë§ ë©”ì†Œë“œ
 		virtual int CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF, DOHWAPOOL Pool, _out_ IDohwaVertexBuffer9** ppVertexBuffer, _in_opt_ HANDLE* pSharedHandle) pure;
 		virtual int SetStreamSource(UINT StreamNumber, IDohwaVertexBuffer9* pStreamData, UINT OffsetInBytes, UINT Stride) pure;
 		virtual int SetFVF(DWORD FVF) pure;
 		virtual int DrawPrimitive(DOHWAPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT PrimitiveCount) pure;
 
-		//·»´õ¸µ »óÅÂ Á¶Á¤ ¸Ş¼Òµå
+		//ë Œë”ë§ ìƒíƒœ ì¡°ì • ë©”ì†Œë“œ
 		virtual int SetRenderState(DOHWARENDERSTATETYPE State, DWORD Value) pure;
 		virtual int GetRenderState(DOHWARENDERSTATETYPE State, DWORD* pValue) pure;
 
 
-		// º¯È¯ Çà·Ä ¼³Á¤.
+		// ë³€í™˜ í–‰ë ¬ ì„¤ì •.
 		virtual int SetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* mTM) pure;
 		virtual int GetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* mTM) pure;
 
-		//DOHWA  Àü¿ë
+		//DOHWA  ì „ìš©
 		virtual HDC		 GetRT() pure;
 		virtual COLORREF GetBkColor() pure;
 };
 
-//DOHWA °³Ã¼ »ı¼º ÇÔ¼ö (D3D9 ´ëÀÀ)
+//DOHWA ê°œì²´ ìƒì„± í•¨ìˆ˜ (D3D9 ëŒ€ì‘)
 IDohwa* DohwaCreate9(DWORD ver);

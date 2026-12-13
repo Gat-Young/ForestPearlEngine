@@ -1,4 +1,4 @@
-#include "FPGameInstance.h"
+ï»¿#include "FPGameInstance.h"
 #include "FPWorld.h"
 #include "FPGameTimer.h"
 #include "FPGameProjectClassRegistry.h"
@@ -18,6 +18,7 @@
 #include "FPPlanarReflectionRenderProxyList.h"
 #include "FPCascadeShadowRenderProxyList.h"
 #include "FPOceanRenderProxyList.h"
+#include "FPDecalRenderProxyList.h"
 #include "FPCanvasRenderProxyList.h"
 #include "FPWidgetComponentRenderProxyList.h"
 #include "FPEffectSystemManager.h"
@@ -46,6 +47,7 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::OceanRenderList)] = new FPOceanRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::DecalRenderList)] = new FPDecalRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CanvasRenderList)] = new FPCanvasRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::WidgetComponentRenderList)] = new FPWidgetComponentRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
@@ -56,14 +58,17 @@ FPGameInstance::FPGameInstance()
 
 FPGameInstance::~FPGameInstance() = default;
 
-//LevelÀ» ¿­°í »ı¼º
+//Levelì„ ì—´ê³  ìƒì„±
 void FPGameInstance::OpenLevel(std::string LevelName)
 {
 	if (GameWorld.World != nullptr)
 	{
-		//¿ùµå ÀüÈ¯ : ±âÁ¸ World ¹× °ü·Ã ¸®¼Ò½º°¡ ÇØÁ¦µÇ±â Àü¿¡ EffectSystem Reset ¼öÇà
+		//ì›”ë“œ ì „í™˜ : ê¸°ì¡´ World ë° ê´€ë ¨ ë¦¬ì†ŒìŠ¤ê°€ í•´ì œë˜ê¸° ì „ì— EffectSystem Reset ìˆ˜í–‰
 		static_cast<FPEffectRenderList*>(GetEffectRenderList())->Clear();
 		static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Reset();
+
+		//Worldê°€ resetë˜ê¸° ì „ì— Actor ì •ë¦¬ ì ˆì°¨(UnLoadData)ê°€ ì‹¤ì œë¡œ ìˆ˜í–‰ë˜ë„ë¡ í•¨
+		GameWorld.World->UnLoadData();
 
 		GameWorld.World.reset();
 	}
@@ -98,10 +103,10 @@ void FPGameInstance::Tick()
 	static_cast<FPGameTimer*>(GetGameTimer())->Tick();
 	GameWorld.World->Tick();
 
-	//World Tick ÀÌÈÄ µî·ÏµÈ ¸ğµç EffectSystemÀÇ Update ¼öÇà
+	//World Tick ì´í›„ ë“±ë¡ëœ ëª¨ë“  EffectSystemì˜ Update ìˆ˜í–‰
 	static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
 
-	//AudioComponent¿Í CameraÀÇ World TransformÀÌ ¸ğµÎ °»½ÅµÈ ÀÌÈÄ AudioSystem Update
+	//AudioComponentì™€ Cameraì˜ World Transformì´ ëª¨ë‘ ê°±ì‹ ëœ ì´í›„ AudioSystem Update
 	static_cast<FPAudioSystem*>(GetAudioSystem())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());
 }
 
@@ -165,6 +170,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetOceanRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::OceanRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetDecalRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::DecalRenderList);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetCanvasRenderList()

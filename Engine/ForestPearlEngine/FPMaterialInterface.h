@@ -1,11 +1,11 @@
-#pragma once
+ï»¿#pragma once
 #include "Object/Object.h"
 #include "Renderers/FPRenderingCommon.h"
 #include <unordered_map>
 
 ////////////////////////////////////////////////
 //
-//	Material Instance¿Í MaterialÀÇ °øÅë ÀÎÅÍÆäÀÌ½º
+//	Material Instanceì™€ Materialì˜ ê³µí†µ ì¸í„°í˜ì´ìŠ¤
 //
 //
 class FPMaterialInterface : public FPObject
@@ -19,7 +19,7 @@ class FPMaterialInterface : public FPObject
 		virtual FPConstantBufferRenderData* GetPixelConstantBufferRenderData() = 0;
 		virtual FPShaderReflectionData* GetReflectionData() = 0;
 
-		// ±âÁ¸ ÀÎÅÍÆäÀÌ½ºÀÇ ÇÏÀ§ Å¬·¡½º¿Í È£È¯µÇ´Â ¼±ÅÃÀû Parameter ÇÔ¼ö
+		// ê¸°ì¡´ ì¸í„°í˜ì´ìŠ¤ì˜ í•˜ìœ„ í´ë˜ìŠ¤ì™€ í˜¸í™˜ë˜ëŠ” ì„ íƒì  Parameter í•¨ìˆ˜
 		virtual bool SetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, const std::vector<float>&) = 0;
 		virtual bool SetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, const FPVector4&) = 0;
 		virtual bool SetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, const FPVector3&) = 0;
@@ -31,9 +31,9 @@ class FPMaterialInterface : public FPObject
 		virtual bool GetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, FPVector3&) const = 0;
 		virtual bool GetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, FPVector2&) const = 0;
 		virtual bool GetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, float&) const = 0;
-		// ¹è¿­ ParameterÀÇ Æ¯Á¤ ÀÎµ¦½º¸¸ º¯°æÇÏ¸ç ±âÁ¸ ÇÏÀ§ Å¬·¡½º´Â À¯Áö
+		// ë°°ì—´ Parameterì˜ íŠ¹ì • ì¸ë±ìŠ¤ë§Œ ë³€ê²½í•˜ë©° ê¸°ì¡´ í•˜ìœ„ í´ë˜ìŠ¤ëŠ” ìœ ì§€
 		virtual bool SetParameterElement(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, unsigned int ArrayIndex, const std::vector<float>& Values) = 0;
-		// ¹è¿­ ParameterÀÇ Æ¯Á¤ ¿ø¼Ò¸¦ Á¶È¸
+		// ë°°ì—´ Parameterì˜ íŠ¹ì • ì›ì†Œë¥¼ ì¡°íšŒ
 		virtual bool GetParameterElement(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, unsigned int ArrayIndex, std::vector<float>& OutValues) const = 0;
 
 		virtual bool SetNamedTexture(FPShaderType ShaderType, const std::string& HLSLTexture, std::string AssetName, FPTextureType TextureType, unsigned int ArrayIndex = 0) = 0;

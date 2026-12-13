@@ -1,7 +1,9 @@
-#include "FPSystemTimer.h"
+ï»¿#include "FPSystemTimer.h"
+#include "FPLogSystem.h"
 #include <iostream>
+#include <sstream>
 
-// È£Ãâ ½ÃÁ¡ÀÇ ½Ã°£À» ±â·ÏÇÏ°í ¼øÂ÷ Áõ°¡ÇÏ´Â ÇÁ·ÎÆÄÀÏ ID¸¦ ¹ß±Ş
+// í˜¸ì¶œ ì‹œì ì˜ ì‹œê°„ì„ ê¸°ë¡í•˜ê³  ìˆœì°¨ ì¦ê°€í•˜ëŠ” í”„ë¡œíŒŒì¼ IDë¥¼ ë°œê¸‰
 unsigned int FPSystemTimer::StartProfileTimer()
 {
 	unsigned int ProfileID = NextProfileID++;
@@ -10,7 +12,7 @@ unsigned int FPSystemTimer::StartProfileTimer()
 	return ProfileID;
 }
 
-// ProfileID¿Í ±â·ÏµÈ ½Ã°£ »çÀÌÀÇ °æ°ú ½Ã°£À» LogText µÚ¿¡ ºÙ¿© ms ´ÜÀ§·Î Ãâ·ÂÇÏ°í ID¸¦ Á¦°Å
+// ProfileIDì™€ ê¸°ë¡ëœ ì‹œê°„ ì‚¬ì´ì˜ ê²½ê³¼ ì‹œê°„ì„ LogText ë’¤ì— ë¶™ì—¬ ms ë‹¨ìœ„ë¡œ ì¶œë ¥/Log.txtì— ê¸°ë¡í•˜ê³  IDë¥¼ ì œê±°
 void FPSystemTimer::EndProfileTimer(std::string LogText, unsigned int ProfileID)
 {
 	auto Iter = ProfileTimerMap.find(ProfileID);
@@ -22,7 +24,17 @@ void FPSystemTimer::EndProfileTimer(std::string LogText, unsigned int ProfileID)
 
 	double ElapsedMs = std::chrono::duration<double, std::milli>(EndTime - StartTime).count();
 
-	std::cout << LogText << ElapsedMs << "ms" << std::endl;
+	std::ostringstream Oss;
+	Oss << LogText << ElapsedMs << "ms";
+
+	std::cout << Oss.str() << std::endl;
+	FPLogSystem::Get().WriteLog(Oss.str());
 
 	ProfileTimerMap.erase(Iter);
+}
+
+// ê²°ê³¼ë¥¼ ì¶œë ¥/ê¸°ë¡í•˜ì§€ ì•Šê³  ProfileIDë§Œ ì œê±°
+void FPSystemTimer::CancelProfileTimer(unsigned int ProfileID)
+{
+	ProfileTimerMap.erase(ProfileID);
 }

@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 
 #include <Windows.h>
 #include <wrl/client.h>
@@ -36,14 +36,14 @@ class RenderingDevice
 		//D3D Factory
 		ComPtr<IDXGIFactory2> Factory = NULL;
 
-		//D3D ÀåÄ¡ ÀÎÅÍÆäÀÌ½º
+		//D3D ì¥ì¹˜ ì¸í„°í˜ì´ìŠ¤
 		ComPtr<ID3D11Device> Device = NULL;
 		ComPtr<ID3D11DeviceContext> DeviceContext = NULL;
 
 		//////////////////////////////////////////
-		//½º¿ÒÃ¼ÀÎ ¿ë ÀÎÅÍÆäÀÌ½º´Â Device¿¡¼­ °ü¸®
+		//ìŠ¤ì™‘ì²´ì¸ ìš© ì¸í„°í˜ì´ìŠ¤ëŠ” Deviceì—ì„œ ê´€ë¦¬
 		// 
-		//D3D ½º¿ÒÃ¼ÀÎ ÀÎÅÍÆäÀÌ½º
+		//D3D ìŠ¤ì™‘ì²´ì¸ ì¸í„°í˜ì´ìŠ¤
 		ComPtr<IDXGISwapChain1>			SwapChain = NULL;
 		ComPtr<ID3D11RenderTargetView>	BackBufferRenderTargetView = NULL;
 		//
@@ -53,13 +53,13 @@ class RenderingDevice
 
 		DXGI_MODE_DESC1 DisplayMode;
 
-		//ÇØ´ç ¼³Á¤À» Project Setting ¿¡¼­ ÇÒ ¼ö ÀÖµµ·Ï º¯°æ
+		//í•´ë‹¹ ì„¤ì •ì„ Project Setting ì—ì„œ í•  ìˆ˜ ìˆë„ë¡ ë³€ê²½
 		//AA & AF Option
-		DWORD dwAA = 4;				//AA off ´Â 1·Î, AA Àû¿ë½Ã ¹è¼ö ÁöÁ¤ (ÃÖ´ë 8)
-		DWORD dwAF = 8;				//Anisotropic Filter ¹è¼ö. ( ÃÖ´ë 16 )
+		DWORD dwAA = 4;				//AA off ëŠ” 1ë¡œ, AA ì ìš©ì‹œ ë°°ìˆ˜ ì§€ì • (ìµœëŒ€ 8)
+		DWORD dwAF = 8;				//Anisotropic Filter ë°°ìˆ˜. ( ìµœëŒ€ 16 )
 		BOOL IsMipMap = TRUE;
 
-		//D3D Feature Level È®ÀÎ
+		//D3D Feature Level í™•ì¸
 		D3D_FEATURE_LEVEL FeatureLevels[2] = {
 			D3D_FEATURE_LEVEL_11_1,
 			D3D_FEATURE_LEVEL_11_0,
@@ -68,16 +68,16 @@ class RenderingDevice
 		D3D_FEATURE_LEVEL ActualLevel;
 
 
-		//ÇöÀç ÇÏµå¿ş¾î Á¤º¸ °ü¸® ±¸Á¶Ã¼
+		//í˜„ì¬ í•˜ë“œì›¨ì–´ ì •ë³´ ê´€ë¦¬ êµ¬ì¡°ì²´
 		struct DEVICEINFO
 		{
 			UINT Index;
-			DXGI_ADAPTER_DESC1 AdapterDescription;		//¾î´ğÅÍ Á¤º¸
-			DXGI_QUERY_VIDEO_MEMORY_INFO VRAMInfo;		//¾î´ğÅÍÀÇ VRAM Á¤º¸
+			DXGI_ADAPTER_DESC1 AdapterDescription;		//ì–´ëŒ‘í„° ì •ë³´
+			DXGI_QUERY_VIDEO_MEMORY_INFO VRAMInfo;		//ì–´ëŒ‘í„°ì˜ VRAM ì •ë³´
 
-			std::vector<DXGI_OUTPUT_DESC> OuputDesc;	//¸ğ´ÏÅÍ Á¤º¸
+			std::vector<DXGI_OUTPUT_DESC> OuputDesc;	//ëª¨ë‹ˆí„° ì •ë³´
 		};
-		std::vector<DEVICEINFO> DevInfo;				//´ÙÁß GPU¸¦ À§ÇÑ ¹è¿­ Ã³¸®
+		std::vector<DEVICEINFO> DevInfo;				//ë‹¤ì¤‘ GPUë¥¼ ìœ„í•œ ë°°ì—´ ì²˜ë¦¬
 
 		//ConstBuffer
 		DWORD MAX_BufferSize = 14;
@@ -85,10 +85,10 @@ class RenderingDevice
 		std::vector<ID3D11Buffer*> VertexShaderConstBuffer;
 		std::vector<ID3D11Buffer*> PixelShaderConstBuffer;
 
-		//VSync ¿©ºÎ
+		//VSync ì—¬ë¶€
 		bool IsVSync = true;
 
-		//ÀüÃ¼È­¸é ¿©ºÎ
+		//ì „ì²´í™”ë©´ ì—¬ë¶€
 		bool IsFullScreen = false;
 
 		//Refresh Rate(Hz)
@@ -133,7 +133,7 @@ class RenderingDevice
 		void SetHz(int Hz);
 		void SetSwapChainRect(int Width, int Height);
 
-		//Device Resource »ı¼º
+		//Device Resource ìƒì„±
 		HRESULT CreateFactory();
 
 		HRESULT CreateHighSpecDevice();
@@ -147,7 +147,7 @@ class RenderingDevice
 		HRESULT CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat, void* InRTRelsolveTex, void** OutSRVView);
 		void ResolveRenderTarget(FPRenderTargetFormat& RenderTargetFormat, void* InRTTex, void* InResolveTex);		//MSAA RT -> SRV Resolve Texture Resolve
 
-		//Mip Chain Render Target Create (IBL PrefilteredMapÃ³·³ ¹Ó ·¹º§º°·Î Á÷Á¢ ·»´õ¸µÇØ¾ß ÇÏ´Â °æ¿ì. MSAA/Resolve ¾øÀÌ RT+SRV °â¿ë Texture ÇÏ³ª·Î ¹Ó ÀüÃ¼¸¦ »ı¼º)
+		//Mip Chain Render Target Create (IBL PrefilteredMapì²˜ëŸ¼ ë°‰ ë ˆë²¨ë³„ë¡œ ì§ì ‘ ë Œë”ë§í•´ì•¼ í•˜ëŠ” ê²½ìš°. MSAA/Resolve ì—†ì´ RT+SRV ê²¸ìš© Texture í•˜ë‚˜ë¡œ ë°‰ ì „ì²´ë¥¼ ìƒì„±)
 		HRESULT CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCount, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex);
 
 		//Depth Stencil Create
@@ -156,7 +156,7 @@ class RenderingDevice
 		HRESULT CreateDepthStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView);
 		HRESULT CreateDepthStencilStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView);
 
-		//Depth Stencil Array Create (Cascade Shadow Map µî Texture2DArray¿ë)
+		//Depth Stencil Array Create (Cascade Shadow Map ë“± Texture2DArrayìš©)
 		HRESULT CreateDepthStencilArrayTexture(UINT SizeX, UINT SizeY, UINT ArraySize, UINT MSAA, bool ShaderResource, FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex);
 		HRESULT CreateDepthStencilArrayViews(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, UINT ArraySize, void* InDSTex, std::vector<void*>* OutDSViews);
 		HRESULT CreateDepthStencilArraySRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSSRView);
@@ -169,13 +169,13 @@ class RenderingDevice
 		HRESULT CreateBackBufferRenderTarget();
 
 		HRESULT OMSetBackBufferRenderTargets(UINT RenderTargetNum, void* InDepthStencilView);								//Back Buffer RenderTarget Setting
-		HRESULT OMSetRenderTargets(UINT RenderTargetNum, void* InRenderTargetView, void* InDepthStencilView);				//ÁöÁ¤µÈ RenderTarget Setting
+		HRESULT OMSetRenderTargets(UINT RenderTargetNum, void* InRenderTargetView, void* InDepthStencilView);				//ì§€ì •ëœ RenderTarget Setting
 
 		HRESULT OMResetRenderTargets();
 
 		HRESULT SetViewPort(float TopLeftX, float TopLeftY, float Width, float Height, float MinDepth, float MaxDepth);
 
-		//Background Color º¯°æ
+		//Background Color ë³€ê²½
 		HRESULT SetBackGroundColor(float R, float G, float B, float A);
 		void ClearBackBuffer(void* InDepthStencilView, float ClearDepth = 1.0f, UINT8 ClearStencil = 0);
 		void ClearRenderTargetView(void* InRenderTargetView, float* ClearColor);
@@ -185,68 +185,68 @@ class RenderingDevice
 
 		HRESULT DeviceFinalize();
 
-		//Draw ÇÔ¼ö
+		//Draw í•¨ìˆ˜
 		HRESULT Draw(UINT VertexCount, UINT StartVertexLocation);
 		HRESULT DrawIndexed(UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation);
-		//NormalÀÌ »ç¿ë
+		//Normalì´ ì‚¬ìš©
 		HRESULT DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation);
 
-		//Texture¿ë
+		//Textureìš©
 		HRESULT CreateWICTextureFromFile(std::string& FilePath, void** TextureResourceView);
 		HRESULT CreateDDSTextureFromFile(std::string& FilePath, void** TextureResourceView);
 
-		//CubeMap Texture¿ë
+		//CubeMap Textureìš©
 		HRESULT CreateWICCubeTextureFromFile(std::string& FilePath, void** TextureResourceView);
 		HRESULT CreateDDSCubeTextureFromFile(std::string& FilePath, void** TextureResourceView);
 
 		HRESULT GetTextureDesc(void* TextureResourceView, void** Desc);
 
-		//TextureArray¿ë
+		//TextureArrayìš©
 		HRESULT CheckTextureArrayData(UINT Texture2DArrayWidth, UINT Texture2DArrayHeight, std::vector<void*>* CheckTexture, std::vector<UINT>* TextureMiplevels, std::vector<void*>* TextureSources, UINT* MinMiplevels, void** OutBaseDesc, void** OutBaseSRVDesc);
 		HRESULT CreateTextureArray2D(UINT Width, UINT Height, UINT ArraySize, std::vector<void*>* TextureSources,std::vector<UINT>* SourceMipLevels,void* BaseDesc, void* BaseSRVDesc, UINT MinMiplevels, void** Texture2DArraySRV);
 
 		HRESULT PSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
 
-		//VB ¸¸µé±â
+		//VB ë§Œë“¤ê¸°
 		void* CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride);
 
-		//IB ¸¸µé±â
+		//IB ë§Œë“¤ê¸°
 		void* CreateIndexBuffer(void* IndexData, UINT Size, UINT stride);
 
-		//CB ¸¸µé±â
+		//CB ë§Œë“¤ê¸°
 		HRESULT CreateVertexShaderConstBuffer(UINT Size);
 		HRESULT CreatePixelShaderConstBuffer(UINT Size);
 		int CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer);
 
-		//CB µî·Ï
+		//CB ë“±ë¡
 		HRESULT VSSetConstantBuffers(UINT StartSlot, UINT NumBuffers);
 		HRESULT PSSetConstantBuffers(UINT StartSlot, UINT NumBuffers);
 
-		//CB ¾÷µ¥ÀÌÆ®
+		//CB ì—…ë°ì´íŠ¸
 		HRESULT UpdateVertexShaderSubresource(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size);
 		HRESULT UpdatePixelShaderSubresource(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size);
 
 		//Shader Reflection
 		HRESULT ReflectionShader(void* VScode, void* PScode, const std::set<std::pair<FPShaderType, std::string> >& ManagedCBs, FPShaderReflectionData* OutReflectionData, FPConstantBufferRenderData* OutVS, FPConstantBufferRenderData* OutPS);
 
-		//Rendering Device¿¡¼­¸¸ È£Ãâ ÇÒ µí?
+		//Rendering Deviceì—ì„œë§Œ í˜¸ì¶œ í•  ë“¯?
 		HRESULT AppendMaterialParameter(ID3D11ShaderReflectionType* ReflectedType, const std::string& MemberName, size_t RelativeOffset, size_t ConstantBufferSize, size_t BufferStart, FPShaderType Stage, const std::string& ConstantBufferName, FPShaderReflectionData& Layout);
-		//ÀÔ·Â ·¹ÀÌ¾Æ¿ô »ı¼º
+		//ì…ë ¥ ë ˆì´ì•„ì›ƒ ìƒì„±
 		HRESULT CreateInputLayout(D3D11_INPUT_ELEMENT_DESC* Ed, DWORD Num, ID3DBlob* InVSCode, ID3D11InputLayout** ReturnLayout);
 
-		//±íÀÌ ½ºÅÙ½Ç ¹öÆÛ »óÅÂ ¼³Á¤
+		//ê¹Šì´ ìŠ¤í…ì‹¤ ë²„í¼ ìƒíƒœ ì„¤ì •
 		void OMSetDepthStencilState(void* InDepthStencilState, UINT StencilRef = 0);
 
-		//SamplerState »óÅÂ °´Ã¼ »ı¼º
+		//SamplerState ìƒíƒœ ê°ì²´ ìƒì„±
 		HRESULT CreateSamplerState(FPSamplerStateInfo& SamplerStateInfo, void** OutSamplerState);
 
-		//Sampler »óÅÂ ¼³Á¤
+		//Sampler ìƒíƒœ ì„¤ì •
 		HRESULT PSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamplerState);
 
-		//BlendState »óÅÂ °´Ã¼ »ı¼º
+		//BlendState ìƒíƒœ ê°ì²´ ìƒì„±
 		HRESULT CreateBlendState(FPBlendStateInfo& BlendStateInfo, void** OutBSState);
 
-		//BlendState »óÅÂ ¼³Á¤
+		//BlendState ìƒíƒœ ì„¤ì •
 		void OMSetBlendState(void* InBlendState);
 
 		//GetDXDevice
@@ -255,24 +255,24 @@ class RenderingDevice
 		//GetDXDeviceContext
 		ID3D11DeviceContext* GetDXDeviceContext() { return DeviceContext.Get(); };
 
-		//ÆùÆ® »ı¼º
+		//í°íŠ¸ ìƒì„±
 		SpriteFont* CreateSpriteFont();
 
 		SpriteBatch* CreateSpriteBatch();
 
-		//ÀåÄ¡ Á¤º¸ È¹µæ
+		//ì¥ì¹˜ ì •ë³´ íšë“
 		void GetDeviceInfo();
 
-		//ÀåÄ¡ ±â´É·¹º§ È®ÀÎ
+		//ì¥ì¹˜ ê¸°ëŠ¥ë ˆë²¨ í™•ì¸
 		void GetFeatureLevel();
 
-		//GPU Á¤º¸ ¾ò±â
+		//GPU ì •ë³´ ì–»ê¸°
 		HRESULT GetAdapterInfo();
 
-		//¸ğ´ÏÅÍ Á¤º¸ È¹µæ
+		//ëª¨ë‹ˆí„° ì •ë³´ íšë“
 		HRESULT GetDXMonitorInfo(IDXGIAdapter1* Adapter, DEVICEINFO& Di);
 
-		//VRAM Á¤º¸ È¹µæ
+		//VRAM ì •ë³´ íšë“
 		HRESULT GetDXVRAMInfo(IDXGIAdapter1* Adapter, DEVICEINFO& Di);
 
 		//RasterizerState create object
@@ -281,61 +281,61 @@ class RenderingDevice
 		//RasterizerState bind
 		void RSSetState(void* InRasterizerState);
 
-		//¼ÎÀÌ´õ ¼³Á¤
+		//ì…°ì´ë” ì„¤ì •
 		void VSSetShader(void* VS);
 		void PSSetShader(void* PS);
 
-		//Á¤Á¡ ¹öÆÛ ¼³Á¤
+		//ì •ì  ë²„í¼ ì„¤ì •
 		void IASetVertexBuffers(UINT StartSlot, UINT NumBuffers, void* VertexBuffer, UINT* Strides, UINT* Offsets);
 
-		//ÀÎµ¦½º ¹öÆÛ ¼³Á¤
+		//ì¸ë±ìŠ¤ ë²„í¼ ì„¤ì •
 		void IASetIndexBuffers(void* IndexBuffer, UINT Offset);
 		
-		//ÀÔ·Â ·¹ÀÌ¾Æ¿ô ¼³Á¤
+		//ì…ë ¥ ë ˆì´ì•„ì›ƒ ì„¤ì •
 		void IASetInputLayout(void* InputLayout);
 
-		//±âÇÏ À§»ó ±¸Á¶ ¼³Á¤
+		//ê¸°í•˜ ìœ„ìƒ êµ¬ì¡° ì„¤ì •
 		void IASetPrimitiveTopology(enum class Topology topo);
 
-		//ÀåÄ¡ Á¤º¸ ¹İÈ¯ ÇÔ¼ö
+		//ì¥ì¹˜ ì •ë³´ ë°˜í™˜ í•¨ìˆ˜
 		const TCHAR* GetAdapterDescription(int index) { return DevInfo[index].AdapterDescription.Description; };
 		UINT GetAdapterVendorID(int index) { return DevInfo[index].AdapterDescription.VendorId; };
 		UINT GetAdapterDeviceID(int index) { return DevInfo[index].AdapterDescription.DeviceId; };
 		UINT GetAdapterSubSysID(int index) { return DevInfo[index].AdapterDescription.SubSysId; };
 		UINT GetAdapterRevision(int index) { return DevInfo[index].AdapterDescription.Revision; };
 	#define ToMB(a) (a/1024.0/1024.0)
-		SIZE_T GetAdapterVideoMem(int index) { return ToMB(DevInfo[index].AdapterDescription.DedicatedVideoMemory); };
-		SIZE_T GetAdapterSystemMem(int index) { return ToMB(DevInfo[index].AdapterDescription.DedicatedSystemMemory); };
-		SIZE_T GetAdapterSharedSysMem(int index) { return ToMB(DevInfo[index].AdapterDescription.SharedSystemMemory); };
+		SIZE_T GetAdapterVideoMem(int index) { return static_cast<SIZE_T>(ToMB(DevInfo[index].AdapterDescription.DedicatedVideoMemory)); };
+		SIZE_T GetAdapterSystemMem(int index) { return static_cast<SIZE_T>(ToMB(DevInfo[index].AdapterDescription.DedicatedSystemMemory)); };
+		SIZE_T GetAdapterSharedSysMem(int index) { return static_cast<SIZE_T>(ToMB(DevInfo[index].AdapterDescription.SharedSystemMemory)); };
 		LONG GetAdapterLuidHighPart(int index) { return DevInfo[index].AdapterDescription.AdapterLuid.HighPart; };
 		DWORD GetAdapterLuidLowPart(int index) { return DevInfo[index].AdapterDescription.AdapterLuid.LowPart; };
 
-		//¸ğ´ÏÅÍ Á¤º¸ ¹İÈ¯
+		//ëª¨ë‹ˆí„° ì •ë³´ ë°˜í™˜
 		const TCHAR* GetMonitorName(int AdapterIndex, int MonitorIndex) { return DevInfo[AdapterIndex].OuputDesc[MonitorIndex].DeviceName; };
 		RECT GetDesktopCoordinates(int AdapterIndex, int MonitorIndex) { return DevInfo[AdapterIndex].OuputDesc[MonitorIndex].DesktopCoordinates; };
 
-		//VRAM Á¤º¸ ¹İÈ¯
+		//VRAM ì •ë³´ ë°˜í™˜
 		double GetVRAMBudget(int AdapterIndex) { return (double)ToMB(DevInfo[AdapterIndex].VRAMInfo.Budget); }
 		double GetVRAMCurrUsage(int AdapterIndex) { return (double)ToMB(DevInfo[AdapterIndex].VRAMInfo.CurrentUsage); }
 		double GetVRAMAvailableForReservation(int AdapterIndex) { return (double)ToMB(DevInfo[AdapterIndex].VRAMInfo.AvailableForReservation); }
 		double GetVRAMCurrReservation(int AdapterIndex) { return (double)ToMB(DevInfo[AdapterIndex].VRAMInfo.CurrentReservation); }
 
-		//ÀåÄ¡ °³¼ö ¹İÈ¯
-		int GetAdapterSize() { return DevInfo.size(); };
-		//ÀåÄ¡ÀÇ ¸ğ´ÏÅÍ °³¼ö ¹İÈ¯
-		int GetAdapterMonitorSize(int index) { return DevInfo[index].OuputDesc.size(); };
+		//ì¥ì¹˜ ê°œìˆ˜ ë°˜í™˜
+		int GetAdapterSize() { return static_cast<int>(DevInfo.size()); };
+		//ì¥ì¹˜ì˜ ëª¨ë‹ˆí„° ê°œìˆ˜ ë°˜í™˜
+		int GetAdapterMonitorSize(int index) { return static_cast<int>(DevInfo[index].OuputDesc.size()); };
 
 		const TCHAR* GetSrtFeatureLevel() { return StrFeatureLevel; };
 		UINT GetWidth() { return DisplayMode.Width; };
 		UINT GetHeight() { return DisplayMode.Height; };
 
 
-		//ReSize °ü·Ã ÇÔ¼ö
+		//ReSize ê´€ë ¨ í•¨ìˆ˜
 		
-		//RenderTargetView, Depth °ü·Ã °´Ã¼ ÇØÁ¦
+		//RenderTargetView, Depth ê´€ë ¨ ê°ì²´ í•´ì œ
 		void ResetRTVandDepthObj();
 
-		//SwapChainBuffer Å©±â Àç¼³Á¤
+		//SwapChainBuffer í¬ê¸° ì¬ì„¤ì •
 		void ResizeSwapChainBuffer(int Width, int Height);
 
 		void DisplayModeSize(int Width, int Height);

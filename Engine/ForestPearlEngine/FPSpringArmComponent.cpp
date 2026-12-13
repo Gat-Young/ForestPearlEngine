@@ -1,4 +1,4 @@
-#include "FPSpringArmComponent.h"
+ï»¿#include "FPSpringArmComponent.h"
 #include "./Object/FPPawn.h"
 #include "FPAController.h"
 #include <iostream>
@@ -11,14 +11,14 @@ FPSpringArmComponent::FPSpringArmComponent(FPActor* Owner) : FPSceneComponent(Ow
 
 void FPSpringArmComponent::CalculateTransformBranch()
 {
-	//SpringArmEndPoint°¡ °í·ÁµÈ ºĞ±â¸¦ ¸¸µé °Í
+	//SpringArmEndPointê°€ ê³ ë ¤ëœ ë¶„ê¸°ë¥¼ ë§Œë“¤ ê²ƒ
 	if (ParentComponent == nullptr)
 	{
 		WorldTransform = RelativeTransform;
 	}
 	else if(bUsePawnControlRotation)
 	{
-		//PlayerController¸¦ Ã£¾Æ¿Í¼­ ÇØ´ç ÄÁÆ®·Ñ·¯ÀÇ RotationÀ» ±âÁØÀ¸·Î È¸ÀüÀ» Àû¿ë
+		//PlayerControllerë¥¼ ì°¾ì•„ì™€ì„œ í•´ë‹¹ ì»¨íŠ¸ë¡¤ëŸ¬ì˜ Rotationì„ ê¸°ì¤€ìœ¼ë¡œ íšŒì „ì„ ì ìš©
 		FPPawn* Pawn = static_cast<FPPawn*>(GetOwner());
 		FPAController* Controller = Pawn->GetController();
 
@@ -41,27 +41,27 @@ void FPSpringArmComponent::CalculateTransformBranch()
 
 FTransform FPSpringArmComponent::GetSocketTransform(const std::string& SocketName) const
 {
-	//SpringArmEndPoint Socket±îÁö °í·ÁµÈ À§Ä¡¸¦ ¹İÈ¯ ÇÒ °Í
+	//SpringArmEndPoint Socketê¹Œì§€ ê³ ë ¤ëœ ìœ„ì¹˜ë¥¼ ë°˜í™˜ í•  ê²ƒ
 	
-	//SpringArmEndPointÀÇ Transform
+	//SpringArmEndPointì˜ Transform
 	FTransform SpringArmEndPoint;
 
-	//+zÃàÀ» ¾Õ ¹æÇâ º¤ÅÍ·Î ÇÒ °Í (DX11 ¿Ş¼Õ ÁÂÇ¥°è¸¦ ±âÁØÀ¸·Î)
+	//+zì¶•ì„ ì• ë°©í–¥ ë²¡í„°ë¡œ í•  ê²ƒ (DX11 ì™¼ì† ì¢Œí‘œê³„ë¥¼ ê¸°ì¤€ìœ¼ë¡œ)
 	FPVector3 Forward = { 0.0f, 0.0f, 1.0f };
 	Forward = Rotate(WorldTransform.QuaternionRotation , Forward);
 	
-	//Scale °è»ê (ºÎ¸ğ ¿ùµå ½ºÄÉÀÏ * ·ÎÄÃ ½ºÄÉÀÏ)
+	//Scale ê³„ì‚° (ë¶€ëª¨ ì›”ë“œ ìŠ¤ì¼€ì¼ * ë¡œì»¬ ìŠ¤ì¼€ì¼)
 	SpringArmEndPoint.Scale = FPVector3{ 1.0f, 1.0f, 1.0f };
 
-	//Rotation °è»ê (ºÎ¸ğ »ç¿ø¼ö È¸Àü * ·ÎÄÃ »ç¿ø¼ö È¸Àü)
+	//Rotation ê³„ì‚° (ë¶€ëª¨ ì‚¬ì›ìˆ˜ íšŒì „ * ë¡œì»¬ ì‚¬ì›ìˆ˜ íšŒì „)
 	SpringArmEndPoint.QuaternionRotation = WorldTransform.QuaternionRotation.Normalize();
 	SpringArmEndPoint.Rotation = SpringArmEndPoint.QuaternionRotation.ToEuler();
 
-	//Location °è»ê (ºÎ¸ğ À§Ä¡ + Rotate(ºÎ¸ğ È¸Àü »ç¿ø¼ö, (ÀÚ½Ä À§Ä¡ * ºÎ¸ğ Å©±â)) 
+	//Location ê³„ì‚° (ë¶€ëª¨ ìœ„ì¹˜ + Rotate(ë¶€ëª¨ íšŒì „ ì‚¬ì›ìˆ˜, (ìì‹ ìœ„ì¹˜ * ë¶€ëª¨ í¬ê¸°)) 
 	SpringArmEndPoint.Location = WorldTransform.Location +
 		Rotate(WorldTransform.QuaternionRotation, (RelativeTransform.Location * WorldTransform.Scale));
 
-	//-xÃà ¹æÇâÀ¸·Î TargetArmLength °Å¸® ¸¸Å­ µÚ¿¡ À§Ä¡
+	//-xì¶• ë°©í–¥ìœ¼ë¡œ TargetArmLength ê±°ë¦¬ ë§Œí¼ ë’¤ì— ìœ„ì¹˜
 	FPVector3 BackForwardSocketPosition = -Forward * TargetArmLength;
 	SpringArmEndPoint.Location = (SpringArmEndPoint.Location + BackForwardSocketPosition);
 

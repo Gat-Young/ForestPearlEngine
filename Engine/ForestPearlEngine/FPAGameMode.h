@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "../ForestPearlEngine/Object/Actor.h"
 #include "FPAController.h"
 #include <string>
@@ -8,7 +8,7 @@
 class FPAGameMode : public FPActor
 {
 	protected:
-		//0¹øÀº Player Controller;
+		//0ë²ˆì€ Player Controller;
 		std::vector<std::string> ControllerList;
 		std::vector<FPAController*> GameController;
 

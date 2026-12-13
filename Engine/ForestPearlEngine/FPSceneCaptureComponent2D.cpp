@@ -1,8 +1,8 @@
-#include "FPSceneCaptureComponent2D.h"
+Ôªø#include "FPSceneCaptureComponent2D.h"
 #include "FPGameInstance.h"
 #include <algorithm>
 
-//Owner ª˝º∫ Ω√¡°ø° µÓ∑œ(±‚π› ≈¨∑°Ω∫ ª˝º∫¿⁄ø°º≠ º¯ºˆ∞°ªÛ«‘ºˆ∏¶ »£√‚«“ ºˆ æ¯æÓ ∆ƒª˝ ª˝º∫¿⁄ø°º≠ ¡˜¡¢ »£√‚)
+//Owner ÏÉùÏÑ± ÏãúÏ†êÏóê Îì±Î°ù(Í∏∞Î∞ò ÌÅ¥ÎûòÏä§ ÏÉùÏÑ±ÏûêÏóêÏÑú ÏàúÏàòÍ∞ÄÏÉÅÌï®ÏàòÎ•º Ìò∏Ï∂úÌï† Ïàò ÏóÜÏñ¥ ÌååÏÉù ÏÉùÏÑ±ÏûêÏóêÏÑú ÏßÅÏ†ë Ìò∏Ï∂ú)
 FPSceneCaptureComponent2D::FPSceneCaptureComponent2D(FPActor* Owner) : FPSceneCaptureComponent(Owner)
 {
 	RegistSceneCaptureComponent();
@@ -14,7 +14,7 @@ FPSceneCaptureComponent2D::~FPSceneCaptureComponent2D()
 	SceneCaptureList->UnregistRenderList(SceneCaptureItem);
 }
 
-//SceneCaptureComponent∏¶ µÓ∑œ
+//SceneCaptureComponentÎ•º Îì±Î°ù
 void FPSceneCaptureComponent2D::RegistSceneCaptureComponent()
 {
 	FPSceneCaptureRenderProxyList* SceneCaptureList = static_cast<FPSceneCaptureRenderProxyList*>(FPGameInstance::Get().GetSceneCaptureList());
@@ -95,7 +95,7 @@ void FPSceneCaptureComponent2D::SetOrthoWidth(float OrthoWidth)
 	RecalculateProjectionMatrix();
 }
 
-//»£√‚ Ω√ «ˆ¿Á «¡∑π¿”¿ª ƒ∏√≥
+//Ìò∏Ï∂ú Ïãú ÌòÑÏû¨ ÌîÑÎ†àÏûÑÏùÑ Ï∫°Ï≤ò
 void FPSceneCaptureComponent2D::CaptureScene()
 {
 	this->CaptureThisFrame = true;
@@ -109,7 +109,7 @@ void FPSceneCaptureComponent2D::Tick()
 	RecalculateProjectionMatrix();
 }
 
-//HiddenActors øÓøÎ «‘ºˆ
+//HiddenActors Ïö¥Ïö© Ìï®Ïàò
 void FPSceneCaptureComponent2D::AddHiddenActor(FPActor* Acotr)
 {
 	HiddenActors.push_back(Acotr->GetName());

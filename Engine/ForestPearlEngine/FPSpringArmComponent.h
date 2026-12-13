@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPSceneComponent.h"
 
 class FPSpringArmComponent : public FPSceneComponent
@@ -7,18 +7,18 @@ class FPSpringArmComponent : public FPSceneComponent
 		void CalculateTransformBranch() override;
 		FTransform GetSocketTransform(const std::string& SocketName) const override;
 
-		//ÃßÈÄ¿¡ SpringArmEndPoint°¡ º® µî¿¡ Ãæµ¹ÇØ À§Ä¡¸¦ ¿Å±â´Â ¸â¹ö ÇÔ¼ö¸¦ Ãß°¡
+		//ì¶”í›„ì— SpringArmEndPointê°€ ë²½ ë“±ì— ì¶©ëŒí•´ ìœ„ì¹˜ë¥¼ ì˜®ê¸°ëŠ” ë©¤ë²„ í•¨ìˆ˜ë¥¼ ì¶”ê°€
 
 	public:
 		FPSpringArmComponent(FPActor* Owner);
-		//trueÀÏ °æ¿ì PlayerController¿¡ È¸ÀüÀ» µû¶ó°¨
+		//trueì¼ ê²½ìš° PlayerControllerì— íšŒì „ì„ ë”°ë¼ê°
 		bool bUsePawnControlRotation = false;
 
 		///////////////////////////////////
 		//
 		//	SpringArmEndPoint Socket
 		//
-		//·ÎÄÃ XÃà¿¡ ¹İ´ë ¹æÇâÀ¸·Î TargetArmLength ¸¸Å­ÀÇ LocationÀÌ ÀÚ½Ä ÄÄÆ÷³ÍÆ®ÀÇ À§Ä¡°¡ µÊ
+		//ë¡œì»¬ Xì¶•ì— ë°˜ëŒ€ ë°©í–¥ìœ¼ë¡œ TargetArmLength ë§Œí¼ì˜ Locationì´ ìì‹ ì»´í¬ë„ŒíŠ¸ì˜ ìœ„ì¹˜ê°€ ë¨
 		float TargetArmLength = 100.0f;
 
 

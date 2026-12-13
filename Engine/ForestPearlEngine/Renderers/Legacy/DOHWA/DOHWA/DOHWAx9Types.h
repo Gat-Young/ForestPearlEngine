@@ -1,16 +1,16 @@
-#pragma once
+ï»¿#pragma once
 #include <Windows.h>
 
 
 ////////////////////////////////////////////
 //
-// DOHWA ¹öÆÛ ±Ô°Ý : D3DFORMAT ´ëÀÀ <DOHWA> ¹ÌÁö¿ø ±â´É »ý·«
+// DOHWA ë²„í¼ ê·œê²© : D3DFORMAT ëŒ€ì‘ <DOHWA> ë¯¸ì§€ì› ê¸°ëŠ¥ ìƒëžµ
 //
 enum DOHWAFORMAT
 {
 	DOHWAFMT_UNKNOWN = 0,
 
-	// ·»´õÅ¸°Ù¿ë Æ÷¸äµé.
+	// ë Œë”íƒ€ê²Ÿìš© í¬ë©§ë“¤.
 	DOHWAFMT_R8G8B8               = 20,
 	DOHWAFMT_A8R8G8B8				= 21,
 	DOHWAFMT_X8R8G8B8             = 22,
@@ -25,16 +25,16 @@ enum DOHWAFORMAT
 	DOHWAFMT_A2B10G10R10          = 31,
 	DOHWAFMT_A8B8G8R8             = 32,
 
-	// Depth/Stencil Buffer ¿ë Æ÷¸äµé : <DX> ½Ç¼öÇ¥ÇöÀÇ Á¤¹Ðµµ º° Æ÷¸ä °áÁ¤.(¼º´É ¹× È£È¯¼º °í·Á)
-	//								 : <DOHWA> 32bit ¸¸ Áö¿ø.
+	// Depth/Stencil Buffer ìš© í¬ë©§ë“¤ : <DX> ì‹¤ìˆ˜í‘œí˜„ì˜ ì •ë°€ë„ ë³„ í¬ë©§ ê²°ì •.(ì„±ëŠ¥ ë° í˜¸í™˜ì„± ê³ ë ¤)
+	//								 : <DOHWA> 32bit ë§Œ ì§€ì›.
 	DOHWAFMT_D16_LOCKABLE         = 70,
-	DOHWAFMT_D32					= 71,		//32bIT Depth Buffer. <DX9> ¹ÌÁö¿ø  <DOHWA> ÀÌ°Í¸¸ »ç¿ë. 
+	DOHWAFMT_D32					= 71,		//32bIT Depth Buffer. <DX9> ë¯¸ì§€ì›  <DOHWA> ì´ê²ƒë§Œ ì‚¬ìš©. 
 	DOHWAFMT_D24S8                = 75,		//24bit Dpeth + 8bit Stencil :  (DX9)
 	DOHWAFMT_D24X8                = 77,		//24bit Depth Only. (DX9) 
 	DOHWAFMT_D16                  = 80,		//16bit Depth Only. (DX9)
 
-	// Vertex Buffer, Index Buffer ¿ë Æ÷¸ä
-	// <DOHWA> ½Ã½ºÅÛ ¸Þ¸ð¸®¸¦ »ç¿ëÇÏ¹Ç·Î ÀÌ Æ÷¸äÀº À¯ÀÇ¹ÌÇÑ µ¿ÀÛÀº ¾øÀ¸³ª, ±¸Á¶ÀÇ ÀÏ°ü¼ºÀ» À§ÇØ »ç¿ë.
+	// Vertex Buffer, Index Buffer ìš© í¬ë©§
+	// <DOHWA> ì‹œìŠ¤í…œ ë©”ëª¨ë¦¬ë¥¼ ì‚¬ìš©í•˜ë¯€ë¡œ ì´ í¬ë©§ì€ ìœ ì˜ë¯¸í•œ ë™ìž‘ì€ ì—†ìœ¼ë‚˜, êµ¬ì¡°ì˜ ì¼ê´€ì„±ì„ ìœ„í•´ ì‚¬ìš©.
 	DOHWAFMT_VERTEXDATA = 100,
 	DOHWAFMT_INDEX16  = 101,
 	DOHWAFMT_INDEX32 = 102,
@@ -44,28 +44,28 @@ enum DOHWAFORMAT
 
 ///////////////////////////////////////////////////////////////////
 //
-// DOHWA ÀÚ¿ø ±Ô°Ý : D3DRESOURCETYPE ´ëÀÀ, <DOHWA> ¹ÌÁö¿ø ±â´É »ý·«.
+// DOHWA ìžì› ê·œê²© : D3DRESOURCETYPE ëŒ€ì‘, <DOHWA> ë¯¸ì§€ì› ê¸°ëŠ¥ ìƒëžµ.
 //
 enum DOHWARESOURCETYPE {
-	DOHWARTYPE_SURFACE = 1,				//ÀÏ¹Ý "¼­ÇÇ½º" ¹öÆÛ
+	DOHWARTYPE_SURFACE = 1,				//ì¼ë°˜ "ì„œí”¼ìŠ¤" ë²„í¼
 	DOHWARTYPE_VOLUME = 2,
-	DOHWARTYPE_TEXTURE = 3,				//!< ÅØ½ºÃ³¿ë
+	DOHWARTYPE_TEXTURE = 3,				//!< í…ìŠ¤ì²˜ìš©
 	DOHWARTYPE_VOLUMETEXTURE = 4,
 	DOHWARTYPE_CUBETEXTURE = 5,
-	DOHWARTYPE_VERTEXBUFFER = 6,			//!< Á¤Á¡ ¹öÆÛ¿ë
-	DOHWARTYPE_INDEXBUFFER = 7,			//!< »öÀÎ ¹öÆÛ¿ë
+	DOHWARTYPE_VERTEXBUFFER = 6,			//!< ì •ì  ë²„í¼ìš©
+	DOHWARTYPE_INDEXBUFFER = 7,			//!< ìƒ‰ì¸ ë²„í¼ìš©
 
 	DOHWARTYPE_FORCE_DWORD = 0x7fffffff
 };
 
 ///////////////////////////////////////////////////////////////////
 //
-// DOHWA Memory Pool Á¾·ù : D3DPOOL ´ëÀÀ <DOHWA> ¹ÌÁö¿ø ±â´É »ý·«
+// DOHWA Memory Pool ì¢…ë¥˜ : D3DPOOL ëŒ€ì‘ <DOHWA> ë¯¸ì§€ì› ê¸°ëŠ¥ ìƒëžµ
 //
 enum DOHWAPOOL {
-	DOHWAPOOL_DEFAULT = 0,				//±âº» GPU ¸Þ¸ð¸®(Èü) »ç¿ë
-	DOHWAPOOL_MANAGED = 1,				//(ÀÚµ¿)°ü¸®µÇ´Â GPU ¸Þ¸ð¸® »ç¿ë <DX ±ÇÀå ¿É¼Ç>
-	DOHWAPOOL_SYSTEMMEM = 2,			//½Ã½ºÅÛ ¸Þ¸ð¸® »ç¿ë <DOHWA ¿É¼Ç>
+	DOHWAPOOL_DEFAULT = 0,				//ê¸°ë³¸ GPU ë©”ëª¨ë¦¬(íž™) ì‚¬ìš©
+	DOHWAPOOL_MANAGED = 1,				//(ìžë™)ê´€ë¦¬ë˜ëŠ” GPU ë©”ëª¨ë¦¬ ì‚¬ìš© <DX ê¶Œìž¥ ì˜µì…˜>
+	DOHWAPOOL_SYSTEMMEM = 2,			//ì‹œìŠ¤í…œ ë©”ëª¨ë¦¬ ì‚¬ìš© <DOHWA ì˜µì…˜>
 	DOHWAPOOL_SCRATCH = 3,
 
 	DOHWAPOOL_FORCE_DWORD = 0x7fffffff
@@ -73,7 +73,7 @@ enum DOHWAPOOL {
 
 ////////////////////////////////////////////////////////////////////
 //
-// DOHWA ¹öÆÛ ¿ëµµ Á¤ÀÇ : D3DUSAGE_XXX ´ëÀÀ
+// DOHWA ë²„í¼ ìš©ë„ ì •ì˜ : D3DUSAGE_XXX ëŒ€ì‘
 //
 // Usages for RT, DS.
 #define DOHWAUSAGE_RENDERTARGET       (0x00000001L)
@@ -90,7 +90,7 @@ enum DOHWAPOOL {
 
 ////////////////////////////////////////////////////////////////////
 //
-// DOHWA ±âÇÏµµÇü Å¸ÀÔ : D3DPRIMITIVETYPE ´ëÀÀ, <DOHWA> ¹ÌÁö¿ø ±â´É »ý·«
+// DOHWA ê¸°í•˜ë„í˜• íƒ€ìž… : D3DPRIMITIVETYPE ëŒ€ì‘, <DOHWA> ë¯¸ì§€ì› ê¸°ëŠ¥ ìƒëžµ
 //
 enum DOHWAPRIMITIVETYPE
 {
@@ -105,15 +105,15 @@ enum DOHWAPRIMITIVETYPE
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-//! º¯È¯ »óÅÂ ¼³Á¤ Å¸ÀÔ. : D3DTRANSFORMSTATETYPE  ´ëÀÀ.
+//! ë³€í™˜ ìƒíƒœ ì„¤ì • íƒ€ìž…. : D3DTRANSFORMSTATETYPE  ëŒ€ì‘.
 //
 enum DOHWATRANSFORMSTATETYPE
 {
 	DOHWATS_NONE = 0,
-	DOHWATS_WORLD = 1,		//¿ùµå º¯È¯ : ¾Æ·¡ ÁÖ¼®ºí·° [µµ¿ò2] Âü°í
-	DOHWATS_VIEW = 2,		//ºä º¯È¯.
-	DOHWATS_PROJECTION = 3,		//Åõ¿µ º¯È¯.
-	DOHWATS_TEXTURE0      = 16,       //ÅØ½ºÃ³ º¯È¯. ÀÌÇÏ ÃßÈÄ »ç¿ë.
+	DOHWATS_WORLD = 1,		//ì›”ë“œ ë³€í™˜ : ì•„ëž˜ ì£¼ì„ë¸”ëŸ­ [ë„ì›€2] ì°¸ê³ 
+	DOHWATS_VIEW = 2,		//ë·° ë³€í™˜.
+	DOHWATS_PROJECTION = 3,		//íˆ¬ì˜ ë³€í™˜.
+	DOHWATS_TEXTURE0      = 16,       //í…ìŠ¤ì²˜ ë³€í™˜. ì´í•˜ ì¶”í›„ ì‚¬ìš©.
 	DOHWATS_TEXTURE1      = 17,
 	DOHWATS_TEXTURE2      = 18,
 	DOHWATS_TEXTURE3      = 19,
@@ -125,9 +125,9 @@ enum DOHWATRANSFORMSTATETYPE
 	DOHWATS_MAX_
 };
 
-//! [µµ¿ò2] DOHWATS_WORLD ¸ÅÅ©·Î Á¤ÀÇ : D3DTS_WORLD ´ëÀÀ.¡Ú
-//! : DX ¿¡¼­´Â ¾Æ·¡¿Í °°ÀÌ Á¤ÀÇ µÇ¾îÀÖÀ¸³ª (Vertex Blending ¿ë) 
-//!   ¿ì¸®¿¡°Ô´Â ºÒÇÊ¿ä, »ç¿ë ¾È ÇÔ.
+//! [ë„ì›€2] DOHWATS_WORLD ë§¤í¬ë¡œ ì •ì˜ : D3DTS_WORLD ëŒ€ì‘.â˜…
+//! : DX ì—ì„œëŠ” ì•„ëž˜ì™€ ê°™ì´ ì •ì˜ ë˜ì–´ìžˆìœ¼ë‚˜ (Vertex Blending ìš©) 
+//!   ìš°ë¦¬ì—ê²ŒëŠ” ë¶ˆí•„ìš”, ì‚¬ìš© ì•ˆ í•¨.
 //#define DOHWATS_WORLDMATRIX(index) (B3YTRANSFORMSTATETYPE)(index + 256)
 //#define DOHWATS_WORLD  B3YTS_WORLDMATRIX(0)
 //#define DOHWATS_WORLD1 B3YTS_WORLDMATRIX(1)
@@ -136,11 +136,11 @@ enum DOHWATRANSFORMSTATETYPE
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// DOHWA ·»´õ¸µ »óÅÂ ¿É¼Ç : D3DRENDERSTATETYPE ´ëÀÀ
+// DOHWA ë Œë”ë§ ìƒíƒœ ì˜µì…˜ : D3DRENDERSTATETYPE ëŒ€ì‘
 //
 enum DOHWARENDERSTATETYPE {
 	DOHWARS_ZENABLE                   = 7,
-	DOHWARS_FILLMODE				  = 8,    // Fill Mode State.¡Ú
+	DOHWARS_FILLMODE				  = 8,    // Fill Mode State.â˜…
 	DOHWARS_ZWRITEENABLE              = 14,   // TRUE to enable z writes 
 	DOHWARS_ALPHATESTENABLE           = 15,   // TRUE to enable alpha tests 
 	DOHWARS_CULLMODE                  = 22,	  // Culling State 
@@ -150,7 +150,7 @@ enum DOHWARENDERSTATETYPE {
 	DOHWARS_LIGHTING                  = 137,
 	DOHWARS_AMBIENT                   = 139,
 
-	//·»´õ¸µ »óÅÂ°ªÀÌ °è¼Ó Ãß°¡µÉ ¿¹Á¤.
+	//ë Œë”ë§ ìƒíƒœê°’ì´ ê³„ì† ì¶”ê°€ë  ì˜ˆì •.
 	//..
 
 	DOHWARS_MAX_
@@ -160,88 +160,88 @@ enum DOHWARENDERSTATETYPE {
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// Fill Mode º° ¿É¼Ç : D3DFILLMODE  ´ëÀÀ
+// Fill Mode ë³„ ì˜µì…˜ : D3DFILLMODE  ëŒ€ì‘
 //
 //
 enum DOHWAFILLMODE {
-	DOHWAFILL_POINT = 1,		//Á¡À¸·Î ±×¸®±â.
-	DOHWAFILL_WIREFRAME = 2,		//¼±À¸·Î ±×¸®±â.
-	DOHWAFILL_SOLID = 3,		//(ÁöÁ¤)»öÀ¸·Î Ã¤¿ì±â.
+	DOHWAFILL_POINT = 1,		//ì ìœ¼ë¡œ ê·¸ë¦¬ê¸°.
+	DOHWAFILL_WIREFRAME = 2,		//ì„ ìœ¼ë¡œ ê·¸ë¦¬ê¸°.
+	DOHWAFILL_SOLID = 3,		//(ì§€ì •)ìƒ‰ìœ¼ë¡œ ì±„ìš°ê¸°.
 
 	DOHWAFILL_FORCE_DWORD = 0x7fffffff,
 };
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// Culling Mode º° ¿É¼Ç.: D3DCULL ´ëÀÀ
+// Culling Mode ë³„ ì˜µì…˜.: D3DCULL ëŒ€ì‘
 //
 enum DOHWACULL {
-	DOHWACULL_NONE = 1,	//ÄÃ¸µ ¾øÀ½. 
-	DOHWACULL_CW = 2,	//½Ã°è¹æÇâ ÄÃ¸µ.
-	DOHWACULL_CCW = 3,	//¹Ý½Ã°è¹æÇâ ÄÃ¸µ.(±âº»°ª)
+	DOHWACULL_NONE = 1,	//ì»¬ë§ ì—†ìŒ. 
+	DOHWACULL_CW = 2,	//ì‹œê³„ë°©í–¥ ì»¬ë§.
+	DOHWACULL_CCW = 3,	//ë°˜ì‹œê³„ë°©í–¥ ì»¬ë§.(ê¸°ë³¸ê°’)
 
 	DOHWACULL_FORCE_DWORD = 0x7fffffff, /* force 32-bit size enum */
 };
 
 /////////////////////////////////////////////////////////////////////
 //
-// DOHWA Á¤Á¡ ±Ô°Ý Á¤ÀÇ : D3DFVF ´ëÀÀ
+// DOHWA ì •ì  ê·œê²© ì •ì˜ : D3DFVF ëŒ€ì‘
 //
-#define  DOHWAFVF_XY			 0x0001		//!< 2D ÁÂÇ¥.(DX ¹ÌÁö¿ø,  DOHWA Àü¿ë)¡Ú
-#define  DOHWAFVF_XYZ			 0x0002		//!< 3D ÁÂÇ¥.(¹Ì º¯È¯)(Local)
-#define  DOHWAFVF_XYZRHW		 0x0004		//!< 3D ÁÂÇ¥.(º¯È¯ ¿Ï·á) XY + Depth
-#define  DOHWAFVF_NORMAL		 0x0010		//!< ³ë¸Ö (Normal) 
-#define  DOHWAFVF_DIFFUSE		 0x0040		//!< È®»ê»ö(Diffuse) »ö»ó
-#define  DOHWAFVF_SPECULAR		 0x0080		//!< Á¤¹Ý»ç(Specular) »ö»ó. 
-#define  DOHWAFVF_TEX1			 0x0100		//!< ÅØ½ºÃ³ ÁÂÇ¥.1°³
-#define  DOHWAFVF_TEX2			 0x0200		//!< ÅØ½ºÃ³ ÁÂÇ¥.2°³
+#define  DOHWAFVF_XY			 0x0001		//!< 2D ì¢Œí‘œ.(DX ë¯¸ì§€ì›,  DOHWA ì „ìš©)â˜…
+#define  DOHWAFVF_XYZ			 0x0002		//!< 3D ì¢Œí‘œ.(ë¯¸ ë³€í™˜)(Local)
+#define  DOHWAFVF_XYZRHW		 0x0004		//!< 3D ì¢Œí‘œ.(ë³€í™˜ ì™„ë£Œ) XY + Depth
+#define  DOHWAFVF_NORMAL		 0x0010		//!< ë…¸ë©€ (Normal) 
+#define  DOHWAFVF_DIFFUSE		 0x0040		//!< í™•ì‚°ìƒ‰(Diffuse) ìƒ‰ìƒ
+#define  DOHWAFVF_SPECULAR		 0x0080		//!< ì •ë°˜ì‚¬(Specular) ìƒ‰ìƒ. 
+#define  DOHWAFVF_TEX1			 0x0100		//!< í…ìŠ¤ì²˜ ì¢Œí‘œ.1ê°œ
+#define  DOHWAFVF_TEX2			 0x0200		//!< í…ìŠ¤ì²˜ ì¢Œí‘œ.2ê°œ
 
 #define CHECK(value, bit) (((value) & (bit)) == bit)
 
 /////////////////////////////////////////////////////////////////////
 //
-//	DOHWA ½º¿ÒÃ¼ÀÎ Á¤º¸±â¼ú ±¸Á¶Ã¼ : D3DPRESENT_PARAMETERS ´ëÀÀ  
+//	DOHWA ìŠ¤ì™‘ì²´ì¸ ì •ë³´ê¸°ìˆ  êµ¬ì¡°ì²´ : D3DPRESENT_PARAMETERS ëŒ€ì‘  
 //
 struct DOHWAPRESENT_PARAMETERS {
 
-	DWORD		Width;				//!< ÇØ»óµµ : Å¬¶óÀÌ¾ðÆ® ¿µ¿ª±âÁØ.
+	DWORD		Width;				//!< í•´ìƒë„ : í´ë¼ì´ì–¸íŠ¸ ì˜ì—­ê¸°ì¤€.
 	DWORD		Height;
-	DWORD		BackBuffercnt;		//!< ¹é¹öÆÛ °³¼ö
-	BOOL		Windowed;			//!< Ã¢¸ðµå ½ÇÇà ½ÇÇà ¿©ºÎ.  1 = Windowed, 0 = Full-Screen mode
+	DWORD		BackBuffercnt;		//!< ë°±ë²„í¼ ê°œìˆ˜
+	BOOL		Windowed;			//!< ì°½ëª¨ë“œ ì‹¤í–‰ ì‹¤í–‰ ì—¬ë¶€.  1 = Windowed, 0 = Full-Screen mode
 };
 
 //////////////////////////////////////////////////////////////////////
 //
-// DOHWA Ãâ·Â ¸ðµå Á¤º¸ ±¸Á¶Ã¼ : D3DDISPLAYMODE ´ëÀÀ
+// DOHWA ì¶œë ¥ ëª¨ë“œ ì •ë³´ êµ¬ì¡°ì²´ : D3DDISPLAYMODE ëŒ€ì‘
 //
 struct DOHWADISPLAYMODE
 {
-	DWORD Width, Height;		//Ãâ·Â ¾îµªÅÍ : È­¸é ÇØ»óµµ (ex) 800x600
+	DWORD Width, Height;		//ì¶œë ¥ ì–´ëŽí„° : í™”ë©´ í•´ìƒë„ (ex) 800x600
 };
 
 ////////////////////////////////////////////////////////////////////
 //
-// DOHWA ÀåÄ¡ »ý¼º ÇÃ·¡±× : ¿¬»ê °¡¼ÓÈ­ Á¤ÀÇ, D3DCREATE ´ëÀÀ
+// DOHWA ìž¥ì¹˜ ìƒì„± í”Œëž˜ê·¸ : ì—°ì‚° ê°€ì†í™” ì •ì˜, D3DCREATE ëŒ€ì‘
 //
 enum DOHWACREATE
 {
-	DOHWACREATE_SOFTWARE_VERTEXPROCESSING,	//!< CPU °¡ Á¤Á¡ ¿¬»êÀ» Ã³¸®.<Yena ±âº»>
-	DOHWACREATE_HARDWARE_VERTEXPROCESSING,	//!< GPU °¡ Á¤Á¡ ¿¬»êÀ» Ã³¸®.<Yena ºÒ°¡>
-	DOHWACREATE_MIXED_VERTEXPROCESSING,		//!< CPU / GPU È¥¼º ¿¬»ê °¡´É.
-	DOHWACREATE_MULTITHREADED				//!< ´ÙÁß¾²·¹µå È¯°æ È£È¯¼º Ãß°¡.
+	DOHWACREATE_SOFTWARE_VERTEXPROCESSING,	//!< CPU ê°€ ì •ì  ì—°ì‚°ì„ ì²˜ë¦¬.<Yena ê¸°ë³¸>
+	DOHWACREATE_HARDWARE_VERTEXPROCESSING,	//!< GPU ê°€ ì •ì  ì—°ì‚°ì„ ì²˜ë¦¬.<Yena ë¶ˆê°€>
+	DOHWACREATE_MIXED_VERTEXPROCESSING,		//!< CPU / GPU í˜¼ì„± ì—°ì‚° ê°€ëŠ¥.
+	DOHWACREATE_MULTITHREADED				//!< ë‹¤ì¤‘ì“°ë ˆë“œ í™˜ê²½ í˜¸í™˜ì„± ì¶”ê°€.
 };
 
 ///////////////////////////////////////////////////////////////////
 //
-// DOHWA Á¤Á¡ ¹öÆÛ Á¤º¸ ±â¼ú : D3DVERTEXBUFFER_DESC ´ëÀÀ
+// DOHWA ì •ì  ë²„í¼ ì •ë³´ ê¸°ìˆ  : D3DVERTEXBUFFER_DESC ëŒ€ì‘
 //
 struct DOHWAVERTEXBUFFER_DESC
 {
-	DOHWAFORMAT           Format;		//!< ¹öÆÛ Æ÷¸ä
-	DOHWARESOURCETYPE     Type;			//!< ÀÚ¿ø Çü½Ä
-	DWORD				  Usage;		//!< ÀÚ¿ø ¿ëµµ
-	DOHWAPOOL             Pool;			//!< ¸Þ¸ð¸® Çü½Ä
-	UINT                  Size;			//!< Å©±â (Bytes)
+	DOHWAFORMAT           Format;		//!< ë²„í¼ í¬ë©§
+	DOHWARESOURCETYPE     Type;			//!< ìžì› í˜•ì‹
+	DWORD				  Usage;		//!< ìžì› ìš©ë„
+	DOHWAPOOL             Pool;			//!< ë©”ëª¨ë¦¬ í˜•ì‹
+	UINT                  Size;			//!< í¬ê¸° (Bytes)
 
-	DWORD                 FVF;			//!< Á¤Á¡ ±Ô°Ý
+	DWORD                 FVF;			//!< ì •ì  ê·œê²©
 };

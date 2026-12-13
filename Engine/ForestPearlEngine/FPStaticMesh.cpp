@@ -1,4 +1,4 @@
-#include "FPStaticMesh.h"
+ï»¿#include "FPStaticMesh.h"
 #include "FPAssetManager.h"
 #include "FPGameInstance.h"
 #include "FPMaterial.h"
@@ -9,7 +9,7 @@ FPStaticMesh::FPStaticMesh(std::string StaticMeshPath, std::string InNodeName) :
 	if (Material == nullptr) { Material = new FPMaterial(); }
 }
 
-void FPStaticMesh::AddSocketData(std::string SocketName, FTransform SocketTransform)
+void FPStaticMesh::AddSocketData(const std::string& SocketName, FTransform SocketTransform)
 {
 	if (Sockets.find(SocketName) == Sockets.end())
 	{
@@ -17,7 +17,7 @@ void FPStaticMesh::AddSocketData(std::string SocketName, FTransform SocketTransf
 	}
 	else
 	{
-		std::cout << "[StaticMesh] : ÀÌ¹Ì ÀÖ´Â SocketName ÀÔ´Ï´Ù : " << SocketName << "\n";
+		std::cout << "[StaticMesh] : ì´ë¯¸ ìžˆëŠ” SocketName ìž…ë‹ˆë‹¤ : " << SocketName << "\n";
 	}
 }
 
@@ -32,16 +32,17 @@ std::string* FPStaticMesh::GetNodeName()
 }
 
 
-bool FPStaticMesh::GetSocketTransform(std::string SocketName, FTransform& OutSocketTransform)
+bool FPStaticMesh::GetSocketTransform(const std::string& SocketName, FTransform& OutSocketTransform)
 {
-	if (Sockets.find(SocketName) != Sockets.end())
+	auto Iter = Sockets.find(SocketName);
+	if (Iter != Sockets.end())
 	{
-		OutSocketTransform = Sockets[SocketName];
+		OutSocketTransform = Iter->second;
 		return true;
 	}
 	else
 	{
-		//std::cout << "[StaticMesh] : ÇØ´ç ÀÌ¸§ÀÇ SocketÀÌ ¾ø½À´Ï´Ù : " << SocketName << "\n";
+		//std::cout << "[StaticMesh] : í•´ë‹¹ ì´ë¦„ì˜ Socketì´ ì—†ìŠµë‹ˆë‹¤ : " << SocketName << "\n";
 		return false;
 	}
 }
@@ -80,7 +81,7 @@ void FPStaticMesh::SetBoundingBox(FPAABB BoundingBox)
 {
 	this->BoundingBox = BoundingBox;
 
-	//BoundingBox(AABB)·ÎºÎÅÍ BoxSphereBoundsµµ ÇÔ²² °è»ê
+	//BoundingBox(AABB)ë¡œë¶€í„° BoxSphereBoundsë„ í•¨ê»˜ ê³„ì‚°
 	this->Bounds = BoundsFromAABB(BoundingBox);
 }
 

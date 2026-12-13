@@ -1,4 +1,4 @@
-#include "../Mia.h"
+ï»¿#include "../Mia.h"
 
 #include "../Define/mcB3Class.h"
 #include "../VertexBuffer/mcB3VertexBuffer.h"
@@ -16,7 +16,7 @@
 #define m_PrimitiveCount	m_input.PrimitiveCount
 //#define m_PrimVtxCnt	m_input.PrimTypeVtxSize
 
-//±¸Çü È£È¯ (v1.2 ÀÌÀü)
+//êµ¬í˜• í˜¸í™˜ (v1.2 ì´ì „)
 #define m_PrimCnt			m_stm.CurrPrimDrawCnt
 #define m_VtxNum			m_stm.CurrVtxIndex
 #define m_FaceNum			m_stm.CurrPrimIndex
@@ -38,7 +38,7 @@
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //
-// Mia SWR Engine Core  :  SW ·»´õ¸µ ¿£Áø ±â¹İ Å¬·¡½º
+// Mia SWR Engine Core  :  SW ë Œë”ë§ ì—”ì§„ ê¸°ë°˜ í´ë˜ìŠ¤
 //
 B3MiaCore::B3MiaCore(void)
 {
@@ -55,7 +55,7 @@ B3MiaCore::~B3MiaCore(void)
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //
-// B3MiaGraphcisEngine9 : DX9 ´ëÀÀ ·»´õ¸µ / ±×·¡ÇÈ½º ¿£Áø Å¬·¡½º
+// B3MiaGraphcisEngine9 : DX9 ëŒ€ì‘ ë Œë”ë§ / ê·¸ë˜í”½ìŠ¤ ì—”ì§„ í´ë˜ìŠ¤
 //
 B3MiaGraphicsEngine9::B3MiaGraphicsEngine9(void)
 {
@@ -68,7 +68,7 @@ B3MiaGraphicsEngine9::~B3MiaGraphicsEngine9(void)
 
 /////////////////////////////////////////////////////////////
 //
-// ¿ÜºÎ ¸Ş¼Òµå
+// ì™¸ë¶€ ë©”ì†Œë“œ
 //
 int B3MiaGraphicsEngine9::PreDraw(B3MPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT PrimitiveCount)
 {
@@ -147,7 +147,7 @@ int B3MiaGraphicsEngine9::PostDraw()
 }
 
 ////////////////////////////////
-// ·»´õ¸µ / ±×·¡ÇÈ½º ¿£Áø ¸®¼Â
+// ë Œë”ë§ / ê·¸ë˜í”½ìŠ¤ ì—”ì§„ ë¦¬ì…‹
 int B3MiaGraphicsEngine9::Reset()
 {
 	m_pDev = NULL;
@@ -161,7 +161,7 @@ int B3MiaGraphicsEngine9::Reset()
 }
 
 ////////////////////////////////
-// ±×·¡ÇÈ½º ¿£Áø ÇØÁ¦, ³»ºÎ °´Ã¼ Á¦°Å
+// ê·¸ë˜í”½ìŠ¤ ì—”ì§„ í•´ì œ, ë‚´ë¶€ ê°ì²´ ì œê±°
 int B3MiaGraphicsEngine9::Release(void)
 {
 	_RenderTargetRelease();
@@ -173,10 +173,10 @@ int B3MiaGraphicsEngine9::Release(void)
 
 /////////////////////////////////////////////////////////////
 //
-// ³»ºÎ ¸Ş¼Òµå
+// ë‚´ë¶€ ë©”ì†Œë“œ
 //
 ////////////////////////////////
-// ¹é¹öÆÛ¿ë ·»´õÅ¸°Ù »ı¼º
+// ë°±ë²„í¼ìš© ë Œë”íƒ€ê²Ÿ ìƒì„±
 int  B3MiaGraphicsEngine9::_RenderTargetCreate()
 {
 	HDC hdc = GetDC(m_hWnd);
@@ -190,7 +190,7 @@ int  B3MiaGraphicsEngine9::_RenderTargetCreate()
 }
 
 ////////////////////////////////
-// ·»´õÅ¸°Ù Á¦°Å
+// ë Œë”íƒ€ê²Ÿ ì œê±°
 void B3MiaGraphicsEngine9::_RenderTargetRelease()
 {
 	DeleteObject(m_hBmpRT);
@@ -198,14 +198,14 @@ void B3MiaGraphicsEngine9::_RenderTargetRelease()
 }
 
 ////////////////////////////////
-// ·»´õÅ¸°Ù (¹é¹öÆÛ) ÀÇ DC ÇÚµé È¹µæ
+// ë Œë”íƒ€ê²Ÿ (ë°±ë²„í¼) ì˜ DC í•¸ë“¤ íšë“
 HDC B3MiaGraphicsEngine9::_GetDCRT()
 {
 	return m_hSurfaceRT;
 }
 
 ////////////////////////////////
-// Á¤Á¡ ¹öÆÛ¸¦ µğ¹ÙÀÌ½º¿¡ µî·Ï
+// ì •ì  ë²„í¼ë¥¼ ë””ë°”ì´ìŠ¤ì— ë“±ë¡
 int B3MiaGraphicsEngine9::_SetVertexBuffer(IMiaVertexBuffer9* pVB, UINT Stride)
 {
 	if (MC_INVALIED(pVB))
@@ -218,7 +218,7 @@ int B3MiaGraphicsEngine9::_SetVertexBuffer(IMiaVertexBuffer9* pVB, UINT Stride)
 }
 
 ////////////////////////////////
-// Á¤Á¡ ±Ô°İ ¼³Á¤
+// ì •ì  ê·œê²© ì„¤ì •
 int B3MiaGraphicsEngine9::_SetFVF(DWORD fvf)
 {
 	m_FVF = fvf;
@@ -227,13 +227,13 @@ int B3MiaGraphicsEngine9::_SetFVF(DWORD fvf)
 }
 
 ////////////////////////////////
-// °¢ ·»´õ¸µ ÆÄÀÌÇÁ¶óÀÎ¿¡¼­ »ı¼ºµÈ ´Ü°èº° ÀÓ½Ã¹öÆÛ Á¦°Å
+// ê° ë Œë”ë§ íŒŒì´í”„ë¼ì¸ì—ì„œ ìƒì„±ëœ ë‹¨ê³„ë³„ ì„ì‹œë²„í¼ ì œê±°
 void B3MiaGraphicsEngine9::_TempBufferRelease()
 {
 }
 
 ////////////////////////////////
-// Àå¸é ±×¸®±â ½ÃÀÛ
+// ì¥ë©´ ê·¸ë¦¬ê¸° ì‹œì‘
 int B3MiaGraphicsEngine9::_BeginScene()
 {
 	SetBkMode(m_hSurfaceRT, TRANSPARENT);
@@ -245,14 +245,14 @@ int B3MiaGraphicsEngine9::_BeginScene()
 }
 
 ////////////////////////////////
-// Àå¸é ±×¸®±â Á¾·á
+// ì¥ë©´ ê·¸ë¦¬ê¸° ì¢…ë£Œ
 int B3MiaGraphicsEngine9::_EndScene()
 {
 	return MC_OK;
 }
 
 ////////////////////////////////
-// ·»´õÅ¸°Ù Å¬¸®¾î
+// ë Œë”íƒ€ê²Ÿ í´ë¦¬ì–´
 int B3MiaGraphicsEngine9::_Clear(COLORREF color)
 {
 	HBRUSH hBrush = CreateSolidBrush(color);
@@ -264,7 +264,7 @@ int B3MiaGraphicsEngine9::_Clear(COLORREF color)
 }
 
 ////////////////////////////////
-// Àå¸é Ãâ·Â
+// ì¥ë©´ ì¶œë ¥
 int B3MiaGraphicsEngine9::_Present()
 {
 	HDC hdc = GetDC(m_hWnd);
@@ -275,7 +275,7 @@ int B3MiaGraphicsEngine9::_Present()
 }
 
 ////////////////////////////////
-// Á¤Á¡ ¹öÆÛ¿¡¼­ µ¥ÀÌÅÍ ÀĞ±â
+// ì •ì  ë²„í¼ì—ì„œ ë°ì´í„° ì½ê¸°
 int B3MiaGraphicsEngine9::_VertexStreaming(_out_ B3MXVECTOR3 oPosition[3], _out_ B3MXCOLOR oColor[3])
 {
 	if (MC_INVALIED(m_pVB[0]))
@@ -309,7 +309,7 @@ int B3MiaGraphicsEngine9::_VertexStreaming(_out_ B3MXVECTOR3 oPosition[3], _out_
 }
 
 ////////////////////////////////
-// Á¤Á¡ ÆÄÀÌÇÁ ¶óÀÎ ¿¬»ê
+// ì •ì  íŒŒì´í”„ ë¼ì¸ ì—°ì‚°
 int B3MiaGraphicsEngine9::_VertexPipeline(_in_ B3MXVECTOR3 iPosition[3], _out_ B3MXVECTOR4 oPosition[3], _inout_ B3MXCOLOR oColor[3])
 {
 	std::vector<VS_OUTPUT> vsouts(m_TopologyVtxSize);
@@ -327,7 +327,7 @@ int B3MiaGraphicsEngine9::_VertexPipeline(_in_ B3MXVECTOR3 iPosition[3], _out_ B
 }
 
 ////////////////////////////////
-// ±âÇÏ ÆÄÀÌÇÁ¶óÀÎ ¿¬»ê
+// ê¸°í•˜ íŒŒì´í”„ë¼ì¸ ì—°ì‚°
 int B3MiaGraphicsEngine9::_GeometryPipeline(_in_ B3MXVECTOR4 iPosition[3], _out_ B3MXVECTOR3 oPosition[3], _inout_ B3MXCOLOR oColor[3])
 {
 	int res = MC_OK;
@@ -337,7 +337,7 @@ int B3MiaGraphicsEngine9::_GeometryPipeline(_in_ B3MXVECTOR4 iPosition[3], _out_
 }
 
 ////////////////////////////////
-// ÇÈ¼¿ ÆÄÀÌÇÁ ¶óÀÎ ¿¬»ê
+// í”½ì…€ íŒŒì´í”„ ë¼ì¸ ì—°ì‚°
 int B3MiaGraphicsEngine9::_PixelPipeline(_in_ B3MXVECTOR3 iPosition[3], _in_ B3MXCOLOR oColor[3])
 {
 	B3MXVECTOR2 pos[3];
@@ -345,9 +345,9 @@ int B3MiaGraphicsEngine9::_PixelPipeline(_in_ B3MXVECTOR3 iPosition[3], _in_ B3M
 	pos[1] = iPosition[1];
 	pos[2] = iPosition[2];
 
-	_PixelPipeline1(_±â´É_»ı·«_);
+	_PixelPipeline1(_ê¸°ëŠ¥_ìƒëµ_);
 
-	_PixelPipeline2(_±â´É_»ı·«_);
+	_PixelPipeline2(_ê¸°ëŠ¥_ìƒëµ_);
 
 	{
 		#define v	pos
@@ -371,7 +371,7 @@ int B3MiaGraphicsEngine9::_PixelPipeline(_in_ B3MXVECTOR3 iPosition[3], _in_ B3M
 }
 
 ////////////////////////////////
-// ±âÇÏ µµÇü Àç±¸¼º
+// ê¸°í•˜ ë„í˜• ì¬êµ¬ì„±
 int B3MiaGraphicsEngine9::_PrimitiveAssembly(_in_ VSOUTS& vsouts, _out_ B3MXVECTOR4 oPosition[3], _out_ B3MXCOLOR oColor[3])
 {
 	for (UINT i = 0; i < m_TopologyVtxSize; i++)
@@ -384,21 +384,21 @@ int B3MiaGraphicsEngine9::_PrimitiveAssembly(_in_ VSOUTS& vsouts, _out_ B3MXVECT
 }
 
 ////////////////////////////////
-// ÇÈ¼¿ »ö»ó ¹× ÅØ½ºÃ³ È¥ÇÕ
+// í”½ì…€ ìƒ‰ìƒ ë° í…ìŠ¤ì²˜ í˜¼í•©
 int B3MiaGraphicsEngine9::_PixelPipeline1()
 {
 	return MC_OK;
 }
 
 ////////////////////////////////
-// ÇÈ¼¿ Ãâ·Â Å×½ºÆ® (AB, AT, DST) ¹× ÃÖÁ¾»ö Ãâ·Â(RT)
+// í”½ì…€ ì¶œë ¥ í…ŒìŠ¤íŠ¸ (AB, AT, DST) ë° ìµœì¢…ìƒ‰ ì¶œë ¥(RT)
 int B3MiaGraphicsEngine9::_PixelPipeline2()
 {
 	return MC_OK;
 }
 
 ////////////////////////////////
-// »ï°¢Çü ÄÃ¸µ (2D)
+// ì‚¼ê°í˜• ì»¬ë§ (2D)
 bool B3MiaGraphicsEngine9::_FaceCulling2(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXVECTOR2 v2)
 {
 	bool bCull = false;
@@ -434,7 +434,7 @@ bool B3MiaGraphicsEngine9::_FaceCulling2(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXVEC
 }
 
 ////////////////////////////////
-// »ï°¢Çü ÄÃ¸µ (3D)
+// ì‚¼ê°í˜• ì»¬ë§ (3D)
 bool B3MiaGraphicsEngine9::_FaceCulling3(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXVECTOR2 v2)
 {
 	bool bCull = false;
@@ -470,7 +470,7 @@ bool B3MiaGraphicsEngine9::_FaceCulling3(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXVEC
 }
 
 ////////////////////////////////
-// ºäÆ÷Æ® ¸ãÇÎ
+// ë·°í¬íŠ¸ ë©¥í•‘
 int B3MiaGraphicsEngine9::_Viewport(B3MXVECTOR3 iPos[3], B3MXVECTOR2 oPos[3])
 {
 	#define vPos  		iPos[i]
@@ -492,7 +492,7 @@ int B3MiaGraphicsEngine9::_Viewport(B3MXVECTOR3 iPos[3], B3MXVECTOR2 oPos[3])
 }
 
 ////////////////////////////////
-// Á¤Á¡ Ã³¸® ÆÄÀÌÇÁ¶óÀÎ
+// ì •ì  ì²˜ë¦¬ íŒŒì´í”„ë¼ì¸
 VS_OUTPUT B3MiaGraphicsEngine9::_TnL_VP(B3MXVECTOR3 pos, B3MXCOLOR col)
 {
 	VS_OUTPUT output;
@@ -504,7 +504,7 @@ VS_OUTPUT B3MiaGraphicsEngine9::_TnL_VP(B3MXVECTOR3 pos, B3MXCOLOR col)
 }
 
 ////////////////////////////////
-// ±âÇÏ ÆÄÀÌÇÁ¶óÀÎ
+// ê¸°í•˜ íŒŒì´í”„ë¼ì¸
 int B3MiaGraphicsEngine9::_TnL_GP(_in_ B3MXVECTOR4 iPosition4[3], _out_ B3MXVECTOR3 oPosition[3], _inout_ B3MXCOLOR Color[3])
 {
 	B3MXVECTOR2 vScreen[3];
@@ -535,14 +535,14 @@ int B3MiaGraphicsEngine9::_TnL_GP(_in_ B3MXVECTOR4 iPosition4[3], _out_ B3MXVECT
 }
 
 ////////////////////////////////
-// ÇÈ¼¿ Ã³¸® ÆÄÀÌÇÁ¶óÀÎ
+// í”½ì…€ ì²˜ë¦¬ íŒŒì´í”„ë¼ì¸
 int B3MiaGraphicsEngine9::_TnL_PP(_in_ B3MXVECTOR2 pos[3], _in_ B3MXCOLOR col[3])
 {
 	return MC_OK;
 }
 
 ////////////////////////////////
-// ·»´õ¸µ »óÅÂ ÃÊ±âÈ­
+// ë Œë”ë§ ìƒíƒœ ì´ˆê¸°í™”
 void B3MiaGraphicsEngine9::_InitRenderState()
 {
 	::ZeroMemory(m_RState, sizeof(DWORD) * B3MRS_MAX_);
@@ -552,7 +552,7 @@ void B3MiaGraphicsEngine9::_InitRenderState()
 }
 
 ////////////////////////////////
-// ·»´õ¸µ »óÅÂ Á¶Àı
+// ë Œë”ë§ ìƒíƒœ ì¡°ì ˆ
 int B3MiaGraphicsEngine9::_SetRenderState(B3MRENDERSTATETYPE State, DWORD Value)
 {
 	m_RState[State] = Value;
@@ -561,7 +561,7 @@ int B3MiaGraphicsEngine9::_SetRenderState(B3MRENDERSTATETYPE State, DWORD Value)
 }
 
 ////////////////////////////////
-// ·»´õ¸µ »óÅÂ ¾ò±â
+// ë Œë”ë§ ìƒíƒœ ì–»ê¸°
 int B3MiaGraphicsEngine9::_GetRenderState(B3MRENDERSTATETYPE State, DWORD* pValue)
 {
 	*pValue = m_RState[State];
@@ -570,7 +570,7 @@ int B3MiaGraphicsEngine9::_GetRenderState(B3MRENDERSTATETYPE State, DWORD* pValu
 }
 
 ////////////////////////////////
-// ¶óÀÎ ±×¸®±â
+// ë¼ì¸ ê·¸ë¦¬ê¸°
 int B3MiaGraphicsEngine9::_Line(B3MXVECTOR2& v0, B3MXVECTOR2& v1, B3MXCOLOR& col)
 {
 	HPEN hPen = CreatePen(PS_SOLID, 1, col);
@@ -621,14 +621,14 @@ int B3MiaGraphicsEngine9::_Line(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXCOLOR sc0, B
 
 	if (a > 1)
 	{
-		if (ep.x - sp.x > 0) //2ÆÈºĞ¸é
+		if (ep.x - sp.x > 0) //2íŒ”ë¶„ë©´
 		{
 			LONG w = ep.y - sp.y;
 			LONG h = ep.x - sp.x;
 
 			_Bresenham(h, w, sp.y, sp.x, ep.y, 1, FALSE, c0, c1);
 		}
-		else  //6ÆÈºĞ¸é
+		else  //6íŒ”ë¶„ë©´
 		{
 			LONG w = sp.y - ep.y;
 			LONG h = sp.x - ep.x;
@@ -638,14 +638,14 @@ int B3MiaGraphicsEngine9::_Line(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXCOLOR sc0, B
 	}
 	else if (a > 0)
 	{
-		if (ep.x - sp.x > 0)  //1ÆÈºĞ¸é
+		if (ep.x - sp.x > 0)  //1íŒ”ë¶„ë©´
 		{
 			LONG w = ep.x - sp.x;
 			LONG h = ep.y - sp.y;
 
 			_Bresenham(h, w, sp.x, sp.y, ep.x, 1, TRUE, c0, c1);
 		}
-		else  //5ÆÈºĞ¸é
+		else  //5íŒ”ë¶„ë©´
 		{
 			LONG w = sp.x - ep.x;
 			LONG h = sp.y - ep.y;
@@ -655,14 +655,14 @@ int B3MiaGraphicsEngine9::_Line(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXCOLOR sc0, B
 	}
 	else if (a > -1)
 	{
-		if (ep.x - sp.x > 0)  //8ÆÈºĞ¸é
+		if (ep.x - sp.x > 0)  //8íŒ”ë¶„ë©´
 		{
 			LONG w = ep.x - sp.x;
 			LONG h = sp.y - ep.y;
 
 			_Bresenham(h, w, ep.x, ep.y, sp.x, -1, TRUE, c1, c0);
 		}
-		else  //4ÆÈºĞ¸é
+		else  //4íŒ”ë¶„ë©´
 		{
 			LONG w = sp.x - ep.x;
 			LONG h = ep.y - sp.y;
@@ -672,14 +672,14 @@ int B3MiaGraphicsEngine9::_Line(B3MXVECTOR2 v0, B3MXVECTOR2 v1, B3MXCOLOR sc0, B
 	}
 	else
 	{
-		if (ep.x - sp.x > 0)  //7ÆÈºĞ¸é
+		if (ep.x - sp.x > 0)  //7íŒ”ë¶„ë©´
 		{
 			LONG w = sp.y - ep.y;
 			LONG h = ep.x - sp.x;
 
 			_Bresenham(h, w, sp.y, sp.x, ep.y, -1, FALSE, c0, c1);
 		}
-		else  //3ÆÈºĞ¸é
+		else  //3íŒ”ë¶„ë©´
 		{
 			LONG w = ep.y - sp.y;
 			LONG h = sp.x - ep.x;
@@ -759,7 +759,7 @@ int B3MiaGraphicsEngine9::_Face(B3MXVECTOR2 pos[3], B3MXCOLOR col[3])
 	#define c2 col[2]
 
 	////////////////////////////////
-			// ¼øÈ¸ ½ÃÀÛ, Á¾·áÁ¡ °è»ê
+			// ìˆœíšŒ ì‹œì‘, ì¢…ë£Œì  ê³„ì‚°
 
 	B3MVECTOR2 Vtx[3] = { v0, v1 ,v2 };
 
@@ -790,12 +790,12 @@ int B3MiaGraphicsEngine9::_Face(B3MXVECTOR2 pos[3], B3MXCOLOR col[3])
 	}
 
 	////////////////////////////////
-	// º¤ÅÍ °è»ê
+	// ë²¡í„° ê³„ì‚°
 	POINT Vu = { Vtx[0].x - Vtx[2].x, Vtx[0].y - Vtx[2].y };
 	POINT Vv = { Vtx[1].x - Vtx[2].x, Vtx[1].y - Vtx[2].y };
 
 	////////////////////////////////
-	// ¼øÈ¸ÇÏ¸ç ±×¸®±â
+	// ìˆœíšŒí•˜ë©° ê·¸ë¦¬ê¸°
 	for (LONG Y = startY; Y <= endY; Y++)
 	{
 		for (LONG X = startX; X <= endX; X++)
@@ -848,7 +848,7 @@ void B3MiaGraphicsEngine9::_SetPixel(int x, int y, B3MXCOLOR color)
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //
-// B3MiaGraphcisEngine9ÀÇ Á¤ÀÇ¿Í ±¸º°¿ë Á¤ÀÇ ÇØÁ¦
+// B3MiaGraphcisEngine9ì˜ ì •ì˜ì™€ êµ¬ë³„ìš© ì •ì˜ í•´ì œ
 //
 #undef m_pGraphics
 

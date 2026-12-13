@@ -7,6 +7,13 @@ FPActor::FPActor()
     RootComponent = new FPSceneComponent(this);
 }
 
+//RootComponent는 Actor가 소유하므로 Actor 소멸 시 함께 제거함
+//RootComponent의 하위 Component(ChildComponent)는 FPSceneComponent 소멸자에서 재귀적으로 정리됨
+FPActor::~FPActor()
+{
+    delete RootComponent;
+}
+
 //임시로 컴포넌트 Tick 수행
 void FPActor::Tick()
 {
@@ -55,6 +62,14 @@ bool FPActor::DetachFromActor()
 {
     RootComponent->DetachFromComponent();
     return true;
+}
+
+void FPActor::ClearRootComponent(FPSceneComponent* Component)
+{
+    if (RootComponent == Component)
+    {
+        RootComponent = nullptr;
+    }
 }
 
 bool FPActor::SetRootComponent(FPSceneComponent* Component)

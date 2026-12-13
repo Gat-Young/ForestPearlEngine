@@ -18,6 +18,7 @@
 #include "FPPlanarReflectionRenderProxyList.h"
 #include "FPCascadeShadowRenderProxyList.h"
 #include "FPOceanRenderProxyList.h"
+#include "FPDecalRenderProxyList.h"
 #include "FPCanvasRenderProxyList.h"
 #include "FPWidgetComponentRenderProxyList.h"
 #include "FPEffectSystemManager.h"
@@ -46,6 +47,7 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::PlanarReflectionList)] = new FPPlanarReflectionRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CascadeShadowRenderList)] = new FPCascadeShadowRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::OceanRenderList)] = new FPOceanRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::DecalRenderList)] = new FPDecalRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::CanvasRenderList)] = new FPCanvasRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::WidgetComponentRenderList)] = new FPWidgetComponentRenderProxyList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
@@ -64,6 +66,9 @@ void FPGameInstance::OpenLevel(std::string LevelName)
 		//월드 전환 : 기존 World 및 관련 리소스가 해제되기 전에 EffectSystem Reset 수행
 		static_cast<FPEffectRenderList*>(GetEffectRenderList())->Clear();
 		static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Reset();
+
+		//World가 reset되기 전에 Actor 정리 절차(UnLoadData)가 실제로 수행되도록 함
+		GameWorld.World->UnLoadData();
 
 		GameWorld.World.reset();
 	}
@@ -165,6 +170,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetOceanRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::OceanRenderList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetDecalRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::DecalRenderList);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetCanvasRenderList()

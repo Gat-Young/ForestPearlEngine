@@ -9,6 +9,9 @@ void LoadEngineAssets()
 	//BuiltIn Mesh Load
 	AssetLoader->LoadBuiltInStaticMesh("Quad2D_Mesh.json");
 
+	//Decal 전용 공용 Cube Mesh Load (Local Position 범위 -0.5 ~ 0.5, CCW-From-Outside Winding)
+	AssetLoader->LoadBuiltInStaticMesh("DecalCube_Mesh.json");
+
 	//BuiltIn Vertex/Pixel Shader Load
 	AssetLoader->LoadBuiltInVertexShader("DefaultQuad2DVertexShader.json");
 	AssetLoader->LoadBuiltInPixelShader("DefaultQuad2DPixelShader.json");
@@ -54,6 +57,10 @@ void LoadEngineAssets()
 	AssetLoader->LoadVertexShader("DefaultOceanVertexShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("DefaultOceanPixelShader.json", AssetOwner::Engine);
 
+	//Decal 전용 Vertex/Pixel Shader
+	AssetLoader->LoadVertexShader("DefaultDecalVertexShader.json", AssetOwner::Engine);
+	AssetLoader->LoadPixelShader("DefaultDecalPixelShader.json", AssetOwner::Engine);
+
 	//IBL 굽기용 Pixel Shader (Vertex Shader는 DefaultQuad2DVertexShader 재사용)
 	AssetLoader->LoadPixelShader("IBLBRDFIntegrationPixelShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("IBLIrradianceConvolutionPixelShader.json", AssetOwner::Engine);
@@ -82,6 +89,7 @@ void LoadEngineAssets()
 	AssetLoader->LoadMaterial("DefaultSkyBoxMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultPBRMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultOceanMaterial.json", AssetOwner::Engine);
+	AssetLoader->LoadMaterial("DefaultDecalMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultFXMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultUIImageMaterial.json", AssetOwner::Engine);
 	AssetLoader->LoadMaterial("DefaultUICanvasMaterial.json", AssetOwner::Engine);
@@ -103,6 +111,7 @@ void LoadEngineAssets()
 	AssetLoader->LoadBlendState("BS_ADD.json", AssetOwner::Engine);
 	AssetLoader->LoadBlendState("BS_FX_ALPHA.json", AssetOwner::Engine);
 	AssetLoader->LoadBlendState("BS_PREMULT_ALPHA.json", AssetOwner::Engine);
+	AssetLoader->LoadBlendState("BS_DECAL_ALPHA.json", AssetOwner::Engine);
 
 	//RasterizerState Load
 	AssetLoader->LoadRasterizerState("RS_SOLID.json", AssetOwner::Engine);

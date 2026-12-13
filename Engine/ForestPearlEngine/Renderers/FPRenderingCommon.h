@@ -1601,6 +1601,10 @@ namespace FPDefaultAssetName
 	const static std::string RasterizerState_CullFront = "RS_CULLFRONT";
 	const static std::string RasterizerState_FrontCounterClockwiseSuffix = "_FCCW";
 
+	//Decal 전용 CullFront (DepthClipEnable = false) : 카메라가 Decal Box 가까이/내부로 들어가도 Near Plane에
+	//Box Mesh가 Clipping되어 사라지지 않게 함
+	const static std::string RasterizerState_DecalCullFront = "RS_DECAL_CULLFRONT";
+
 	//DepthStencilState
 	const static std::string DepthStencilState_DepthOff = "DS_DEPTH_OFF";
 	const static std::string DepthStencilState_DepthOn = "DS_DEPTH_ON";
@@ -1627,6 +1631,9 @@ namespace FPDefaultAssetName
 	//RenderTarget
 	const static std::string RenderTarget_BRDFLUT = "BRDF_LUT";
 
+	//Decal이 Scene Depth를 안전하게(MSAA 영향 없이) 읽을 수 있도록 미리 1-Sample로 Resolve해 두는 전용 RenderTarget
+	const static std::string RenderTarget_DecalSceneDepthResolve = "DecalSceneDepthResolve-RT-BuiltIn";
+
 	//Mesh / VertexBuffer / IndexBuffer
 	const static std::string Mesh_Quad2D = "Quad2D";
 	const static std::string Mesh_DecalCube = "DecalCube";
@@ -1640,4 +1647,5 @@ namespace FPDefaultAssetName
 	const static std::string PixelShader_IBLBRDFIntegration = "IBLBRDFIntegrationPixelShader";
 	const static std::string PixelShader_IBLIrradianceConvolution = "IBLIrradianceConvolutionPixelShader";
 	const static std::string PixelShader_IBLPrefilterConvolution = "IBLPrefilterConvolutionPixelShader";
+	const static std::string PixelShader_DecalSceneDepthResolve = "DecalSceneDepthResolvePixelShader";
 }

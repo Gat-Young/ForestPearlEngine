@@ -1,6 +1,7 @@
 ﻿#include "EnemyAI.h"
 #include "EnemyShip.h"
 #include "ShipModel.h"
+#include "KMSound.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FTransform.h"
 #include <cstdlib>
@@ -54,7 +55,9 @@ void EnemyAI::Tick(float dTime)
 		return;
 	}
 	ChargeTime = -1;
-	ChargeFire::Fire(*Model, Shots);
+	if (ChargeFire::Fire(*Model, Shots) > 0)
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(Owner->GetWorld(), "KMSound")))
+			Sound->PlayEnemyFire(Model->GetActorTransform().Location);	//일제사격 한 번에 한 번, 쏜 배 자리에서
 	Shots.clear();
 }
 

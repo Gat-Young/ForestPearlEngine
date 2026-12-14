@@ -8,6 +8,7 @@ class FPStaticMeshComponent;
 class FPMaterialInterface;
 class CannonFireFX;
 class ShipModel;
+class KMSound;
 
 //포탄 종류 : 순서 = CannonBall.cpp 의 AMMO 표 순서
 enum class AmmoType { Round, COUNT };
@@ -43,6 +44,7 @@ private:
 		float Age = 0;			//쏜 뒤 지난 시간 (초)
 		float TrailDist = 0;	//지난 꼬리 퍼프 뒤로 날아간 거리 (m)
 		bool  bLive = false;
+		int   Whoosh = -1;	//날아가는 소리 칸 (KMSound, -1 = 없음)
 	};
 
 	static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
@@ -50,6 +52,8 @@ private:
 	FPSceneComponent* Root = nullptr;		//월드 원점
 	Ball Balls[BALL_MAX];
 	CannonFireFX* FireFX = nullptr;		//착탄 이펙트 (레벨에 놓인 월드 액터)
+	KMSound* Sound = nullptr;			//소리 (레벨에 놓인 월드 액터, 없으면 소리 없음)
+	void Kill(Ball& b);				//포탄 끝 : 숨기고 날아가는 소리 돌려줌
 	std::vector<ShipModel*> Ships;		//맞을 수 있는 배 (플레이어 · 적 모두. 쏜 쪽 팀은 안 맞음)
 	ShipModel* FindHitShip(const Ball& b);	//이 포탄이 닿은 다른 팀 배 (없으면 nullptr)
 

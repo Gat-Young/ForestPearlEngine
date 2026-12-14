@@ -1,4 +1,5 @@
 ﻿#include "CannonBall.h"
+#include "KMSound.h"
 #include "CannonFireFX.h"
 #include "ShipModel.h"
 #include "KMGameMode.h"
@@ -72,6 +73,7 @@ void CannonBall::BeginPlay()
 	SetActorScale3D({ 1.0f, 1.0f, 1.0f });
 
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
+	Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"));
 
 	std::vector<FPActor*> Found;
 	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ShipModel", Found);
@@ -142,6 +144,7 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		}
 		b.Mesh->SetRelativeLocation(b.Pos);
 		b.Mesh->SetActive(true);
+		b.Whoosh = (Team == ETeam::Enemy && Sound != nullptr) ? Sound->StartWhoosh(b.Pos) : -1;	//적 일제사격 첫 발만 칸을 얻음
 		return;
 	}
 }
@@ -167,6 +170,14 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 		for (ShipModel* Near : Ships) Near->OnSplash(Pos);	//근처 배 = 파도에 흔들림
 }
 
+void CannonBall::Kill(Ball& b)
+{
+	b.bLive = false;
+	b.Mesh->SetActive(false);
+	if (b.Whoosh >= 0) Sound->StopWhoosh(b.Whoosh);
+	b.Whoosh = -1;
+}
+
 void CannonBall::Tick()
 {
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
@@ -183,8 +194,7 @@ void CannonBall::Tick()
 		if (ShipModel* HitShip = FindHitShip(b))
 		{
 			Impact(b.Type, b.Team, b.Pos, b.Vel, HitShip);
-			b.bLive = false;
-			b.Mesh->SetActive(false);
+			Kill(b);
 			continue;
 		}
 
@@ -202,9 +212,7 @@ void CannonBall::Tick()
 			if (s == SurfaceType::Ground) Hit.y = GROUND_Y;	//표면 높이에 딱 붙여서
 			if (s == SurfaceType::Water) Hit.y = WATER_Y;
 			Impact(b.Type, b.Team, Hit, b.Vel, nullptr, s);
-
-			b.bLive = false;
-			b.Mesh->SetActive(false);
+			Kill(b);
 			continue;
 		}
 
@@ -223,6 +231,7 @@ void CannonBall::Tick()
 		}
 
 		b.Mesh->SetRelativeLocation(b.Pos);
+		if (b.Whoosh >= 0) Sound->MoveWhoosh(b.Whoosh, b.Pos);
 	}
 
 	__super::Tick();		//위치를 바꾼 뒤 : 루트 → 자식 행렬 계산

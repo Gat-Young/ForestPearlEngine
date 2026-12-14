@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "KMGameState.h"
+#include "ForestPearlEngine/Define/FPMath.h"
 #include <string>
 
 class FPAudioComponent;
@@ -36,6 +37,14 @@ private:
 	BGLayer Sea, Mel;
 	FPAudioComponent* PlayerFire = nullptr;	//내 배 발사 (위치 없음)
 	FPAudioComponent* PlayerHit = nullptr;		//내 배 피격 (위치 없음)
+	FPAudioComponent* EnemyFire[2] = {};	//적 발사 A · B 번갈아 (위치 있음 : 쏜 배 자리)
+	int EnemyFireNext = 0;
+	float EnemyFireLeft = 0;	//적 발사음 남은 재생 시간 (0 이 되면 끊음)
+	//포탄 날아가는 소리 : 동시에 WHOOSH_MAX 개까지. 포탄이 칸을 잡고 떨어지면 돌려줌
+	static constexpr int WHOOSH_MAX = 3;
+	FPAudioComponent* Whoosh[WHOOSH_MAX] = {};
+	bool bWhooshUsed[WHOOSH_MAX] = {};
+	bool bWhooshThisFrame = false;	//한 프레임 (= 한 번의 일제사격) 에 하나만
 	EPhase LastPhase = EPhase::COUNT;	//처음 Tick 에서 꼭 적용되게
 	EResult LastResult = EResult::None;
 
@@ -50,6 +59,11 @@ public:
 
 	void PlayPlayerFire();	//플레이어가 쏨 : 쏠 때마다 처음부터
 	void PlayPlayerHit();	//내 배가 맞음 : 재생 중이면 건너뜀 (일제사격을 맞아도 한 번)
+	void PlayEnemyFire(const FPVector3& Pos);	//적이 쏨 (일제사격 한 번에 한 번) : A · B 번갈아, 어느 쪽이든 재생 중이면 건너뜀
+	//적 포탄 날아가는 소리 : 빈 칸 번호 (없거나 이번 프레임에 이미 시작했으면 -1). 포탄이 매 프레임 Move, 떨어지면 Stop
+	int StartWhoosh(const FPVector3& Pos);
+	void MoveWhoosh(int Slot, const FPVector3& Pos);
+	void StopWhoosh(int Slot);
 
 	//소리 이름 찾기 : Prefix_P{지금} → Prefix_P{지금-1} … → P1. 없으면 빈 문자열
 	static std::string FindBG(const std::string& Prefix, int PhaseNumber, EResult Result);

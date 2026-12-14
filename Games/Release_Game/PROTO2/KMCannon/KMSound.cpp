@@ -20,8 +20,17 @@ const float BG_SEA_ALONE_VOLUME = 0.3f;	//바다만 (멜로디 없는 페이즈 
 const float BG_MEL_ALONE_VOLUME = 0.6f;	//멜로디만 (BG_SEA_OFF_PHASE)
 const int BG_SEA_OFF_PHASE = 6;	//이 페이즈는 바다 끔 → 멜로디만. 0 = 안 씀
 const float BG_FADE_TIME = 0.8f;	//곡이 바뀔 때 교차 페이드 시간 (초)
-const float PLAYER_FIRE_VOLUME = 0.5f;	//내 배 발사음
+const float PLAYER_FIRE_VOLUME = 0.6f;	//내 배 발사음
 const float PLAYER_HIT_VOLUME = 0.3f;	//내 배 피격음
+//위치 있는 소리 : RADIUS 안은 최대 음량, 거기서 FALLOFF 만큼 더 멀어지면 0 (m)
+const float ENEMY_FIRE_VOLUME = 1.0f;	//적 발사음
+const float ENEMY_FIRE_RADIUS = 30.0f;
+const float ENEMY_FIRE_FALLOFF = 400.0f;
+const float ENEMY_FIRE_TIME = 1.5f;	//적 발사음 재생 길이 (초) : 지나면 멈춤. 0 = 끝까지
+const float ENEMY_FIRE_FADE = 0.5f;	//적 발사음 끝의 줄어드는 시간 (초) : ENEMY_FIRE_TIME 안에 포함
+const float WHOOSH_VOLUME = 0.7f;	//적 포탄 날아가는 소리
+const float WHOOSH_RADIUS = 5.0f;
+const float WHOOSH_FALLOFF = 120.0f;
 
 static void FadeTo(float& Volume, float& Target, float& Rate, float NewTarget)
 {
@@ -53,6 +62,19 @@ void KMSound::Initialize()
 		};
 	PlayerFire = MakeSfx("Player_Fire", PLAYER_FIRE_VOLUME);
 	PlayerHit = MakeSfx("Player_Hit", PLAYER_HIT_VOLUME);
+
+	//위치 있는 효과음 : 소리 자리 = 이 컴포넌트 자리 (액터가 월드 원점이라 상대 위치 = 월드 위치)
+	auto MakeSpatial = [&](const char* Name, float Volume, float Radius, float Falloff)
+		{
+			FPAudioComponent* a = MakeSfx(Name, Volume);
+			a->SetSpatial(true);
+			a->SetAudioRadius(Radius);
+			a->SetFalloffDistance(Falloff);
+			return a;
+		};
+	EnemyFire[0] = MakeSpatial("Enemy_Fire_A", ENEMY_FIRE_VOLUME, ENEMY_FIRE_RADIUS, ENEMY_FIRE_FALLOFF);
+	EnemyFire[1] = MakeSpatial("Enemy_Fire_B", ENEMY_FIRE_VOLUME, ENEMY_FIRE_RADIUS, ENEMY_FIRE_FALLOFF);
+	for (FPAudioComponent*& w : Whoosh) w = MakeSpatial("Ball_Whoosh", WHOOSH_VOLUME, WHOOSH_RADIUS, WHOOSH_FALLOFF);
 }
 
 void KMSound::PlayPlayerFire()
@@ -63,6 +85,43 @@ void KMSound::PlayPlayerFire()
 void KMSound::PlayPlayerHit()
 {
 	if (!PlayerHit->IsPlaying()) PlayerHit->Play();
+}
+
+void KMSound::PlayEnemyFire(const FPVector3& Pos)
+{
+	if (EnemyFire[0]->IsPlaying() || EnemyFire[1]->IsPlaying()) return;	//겹치지 않게
+	FPAudioComponent* a = EnemyFire[EnemyFireNext];
+	EnemyFireNext ^= 1;
+	a->SetRelativeLocation(Pos);
+	a->SetVolume(ENEMY_FIRE_VOLUME * SFX_MASTER_VOLUME);	//앞 소리가 줄어들던 음량 되돌림
+	a->Play();
+	EnemyFireLeft = ENEMY_FIRE_TIME;
+}
+
+int KMSound::StartWhoosh(const FPVector3& Pos)
+{
+	if (bWhooshThisFrame) return -1;	//일제사격의 첫 포탄만
+	for (int i = 0; i < WHOOSH_MAX; i++)
+	{
+		if (bWhooshUsed[i]) continue;
+		bWhooshUsed[i] = true;
+		bWhooshThisFrame = true;
+		Whoosh[i]->SetRelativeLocation(Pos);
+		Whoosh[i]->Play();
+		return i;
+	}
+	return -1;
+}
+
+void KMSound::MoveWhoosh(int Slot, const FPVector3& Pos)
+{
+	Whoosh[Slot]->SetRelativeLocation(Pos);
+}
+
+void KMSound::StopWhoosh(int Slot)
+{
+	Whoosh[Slot]->Stop();
+	bWhooshUsed[Slot] = false;
 }
 
 std::string KMSound::FindBG(const std::string& Prefix, int PhaseNumber, EResult Result)
@@ -132,6 +191,19 @@ void KMSound::TickLayer(BGLayer& L, float DeltaTime)
 void KMSound::Tick()
 {
 	__super::Tick();
+	bWhooshThisFrame = false;
+
+	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
+	if (EnemyFireLeft > 0)	//적 발사음 길이 제한 : 끝 ENEMY_FIRE_FADE 초 동안 줄어든 뒤 멈춤
+	{
+		EnemyFireLeft -= dTime;
+		float k = (std::max)(EnemyFireLeft, 0.0f) / (std::max)(ENEMY_FIRE_FADE, 0.001f);
+		for (FPAudioComponent* a : EnemyFire)
+		{
+			if (EnemyFireLeft <= 0) a->Stop();
+			else if (k < 1) a->SetVolume(ENEMY_FIRE_VOLUME * SFX_MASTER_VOLUME * k);
+		}
+	}
 
 	//페이즈 · 승패가 바뀌면 배경음 다시 고름 (KMGameMode 가 없는 레벨 = 배경음 없음)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());

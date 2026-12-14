@@ -30,6 +30,7 @@ private:
 
 	// F11 토글용 : true면 보이는 상태(Tick/Render), false면 숨김 상태
 	bool bOceanVisible = true;
+	float amplitudeRatio = 1;
 
 public:
 	AOcean() = default;

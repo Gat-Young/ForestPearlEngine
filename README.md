@@ -5837,12 +5837,11 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 | `ADecal`(`Decal_1`) | 1 | `FPActor` | 테스트 대상. 위치 `(0, 10, 0)`, Pitch `90°`로 돌려 투영 방향(Local `+Z`)이 바닥(월드 `-Y`)을 향하게 함. 방향키로 바닥 위를 이동시키며 확인 |
 | `AFreeCam` | 1 | `FPPawn` | SpringArm(길이 `0`) + Camera. 시작 시 스스로 Possess. 시작 위치 `(0, 40, -80)` |
 
-### `ADecal` · `DecalBoxGizmoComponent`
+### `ADecal`
 
 | 항목 | 내용 |
 |---|---|
 | `ADecal::Initialize()` | `FPDecalComponent`를 만들어 `TestDecalMaterial`을 입히고 `DecalSize = (60, 60, 80)`(Width·Height·Depth), `SetProjectionAngleFade(0.5f, 0.9f)`로 Grazing 면(예: Cube 옆면) Fade 아웃을 설정 |
-| `DecalBoxGizmoComponent`(`FPGizmoComponent` 상속, 신규·임시 디버그용) | `DecalComponent`에 Attach해 **Decal의 투영 Box 범위 그 자체**를 노란 와이어프레임 라인(모서리 12개)으로 그림. `BoxSize`(= `DecalSize`)를 절반으로 나눈 값을 Local Space 정점에 직접 반영하므로, Gizmo가 보여주는 범위가 Pixel Shader의 `clip(0.5 - abs(LocalPos))` 판정 범위와 정확히 일치함 — Decal 좌표계 · 투영 범위를 디버깅할 때 참고하기 좋은 예시 |
 | `TestDecalMaterial` | `DefaultDecalVertexShader` + `DefaultDecalPixelShader`, `BaseColorTexture = TestDecalTexture`(`OctagonDecal.png`), `BlendState: "BS_DECAL_ALPHA"`(Material에 적어도 실제로는 `DecalRenderPass`가 항상 `BS_DECAL_ALPHA`로 덮어씀) |
 
 ### 조작법

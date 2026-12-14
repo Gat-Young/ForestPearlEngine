@@ -817,7 +817,8 @@ struct OceanConstructBuffer
 	std::array<WaveParameter, MaxOceanWaves> Waves{};
 	uint32_t WaveCount = 0;
 
-	//HLSL cbuffer에서 WaterBumpParamP 배열이 16B 경계에서 시작하도록 맞추는 Padding (OceanWave.hlsli와 레이아웃 일치)
+	//HLSL cbuffer에서 
+	// 배열이 16B 경계에서 시작하도록 맞추는 Padding (OceanWave.hlsli와 레이아웃 일치)
 	float Padding1[3] = {};
 	std::array<WaterBumpParameter, MaxBumpTexSize> WaterBumpParamP{};
 	uint32_t Cells = 0;

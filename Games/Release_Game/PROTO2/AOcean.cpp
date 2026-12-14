@@ -58,7 +58,7 @@ void AOcean::Initialize()
 	OceanComponent->SetMaterial(AssetManager->MakeMaterial("BumpWaterMaterial"));
 
 	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(200);				//
+	OceanComponent->SetCells(500);				//
 	OceanComponent->SetOceanPlaneSize(1000.0f); // m단위 한변
 
 	// F10(GameController::ToggleOceanFlat)로 토글되는 Bump 텍스처/Wave 설정 적용. 시작 상태는 Bump 사용(true)
@@ -99,7 +99,7 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 		// Bump UV 타일링(RepeatCount) + 흐르는 속도(ScrollSpeedU/V) : BumpWaterPixelShader에서 사용
 		WaterBumpParameter BumpParam;
 		const auto& Settings = GetWaveSettings(WaveMode);
-		BumpParam.RepeatCount = 30;					// 모드별 범프맵 타일링 횟수를 넣고싶다면 -> BumpParam.RepeatCount = Settings.BumpRepeat
+		BumpParam.RepeatCount = 10;					// 모드별 범프맵 타일링 횟수를 넣고싶다면 -> BumpParam.RepeatCount = Settings.BumpRepeat
 		BumpParam.ScrollSpeedU = Settings.ScrollU;
 		BumpParam.ScrollSpeedV = Settings.ScrollV;
 		OceanComponent->SetWaterBumpParam(0, BumpParam);

@@ -15,7 +15,7 @@
           "Values": {
             "Material.BaseColor": [ 0.16, 0.27, 0.40, 1.0 ],
             "Material.Metallic": 0.0,
-            "Material.Roughness": 0.08,
+            "Material.Roughness": 1.08,
             "Material.AmbientOcclusion": 1.0,
             "Material.NormalStrength": 0.005,
             "Material.Emissive": [ 0.0, 0.0, 0.0 ],

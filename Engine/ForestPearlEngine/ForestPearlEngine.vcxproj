@@ -358,7 +358,6 @@
     <None Include="Assets\Shader\DefaultOceanPixelShader.json" />
     <None Include="Assets\Shader\DefaultDecalVertexShader.json" />
     <None Include="Assets\Shader\DefaultDecalPixelShader.json" />
-    <None Include="Assets\Shader\DecalSceneDepthResolvePixelShader.json" />
     <None Include="Assets\Shader\NormalDebugPixelShader.json" />
     <None Include="Assets\Shader\NormalDebugVertexShader.json" />
     <None Include="Assets\Shader\IBLBRDFIntegrationPixelShader.json" />
@@ -832,8 +831,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\TEST_DECAL\TEST_DECAL.vcxproj">
-      <Project>{8287c25d-c8b2-4c67-8ce6-38fda244098f}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\TEST_Effect_CubeField\TEST_Effect_CubeField.vcxproj">
+      <Project>{06001c3d-3d55-4ada-9b1b-e9a0e0cbf377}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -26,7 +26,6 @@
     <ClInclude Include="APlane.h" />
     <ClInclude Include="ACube.h" />
     <ClInclude Include="ADecal.h" />
-    <ClInclude Include="DecalBoxGizmoComponent.h" />
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameMode.h" />
   </ItemGroup>
@@ -38,7 +37,6 @@
     <ClCompile Include="APlane.cpp" />
     <ClCompile Include="ACube.cpp" />
     <ClCompile Include="ADecal.cpp" />
-    <ClCompile Include="DecalBoxGizmoComponent.cpp" />
     <ClCompile Include="GameController.cpp" />
     <ClCompile Include="GameMode.cpp" />
     <ClCompile Include="GameProjectLoader.cpp" />

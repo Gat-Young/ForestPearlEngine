@@ -13,6 +13,7 @@
 #include <iostream>
 #include "EnemyShip.h"
 #include "KMGameMode.h"
+#include "KMSound.h"
 #include <string>
 #include <set>
 #include <fstream>
@@ -31,6 +32,7 @@ void Loader_KMCannon::RegisterClasses()
 	ClassRegistry->Register<Ship>("Ship");
 	ClassRegistry->Register<EnemyShip>("EnemyShip");	//적 배 몸통 : 모델은 이름 "EnemyShip01_..." 으로 와서 붙음
 
+	ClassRegistry->Register<KMSound>("KMSound");		//소리 : 배경음 (페이즈별)
 	ClassRegistry->Register<KMGameMode>("KMGameMode");	//레벨 JSON "gamemode"
 
 	//Custom EffectSystem : 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
@@ -44,6 +46,15 @@ void Loader_KMCannon::RegisterClasses()
 void Loader_KMCannon::LoadAssets()
 {
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+
+	//소리 : Assets/Sound/KM 의 json 전부 (json 의 Name = 코드에서 찾는 이름, Path = SoundResource 안 파일)
+	{
+		std::filesystem::path Dir = FPPathManager::Get().GetAssetPath("Sound/KM");
+		std::error_code Error;
+		for (const auto& Entry : std::filesystem::directory_iterator(Dir, Error))
+			if (Entry.path().extension() == ".json")
+				AssetLoader->LoadSound("KM/" + Entry.path().filename().string(), AssetOwner::User);
+	}
 
 	//대포 메쉬 (Canon_T2) : FBX 재질 속성용 셰이더
 	{

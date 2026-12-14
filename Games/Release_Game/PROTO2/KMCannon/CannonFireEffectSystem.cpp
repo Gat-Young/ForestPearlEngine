@@ -32,7 +32,7 @@ namespace
 
 	//발사부 : 포신 방향으로 확 뿜어졌다가 공기 저항으로 멈추고 위로 퍼짐
 	const FPVector3  SMOKE_A(1.f, 1.f, 1.f), SMOKE_B(1.4f, 1.4f, 1.4f);// SMOKE_A(0.7f, 0.5f, 0.1f), SMOKE_B(0.6f, 0.6f, 0.6f);	//포구 연기 : 주황(불씨) → 회색
-	const SmokeDesc MUZZLE_SMOKE = { 12, 1.0f, 2.0f, 5.7f, 10.6f, SMOKE_A, SMOKE_B, 0.0f, 1.0f };
+	const SmokeDesc MUZZLE_SMOKE = { 6, 1.0f, 2.0f, 5.7f, 10.6f, SMOKE_A, SMOKE_B, 0.0f, 1.0f };
 
 	//착탄부 : 퍼프 모양 + 튀는 방향
 	struct ImpactDesc
@@ -54,18 +54,18 @@ namespace
 		//{ { 개수, 최소크기, 최대크기, 최소수명, 최대수명, 시작색, 끝색, 중력, 바람, (진하기) }, 위로튐, 옆퍼짐 }
 		/*AmmoType - Round*/
 		{
-			/*Ground*/ { { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },			3.0f, 1.5f }, {} },
-			/*Water*/  { { { 16, 0.5f, 0.9f, 1.0f, 1.4f, WATER_A, WATER_B, 9.8f, 0.1f, 0.6f },	10.0f, 0.6f },	//물기둥 : 위로 빠르게 솟고 떨어짐
-			{ {  6, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f } },	//옅은 연기
+			/*Ground*/ { { { 5, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },			3.0f, 1.5f }, {} },
+			/*Water*/  { { { 8, 0.5f, 0.9f, 1.0f, 1.4f, WATER_A, WATER_B, 9.8f, 0.1f, 0.6f },	10.0f, 0.6f },	//물기둥 : 위로 빠르게 솟고 떨어짐
+			{ {  3, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f } },	//옅은 연기
 			/*Air*/    { {}, {} },
-			/*Ship*/   { { {  8, 0.4f, 0.7f, 0.5f, 0.9f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f },		//불
+			/*Ship*/   { { {  4, 0.4f, 0.7f, 0.5f, 0.9f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f },		//불
 						 { { 10, 0.7f, 1.2f, 3.0f, 4.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f } },	//검은 연기 (오래 남음)
 			},
 	};
 
 	//맞은 배에 붙은 불 : 초당 뿜는 수 × 모양 (불 = 짧고 진함, 연기 = 길고 검음)
 	const float BURN_FIRE_RATE = 14.0f, BURN_SMOKE_RATE = 4.0f;		//초당 퍼프 수
-	const SmokeDesc BURN_FIRE  = { 1, 0.5f, 0.9f, 0.4f, 0.7f, FIRE_A, FIRE_B, 0.0f, 0.3f, 0.9f };
+	const SmokeDesc BURN_FIRE = { 1, 0.5f, 0.9f, 0.4f, 0.7f, FIRE_A, FIRE_B, 0.0f, 0.3f, 0.9f };
 	const SmokeDesc BURN_SMOKE = { 1, 0.8f, 1.4f, 2.5f, 3.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.5f };
 
 	//초당 Rate 개를 이번 프레임에 몇 개 : 소수점 아래는 확률로 (느린 프레임에도 평균이 맞게)

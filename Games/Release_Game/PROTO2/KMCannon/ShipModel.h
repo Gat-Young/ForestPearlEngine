@@ -75,6 +75,9 @@ protected:
 	int Current = 0;							//지금 종류
 	FPBoxSphereBounds HitBox{};					//지금 종류 충돌 상자 (모델 기준) : SelectVariant 에서 GetHullBounds 로 채움 (매 프레임 메쉬를 훑지 않게)
 	bool bShown = true;
+	FPVector3 Velocity = { 0, 0, 0 };			//수평 이동 속도 (m/s) : 프레임마다 위치가 바뀐 양 (Tick)
+	FPVector3 LastPos = { 0, 0, 0 };
+	bool bHasLastPos = false;
 
 	ETeam MyTeam = ETeam::Player;				//붙은 주인으로 정해짐
 	Ship* PlayerOwner = nullptr;				//플레이어 배일 때 주인 (종류 바꾸면 카메라 값 넘김)
@@ -113,6 +116,7 @@ public:
 	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
 
 	bool IsShown() const { return bShown; }
+	const FPVector3& GetVelocity() const { return Velocity; }	//수평 이동 속도 (m/s). 화면 중심 직선탄 예측 · 타겟자동이 씀
 
 	//충돌 상자 : 지금 종류 메쉬를 합친 상자 (모델 기준). 배가 돌고 기울어도 같이 따라감
 	bool HitTest(const FPVector3& WorldPoint, float Radius);	//반지름 Radius 공이 상자에 닿았나 (구로 먼저 거르고 상자로 확인)

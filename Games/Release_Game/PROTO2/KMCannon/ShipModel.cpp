@@ -324,7 +324,17 @@ void ShipModel::ApplyHitRock()
 
 void ShipModel::Tick()
 {
-	Burn.Tick(GetWorld()->GetGameTimer()->DeltaTime(), GetActorTransform(), FireFX);
+	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
+	Burn.Tick(dTime, GetActorTransform(), FireFX);
+
+	//속도 : 위치가 바뀐 양 ÷ 시간. 높이(부력 출렁임)는 빼고 수평만. 한 번에 크게 뛰면 (전투 시작 배치 등) 순간이동으로 보고 0
+	const float TELEPORT_DIST = 20.0f;	//한 프레임에 이보다 많이 움직이면 순간이동 (m)
+	FPVector3 Pos = GetActorTransform().Location;
+	FPVector3 D = Pos - LastPos;	D.y = 0.0f;
+	if (bHasLastPos && dTime > 0.0001f && D.Length() < TELEPORT_DIST) Velocity = D * (1.0f / dTime);
+	else Velocity = FPVector3(0, 0, 0);
+	LastPos = Pos;
+	bHasLastPos = true;
 	__super::Tick();
 }
 

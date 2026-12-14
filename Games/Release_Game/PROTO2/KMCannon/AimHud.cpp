@@ -61,8 +61,9 @@ void AimHud::Tick(FPWorld* World)
 	{
 		FPVector3 Cam = PlayerShip->GetCameraLocation(), Point;
 		float Dist = 0.0f;
+		bool bLead = false;
 		TCHAR text[128];
-		if (ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist)) _stprintf_s(text, _T("조준 [화면]  Space → 직선 %.0fm"), Dist);
+		if (ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist, &bLead)) _stprintf_s(text, _T("조준 [화면]  Space → 직선 %.0fm%s"), Dist, bLead ? _T(" (예측)") : _T(""));
 		else _stprintf_s(text, _T("조준 [화면]  Space → 각도 발사 (사거리 밖)"));
 		AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
 		return;

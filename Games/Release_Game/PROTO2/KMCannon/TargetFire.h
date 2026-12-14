@@ -8,7 +8,7 @@ class ShipModel;
 //  Self = 쏘는 배
 namespace TargetFire
 {
-	int Fire(ShipModel& Self, const FPVector3& Target, bool bLight = false);	//쏜 포 수. -1 = 뒤
+	int Fire(ShipModel& Self, const FPVector3& Target);	//쏜 포 수. -1 = 뒤
 	int Count(ShipModel& Self, const FPVector3& Target);						//Fire 하면 몇 문 쏘나 (안 쏘고 확인만, UI). -1 = 뒤
 	bool GetArc(ShipModel& Self, const FPVector3& From, const FPVector3& Target, FPVector3& OutVel);	//From 에서 Target 까지 포물선 발사 속도 (산포 없이). 쏠 포 없으면 false (UI 포물선)
 }

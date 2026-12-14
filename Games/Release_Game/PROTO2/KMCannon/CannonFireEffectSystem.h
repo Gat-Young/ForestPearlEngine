@@ -82,8 +82,8 @@ class CannonFireEffectSystem : public FPEffectSystem
 		//발포 예고 : 매 프레임 부름 (안 부르면 사라짐). k = 0 → 1 (쏘기 직전) : 빨간 빛번짐이 점점 커지고 진해짐
 		void Charge(const FPVector3& Pos, float k) { Charges.push_back({ Pos, k }); }
 
-		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로 (표면마다 두 겹). 섬광 빛을 켜야 하면 true
-		bool Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
+		//포탄이 사라진 순간 한 번 : 탄 종류 × 맞은 표면 → IMPACT 표대로 (표면마다 두 겹)
+		void Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos);
 
 		//맞은 배에 붙은 불 : 불이 붙어 있는 동안 매 프레임 (자리는 배가 정함). k = 1 → 0 (꺼져 갈수록 덜 뿜음)
 		void Burn(const FPVector3& Pos, float DeltaTime, float k);

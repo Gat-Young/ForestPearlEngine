@@ -59,7 +59,7 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadStaticMesh("KM/Canon_T2/Canon_1_StaticMesh.json", AssetOwner::User);
 	}
 
-	//발사 FX : 연기 + 총구 섬광 (CannonFireEffectSystem) · 빛 (CannonFireFX)
+	//발사 FX : 연기 + 총구 섬광 (CannonFireEffectSystem) (CannonFireFX 가 넘김)
 	{
 		//Vertex / Pixel Shader 는 Engine 공용 FXParticleVertexShader / FXParticlePixelShader 사용 (그리기는 CannonFireEffectSystem)
 		//BlendState : 연기 = 알파, 섬광 = 더하기 (ONE + ONE)

@@ -50,7 +50,7 @@ bool TargetFire::GetArc(ShipModel& Self, const FPVector3& From, const FPVector3&
 	return true;
 }
 
-int TargetFire::Fire(ShipModel& Self, const FPVector3& Target, bool bLight)
+int TargetFire::Fire(ShipModel& Self, const FPVector3& Target)
 {
 	std::vector<const ShipModel::Muzzle*> P;
 	int N = Pick(Self, Target, P);
@@ -67,7 +67,7 @@ int TargetFire::Fire(ShipModel& Self, const FPVector3& Target, bool bLight)
 		float R = H.Length() * TARGET_SPREAD * sqrtf(Rand01()), A = Rand01() * 6.2832f;
 		FPVector3 Aim = Target + FPVector3(cosf(A) * R, 0, sinf(A) * R);
 
-		Self.Shoot(Pos, CannonBall::ArcDir(Pos, Aim), bLight);
+		Self.Shoot(Pos, CannonBall::ArcDir(Pos, Aim));
 	}
 	return N;
 }

@@ -34,12 +34,11 @@ namespace
 	const FPVector3  SMOKE_A(1.f, 1.f, 1.f), SMOKE_B(1.4f, 1.4f, 1.4f);// SMOKE_A(0.7f, 0.5f, 0.1f), SMOKE_B(0.6f, 0.6f, 0.6f);	//포구 연기 : 주황(불씨) → 회색
 	const SmokeDesc MUZZLE_SMOKE = { 12, 1.0f, 2.0f, 5.7f, 10.6f, SMOKE_A, SMOKE_B, 0.0f, 1.0f };
 
-	//착탄부 : 퍼프 모양 + 튀는 방향 + 빛
+	//착탄부 : 퍼프 모양 + 튀는 방향
 	struct ImpactDesc
 	{
 		SmokeDesc Smoke;
 		float Up, Spread;		//위로 튀는 속도, 옆으로 퍼지는 속도 (m/s)
-		bool  bLight;			//섬광 빛 켤지
 	};
 
 	const FPVector3 DUST_A(0.45f, 0.35f, 0.25f), DUST_B(0.55f, 0.50f, 0.45f);	//흙먼지
@@ -52,15 +51,15 @@ namespace
 	const ImpactDesc IMPACT[(int)AmmoType::COUNT][(int)SurfaceType::COUNT][IMPACT_LAYERS] =
 	{
 		//[탄 종류][표면][겹] : 순서 = AmmoType × SurfaceType. 빠진 칸 = 0 = 아무것도 안 함
-		//{ { 개수, 최소크기, 최대크기, 최소수명, 최대수명, 시작색, 끝색, 중력, 바람, (진하기) }, 위로튐, 옆퍼짐, 섬광 }
+		//{ { 개수, 최소크기, 최대크기, 최소수명, 최대수명, 시작색, 끝색, 중력, 바람, (진하기) }, 위로튐, 옆퍼짐 }
 		/*AmmoType - Round*/
 		{
-			/*Ground*/ { { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },			3.0f, 1.5f, false }, {} },
-			/*Water*/  { { { 16, 0.5f, 0.9f, 1.0f, 1.4f, WATER_A, WATER_B, 9.8f, 0.1f, 0.6f },	10.0f, 0.6f, false },	//물기둥 : 위로 빠르게 솟고 떨어짐
-			{ {  6, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f, false } },	//옅은 연기
+			/*Ground*/ { { { 10, 0.4f, 0.8f, 1.2f, 1.8f, DUST_A, DUST_B, 4.0f, 0.5f },			3.0f, 1.5f }, {} },
+			/*Water*/  { { { 16, 0.5f, 0.9f, 1.0f, 1.4f, WATER_A, WATER_B, 9.8f, 0.1f, 0.6f },	10.0f, 0.6f },	//물기둥 : 위로 빠르게 솟고 떨어짐
+			{ {  6, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f } },	//옅은 연기
 			/*Air*/    { {}, {} },
-			/*Ship*/   { { {  8, 0.4f, 0.7f, 0.5f, 0.9f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f, true },		//불 + 섬광
-						 { { 10, 0.7f, 1.2f, 3.0f, 4.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f, false } },	//검은 연기 (오래 남음)
+			/*Ship*/   { { {  8, 0.4f, 0.7f, 0.5f, 0.9f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f },		//불
+						 { { 10, 0.7f, 1.2f, 3.0f, 4.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f } },	//검은 연기 (오래 남음)
 			},
 	};
 
@@ -116,9 +115,8 @@ void CannonFireEffectSystem::Fire(const FPVector3& Pos, const FPVector3& Dir)
 	}
 }
 
-bool CannonFireEffectSystem::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos)
+void CannonFireEffectSystem::Impact(AmmoType Ammo, SurfaceType Surface, const FPVector3& Pos)
 {
-	bool bLight = false;
 	for (const ImpactDesc& d : IMPACT[(int)Ammo][(int)Surface])
 	{
 		for (int i = 0; i < d.Smoke.Count; i++)
@@ -126,9 +124,7 @@ bool CannonFireEffectSystem::Impact(AmmoType Ammo, SurfaceType Surface, const FP
 			Puff* p = EmitSmoke(Pos, d.Smoke);
 			p->Vel = FPVector3(Rand(-d.Spread, d.Spread), Rand(0.5f, 1.0f) * d.Up, Rand(-d.Spread, d.Spread));
 		}
-		bLight = bLight || (d.Smoke.Count > 0 && d.bLight);
 	}
-	return bLight;
 }
 
 void CannonFireEffectSystem::Burn(const FPVector3& Pos, float DeltaTime, float k)

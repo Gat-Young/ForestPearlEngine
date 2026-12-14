@@ -414,7 +414,7 @@ void ShipModel::SetRoll(float Degrees, float Pitch)
 	RootComponent->SetRelativeRotation({ BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Degrees });
 }
 
-int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)
+int ShipModel::Fire(API_KMCannon::ESide Side)
 {
 	if (Variants.empty()) return 0;
 
@@ -429,7 +429,7 @@ int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)
 
 		FPVector3 Pos, Dir;
 		MuzzleWorld(Ship, M, Pos, Dir);
-		Shoot(Pos, Dir, bLight);
+		Shoot(Pos, Dir);
 		++Count;
 	}
 	return Count;
@@ -441,7 +441,7 @@ void ShipModel::ChargeGlow(const FPVector3& MuzzlePos, float k)
 	if (FireFX != nullptr) FireFX->Charge(HullPoint(MuzzlePos), k);
 }
 
-int ShipModel::FireAt(const FPVector3& Target, bool bLight)
+int ShipModel::FireAt(const FPVector3& Target)
 {
 	if (Variants.empty()) return 0;
 	FTransform Ship = GetActorTransform();
@@ -452,7 +452,7 @@ int ShipModel::FireAt(const FPVector3& Target, bool bLight)
 		FPVector3 Pos, Dir;
 		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;	//이 포는 그쪽을 못 봄
 
-		Shoot(Pos, Dir, bLight);
+		Shoot(Pos, Dir);
 		++Count;
 	}
 	return Count;
@@ -540,13 +540,13 @@ void ShipModel::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& 
 void ShipModel::ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipModel* HitShip)
 {
 	FPVector3 Dir = (Point - Pos).Normalize();
-	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir, false);	//섬광 + 연기 : 포탄은 없음
+	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir);	//섬광 + 연기 : 포탄은 없음
 	if (Balls != nullptr) Balls->Impact(AmmoType::Round, MyTeam, Point, Dir, HitShip);	//같은 프레임에 맞음
 }
 
-void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
+void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir)
 {
-	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir, bLight);	//섬광 + 연기 (+ 빛) : 선체 겉면에서. 포탄은 포구에서
+	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir);	//섬광 + 연기 : 선체 겉면에서. 포탄은 포구에서
 	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
 	if (MyTeam == ETeam::Enemy)	//적이 쏨 → 떨어질 자리에 빨간 원 (HitIndicator)
 	{

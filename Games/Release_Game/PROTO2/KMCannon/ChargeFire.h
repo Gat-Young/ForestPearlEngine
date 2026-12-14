@@ -13,5 +13,5 @@ namespace ChargeFire
 
 	int Lock(ShipModel& Self, const FPVector3& Target, std::vector<Shot>& Out);		//Target 쪽을 보는 포마다 지금 포신 방향으로 떨어질 자리. 반환 = 포 수
 	void Charge(ShipModel& Self, const std::vector<Shot>& Shots, float k);			//예고 중 매 프레임 (k = 0 → 1)
-	int Fire(ShipModel& Self, const std::vector<Shot>& Shots, bool bLight = false);	//정해 둔 자리로 포물선 발사. 반환 = 쏜 포 수
+	int Fire(ShipModel& Self, const std::vector<Shot>& Shots);	//정해 둔 자리로 포물선 발사. 반환 = 쏜 포 수
 }

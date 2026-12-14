@@ -64,6 +64,6 @@ int ScreenFire::Fire(ShipModel& Self, const FPVector3& CamPos, const FPVector3& 
 	if (F.Length() < 0.001f || !Self.NearestMuzzle(CamPos, &CamDir, Pos)) return 0;
 	float Pitch = asinf((std::max)(-1.0f, (std::min)(1.0f, CamDir.y))) * 57.2958f;
 	Pitch = (std::max)(SCREEN_PITCH_MIN, (std::min)(SCREEN_PITCH_MAX, Pitch)) / 57.2958f;
-	Self.Shoot(Pos, F.Normalize() * cosf(Pitch) + FPVector3(0.0f, sinf(Pitch), 0.0f), false);
+	Self.Shoot(Pos, F.Normalize() * cosf(Pitch) + FPVector3(0.0f, sinf(Pitch), 0.0f));
 	return 1;
 }

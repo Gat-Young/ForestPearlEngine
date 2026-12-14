@@ -36,7 +36,7 @@ void ChargeFire::Charge(ShipModel& Self, const std::vector<Shot>& Shots, float k
 	}
 }
 
-int ChargeFire::Fire(ShipModel& Self, const std::vector<Shot>& Shots, bool bLight)
+int ChargeFire::Fire(ShipModel& Self, const std::vector<Shot>& Shots)
 {
 	FTransform Ship = Self.GetActorTransform();
 	const std::vector<ShipModel::Muzzle>& All = Self.GetMuzzles();
@@ -47,7 +47,7 @@ int ChargeFire::Fire(ShipModel& Self, const std::vector<Shot>& Shots, bool bLigh
 		FPVector3 Pos, Dir;
 		Self.MuzzleWorld(Ship, All[S.Muzzle], Pos, Dir);
 		//ponytail: 예고 동안 멀어져 닿을 수 없으면 45° 로 쏴서 덜 날아감 (원보다 앞에 떨어짐). 거슬리면 예고 시간 줄이기
-		Self.Shoot(Pos, CannonBall::ArcDir(Pos, S.Spot), bLight);
+		Self.Shoot(Pos, CannonBall::ArcDir(Pos, S.Spot));
 		++Count;
 	}
 	return Count;

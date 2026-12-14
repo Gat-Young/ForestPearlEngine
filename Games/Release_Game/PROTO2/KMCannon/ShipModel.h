@@ -130,7 +130,8 @@ public:
 	//포구 : 사격 방식 (TargetFire · ScreenFire) 이 포를 골라 쏠 때 씀
 	const std::vector<Muzzle>& GetMuzzles() const { static const std::vector<Muzzle> Empty; return Variants.empty() ? Empty : Cur().Muzzles; }	//지금 종류 포구 (모델 기준)
 	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
-	void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight, bool bStraight = false);	//포구 하나 : 이펙트 + 포탄 (bStraight = 직선탄)
+	void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight);	//포구 하나 : 이펙트 + 포탄
+	void ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipModel* HitShip);	//포구 하나 : 이펙트 + Point 에 바로 맞음 (히트스캔, HitShip 없으면 물)
 	bool NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVector3& OutPos);	//P 에 가장 가까운 포 (RayDir 있으면 P 에서 뻗은 시선에 가장 가까운 포)
 	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
 	void ChargeGlow(const FPVector3& MuzzlePos, float k);	//발포 예고 : 이 포 자리 선체 겉면이 빨개짐 (k = 0 → 1, 매 프레임)

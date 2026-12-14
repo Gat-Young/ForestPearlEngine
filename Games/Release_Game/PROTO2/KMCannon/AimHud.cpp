@@ -64,11 +64,10 @@ void AimHud::Tick(FPWorld* World)
 	{
 		FPVector3 Cam = PlayerShip->GetCameraLocation(), Point;
 		float Dist = 0.0f;
-		bool bLead = false;
 		TCHAR text[128];
-		bool bReady = ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist, &bLead);
+		bool bReady = ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist);
 		Crosshair->SetTintColor(bReady ? CROSSHAIR_READY : CROSSHAIR_OUT);
-		if (bReady) _stprintf_s(text, _T("조준 [화면]  Space → 직선 %.0fm%s"), Dist, bLead ? _T(" (예측)") : _T(""));
+		if (bReady) _stprintf_s(text, _T("조준 [화면]  Space → 바로 명중 %.0fm"), Dist);
 		else _stprintf_s(text, _T("조준 [화면]  Space → 각도 발사 (사거리 밖)"));
 		AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
 		return;

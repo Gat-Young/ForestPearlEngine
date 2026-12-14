@@ -11,12 +11,10 @@ namespace
 	const float SCREEN_RAY_MAX = 500.0f;	//시선을 이 거리까지만 봄 (m)
 	const float SCREEN_PITCH_MIN = -5.0f;	//포트리스 방식 발사 각도 = 카메라 피치를 이 범위로 자름 (도)
 	const float SCREEN_PITCH_MAX = 45.0f;
-	const int LEAD_ITER = 3;				//예측 되풀이 횟수 (3 번이면 충분히 맞음)
 }
 
-bool ScreenFire::Aim(ShipModel& Self, const FPVector3& CamPos, const FPVector3& CamDir, FPVector3& OutPoint, float* OutDist, bool* OutLead)
+bool ScreenFire::Aim(ShipModel& Self, const FPVector3& CamPos, const FPVector3& CamDir, FPVector3& OutPoint, float* OutDist, ShipModel** OutShip)
 {
-	if (OutLead != nullptr) *OutLead = false;
 	//다른 팀 배 상자 중 가장 가까운 것 (내 배는 카메라 앞에 있어도 무시)
 	float Best = SCREEN_RAY_MAX;
 	bool bHit = false;
@@ -41,21 +39,8 @@ bool ScreenFire::Aim(ShipModel& Self, const FPVector3& CamPos, const FPVector3& 
 	FPVector3 Pos;
 	if (!Self.NearestMuzzle(OutPoint, nullptr, Pos)) return false;
 
-	//움직이는 배 : 맞을 때의 자리 = 닿은 점 + 배 속도 × 비행시간. 비행시간이 겨눌 점에 따라 바뀌니 몇 번 되풀이해 맞춤
-	//ponytail: 직진만 가정 (도는 중이면 조금 빗나감). 필요하면 회전 속도도 재서 돌려 놓기
-	if (HitShip != nullptr && HitShip->GetVelocity().Length() > 0.01f)
-	{
-		const FPVector3 Hit = OutPoint;
-		for (int i = 0; i < LEAD_ITER; i++)
-		{
-			float t = (OutPoint - Pos).Length() / CannonBall::GetStraightSpeed();
-			OutPoint = Hit + HitShip->GetVelocity() * t;
-			Self.NearestMuzzle(OutPoint, nullptr, Pos);
-		}
-		if (OutLead != nullptr) *OutLead = true;
-	}
-
-	float Dist = (OutPoint - Pos).Length();	//포탄은 포구에서 날아가니 포구 기준
+	if (OutShip != nullptr) *OutShip = HitShip;
+	float Dist = (OutPoint - Pos).Length();	//사거리는 포구 기준
 	if (OutDist != nullptr) *OutDist = Dist;
 	return Dist <= CannonBall::GetStraightRange();
 }
@@ -63,10 +48,13 @@ bool ScreenFire::Aim(ShipModel& Self, const FPVector3& CamPos, const FPVector3& 
 int ScreenFire::Fire(ShipModel& Self, const FPVector3& CamPos, const FPVector3& CamDir)
 {
 	FPVector3 Point, Pos;
-	if (Aim(Self, CamPos, CamDir, Point))	//사거리 안 : 맞은 점에 가장 가까운 포가 그 점으로 직선
+	ShipModel* HitShip = nullptr;
+	//사거리 안 : 맞은 점에 가장 가까운 포가 섬광 + 그 자리에 바로 맞음 (히트스캔, 날아가는 시간 없음)
+	//ponytail: 포구 ~ 맞은 점 사이에 낀 배는 안 봄 (카메라 시선 기준). 거슬리면 포구에서 한 번 더 RayHit
+	if (Aim(Self, CamPos, CamDir, Point, nullptr, &HitShip))
 	{
 		if (!Self.NearestMuzzle(Point, nullptr, Pos)) return 0;
-		Self.Shoot(Pos, (Point - Pos).Normalize(), false, true);
+		Self.ShootInstant(Pos, Point, HitShip);
 		return 1;
 	}
 

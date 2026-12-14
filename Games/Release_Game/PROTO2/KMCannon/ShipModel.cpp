@@ -537,10 +537,17 @@ void ShipModel::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& 
 	OutDir = Rotate(Ship.QuaternionRotation * M.Rot, MUZZLE_FORWARD).Normalize();
 }
 
-void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight, bool bStraight)
+void ShipModel::ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipModel* HitShip)
+{
+	FPVector3 Dir = (Point - Pos).Normalize();
+	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir, false);	//섬광 + 연기 : 포탄은 없음
+	if (Balls != nullptr) Balls->Impact(AmmoType::Round, MyTeam, Point, Dir, HitShip);	//같은 프레임에 맞음
+}
+
+void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
 {
 	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir, bLight);	//섬광 + 연기 (+ 빛) : 선체 겉면에서. 포탄은 포구에서
-	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam, AmmoType::Round, bStraight);
+	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
 	if (MyTeam == ETeam::Enemy)	//적이 쏨 → 떨어질 자리에 빨간 원 (HitIndicator)
 	{
 		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->AddShot(Pos, Dir * CannonBall::GetSpeed());

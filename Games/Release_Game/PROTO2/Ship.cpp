@@ -15,6 +15,7 @@
 #include "KMCannon/Input_Camera.h"
 #include "KMCannon/Input_KMCannon.h"
 #include "KMCannon/KMGameMode.h"
+#include "KMCannon/KMSound.h"
 #include <iostream>
 #include <algorithm>
 
@@ -590,10 +591,12 @@ void Ship::CannonInput(FInputValue Value)
 	if (Count > 0)
 	{
 		Shake.OnFire();	// 쏜 반동 : 카메라가 암 방향으로 뒤로 밀렸다 돌아옴
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->PlayPlayerFire();
 	}
 }
 
 void Ship::OnHitBy(const FPVector3& FromDir)
 {
 	Shake.OnHit();	// 방향 호는 적이 쏠 때 뜸 (ShipModel::Shoot)
+	if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->PlayPlayerHit();
 }

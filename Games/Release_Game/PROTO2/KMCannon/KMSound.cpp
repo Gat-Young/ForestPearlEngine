@@ -1,4 +1,4 @@
-#include "KMSound.h"
+﻿#include "KMSound.h"
 #include "KMGameMode.h"
 #include "ForestPearlEngine/FPAudioComponent.h"
 #include "ForestPearlEngine/FPAssetManager.h"
@@ -9,6 +9,10 @@
 #include <cmath>
 
 //★ 조절 값
+//전체 음량 (0 ~ 1) : 아래 개별 음량에 곱함. 배경음 · 효과음을 한꺼번에 키우고 줄일 때
+float BG_MASTER_VOLUME = .1f;
+float SFX_MASTER_VOLUME = .1f;
+
 //배경음 음량 (0 ~ 1) : 두 겹이 같이 나올 때 / 한 겹만 나올 때
 const float BG_SEA_VOLUME = 0.18f;			//바다 (멜로디와 같이)
 const float BG_MEL_VOLUME = 0.42f;			//멜로디 (바다와 같이)
@@ -16,6 +20,8 @@ const float BG_SEA_ALONE_VOLUME = 0.3f;	//바다만 (멜로디 없는 페이즈 
 const float BG_MEL_ALONE_VOLUME = 0.6f;	//멜로디만 (BG_SEA_OFF_PHASE)
 const int BG_SEA_OFF_PHASE = 6;	//이 페이즈는 바다 끔 → 멜로디만. 0 = 안 씀
 const float BG_FADE_TIME = 0.8f;	//곡이 바뀔 때 교차 페이드 시간 (초)
+const float PLAYER_FIRE_VOLUME = 0.5f;	//내 배 발사음
+const float PLAYER_HIT_VOLUME = 0.3f;	//내 배 피격음
 
 static void FadeTo(float& Volume, float& Target, float& Rate, float NewTarget)
 {
@@ -34,6 +40,29 @@ void KMSound::Initialize()
 			c.Audio->SetLoop(true);
 			c.Audio->SetVolume(0);
 		}
+
+	//효과음 : 한 번 재생, 위치 없음 (카메라가 멀어도 같은 크기)
+	auto MakeSfx = [this](const char* Name, float Volume)
+		{
+			FPAudioComponent* a = new FPAudioComponent(this);
+			a->SetupAttachment(RootComponent);
+			a->SetSpatial(false);
+			a->SetVolume(Volume * SFX_MASTER_VOLUME);
+			a->SetSound(Name);
+			return a;
+		};
+	PlayerFire = MakeSfx("Player_Fire", PLAYER_FIRE_VOLUME);
+	PlayerHit = MakeSfx("Player_Hit", PLAYER_HIT_VOLUME);
+}
+
+void KMSound::PlayPlayerFire()
+{
+	PlayerFire->Play();	//재생 중에 부르면 엔진이 처음부터 다시
+}
+
+void KMSound::PlayPlayerHit()
+{
+	if (!PlayerHit->IsPlaying()) PlayerHit->Play();
 }
 
 std::string KMSound::FindBG(const std::string& Prefix, int PhaseNumber, EResult Result)
@@ -57,8 +86,8 @@ void KMSound::ApplyPhase(EPhase Phase, EResult Result)
 
 	//두 겹이면 같이 나올 때 음량, 한 겹이면 혼자 음량
 	bool bBoth = !SeaName.empty() && !MelName.empty();
-	SetLayer(Sea, SeaName, bBoth ? BG_SEA_VOLUME : BG_SEA_ALONE_VOLUME);
-	SetLayer(Mel, MelName, bBoth ? BG_MEL_VOLUME : BG_MEL_ALONE_VOLUME);
+	SetLayer(Sea, SeaName, (bBoth ? BG_SEA_VOLUME : BG_SEA_ALONE_VOLUME) * BG_MASTER_VOLUME);
+	SetLayer(Mel, MelName, (bBoth ? BG_MEL_VOLUME : BG_MEL_ALONE_VOLUME) * BG_MASTER_VOLUME);
 }
 
 void KMSound::SetLayer(BGLayer& L, const std::string& Name, float Volume)

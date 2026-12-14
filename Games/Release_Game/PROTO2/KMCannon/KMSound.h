@@ -34,6 +34,8 @@ private:
 	};
 
 	BGLayer Sea, Mel;
+	FPAudioComponent* PlayerFire = nullptr;	//내 배 발사 (위치 없음)
+	FPAudioComponent* PlayerHit = nullptr;		//내 배 피격 (위치 없음)
 	EPhase LastPhase = EPhase::COUNT;	//처음 Tick 에서 꼭 적용되게
 	EResult LastResult = EResult::None;
 
@@ -45,6 +47,9 @@ public:
 	virtual void Initialize() override;
 	virtual void BeginPlay() override {}
 	virtual void Tick() override;
+
+	void PlayPlayerFire();	//플레이어가 쏨 : 쏠 때마다 처음부터
+	void PlayPlayerHit();	//내 배가 맞음 : 재생 중이면 건너뜀 (일제사격을 맞아도 한 번)
 
 	//소리 이름 찾기 : Prefix_P{지금} → Prefix_P{지금-1} … → P1. 없으면 빈 문자열
 	static std::string FindBG(const std::string& Prefix, int PhaseNumber, EResult Result);

@@ -57,6 +57,10 @@ private:
 	std::unordered_map<std::string, FPTextureData> TextureData;
 	std::unordered_map<std::string, FPTextureArrayData> TextureArrayData;
 
+	//StructuredBuffer
+	std::unordered_map<std::string, StructuredBufferDataInfo> LoadedStructuredBufferDataInfo;
+	std::unordered_map<std::string, FPStructuredBufferData> StructuredBufferData;
+
 	//RenderTarget
 	std::unordered_map<std::string, FPRenderTargetTexture2DInfo> LoadedRenderTargetTexture2DData;
 	std::unordered_map<std::string, FPRenderTargetData> RenderTargetData;
@@ -261,6 +265,20 @@ public:
 	void AddTextureArrayInfoData(const std::string& TextureArrayName, FPTextureArrayInfo& TextureArrayData);
 	bool HasTextureArrayInfoData(const std::string& TextureArrayName);
 	
+	//StructuredBuffer Info
+	StructuredBufferDataInfo& GetStructuredBufferDataInfo(const std::string& Name);
+	void AddStructuredBufferDataInfo(const std::string& Name, StructuredBufferDataInfo& Info);
+	bool HasStructuredBufferDataInfo(const std::string& Name);
+
+	//StructuredBuffer Data (Buffer + SRV)
+	FPStructuredBufferData& GetStructuredBufferData(const std::string& Name);
+	void AddStructuredBufferData(const std::string& Name, FPStructuredBufferData& Data);
+	bool HasStructuredBufferData(const std::string& Name);
+	void MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount);
+
+	//사용하는 쪽 호출용 : 이름에 해당하는 데이터가 없으면 생성하고, 있으면 만들어 놓은 데이터를 그대로 반환
+	FPStructuredBufferData& GetOrCreateStructuredBufferData(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount);
+
 	//Render Target Texture 2D Info
 	FPRenderTargetTexture2DInfo& GetRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName);
 	void AddRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData);

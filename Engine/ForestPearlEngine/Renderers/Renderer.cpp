@@ -1975,9 +1975,215 @@ void Renderer::DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderIte
 	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);																//Draw Call
 }
 
+//MVPConstBuffer(World/View/Proj 및 파생 행렬) 계산 전용 함수 : DrawMeshRenderItem이 하던 계산(Scale*Rotation*Location)과 동일함
+RenderingData::MVPConstBuffer Renderer::ComputeMVPConstBuffer(const FPMatrix& Location, const FPMatrix& Rotation, const FPMatrix& Scale, const RenderingData::CameraItem& CamItem)
+{
+	RenderingData::MVPConstBuffer MVPCB;
+
+	MVPCB.WorldMatrix = ((Scale) * (Rotation) * (Location)).Matrix;
+	MVPCB.InverseWorldMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WorldMatrix);
+	MVPCB.TranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.WorldMatrix);
+	MVPCB.InverseTranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWorldMatrix);
+
+	MVPCB.ViewMatrix = (CamItem.View).Matrix;
+	MVPCB.InverseViewMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ViewMatrix);
+	MVPCB.TranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.ViewMatrix);
+	MVPCB.InverseTranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseViewMatrix);
+
+	MVPCB.ProjMatrix = (CamItem.Projection).Matrix;
+	MVPCB.InverseProjMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ProjMatrix);
+	MVPCB.TranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.ProjMatrix);
+	MVPCB.InverseTranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseProjMatrix);
+
+	MVPCB.WVMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix;
+	MVPCB.InverseWVMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVMatrix);
+	MVPCB.TranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.WVMatrix);
+	MVPCB.InverseTranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVMatrix);
+
+	MVPCB.WVPMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix * MVPCB.ProjMatrix;
+	MVPCB.InverseWVPMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVPMatrix);
+	MVPCB.TranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.WVPMatrix);
+	MVPCB.InverseTranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVPMatrix);
+
+	return MVPCB;
+}
+
+//DrawMeshRenderItem과 동일한 구조이나, RenderItem 하나를 InstanceCount만큼 GPU Instancing Draw한다
+//Instance별 데이터(MVPConstBuffer, Axis/Size/Color 등)는 호출하는 쪽이 만들어 넘긴 StructuredBuffer들에서 Shader가 SV_InstanceID로 읽는다
+//VSInstanceBufferSRVs/PSInstanceBufferSRVs에 담긴 StructuredBuffer마다 (ShaderResourceView, Slot)을 각각 VS/PS에 따로 바인딩한다
+void Renderer::DrawIndexedInstancedMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::vector<RenderingData::StructuredBufferBindingInfo>& VSInstanceBufferSRVs, const std::vector<RenderingData::StructuredBufferBindingInfo>& PSInstanceBufferSRVs, UINT InstanceCount, const std::string& DepthStencilState, UINT StencilRef, bool bDisablePixelShader, bool bFlipCull, bool bClipPlaneEnabled, const FPVector4& ClipPlane, const FPMatrix& ReflectionViewProj, float ReflectionWeight, float FresnelBias, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
+{
+	if (InstanceCount == 0) return;
+
+	//렌더링 모드 전환
+	SetRasterizerState(AssetManager, true, !(RenderItem.TwoSided), bFlipCull);
+
+	//Material이 지정한 DepthStencilState/BlendState 적용 (ZEnable이 꺼져 있으면 디버그용으로 깊이 테스트 끔)
+	FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData(ZEnable ? DepthStencilState : FPDefaultAssetName::DepthStencilState_DepthOff);
+	Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData, StencilRef);
+
+	FPBlendStateData& BlendStateData = AssetManager->GetBlendStateData(RenderItem.BlendState);
+	Device.OMSetBlendState(BlendStateData.BlendStateData);
+
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader(RenderItem.VertexShaderPath);
+
+	//입력 레이아웃 설정
+	Device.IASetInputLayout(std::get<2>(VertexShaderData));
+
+	//Shader 설정
+	Device.VSSetShader(std::get<0>(VertexShaderData));
+	if (bDisablePixelShader)
+	{
+		Device.PSSetShader(nullptr);
+	}
+	else
+	{
+		std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader(RenderItem.PixelShaderPath);
+		Device.PSSetShader(std::get<0>(PixelShaderData));
+	}
+
+	//Shader ConstBuffer 갱신
+
+	//vertex
+	for (FPConstantBufferInfo ConstantBufferInfo : RenderItem.VertexConstBuffer.ConstantBuffers)
+	{
+		unsigned int Slot = ConstantBufferInfo.Slot;
+		size_t Offset = ConstantBufferInfo.Offset;
+		size_t Size = ConstantBufferInfo.Size;
+
+		Device.UpdateVertexShaderSubresource(Slot, RenderItem.VertexConstBuffer.Buffer.data(), static_cast<UINT>(Offset), static_cast<UINT>(Size));
+	}
+
+	//Pixel
+	for (FPConstantBufferInfo ConstantBufferInfo : RenderItem.PixelConstBuffer.ConstantBuffers)
+	{
+		unsigned int Slot = ConstantBufferInfo.Slot;
+		size_t Offset = ConstantBufferInfo.Offset;
+		size_t Size = ConstantBufferInfo.Size;
+
+		Device.UpdatePixelShaderSubresource(Slot, RenderItem.PixelConstBuffer.Buffer.data(), static_cast<UINT>(Offset), static_cast<UINT>(Size));
+	}
+
+	//Texture 셋팅
+	const std::vector<FPReflectionResourceInfo>& Resources = RenderItem.Resources;
+
+	for (const FPReflectionResourceInfo& TextureItem : Resources)
+	{
+		void* TextureData = nullptr;
+		//Texture 가져옴
+		if (TextureItem.TextureType == Texture2D) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == Texture2DArray) { TextureData = AssetManager->GetTextureArrayData(TextureItem.AssetName).TextureArraySRV; }
+		if (TextureItem.TextureType == RenderTargetTexture2D) { TextureData = AssetManager->GetRenderTargetData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == DepthStencilTexture2D) { TextureData = AssetManager->GetDepthStencilData(TextureItem.AssetName).ShaderResourceView; }
+		if (TextureItem.TextureType == StencilTexture2D) { TextureData = AssetManager->GetDepthStencilData(TextureItem.AssetName).StencilShaderResourceView; }
+		if (TextureItem.TextureType == CubeMap) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+
+		Device.PSSetShaderResources(TextureItem.Slot, 1, TextureData);
+	}
+	//Texture 셋팅 End.
+
+	//Sampler 셋팅
+	const std::vector<FPReflectionSamplerInfo>& Samplers = RenderItem.Samplers;
+
+	for (const FPReflectionSamplerInfo& SamplerItem : Samplers)
+	{
+		Device.PSSetSamplers(SamplerItem.Slot, 1, AssetManager->GetSamplerStateData(SamplerItem.SamplerType).SamplerStateData);
+	}
+	//Sampler 셋팅 End.
+
+	//SkyLight 환경맵 텍스처/샘플러 고정 바인딩 (EnvTex : t127, EnvSampler : s15)
+	void* EnvTextureData = nullptr;
+	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
+	{
+		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].SphereMap).ShaderResourceView;
+	}
+	Device.PSSetShaderResources(127, 1, EnvTextureData);
+	Device.PSSetSamplers(15, 1, AssetManager->GetSamplerStateData(FPDefaultAssetName::SamplerState_TriLinearSphereMap).SamplerStateData);
+
+	//IBL IrradianceMap(t126) / PrefilteredMap(t125) : SphereMap으로부터 구워낸 결과, 없으면(아직 안 구움) null 바인딩
+	void* IrradianceTextureData = nullptr;
+	void* PrefilteredTextureData = nullptr;
+	if (!FPSkyLightList.empty())
+	{
+		if (AssetManager->HasRenderTargetData(FPSkyLightList[0].IrradianceMap))
+		{
+			IrradianceTextureData = AssetManager->GetRenderTargetData(FPSkyLightList[0].IrradianceMap).ShaderResourceView;
+		}
+		if (AssetManager->HasMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap))
+		{
+			PrefilteredTextureData = AssetManager->GetMipChainRenderTargetData(FPSkyLightList[0].PrefilteredMap).ShaderResourceView;
+		}
+	}
+	Device.PSSetShaderResources(126, 1, IrradianceTextureData);
+	Device.PSSetShaderResources(125, 1, PrefilteredTextureData);
+
+	//IBL BRDF_LUT(t124) : 엔진 초기화 시점에 한 번만 구워진 공용 자원
+	void* BRDFLUTTextureData = nullptr;
+	if (AssetManager->HasRenderTargetData(FPDefaultAssetName::RenderTarget_BRDFLUT))
+	{
+		BRDFLUTTextureData = AssetManager->GetRenderTargetData(FPDefaultAssetName::RenderTarget_BRDFLUT).ShaderResourceView;
+	}
+	Device.PSSetShaderResources(124, 1, BRDFLUTTextureData);
+	Device.PSSetSamplers(14, 1, AssetManager->GetSamplerStateData(FPDefaultAssetName::SamplerState_TriLinearClamp).SamplerStateData);
+
+	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t123, ShadowSampler : s13)
+	void* CSMTextureData = nullptr;
+	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
+	{
+		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
+	}
+	else if (AssetManager->HasDepthStencilArrayData(FPDefaultAssetName::DepthStencilArray_DefaultShadowMap))
+	{
+		//ShadowMap이 없거나 Shadow를 그리는 오브젝트가 없어 ShadowMap이 생성되지 않은 경우, t123에 Null SRV가 바인딩되지 않도록 Engine DefaultShadowMap으로 대체
+		CSMTextureData = AssetManager->GetDepthStencilArrayData(FPDefaultAssetName::DepthStencilArray_DefaultShadowMap).ShaderResourceView;
+	}
+	Device.UpdatePixelShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ShadowItem), 0, sizeof(RenderingData::CascadeShadowConstBuffer));
+	Device.PSSetShaderResources(123, 1, CSMTextureData);
+	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData(FPDefaultAssetName::SamplerState_ShadowComparison).SamplerStateData);
+
+	//Instance 데이터 StructuredBuffer 바인딩 : VS·PS 각각 넘겨받은 목록만큼 자기 Slot에 따로 바인딩
+	//(Material Texture는 이 Slot들과 겹치지 않도록 각 Shader에서 register를 피해 선언해 둬야 함)
+	for (const RenderingData::StructuredBufferBindingInfo& Binding : VSInstanceBufferSRVs)
+	{
+		Device.VSSetShaderResources(Binding.Slot, 1, Binding.ShaderResourceView);
+	}
+	for (const RenderingData::StructuredBufferBindingInfo& Binding : PSInstanceBufferSRVs)
+	{
+		Device.PSSetShaderResources(Binding.Slot, 1, Binding.ShaderResourceView);
+	}
+
+	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(RenderItem.NodeName);
+	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer(RenderItem.NodeName);
+	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer(RenderItem.NodeName);
+	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer(RenderItem.NodeName);
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer(RenderItem.NodeName);
+	FPVertexBufferData TangentVB = AssetManager->GetTangentVertexBuffer(RenderItem.NodeName);
+
+	//Mesh에서 가져오는 정보
+	//MVPCB(World/View/Proj)는 Instance마다 달라서 공용 Object 상수버퍼(b0)로 올리지 않고, Instance 데이터
+	//StructuredBuffer(FXInstanceItem.MVPCB - Position을 Location 삼아 계산됨, EffectRenderPass 참고)로 대신 전달된다
+	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
+	ClipCB.GlobalClipPlane = ClipPlane;
+	ClipCB.ClipPlaneEnabled = bClipPlaneEnabled ? 1 : 0;
+	ClipCB.ReflectionViewProj = ReflectionViewProj;
+	ClipCB.ReflectionWeight = ReflectionWeight;
+	ClipCB.FresnelBias = FresnelBias;
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+
+	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+	Device.IASetVertexBuffers(1, 1, NormalVB.VertexBuffer, &(NormalVB.Stride), &(NormalVB.Offset));
+	Device.IASetVertexBuffers(2, 1, ColorVB.VertexBuffer, &(ColorVB.Stride), &(ColorVB.Offset));
+	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+	Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
+	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+	Device.DrawIndexedInstanced(IndexB.Index_Cnt, InstanceCount, 0, 0, 0);									//Draw Call
+}
 
 //FPEffectRenderList로부터 이번 프레임에 제출된 Effect(빌보드) 렌더링 데이터를 그린다.
 //EffectSystem의 내부 시뮬레이션 상태에는 접근하지 않고, 값 복사된 FPEffectRenderData만 사용한다.
+//View 기준(Back to Front)으로 정렬한 뒤, 같은 Mesh/Material(EffectBatchingKey)이 연속으로 나오는 구간을 Instance Batching한다.
 void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
 	FPEffectRenderList* EffectRenderList = static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList());
@@ -1991,6 +2197,9 @@ void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	const std::string QuadMeshPath = *(QuadMesh->GetMeshPath());
 
 	DirectX::XMVECTOR CamPos = CamItem.Location.Matrix.r[3];
+
+	//한 Batch(=StructuredBuffer 하나)에 담을 수 있는 Instance 최대 개수. 다 차면 같은 Key라도 바로 Draw하고 새 Batch를 시작한다
+	const size_t MaxEffectInstanceCount = 100;
 
 	//투명 Billboard : 뒤에서 앞 순서로 그리도록 카메라 기준 거리로 정렬 (Back to Front)
 	std::vector<size_t> SortedIndex(EffectList.size());
@@ -2008,43 +2217,141 @@ void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 			return LeftDistSq > RightDistSq;
 		});
 
+	//View 기준 정렬 순서를 유지한 채, 같은 Key(Mesh/Material 내용)가 연속으로 나오는 동안만 한 Batch로 누적한다 (Unordered Map 기반)
+	//정렬 순서상 다른 Key가 나오면 그때까지 쌓인 Batch를 바로 Draw하고, 새 Key로 새 Batch를 시작한다
+	//MVPCBBatchMap(MVPConstBuffer 배열)과 EffectBatchMap(FXInstanceItem : Axis/Size/Color 배열)을 Key별로 따로 두고, 같은 SV_InstanceID로 짝을 맞춰 쌓는다
+	std::unordered_map<RenderingData::EffectBatchingKey, std::vector<RenderingData::MVPConstBuffer>, RenderingData::EffectBatchingKeyHash> MVPCBBatchMap;
+	std::unordered_map<RenderingData::EffectBatchingKey, std::vector<RenderingData::FXInstanceItem>, RenderingData::EffectBatchingKeyHash> EffectBatchMap;
+	RenderingData::EffectBatchingKey CurrentKey;
+	RenderingData::MeshRenderItem BatchRenderItem;
+	bool bHasBatch = false;
+
 	for (size_t Index : SortedIndex)
 	{
 		const FPEffectRenderData& Data = EffectList[Index];
 		if (Data.Material == nullptr) continue;
 
-		//공유 Material에 이번 Effect의 렌더링 데이터를 그리기 직전에 반영한다 (미리 기록해 두지 않음)
-		Data.Material->SetParameter(FPShaderType::VS, "FXVertexCB", "Axis", Data.Axis);
-		Data.Material->SetParameter(FPShaderType::VS, "FXVertexCB", "Size", Data.Size);
-		Data.Material->SetParameter(FPShaderType::PS, "FXPixelCB", "Color", Data.Color);
+		//Mesh(Quad 고정)와 Material 내부 요소(Shader / BlendState / Detail / Texture 등)가 전부 같은지로 Batch 구분
+		//Material 포인터만 비교하면, 서로 다른 Material 인스턴스가 내용이 같아도 Batching되지 못하므로 내용으로 비교함
+		RenderingData::EffectBatchingKey NewKey;
+		NewKey.NodeName = QuadNodeName;
+		NewKey.VertexShaderPath = *(Data.Material->GetVertexShader());
+		NewKey.PixelShaderPath = *(Data.Material->GetPixelShader());
+		NewKey.BlendState = *(Data.Material->GetBlendState());
+		NewKey.Detail = *(Data.Material->GetDetail());
+		NewKey.TwoSided = *(Data.Material->GetTwoSided());
+		NewKey.bIsSky = *(Data.Material->GetIsSky());
+		NewKey.bUsePlanarForwardReflections = *(Data.Material->GetUsePlanarForwardReflections());
+		NewKey.Resources = Data.Material->GetReflectionData()->Resources;
+		NewKey.Samplers = Data.Material->GetReflectionData()->Samplers;
 
-		RenderingData::MeshRenderItem RenderItem;
-		RenderItem.MeshPath = QuadMeshPath;
-		RenderItem.NodeName = QuadNodeName;
+		//정렬 순서상 바로 앞과 Key가 다르거나, 같은 Key라도 Instance 개수가 한도(MaxEffectInstanceCount)에 닿았으면
+		//그때까지 쌓인 Batch를 지금 바로 그린다
+		if (bHasBatch && (!(NewKey == CurrentKey) || EffectBatchMap[CurrentKey].size() >= MaxEffectInstanceCount))
+		{
+			std::vector<RenderingData::MVPConstBuffer>& FinishedMVPCBs = MVPCBBatchMap[CurrentKey];
+			std::vector<RenderingData::FXInstanceItem>& FinishedInstances = EffectBatchMap[CurrentKey];
+			if (!FinishedInstances.empty())
+			{
+				AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB, (void*)FinishedMVPCBs.data(), sizeof(RenderingData::MVPConstBuffer), static_cast<unsigned int>(FinishedMVPCBs.size()));
+				FPStructuredBufferData& MVPCBBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB);
 
-		RenderItem.TwoSided = *(Data.Material->GetTwoSided());
-		RenderItem.BlendState = *(Data.Material->GetBlendState());
-		RenderItem.Detail = *(Data.Material->GetDetail());
-		RenderItem.bIsSky = *(Data.Material->GetIsSky());
-		RenderItem.bUsePlanarForwardReflections = *(Data.Material->GetUsePlanarForwardReflections());
-		RenderItem.StencilRefValue = 0;
-		RenderItem.bCustomDepthStencil = false;
-		RenderItem.bCastShadow = false;
+				AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectInstance, (void*)FinishedInstances.data(), sizeof(RenderingData::FXInstanceItem), static_cast<unsigned int>(FinishedInstances.size()));
+				FPStructuredBufferData& InstanceBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectInstance);
 
-		RenderItem.Location = FPMatrix(DirectX::XMMatrixTranslation(Data.Position.x, Data.Position.y, Data.Position.z));
-		RenderItem.Rotation = FPMatrix();
-		RenderItem.Scale = FPMatrix();
+				//MVPConstBuffer 배열(Slot 0)과 FXInstanceItem 배열(Slot 10)을 VS/PS에 각각 따로 넘김 (지금은 둘 다 VS·PS 모두 필요해 같은 목록을 둘 다에 줌)
+				std::vector<RenderingData::StructuredBufferBindingInfo> VSInstanceBufferSRVs;
+				VSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
+				VSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
 
-		RenderItem.VertexShaderPath = *(Data.Material->GetVertexShader());
-		RenderItem.PixelShaderPath = *(Data.Material->GetPixelShader());
+				std::vector<RenderingData::StructuredBufferBindingInfo> PSInstanceBufferSRVs;
+				PSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
+				PSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
 
-		RenderItem.Resources = Data.Material->GetReflectionData()->Resources;
-		RenderItem.Samplers = Data.Material->GetReflectionData()->Samplers;
+				DrawIndexedInstancedMeshRenderItem(BatchRenderItem, CamItem, AssetManager, VSInstanceBufferSRVs, PSInstanceBufferSRVs, static_cast<UINT>(FinishedInstances.size()), FPDefaultAssetName::DepthStencilState_DepthWriteOff);
 
-		RenderItem.VertexConstBuffer = *(Data.Material->GetVertexConstantBufferRenderData());
-		RenderItem.PixelConstBuffer = *(Data.Material->GetPixelConstantBufferRenderData());
+				FinishedMVPCBs.clear();
+				FinishedInstances.clear();
+			}
+			bHasBatch = false;
+		}
 
-		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, FPDefaultAssetName::DepthStencilState_DepthWriteOff);
+		//새 Batch 시작 : 대표 RenderItem(Mesh/Material 관련 값)을 이번 Key로 다시 구성
+		if (!bHasBatch)
+		{
+			CurrentKey = NewKey;
+
+			BatchRenderItem = RenderingData::MeshRenderItem();
+			BatchRenderItem.MeshPath = QuadMeshPath;
+			BatchRenderItem.NodeName = QuadNodeName;
+
+			BatchRenderItem.TwoSided = NewKey.TwoSided;
+			BatchRenderItem.BlendState = NewKey.BlendState;
+			BatchRenderItem.Detail = NewKey.Detail;
+			BatchRenderItem.bIsSky = NewKey.bIsSky;
+			BatchRenderItem.bUsePlanarForwardReflections = NewKey.bUsePlanarForwardReflections;
+			BatchRenderItem.StencilRefValue = 0;
+			BatchRenderItem.bCustomDepthStencil = false;
+			BatchRenderItem.bCastShadow = false;
+
+			//Instance별 World(MVPCB)는 별개의 StructuredBuffer(StructuredBuffer_FXEffectMVPCB)로 전달되고 DrawIndexedInstancedMeshRenderItem은
+			//이 값을 더 이상 쓰지 않으므로 의미는 없지만, MeshRenderItem의 기본값 규약상 Identity로 둔다
+			BatchRenderItem.Location = FPMatrix();
+			BatchRenderItem.Rotation = FPMatrix();
+			BatchRenderItem.Scale = FPMatrix();
+
+			BatchRenderItem.VertexShaderPath = NewKey.VertexShaderPath;
+			BatchRenderItem.PixelShaderPath = NewKey.PixelShaderPath;
+
+			BatchRenderItem.Resources = NewKey.Resources;
+			BatchRenderItem.Samplers = NewKey.Samplers;
+
+			BatchRenderItem.VertexConstBuffer = *(Data.Material->GetVertexConstantBufferRenderData());
+			BatchRenderItem.PixelConstBuffer = *(Data.Material->GetPixelConstantBufferRenderData());
+
+			bHasBatch = true;
+		}
+
+		//이번 Effect 항목을 Instance 데이터로 변환해 현재 Batch에 쌓는다
+		//Position을 Location으로 삼아 DrawMeshRenderItem과 동일한 방식(Scale*Rotation*Location)으로 Instance별 MVPCB를 계산
+		RenderingData::MVPConstBuffer InstanceMVPCB = ComputeMVPConstBuffer(MatrtixTranslation(Data.Position), FPMatrix(), FPMatrix(), CamItem);
+
+		RenderingData::FXInstanceItem Instance;
+		Instance.Axis = Data.Axis;
+		Instance.Size = Data.Size;
+		Instance.Color = Data.Color;
+
+		MVPCBBatchMap[CurrentKey].push_back(InstanceMVPCB);
+		EffectBatchMap[CurrentKey].push_back(Instance);
+	}
+
+	//정렬이 끝난 뒤 마지막으로 쌓인 Batch는 반드시 Draw
+	if (bHasBatch)
+	{
+		std::vector<RenderingData::MVPConstBuffer>& FinishedMVPCBs = MVPCBBatchMap[CurrentKey];
+		std::vector<RenderingData::FXInstanceItem>& FinishedInstances = EffectBatchMap[CurrentKey];
+		if (!FinishedInstances.empty())
+		{
+			AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB, (void*)FinishedMVPCBs.data(), sizeof(RenderingData::MVPConstBuffer), static_cast<unsigned int>(FinishedMVPCBs.size()));
+			FPStructuredBufferData& MVPCBBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB);
+
+			AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectInstance, (void*)FinishedInstances.data(), sizeof(RenderingData::FXInstanceItem), static_cast<unsigned int>(FinishedInstances.size()));
+			FPStructuredBufferData& InstanceBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectInstance);
+
+			//MVPConstBuffer 배열(Slot 0)과 FXInstanceItem 배열(Slot 10)을 VS/PS에 각각 따로 넘김 (지금은 둘 다 VS·PS 모두 필요해 같은 목록을 둘 다에 줌)
+			std::vector<RenderingData::StructuredBufferBindingInfo> VSInstanceBufferSRVs;
+			VSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
+			VSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
+
+			std::vector<RenderingData::StructuredBufferBindingInfo> PSInstanceBufferSRVs;
+			PSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
+			PSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
+
+			DrawIndexedInstancedMeshRenderItem(BatchRenderItem, CamItem, AssetManager, VSInstanceBufferSRVs, PSInstanceBufferSRVs, static_cast<UINT>(FinishedInstances.size()), FPDefaultAssetName::DepthStencilState_DepthWriteOff);
+
+			FinishedMVPCBs.clear();
+			FinishedInstances.clear();
+		}
 	}
 }
 
@@ -2660,13 +2967,19 @@ void Renderer::MeshRenderPass()
 		//Decal : View당 1회만, Masked 이후 Translucent 이전에 Scene Color에 합성
 		//Decal은 View당 1회만 그려지므로, CSM Shadow는 첫 번째 Shadow 항목(Ocean과 동일한 방식)을 사용함
 		//MSAA 프로젝트는 BackBuffer Depth가 Texture2DMS라 Decal이 그대로 읽으면 안 되므로, 먼저 1-Sample로 Resolve해 둠
-		//(ResolveDecalSceneDepth가 바꾼 RT/Viewport는 DecalRenderPass가 시작하자마자 다시 자신의 값으로 Set하므로 별도 복원 불필요)
 		bool bDecalUseResolvedSceneDepth = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting())->GetMSAA() > 1;
 		if (bDecalUseResolvedSceneDepth)
 		{
 			ResolveDecalSceneDepth();
 		}
 		DecalRenderPass(CamItem, AssetManager, RTData, BackBufferDepthStencilData, ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight, false, ShadowList[0], 0, nullptr, bDecalUseResolvedSceneDepth);
+
+		//ResolveDecalSceneDepth가 RT/Viewport/Topology를 Scene Color가 아닌 곳으로 바꿔 두는데, Decal이 하나도 없으면
+		//DecalRenderPass가 맨 앞의 "return"으로 끝나 버려 복원하지 못한다. 그 상태로 Translucent/Ocean/Effect를 그리면
+		//화면에 보이지 않는 엉뚱한 RT에 그리게 되므로, Decal 유무와 무관하게 항상 Scene Color로 명시적으로 복원한다.
+		Device.OMSetRenderTargets(1, RTData.RenderTargetView, BackBufferDepthStencilData.DepthStencilView);
+		Device.SetViewPort(ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight, 0.0f, 1.0f);
+		Device.IASetPrimitiveTopology(Topology::TRIANGLELIST);
 
 		//Translucent : Shadow마다 1회씩 누적 (기존과 동일), Decal이 합성된 이후에 그려짐
 		for (size_t ShadowIndex = 0; ShadowIndex < ShadowList.size(); ++ShadowIndex)

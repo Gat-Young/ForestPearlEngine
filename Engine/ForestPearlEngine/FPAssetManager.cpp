@@ -1644,6 +1644,92 @@ void FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
 	AddTextureArrayData(TextureInfo.Name, Data);
 }
 
+StructuredBufferDataInfo& FPAssetManager::GetStructuredBufferDataInfo(const std::string& Name)
+{
+	auto Iter = LoadedStructuredBufferDataInfo.find(Name);
+	if (Iter != LoadedStructuredBufferDataInfo.end())
+	{
+		return Iter->second;
+	}
+
+	return LoadedStructuredBufferDataInfo[Name];
+}
+
+void FPAssetManager::AddStructuredBufferDataInfo(const std::string& Name, StructuredBufferDataInfo& Info)
+{
+	this->LoadedStructuredBufferDataInfo[Name] = Info;
+}
+
+bool FPAssetManager::HasStructuredBufferDataInfo(const std::string& Name)
+{
+	if (LoadedStructuredBufferDataInfo.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+FPStructuredBufferData& FPAssetManager::GetStructuredBufferData(const std::string& Name)
+{
+	auto Iter = StructuredBufferData.find(Name);
+	if (Iter != StructuredBufferData.end())
+	{
+		return Iter->second;
+	}
+
+	return StructuredBufferData[Name];
+}
+
+void FPAssetManager::AddStructuredBufferData(const std::string& Name, FPStructuredBufferData& Data)
+{
+	this->StructuredBufferData[Name] = Data;
+}
+
+bool FPAssetManager::HasStructuredBufferData(const std::string& Name)
+{
+	if (StructuredBufferData.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
+{
+	//Effect Instance Buffer처럼 같은 이름으로 매 Batch/매 프레임 다시 만드는 경우, 이전 GPU 자원이 새지 않도록 먼저 해제
+	if (HasStructuredBufferData(Name))
+	{
+		FPStructuredBufferData& OldData = GetStructuredBufferData(Name);
+		if (OldData.ShaderResourceView != nullptr) static_cast<ID3D11ShaderResourceView*>(OldData.ShaderResourceView)->Release();
+		if (OldData.Buffer != nullptr) static_cast<ID3D11Buffer*>(OldData.Buffer)->Release();
+	}
+
+	FPStructuredBufferData Data;
+
+	RenderingDevice::GetRenderingDevice().CreateStructuredBuffer(BufferData, StructureByteStride, ElementCount, &Data.Buffer);
+	RenderingDevice::GetRenderingDevice().CreateStructuredBufferSRV(Data.Buffer, ElementCount, &Data.ShaderResourceView);
+
+	AddStructuredBufferData(Name, Data);
+
+	StructuredBufferDataInfo Info;
+	Info.StructureByteStride = StructureByteStride;
+	Info.ElementCount = ElementCount;
+	AddStructuredBufferDataInfo(Name, Info);
+}
+
+//사용하는 쪽에서 호출 : 이름에 해당하는 데이터가 없으면 생성하고, 있으면 만들어 놓은 데이터를 그대로 사용
+FPStructuredBufferData& FPAssetManager::GetOrCreateStructuredBufferData(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
+{
+	if (!HasStructuredBufferData(Name))
+	{
+		MakeStructuredBuffer(Name, BufferData, StructureByteStride, ElementCount);
+	}
+
+	return GetStructuredBufferData(Name);
+}
+
 ////////////////////////////
 //
 // Texture Info

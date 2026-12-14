@@ -1086,6 +1086,10 @@ void RenderingDevice::RenderTargetPresent()
 {
 	//Present시 첫번째 인자 SyncInterval이 VSync 여부 ( 0 : 끔 , 1 : 켬(모니터 주사율에 맞춤) , 2 : 수직동기마다 출력)
 	SwapChain->Present(IsVSync ? 1 : 0, 0);
+
+	//이번 Frame의 DrawCall 횟수를 Log로 남기고 다음 Frame을 위해 0으로 초기화
+	std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
+	DrawCallCount = 0;
 }
 
 //
@@ -1154,6 +1158,73 @@ void* RenderingDevice::CreateIndexBuffer(void* IndexData, UINT Size, UINT Stride
 	assert(SUCCEEDED(hr) && "정점 버퍼 생성 실패");
 
 	return IndexBuffer;
+}
+
+// StructuredBuffer 생성
+//
+// param		BufferData			초기화 데이터 포인터 (nullptr이면 초기화 없이 생성)
+// param		StructureByteStride	Struct 하나의 크기 (Byte)
+// param		ElementCount		버퍼가 담는 전체 Struct 개수 (용량)
+//
+HRESULT RenderingDevice::CreateStructuredBuffer(void* BufferData, UINT StructureByteStride, UINT ElementCount, void** OutBuffer)
+{
+	HRESULT hr = S_OK;
+
+	D3D11_BUFFER_DESC Bd = {};
+	ZeroMemory(&Bd, sizeof(Bd));
+	Bd.Usage				= D3D11_USAGE_DEFAULT;								//버퍼 사용방식
+	Bd.ByteWidth			= StructureByteStride * ElementCount;				//버퍼 전체 크기
+	Bd.BindFlags			= D3D11_BIND_SHADER_RESOURCE;						//버퍼 용도 : Shader Resource
+	Bd.CPUAccessFlags		= 0;
+	Bd.MiscFlags			= D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;			//StructuredBuffer 플래그
+	Bd.StructureByteStride	= StructureByteStride;
+
+	ID3D11Buffer* StructuredBuffer = nullptr;
+
+	if (BufferData != nullptr)
+	{
+		D3D11_SUBRESOURCE_DATA Rd = {};
+		ZeroMemory(&Rd, sizeof(Rd));
+		Rd.pSysMem = BufferData;
+
+		hr = Device->CreateBuffer(&Bd, &Rd, &StructuredBuffer);
+	}
+	else
+	{
+		hr = Device->CreateBuffer(&Bd, nullptr, &StructuredBuffer);
+	}
+
+	assert(SUCCEEDED(hr) && "StructuredBuffer 생성 실패");
+
+	*OutBuffer = StructuredBuffer;
+
+	return hr;
+}
+
+// StructuredBuffer SRV 생성
+//
+// param		InBuffer		SRV를 생성할 StructuredBuffer
+// param		ElementCount	버퍼가 담는 전체 Struct 개수 (용량)
+//
+HRESULT RenderingDevice::CreateStructuredBufferSRV(void* InBuffer, UINT ElementCount, void** OutSRV)
+{
+	HRESULT hr = S_OK;
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC SRVDesc = {};
+	ZeroMemory(&SRVDesc, sizeof(SRVDesc));
+	SRVDesc.Format					= DXGI_FORMAT_UNKNOWN;			//StructuredBuffer는 Format을 사용하지 않음
+	SRVDesc.ViewDimension			= D3D11_SRV_DIMENSION_BUFFER;
+	SRVDesc.Buffer.FirstElement		= 0;
+	SRVDesc.Buffer.NumElements		= ElementCount;
+
+	ID3D11ShaderResourceView* SRV = nullptr;
+
+	hr = Device->CreateShaderResourceView(static_cast<ID3D11Buffer*>(InBuffer), &SRVDesc, &SRV);
+	assert(SUCCEEDED(hr) && "StructuredBuffer SRV 생성 실패");
+
+	*OutSRV = SRV;
+
+	return hr;
 }
 
 // 상수 버퍼 생성
@@ -1907,12 +1978,14 @@ HRESULT RenderingDevice::DeviceFinalize()
 HRESULT RenderingDevice::Draw(UINT VertexCount, UINT StartVertexLocation)
 {
 	DeviceContext->Draw(VertexCount, StartVertexLocation);
+	++DrawCallCount;
 	return S_OK;
 }
 
 HRESULT RenderingDevice::DrawIndexed(UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation)
 {
 	DeviceContext->DrawIndexed(IndexCount, StartIndexLocation, BaseVertexLocation);
+	++DrawCallCount;
 	return S_OK;
 }
 
@@ -2295,9 +2368,25 @@ HRESULT RenderingDevice::PSSetShaderResources(UINT Slot, UINT NumViews, void* Sh
 	return S_OK;
 }
 
+HRESULT RenderingDevice::VSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView)
+{
+	ID3D11ShaderResourceView* pShaderResourceView = static_cast<ID3D11ShaderResourceView*>(ShaderResourceView);
+	ID3D11ShaderResourceView* const* ppShaderResourceView = &pShaderResourceView;
+	DeviceContext->VSSetShaderResources(Slot, NumViews, ppShaderResourceView);
+	return S_OK;
+}
+
 HRESULT RenderingDevice::DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation)
 {
 	DeviceContext->DrawInstanced(VertexCountPerInstance, InstanceCount, StartVertexLocation, StartInstanceLocation);
+	++DrawCallCount;
+	return S_OK;
+}
+
+HRESULT RenderingDevice::DrawIndexedInstanced(UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation)
+{
+	DeviceContext->DrawIndexedInstanced(IndexCountPerInstance, InstanceCount, StartIndexLocation, BaseVertexLocation, StartInstanceLocation);
+	++DrawCallCount;
 	return S_OK;
 }
 

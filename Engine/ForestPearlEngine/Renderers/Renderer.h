@@ -171,7 +171,18 @@ class Renderer
 		void DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
-		//FPEffectRenderList로부터 현재 프레임의 Effect(빌보드) 렌더링 데이터를 받아, Material에 SetParameter로 즉시 반영한 뒤 그대로 Draw한다 (Immediate 방식)
+		//MVPConstBuffer(World/View/Proj 및 파생 행렬)를 계산하는 전용 함수. DrawMeshRenderItem이 하던 계산과 동일함(Scale*Rotation*Location)
+		RenderingData::MVPConstBuffer ComputeMVPConstBuffer(const FPMatrix& Location, const FPMatrix& Rotation, const FPMatrix& Scale, const RenderingData::CameraItem& CamItem);
+
+		//MeshRenderPass의 DrawMeshRenderItem과 동일한 구조이나, RenderItem 하나를 여러 Instance로 GPU Instancing Draw한다
+		//Instance별 데이터는 CPU에서 직접 Set하지 않고, 호출하는 쪽이 미리 만들어 넘긴 StructuredBuffer들을 그대로 받아 바인딩한다
+		//(FPAssetManager::MakeStructuredBuffer로 생성한 FPStructuredBufferData::ShaderResourceView)
+		//VSInstanceBufferSRVs/PSInstanceBufferSRVs : StructuredBuffer마다 (ShaderResourceView, Bind Slot)을 담아 배열로 넘김 - VS와 PS에 각각 따로 바인딩됨
+		//(현재 EffectRenderPass는 VS·PS 양쪽 모두에 MVPConstBuffer 배열(Slot 0)과 FXInstanceItem : Axis/Size/Color 배열(Slot 10) 2개를 넘김)
+		void DrawIndexedInstancedMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::vector<RenderingData::StructuredBufferBindingInfo>& VSInstanceBufferSRVs, const std::vector<RenderingData::StructuredBufferBindingInfo>& PSInstanceBufferSRVs, UINT InstanceCount, const std::string& DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false, bool bFlipCull = false, bool bClipPlaneEnabled = false, const FPVector4& ClipPlane = FPVector4(), const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1);
+
+		//FPEffectRenderList로부터 현재 프레임의 Effect(빌보드) 렌더링 데이터를 받아 View 기준(Back to Front)으로 정렬한 뒤,
+		//같은 Mesh/Material(EffectBatchingKey)이 연속으로 나오는 구간을 Instance Batching해서 DrawIndexedInstancedMeshRenderItem으로 한 번에 그린다
 		//Renderer는 EffectSystem의 내부 시뮬레이션 상태에 접근하지 않으며, FPEffectRenderData(값 복사본)만 처리한다.
 		void EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 

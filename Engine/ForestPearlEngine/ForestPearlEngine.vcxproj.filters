@@ -909,5 +909,8 @@
     <FxCompile Include="Assets\ShaderResource\FXParticleVertexShader.vsh">
       <Filter>Assets\ShaderResource\Common\FX</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DecalSceneDepthResolvePixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

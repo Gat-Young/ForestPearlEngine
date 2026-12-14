@@ -8,6 +8,7 @@
 #include <tuple>
 #include <array>
 #include <cstdint>
+#include <functional>
 
 //Project Setting
 struct FPGameSettingData
@@ -635,6 +636,12 @@ struct FPReflectionResourceInfo
 	FPTextureType TextureType = Texture2D;
 	unsigned int Slot = 0;
 	unsigned int BindCount = 1;
+
+	//Effect Instance Batching에서 같은 Texture를 쓰는지 비교하는 용도 (RenderingData::EffectBatchingKey)
+	bool operator==(const FPReflectionResourceInfo& Other) const
+	{
+		return Name == Other.Name && AssetName == Other.AssetName && TextureType == Other.TextureType && Slot == Other.Slot && BindCount == Other.BindCount;
+	}
 };
 
 struct FPReflectionSamplerInfo
@@ -643,6 +650,12 @@ struct FPReflectionSamplerInfo
 	std::string SamplerType = "Filter_Tri_Linear_Sampler_CLAMP";
 	unsigned int Slot = 0;
 	unsigned int BindCount = 1;
+
+	//Effect Instance Batching에서 같은 Sampler를 쓰는지 비교하는 용도 (RenderingData::EffectBatchingKey)
+	bool operator==(const FPReflectionSamplerInfo& Other) const
+	{
+		return Name == Other.Name && SamplerType == Other.SamplerType && Slot == Other.Slot && BindCount == Other.BindCount;
+	}
 };
 
 struct FPShaderReflectionData
@@ -737,6 +750,20 @@ struct FPIndexBufferData
 	unsigned long FaceCnt;
 	unsigned int Stride;
 	unsigned int Offset;
+};
+
+//StructuredBuffer 생성에 사용되는 정보 : Struct 하나의 크기와 버퍼가 담을 수 있는 전체 용량(원소 개수)을 기록
+struct StructuredBufferDataInfo
+{
+	uint32_t StructureByteStride = 0;	//Struct 하나의 크기 (Byte)
+	uint32_t ElementCount = 0;			//버퍼 전체 용량 (Struct 개수)
+};
+
+//StructuredBuffer 데이터 구조체 : 실제 GPU Buffer와 그에 대응하는 SRV
+struct FPStructuredBufferData
+{
+	void* Buffer = nullptr;
+	void* ShaderResourceView = nullptr;
 };
 
 struct FPActorData
@@ -1589,6 +1616,69 @@ namespace RenderingData
 		};
 	};
 
+	//GPU Instancing Draw(DrawIndexedInstancedMeshRenderItem)에 넘기는 StructuredBuffer 하나의 바인딩 정보
+	//ShaderResourceView를 Slot 위치에 VS·PS 양쪽으로 바인딩한다 (여러 개를 배열로 받아 한 번에 바인딩)
+	struct StructuredBufferBindingInfo
+	{
+		void* ShaderResourceView = nullptr;
+		unsigned int Slot = 0;
+	};
+
+	//FX Effect GPU Instancing용 Instance 데이터 : StructuredBuffer로 전달 (FXParticleVertexShader/FXParticlePixelShader의 FXInstanceItem과 레이아웃 일치)
+	//Instance별 MVPConstBuffer(World/View/Proj)는 이 구조체가 아니라 별개의 StructuredBuffer(MVPConstBuffer 배열, VS·PS 공통 t0)로 따로 전달됨 - 같은 SV_InstanceID로 짝을 맞춰 읽음
+	//Axis/Size/Color는 Material Parameter로 리플렉션하지 않고 이 구조체를 통해 직접 전달함 (VS·PS 공통 t10)
+	struct alignas(16) FXInstanceItem
+	{
+		FPVector4 Axis;		//xyz = 늘인 축 (월드, 정규화), w = 0 보통 빌보드 / 1 늘인 빌보드
+		FPVector4 Size;		//x = 가로(길이), y = 세로(폭), z = 화면 안 회전 (라디안), w = 미사용 Padding
+		FPVector4 Color;	//RGBA
+	};
+
+	//Effect Instance Batching Key : 같은 Mesh(NodeName)이고, Material 포인터가 아니라 Material 내부의 실제 렌더링 요소들
+	//(Shader / BlendState / Detail / TwoSided 등 상태값과 Texture/Sampler 목록)이 전부 같은 Effect인지 검증 (unordered_map Key로 사용)
+	//Material 포인터로만 비교하면, 서로 다른 Material 인스턴스가 내용이 완전히 같아도 Batching되지 못하는 문제가 있어 내용 비교로 검증함
+	struct EffectBatchingKey
+	{
+		std::string NodeName;
+		std::string VertexShaderPath;
+		std::string PixelShaderPath;
+		std::string BlendState;
+		FPMaterialDetail Detail = FPMaterialDetail::Opaque;
+		bool TwoSided = false;
+		bool bIsSky = false;
+		bool bUsePlanarForwardReflections = false;
+		std::vector<FPReflectionResourceInfo> Resources;	//Texture 목록이 달라지면 한 Draw Call로 묶일 수 없음
+		std::vector<FPReflectionSamplerInfo> Samplers;
+
+		bool operator==(const EffectBatchingKey& Other) const
+		{
+			return NodeName == Other.NodeName
+				&& VertexShaderPath == Other.VertexShaderPath
+				&& PixelShaderPath == Other.PixelShaderPath
+				&& BlendState == Other.BlendState
+				&& Detail == Other.Detail
+				&& TwoSided == Other.TwoSided
+				&& bIsSky == Other.bIsSky
+				&& bUsePlanarForwardReflections == Other.bUsePlanarForwardReflections
+				&& Resources == Other.Resources
+				&& Samplers == Other.Samplers;
+		}
+	};
+
+	//EffectBatchingKey를 unordered_map Key로 사용하기 위한 Hash
+	//Resources/Samplers까지 해시에 섞지 않아도, 다른 경우엔 operator==가 어차피 false를 반환하므로 정확성에는 문제 없음 (충돌만 조금 늘어남)
+	struct EffectBatchingKeyHash
+	{
+		size_t operator()(const EffectBatchingKey& Key) const
+		{
+			size_t Hash = std::hash<std::string>()(Key.NodeName);
+			Hash ^= (std::hash<std::string>()(Key.VertexShaderPath) << 1);
+			Hash ^= (std::hash<std::string>()(Key.PixelShaderPath) << 2);
+			Hash ^= (std::hash<std::string>()(Key.BlendState) << 3);
+			return Hash;
+		}
+	};
+
 }
 //Renderer에서 임시 문자열로 사용하던 기본(Built-In) 애셋 이름들을 모아둔 Namespace
 namespace FPDefaultAssetName
@@ -1633,6 +1723,13 @@ namespace FPDefaultAssetName
 
 	//Decal이 Scene Depth를 안전하게(MSAA 영향 없이) 읽을 수 있도록 미리 1-Sample로 Resolve해 두는 전용 RenderTarget
 	const static std::string RenderTarget_DecalSceneDepthResolve = "DecalSceneDepthResolve-RT-BuiltIn";
+
+	//StructuredBuffer (리소스 이름)
+	//FX Effect Instance Batching 전용 StructuredBuffer : Batch마다 내용을 다시 채워 같은 이름으로 재생성됨
+	//Axis/Size/Color(FXInstanceItem) 배열 : VS·PS 공통 t10
+	const static std::string StructuredBuffer_FXEffectInstance = "FXEffectInstanceBuffer-StructuredBuffer-BuiltIn";
+	//Instance별 MVPConstBuffer(World/View/Proj) 배열 : VS·PS 공통 t0 (FXEffectInstance와 별개 버퍼, 같은 SV_InstanceID로 짝을 맞춰 읽음)
+	const static std::string StructuredBuffer_FXEffectMVPCB = "FXEffectMVPCBBuffer-StructuredBuffer-BuiltIn";
 
 	//Mesh / VertexBuffer / IndexBuffer
 	const static std::string Mesh_Quad2D = "Quad2D";

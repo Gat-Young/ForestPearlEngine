@@ -358,7 +358,6 @@
     <None Include="Assets\Shader\DefaultOceanPixelShader.json" />
     <None Include="Assets\Shader\DefaultDecalVertexShader.json" />
     <None Include="Assets\Shader\DefaultDecalPixelShader.json" />
-    <None Include="Assets\Shader\DecalSceneDepthResolvePixelShader.json" />
     <None Include="Assets\Shader\NormalDebugPixelShader.json" />
     <None Include="Assets\Shader\NormalDebugVertexShader.json" />
     <None Include="Assets\Shader\IBLBRDFIntegrationPixelShader.json" />

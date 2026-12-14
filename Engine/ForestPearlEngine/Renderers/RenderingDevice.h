@@ -59,6 +59,9 @@ class RenderingDevice
 		DWORD dwAF = 8;				//Anisotropic Filter 배수. ( 최대 16 )
 		BOOL IsMipMap = TRUE;
 
+		//Frame당 DrawCall 횟수 : Draw/DrawIndexed/DrawInstanced가 호출될 때마다 1씩 증가, RenderTargetPresent에서 Log 후 0으로 초기화
+		unsigned int DrawCallCount = 0;
+
 		//D3D Feature Level 확인
 		D3D_FEATURE_LEVEL FeatureLevels[2] = {
 			D3D_FEATURE_LEVEL_11_1,
@@ -190,6 +193,7 @@ class RenderingDevice
 		HRESULT DrawIndexed(UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation);
 		//Normal이 사용
 		HRESULT DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation);
+		HRESULT DrawIndexedInstanced(UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation);
 
 		//Texture용
 		HRESULT CreateWICTextureFromFile(std::string& FilePath, void** TextureResourceView);
@@ -206,12 +210,18 @@ class RenderingDevice
 		HRESULT CreateTextureArray2D(UINT Width, UINT Height, UINT ArraySize, std::vector<void*>* TextureSources,std::vector<UINT>* SourceMipLevels,void* BaseDesc, void* BaseSRVDesc, UINT MinMiplevels, void** Texture2DArraySRV);
 
 		HRESULT PSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
+		HRESULT VSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
 
 		//VB 만들기
 		void* CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride);
 
 		//IB 만들기
 		void* CreateIndexBuffer(void* IndexData, UINT Size, UINT stride);
+
+		//StructuredBuffer 만들기 (BufferData가 nullptr이면 초기화 없이 생성)
+		HRESULT CreateStructuredBuffer(void* BufferData, UINT StructureByteStride, UINT ElementCount, void** OutBuffer);
+		//StructuredBuffer SRV 만들기
+		HRESULT CreateStructuredBufferSRV(void* InBuffer, UINT ElementCount, void** OutSRV);
 
 		//CB 만들기
 		HRESULT CreateVertexShaderConstBuffer(UINT Size);

@@ -1,0 +1,93 @@
+﻿#include "KMHud.h"
+#include "KMGameMode.h"
+#include "../Ship.h"
+#include "ForestPearlEngine/FPTextComponent.h"
+#include "ForestPearlEngine/FPWorld.h"
+#include "ForestPearlEngine/ForestPearlEngine.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include <tchar.h>
+
+namespace
+{
+	FPTextComponent* MakeText(bool* Active, int x, int y, FPVector4 Color)
+	{
+		FPTextComponent* T = new FPTextComponent();
+		T->SetTextData(Active, x, y, Color, _T(""));
+		return T;
+	}
+}
+
+void KMHud::Initialize()
+{
+	CameraInfoText = MakeText(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f });
+	PhaseText = MakeText(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f });
+	ResultTitle = MakeText(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
+	ResultScore = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
+	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
+}
+
+void KMHud::Tick(FPWorld* World)
+{
+	ShowCameraInfo(World);
+	ShowGameState(World);
+}
+
+void KMHud::ShowGameState(FPWorld* World)
+{
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(World->GetAuthGameMode());
+	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
+	if (Mode == nullptr || PlayerShip == nullptr)
+	{
+		return;
+	}
+
+	static const TCHAR* PHASE_NAME[] = { _T("로비 (Enter 시작)"), _T("출항"), _T("항해"), _T("적 출현"), _T("전투"), _T("결과 (Enter 로비로)"), _T("귀환") };
+	static const TCHAR* RESULT_NAME[] = { _T(""), _T("승리"), _T("패배"), _T("무승부") };
+	static_assert(sizeof(PHASE_NAME) / sizeof(PHASE_NAME[0]) == (int)EPhase::COUNT, "PHASE_NAME 줄 수 = EPhase 개수");
+
+	const KMGameState& S = Mode->GetState();
+	TCHAR text[128];
+	if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
+	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
+	PhaseText->SetTextData(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
+
+	bResultShow = (S.Phase == EPhase::Result);
+	if (!bResultShow)
+	{
+		return;
+	}
+
+	const KMPlayerState& P = PlayerShip->PlayerState;
+	float Acc = (P.Shots > 0) ? 100.0f * P.Hits / P.Shots : 0.0f;
+	int x = ForestPearlEngine::GetGameEngine().GetWidth() / 2 - 150;	// 화면 가운데쯤 : 보면서 조절
+	int y = ForestPearlEngine::GetGameEngine().GetHeight() / 3;
+	ResultTitle->SetTextData(&bResultShow, x, y, { 1.0f, 0.9f, 0.3f, 1.0f }, RESULT_NAME[(int)S.Result]);
+	_stprintf_s(text, _T("점수 %d"), P.Score);
+	ResultScore->SetTextData(&bResultShow, x, y + 20, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
+	_stprintf_s(text, _T("발사 %d   명중 %d   크리티컬 %d   명중률 %.0f%%"), P.Shots, P.Hits, P.CriticalHits, Acc);
+	ResultDetail->SetTextData(&bResultShow, x, y + 40, { 0.8f, 0.8f, 0.8f, 1.0f }, text);
+}
+
+void KMHud::ShowCameraInfo(FPWorld* World)
+{
+	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
+	if (PlayerShip == nullptr)
+	{
+		return;
+	}
+
+	// Arm · Pivot · Rotation = Camera.json 프리셋에 그대로 옮겨 적는 값. Turn = 화살표 · 마우스로 그 위에 더 돌린 양 (요, 피치)
+	FCameraPreset Cam = PlayerShip->GetCamera();
+	float TurnYaw, TurnPitch;
+	PlayerShip->GetCameraTurn(TurnYaw, TurnPitch);
+	FPVector3 ArmRot = PlayerShip->GetArmWorldRotation();	// 실제로 보는 방향 (월드)
+	TCHAR text[256];
+	_stprintf_s(text, _T("[%s] Arm=%.1f (min %.1f / max %.1f)   Pivot=(%.1f, %.1f, %.1f)   Rotation=(%.1f, %.1f, %.1f)   Turn=(%.1f, %.1f)   SpringArm=(%.1f, %.1f, %.1f)"),
+		(PlayerShip->CameraMode == ECameraMode::FirstPerson) ? _T("1인칭") : _T("3인칭"),
+		Cam.ArmLength, PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
+		Cam.Pivot.x, Cam.Pivot.y, Cam.Pivot.z,
+		Cam.Rotation.x, Cam.Rotation.y, Cam.Rotation.z,
+		TurnYaw, TurnPitch,
+		ArmRot.x, ArmRot.y, ArmRot.z);
+	CameraInfoText->SetTextData(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
+}

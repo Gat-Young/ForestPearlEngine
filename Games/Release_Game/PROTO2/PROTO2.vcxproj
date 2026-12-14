@@ -51,6 +51,10 @@
     <ClInclude Include="KMCannon\CameraShake.h" />
     <ClInclude Include="KMCannon\ShipBurn.h" />
     <ClInclude Include="KMCannon\ShipRock.h" />
+    <ClInclude Include="KMCannon\KMHud.h" />
+    <ClInclude Include="KMCannon\AimHud.h" />
+    <ClInclude Include="KMCannon\ScreenFire.h" />
+    <ClInclude Include="KMCannon\TargetFire.h" />
     <ClInclude Include="KMCannon\ShipWeapons.h" />
   </ItemGroup>
   <ItemGroup>
@@ -87,6 +91,10 @@
     <ClCompile Include="KMCannon\CameraShake.cpp" />
     <ClCompile Include="KMCannon\ShipBurn.cpp" />
     <ClCompile Include="KMCannon\ShipRock.cpp" />
+    <ClCompile Include="KMCannon\KMHud.cpp" />
+    <ClCompile Include="KMCannon\AimHud.cpp" />
+    <ClCompile Include="KMCannon\ScreenFire.cpp" />
+    <ClCompile Include="KMCannon\TargetFire.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\GameSetting\GameSetting.json" />
@@ -145,6 +153,7 @@
     <None Include="Assets\Texture\KM\FX\FX_Smoke_dds.json" />
     <None Include="Assets\Texture\KM\FX\FX_MuzzleFront_jpg.json" />
     <None Include="Assets\Texture\KM\FX\FX_MuzzleSide_jpg.json" />
+    <None Include="Assets\Texture\KM\UI\T_CircularProgress03_3_png.json" />
     <None Include="Assets\Model\KM\frigate\Cannon_Muzzles.json" />
   </ItemGroup>
   <ItemGroup>

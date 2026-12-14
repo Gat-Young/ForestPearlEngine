@@ -29,12 +29,13 @@ namespace
 		float Radius;		//반지름 (m) : Sphere_StaticMesh 크기 1 기준으로 스케일
 		FPVector4 Color;
 		float TrailStep;	//꼬리 퍼프 간격 (m), 0 = 꼬리 없음 (모양은 CannonFireFX.cpp 의 TRAIL 표)
+		float StraightRange;	//직선탄 사거리 (m) : 화면 중심 모드에서 이보다 가까우면 직선, 멀면 포트리스 방식. 넘게 날아가면 사라짐
 	};
 
 	//AmmoType 순서 그대로
 	const AmmoDesc AMMO[] =
 	{
-		{ 20.0f, 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f }, 0.4f },	//Round : 철구 (거무스름한 쇠)
+		{ 20.0f, 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f }, 0.4f, 40.0f },	//Round : 철구 (거무스름한 쇠)
 		//{ 18.0f, 0.12f, { 0.15f, 0.12f, 0.10f, 1.0f }, 1.0f },	//Chain : 사슬탄 (느림)
 		//{ 22.0f, 0.06f, { 0.30f, 0.30f, 0.32f, 1.0f }, 1.0f },	//Grape : 산탄 (작고 빠름)
 		//{ 16.0f, 0.18f, { 0.20f, 0.05f, 0.02f, 1.0f }, 1.0f },	//Shell : 작렬탄 (크고 붉음)
@@ -92,9 +93,10 @@ ShipModel* CannonBall::FindHitShip(const Ball& b)
 
 float CannonBall::GetSpeed(AmmoType Type) { return AMMO[(int)Type].Speed; }
 float CannonBall::GetGravity() { return GRAVITY; }
+float CannonBall::GetStraightRange(AmmoType Type) { return AMMO[(int)Type].StraightRange; }
 float CannonBall::GetWaterY() { return WATER_Y; }
 
-void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type)
+void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type, bool bStraight)
 {
 	const AmmoDesc& A = AMMO[(int)Type];
 
@@ -106,6 +108,7 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		b.Pos = Pos + Dir * A.Radius;		//포구 안쪽에서 생기지 않게 반지름만큼 앞
 		b.Vel = Dir * A.Speed;
 		b.Age = 0;
+		b.bStraight = bStraight;
 		b.TrailDist = 0;
 		b.bLive = true;
 
@@ -130,7 +133,7 @@ void CannonBall::Tick()
 		if (!b.bLive) continue;
 
 		b.Age += dTime;
-		b.Vel.y -= GRAVITY * dTime;
+		if (!b.bStraight) b.Vel.y -= GRAVITY * dTime;	//직선탄 = 중력 없음
 		b.Pos = b.Pos + b.Vel * dTime;
 
 		//배에 맞음 : 물 · 땅보다 먼저 봄 (배는 수면 위에 떠 있음)
@@ -154,7 +157,9 @@ void CannonBall::Tick()
 		float r = AMMO[(int)b.Type].Radius;
 		bool bGround = b.Pos.y - r <= GROUND_Y;
 		bool bWater = b.Pos.y - r <= WATER_Y;
-		if (bGround || bWater || b.Age > LIFE)	//사라짐 : 어디서 사라졌나 → 착탄 이펙트
+		const AmmoDesc& A = AMMO[(int)b.Type];
+		float Life = b.bStraight ? A.StraightRange / A.Speed : LIFE;	//직선탄 = 사거리만큼 날면 끝 (Air = 이펙트 없음)
+		if (bGround || bWater || b.Age > Life)	//사라짐 : 어디서 사라졌나 → 착탄 이펙트
 		{
 			SurfaceType s = SurfaceType::Air;
 			if (bGround && bWater) s = WATER_Y >= GROUND_Y ? SurfaceType::Water : SurfaceType::Ground;	//둘 다 = 더 높은 쪽에 먼저 닿음

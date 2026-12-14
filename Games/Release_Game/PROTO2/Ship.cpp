@@ -1,5 +1,7 @@
 ﻿#include "Ship.h"
 #include "KMCannon/ShipModel.h"
+#include "KMCannon/TargetFire.h"
+#include "KMCannon/ScreenFire.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAController.h"
@@ -517,6 +519,11 @@ FPVector3 Ship::GetLookTarget() const
 	return Cam + Forward.Normalize() * 1000.0f;
 }
 
+FPVector3 Ship::GetCameraLocation() const
+{
+	return PlayerCamera->GetComponentLocation();
+}
+
 FCameraPreset Ship::GetCamera() const
 {
 	return { SpringArm->TargetArmLength, CameraPivot->GetRelativeLocation(), SpringArm->GetRelativeTransform().Rotation };
@@ -565,7 +572,12 @@ void Ship::CannonInput(FInputValue Value)
 	int Count = 0;
 	if (Aim.FiresAtTarget() && IsKeyHeld(VK_SPACE))	//타겟 모드, 또는 혼합 모드 + 왼Shift
 	{
-		Count = (std::max)(0, Model->FireTarget(Aim.GetTarget()));
+		Count = (std::max)(0, TargetFire::Fire(*Model, Aim.GetTarget()));
+	}
+	else if (Aim.GetMode() == EFireMode::Screen && IsKeyHeld(VK_SPACE))	//화면 중심 : 직선탄 (사거리 밖 = 포트리스 방식) 1 문
+	{
+		FPVector3 Cam = GetCameraLocation();
+		Count = ScreenFire::Fire(*Model, Cam, (GetLookTarget() - Cam).Normalize());
 	}
 	else
 	{

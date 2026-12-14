@@ -1,6 +1,7 @@
 ﻿#include "PlayerAim.h"
 #include "../Ship.h"
 #include "ShipModel.h"
+#include "TargetFire.h"
 #include "CannonBall.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
@@ -172,7 +173,7 @@ void PlayerAim::UpdateArc(bool bShow, const std::vector<ShipModel*>& Enemies)
 	FPVector3 Target = GetTarget();
 	FPVector3 Pos = Owner->GetActorTransform().Location;	//시작 = 배 피벗 (실제 포탄은 각 포구에서 나감)
 	FPVector3 Vel;
-	if (!bShow || Model == nullptr || !Model->GetTargetArc(Pos, Target, Vel))	//뒤 (베럴) = 쏠 포 없음 → 안 그림
+	if (!bShow || Model == nullptr || !TargetFire::GetArc(*Model, Pos, Target, Vel))	//뒤 (베럴) = 쏠 포 없음 → 안 그림
 	{
 		for (FPStaticMeshComponent* d : ArcDots) d->SetActive(false);
 		return;

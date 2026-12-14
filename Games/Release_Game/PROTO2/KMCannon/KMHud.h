@@ -1,0 +1,26 @@
+﻿#pragma once
+
+class FPWorld;
+class FPTextComponent;
+
+//게임 HUD (조준 줄 · 크로스헤어는 AimHud)
+//  카메라 정보 줄 (y 15) · 상태 줄 (y 29) · 결과 화면 (결과 상태일 때만)
+//  UI 가 멤버로 들고 Initialize · Tick 에서 부름
+class KMHud
+{
+public:
+	void Initialize();
+	void Tick(FPWorld* World);
+
+private:
+	void ShowCameraInfo(FPWorld* World);	//카메라 조정값 (Camera.json 에 옮겨 적는 값)
+	void ShowGameState(FPWorld* World);		//상태 줄 + 결과 화면
+
+	bool AlwaysOn = true;
+	bool bResultShow = false;			//결과 상태일 때만
+	FPTextComponent* CameraInfoText = nullptr;	//스프링암 길이 + 회전 중심 위치
+	FPTextComponent* PhaseText = nullptr;		//상태 + 전투 남은 시간
+	FPTextComponent* ResultTitle = nullptr;		//승리 / 패배 / 무승부
+	FPTextComponent* ResultScore = nullptr;		//점수
+	FPTextComponent* ResultDetail = nullptr;	//쏜 수 · 맞힌 수 · 크리티컬 · 명중률
+};

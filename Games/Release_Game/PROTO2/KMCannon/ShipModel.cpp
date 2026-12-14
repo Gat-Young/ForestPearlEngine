@@ -17,6 +17,7 @@
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
 #include <algorithm>
+#include <cfloat>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -459,80 +460,52 @@ int ShipModel::FireAt(const FPVector3& Target, bool bLight)
 	return Count;
 }
 
-namespace
+//상자 기준으로 옮겨 축마다 들어가고 나오는 거리를 겹침 (slab). 옮겨도 From + Dir × t 의 t 는 그대로 = 월드 거리
+bool ShipModel::RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT)
 {
-	const float TARGET_SPREAD = 0.04f;	//타겟 모드 산포 : 거리 × 이 값 = 원 반지름 (30 m → 1.2 m)
+	if (!bShown || Variants.empty()) return false;
 
-	//Pos 에서 쏴서 Aim 에 떨어지는 방향 (낮은 쪽 포물선). 닿을 수 없으면 45° (가장 멀리)
-	FPVector3 BallisticDir(const FPVector3& Pos, const FPVector3& Aim, float V, float G)
+	FPVector3 S = GetActorTransform().Scale;
+	FPVector3 A = ToLocal(From), B = ToLocal(From + Dir);
+	A = FPVector3(A.x / S.x, A.y / S.y, A.z / S.z) - HitBox.Origin;
+	B = FPVector3(B.x / S.x, B.y / S.y, B.z / S.z) - HitBox.Origin;
+	const float O[3] = { A.x, A.y, A.z };
+	const float D[3] = { B.x - A.x, B.y - A.y, B.z - A.z };
+	const float E[3] = { HitBox.BoxExtent.x, HitBox.BoxExtent.y, HitBox.BoxExtent.z };
+
+	float tMin = 0.0f, tMax = FLT_MAX;
+	for (int i = 0; i < 3; i++)
 	{
-		FPVector3 H = Aim - Pos;	H.y = 0;
-		float X = H.Length(), Y = Aim.y - Pos.y;
-		if (X < 0.001f) return FPVector3(0, 1, 0);
-		float Disc = V * V * V * V - G * (G * X * X + 2.0f * Y * V * V);
-		float Ang = Disc < 0 ? 0.7854f : atanf((V * V - sqrtf(Disc)) / (G * X));
-		return H * (cosf(Ang) / X) + FPVector3(0, sinf(Ang), 0);
+		if (fabsf(D[i]) < 1e-6f)	//이 축과 나란함 : 상자 폭 밖이면 안 닿음
+		{
+			if (fabsf(O[i]) > E[i]) return false;
+			continue;
+		}
+		float t1 = (-E[i] - O[i]) / D[i], t2 = (E[i] - O[i]) / D[i];
+		if (t1 > t2) std::swap(t1, t2);
+		tMin = (std::max)(tMin, t1);
+		tMax = (std::min)(tMax, t2);
+		if (tMin > tMax) return false;
 	}
-
-	float Rand01() { return rand() / (float)RAND_MAX; }
-}
-
-int ShipModel::PickTargetMuzzles(const FPVector3& Target, std::vector<const Muzzle*>& Out)
-{
-	Out.clear();
-	if (Variants.empty()) return 0;
-	FPVector3 L = ToLocal(Target);
-	float Deg = fabsf(atan2f(L.x, L.z)) * 180.0f / 3.14159265f;
-	if (Deg > 135.0f) return -1;	//뒤 = 베럴 4개 (아직 없음)
-
-	bool bLeft = L.x < 0.0f;		//앞 타겟도 타겟이 있는 쪽 뱃전
-	for (const Muzzle& M : Cur().Muzzles)
-		if ((M.Pos.x < 0.0f) == bLeft) Out.push_back(&M);
-	if (Deg < 45.0f)
-	{
-		//앞 : 뱃머리(+z) 쪽 절반만
-		std::sort(Out.begin(), Out.end(), [](const Muzzle* a, const Muzzle* b) { return a->Pos.z > b->Pos.z; });
-		Out.resize((Out.size() + 1) / 2);
-	}
-	return (int)Out.size();
-}
-
-int ShipModel::CountTargetCannons(const FPVector3& Target)
-{
-	std::vector<const Muzzle*> Pick;
-	return PickTargetMuzzles(Target, Pick);
-}
-
-bool ShipModel::GetTargetArc(const FPVector3& From, const FPVector3& Target, FPVector3& OutVel)
-{
-	std::vector<const Muzzle*> Pick;
-	if (PickTargetMuzzles(Target, Pick) <= 0) return false;
-	float V = CannonBall::GetSpeed();
-	OutVel = BallisticDir(From, Target, V, CannonBall::GetGravity()) * V;
+	OutT = tMin;
 	return true;
 }
 
-int ShipModel::FireTarget(const FPVector3& Target, bool bLight)
+bool ShipModel::NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVector3& OutPos)
 {
-	std::vector<const Muzzle*> Pick;
-	int Count = PickTargetMuzzles(Target, Pick);
-	if (Count <= 0) return Count;
-
+	if (Variants.empty()) return false;
 	FTransform Ship = GetActorTransform();
-	float V = CannonBall::GetSpeed(), G = CannonBall::GetGravity();
-	for (const Muzzle* M : Pick)
+	float Best = FLT_MAX;
+	for (const Muzzle& M : Cur().Muzzles)
 	{
 		FPVector3 Pos, Dir;
-		MuzzleWorld(Ship, *M, Pos, Dir);
-
-		//산포 : 타겟 둘레 원 안 무작위 점
-		FPVector3 H = Target - Pos;	H.y = 0;
-		float R = H.Length() * TARGET_SPREAD * sqrtf(Rand01()), A = Rand01() * 6.2832f;
-		FPVector3 Aim = Target + FPVector3(cosf(A) * R, 0, sinf(A) * R);
-
-		Shoot(Pos, BallisticDir(Pos, Aim, V, G), bLight);
+		MuzzleWorld(Ship, M, Pos, Dir);
+		FPVector3 D = Pos - P;
+		if (RayDir != nullptr) D = D - *RayDir * (std::max)(0.0f, Dot(D, *RayDir));	//시선까지 수직 거리
+		float L = D.Length();
+		if (L < Best) { Best = L; OutPos = Pos; }
 	}
-	return Count;
+	return Best < FLT_MAX;
 }
 
 void ShipModel::GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight)
@@ -566,10 +539,10 @@ void ShipModel::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& 
 	OutDir = Rotate(Ship.QuaternionRotation * M.Rot, MUZZLE_FORWARD).Normalize();
 }
 
-void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight)
+void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight, bool bStraight)
 {
 	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir, bLight);	//섬광 + 연기 (+ 빛) : 선체 겉면에서. 포탄은 포구에서
-	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
+	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam, AmmoType::Round, bStraight);
 	if (MyTeam == ETeam::Enemy)	//적이 쏨 → 떨어질 자리에 빨간 원 (HitIndicator)
 	{
 		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->AddShot(Pos, Dir * CannonBall::GetSpeed());

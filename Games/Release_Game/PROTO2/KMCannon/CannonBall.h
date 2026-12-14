@@ -43,6 +43,7 @@ private:
 		float Age = 0;			//쏜 뒤 지난 시간 (초)
 		float TrailDist = 0;	//지난 꼬리 퍼프 뒤로 날아간 거리 (m)
 		bool  bLive = false;
+		bool  bStraight = false;	//직선탄 : 중력 없음
 	};
 
 	static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
@@ -59,8 +60,10 @@ public:
 	virtual void Tick() override;
 
 	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
-	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
+	//bStraight = 직선탄 (화면 중심 모드) : 중력 없이 곧게, 직선 사거리를 넘으면 사라짐
+	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round, bool bStraight = false);
 	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
 	static float GetGravity();
+	static float GetStraightRange(AmmoType Type = AmmoType::Round);	//직선탄 사거리 (m) : 화면 중심 모드가 직선 / 포트리스를 고름
 	static float GetWaterY();	//물 높이 : 착탄 예고 (HitIndicator) 가 같은 값으로 계산
 };

@@ -435,22 +435,10 @@ int ShipModel::Fire(API_KMCannon::ESide Side, bool bLight)
 	return Count;
 }
 
-int ShipModel::ChargeAt(const FPVector3& Target, float k)
+//발포 예고 빨간 빛 : 섬광 뜨는 자리 (선체 겉면)
+void ShipModel::ChargeGlow(const FPVector3& MuzzlePos, float k)
 {
-	if (Variants.empty() || FireFX == nullptr) return 0;
-	FTransform Ship = GetActorTransform();
-
-	int Count = 0;
-	for (const Muzzle& M : Cur().Muzzles)
-	{
-		FPVector3 Pos, Dir;
-		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;	//FireAt 과 같은 포만
-		FireFX->Charge(HullPoint(Pos), k);					//섬광 뜨는 자리 (선체 겉면)
-		if (MyTeam == ETeam::Enemy)							//떨어질 자리 원도 같이 커짐 (쏘면 AddShot 이 이어받음)
-			static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->Preview(Pos, Dir * CannonBall::GetSpeed(), k);
-		++Count;
-	}
-	return Count;
+	if (FireFX != nullptr) FireFX->Charge(HullPoint(MuzzlePos), k);
 }
 
 int ShipModel::FireAt(const FPVector3& Target, bool bLight)

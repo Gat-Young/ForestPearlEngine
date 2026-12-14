@@ -90,7 +90,6 @@ protected:
 
 	const Variant& Cur() const { return Variants[Current]; }
 	static void LoadMuzzles(const std::string& Id, Variant& Out);	//Model/KM/<id>/Cannon_Muzzles.json → Out.Muzzles · Out.FireArc
-	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
 	void LoadBuoyancyPoints();
 	void SelectVariant(int Index);				//보이는 메쉬 바꾸기 + 플레이어면 카메라 값
 
@@ -127,13 +126,14 @@ public:
 	//쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)
 	virtual int FireAt(const FPVector3& Target, bool bLight = false);		//Target 쪽을 볼 수 있는 포만 (수평 ±반각 + 경계 겹침). 0 = 그쪽에 포 없음
-	int ChargeAt(const FPVector3& Target, float k);	//발포 예고 : FireAt 으로 쏠 포마다 빨간 빛 (매 프레임, k = 0 → 1). 반환 = 포 수
 	bool RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT);	//광선 (Dir 정규화) 이 충돌 상자에 닿나. OutT = From 에서 거리 (m)
 	//포구 : 사격 방식 (TargetFire · ScreenFire) 이 포를 골라 쏠 때 씀
 	const std::vector<Muzzle>& GetMuzzles() const { static const std::vector<Muzzle> Empty; return Variants.empty() ? Empty : Cur().Muzzles; }	//지금 종류 포구 (모델 기준)
 	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
 	void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight, bool bStraight = false);	//포구 하나 : 이펙트 + 포탄 (bStraight = 직선탄)
 	bool NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVector3& OutPos);	//P 에 가장 가까운 포 (RayDir 있으면 P 에서 뻗은 시선에 가장 가까운 포)
+	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
+	void ChargeGlow(const FPVector3& MuzzlePos, float k);	//발포 예고 : 이 포 자리 선체 겉면이 빨개짐 (k = 0 → 1, 매 프레임)
 
 	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
 

@@ -1,5 +1,8 @@
 ﻿#pragma once
 
+#include "ChargeFire.h"
+#include <vector>
+
 class EnemyShip;
 class FPActor;
 
@@ -22,6 +25,7 @@ private:
 	EnemyShip* Owner = nullptr;		//이 AI 가 움직이는 배
 	float FireTimer = 0;			//다음 사격까지 남은 시간 (초)
 	float ChargeTime = -1;			//발포 예고 지난 시간 (초) : < 0 = 예고 중 아님
+	std::vector<ChargeFire::Shot> Shots;	//예고 시작에 정한 쏠 포 · 떨어질 자리 (예고 동안 그대로)
 
 	FPActor* Target = nullptr;	// 플레이어 = Ship (모델이 뭐든 상관없음)
 	FPActor* FindTarget() const;

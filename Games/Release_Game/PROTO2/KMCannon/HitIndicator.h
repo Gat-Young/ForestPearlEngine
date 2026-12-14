@@ -18,10 +18,9 @@ public:
 	virtual void Reset() override;
 
 	void AddShot(const FPVector3& Pos, const FPVector3& Vel);	//적이 쏜 순간 (ShipModel::Shoot) : 포구 위치 · 처음 속도 (월드)
-	void Preview(const FPVector3& Pos, const FPVector3& Vel, float k);	//발포 예고 중 매 프레임 (ShipModel::ChargeAt) : 같은 자리에 원이 k (0 → 1) 만큼 커짐. 안 부르면 사라짐
+	void Preview(const FPVector3& Spot, float k);	//발포 예고 중 매 프레임 (ChargeFire::Charge) : 정해 둔 착탄 자리 (수면) 에 원이 k (0 → 1) 만큼 커짐. 안 부르면 사라짐
 
 private:
-	static bool Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& OutPos, float& OutTime);	//수면에 닿는 자리 · 시간
 	void Submit(FPEffectRenderList& RenderList, const FPVector3& Pos, float Size, float Alpha);
 
 	struct PreviewMark { FPVector3 Pos; float k; };

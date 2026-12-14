@@ -65,5 +65,8 @@ public:
 	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
 	static float GetGravity();
 	static float GetStraightRange(AmmoType Type = AmmoType::Round);	//직선탄 사거리 (m) : 화면 중심 모드가 직선 / 포트리스를 고름
+	static float GetStraightSpeed(AmmoType Type = AmmoType::Round);	//직선탄 속도 (m/s) : 예측 사격 비행시간 계산용
 	static float GetWaterY();	//물 높이 : 착탄 예고 (HitIndicator) 가 같은 값으로 계산
+	static bool Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& OutPos, float& OutTime);	//Pos 에서 Vel 로 쏜 포탄이 수면에 닿는 자리 (y = 물 높이) · 시간
+	static FPVector3 ArcDir(const FPVector3& Pos, const FPVector3& Aim);	//Pos 에서 쏴서 Aim 에 떨어지는 발사 방향 (낮은 쪽 포물선). 닿을 수 없으면 45° (가장 멀리)
 };

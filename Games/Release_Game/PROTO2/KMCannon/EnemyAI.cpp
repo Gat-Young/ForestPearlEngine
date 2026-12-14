@@ -21,6 +21,7 @@ void EnemyAI::Restart()
 {
 	FireTimer = 1.0f + FIRE_INTERVAL * (rand() / (float)RAND_MAX);	//적 배끼리 첫 발 엇갈리게
 	ChargeTime = -1;
+	Shots.clear();
 }
 
 void EnemyAI::Tick(float dTime)
@@ -30,6 +31,7 @@ void EnemyAI::Tick(float dTime)
 	{
 		FireTimer += FIRE_INTERVAL;
 		ChargeTime = 0;					//예고 시작
+		Shots.clear();
 	}
 	if (ChargeTime < 0) return;
 
@@ -37,16 +39,23 @@ void EnemyAI::Tick(float dTime)
 	ShipModel* Model = Owner->GetModel();	//모델이 아직 안 붙음 (레벨에 짝 모델 없음) → 안 쏨
 	if (Target == nullptr || Model == nullptr) { ChargeTime = -1; return; }
 
-	//예고 : 쏠 포 자리가 서서히 빨개짐 → 다 차면 발사 (목표는 쏘는 순간 위치)
+	//예고 첫 프레임 : 플레이어 쪽을 보는 포마다 지금 포신 방향으로 떨어질 자리를 정해 둠 (예고 동안 원이 그 자리에 고정)
+	if (Shots.empty() && ChargeFire::Lock(*Model, Target->GetActorTransform().Location, Shots) == 0)
+	{
+		ChargeTime = -1;	//그쪽에 포 없음 → 이번엔 넘어감
+		return;
+	}
+
+	//예고 : 쏠 포 자리가 서서히 빨개지고 원이 커짐 → 다 차면 정해 둔 자리로 발사
 	ChargeTime += dTime;
-	FPVector3 Aim = Target->GetActorTransform().Location;
 	if (ChargeTime < CHARGE_TIME)
 	{
-		if (Model->ChargeAt(Aim, ChargeTime / CHARGE_TIME) == 0) ChargeTime = -1;	//그쪽에 포 없음 → 이번엔 넘어감
+		ChargeFire::Charge(*Model, Shots, ChargeTime / CHARGE_TIME);
 		return;
 	}
 	ChargeTime = -1;
-	Model->FireAt(Aim, false);
+	ChargeFire::Fire(*Model, Shots);
+	Shots.clear();
 }
 
 FPActor* EnemyAI::FindTarget() const

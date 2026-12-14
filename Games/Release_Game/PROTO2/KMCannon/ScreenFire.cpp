@@ -48,7 +48,7 @@ bool ScreenFire::Aim(ShipModel& Self, const FPVector3& CamPos, const FPVector3& 
 		const FPVector3 Hit = OutPoint;
 		for (int i = 0; i < LEAD_ITER; i++)
 		{
-			float t = (OutPoint - Pos).Length() / CannonBall::GetSpeed();
+			float t = (OutPoint - Pos).Length() / CannonBall::GetStraightSpeed();
 			OutPoint = Hit + HitShip->GetVelocity() * t;
 			Self.NearestMuzzle(OutPoint, nullptr, Pos);
 		}

@@ -15,6 +15,9 @@
 namespace
 {
 	const float CROSSHAIR_SIZE = 64.0f;	//크로스헤어 크기 (픽셀)
+	//크로스헤어 색 (R, G, B, A) : 흰 텍스처에 곱해짐
+	const FPVector4 CROSSHAIR_READY = { 1.0f, 0.55f, 0.1f, 1.0f };	//직선탄으로 쏠 수 있음 (사거리 안 목표) : 주황
+	const FPVector4 CROSSHAIR_OUT = { 1.0f, 0.95f, 0.2f, 1.0f };	//사거리 밖 · 목표 없음 (포트리스 방식) : 노랑
 }
 
 AimHud::~AimHud()
@@ -63,7 +66,9 @@ void AimHud::Tick(FPWorld* World)
 		float Dist = 0.0f;
 		bool bLead = false;
 		TCHAR text[128];
-		if (ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist, &bLead)) _stprintf_s(text, _T("조준 [화면]  Space → 직선 %.0fm%s"), Dist, bLead ? _T(" (예측)") : _T(""));
+		bool bReady = ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist, &bLead);
+		Crosshair->SetTintColor(bReady ? CROSSHAIR_READY : CROSSHAIR_OUT);
+		if (bReady) _stprintf_s(text, _T("조준 [화면]  Space → 직선 %.0fm%s"), Dist, bLead ? _T(" (예측)") : _T(""));
 		else _stprintf_s(text, _T("조준 [화면]  Space → 각도 발사 (사거리 밖)"));
 		AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
 		return;

@@ -8,7 +8,8 @@
 
 namespace
 {
-	const float MARK_SIZE = 6.0f;		//원 지름 (m)
+	const float SIZE_START = 3.0f;		//원 지름 (m) : 쏜 순간 → 도착 직전 SIZE_END 까지 커짐
+	const float SIZE_END = 6.0f;
 	const float ALPHA_START = 0.1f;		//쏜 순간 진하기 → 도착 직전 ALPHA_END 까지 진해짐
 	const float ALPHA_END = 0.5f;
 	const float MARK_LIFT = 0.05f;		//수면보다 이만큼 위 (같은 높이면 깜빡임)
@@ -21,34 +22,20 @@ void HitIndicator::Initialize()
 	Material = AssetManager->MakeMaterial("HitMark_Material");
 }
 
-//y(t) = Pos.y + Vel.y t − ½ G t² = 물 높이 → 큰 근 (떨어지는 쪽). CannonBall 과 같은 값이라 실제 착탄 자리와 같음
-bool HitIndicator::Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& OutPos, float& OutTime)
-{
-	float G = CannonBall::GetGravity();
-	float H = Pos.y - CannonBall::GetWaterY();
-	float D = Vel.y * Vel.y + 2.0f * G * H;
-	if (G <= 0 || D < 0) return false;
-	OutTime = (Vel.y + sqrtf(D)) / G;
-	if (OutTime <= 0) return false;
-	OutPos = FPVector3(Pos.x + Vel.x * OutTime, CannonBall::GetWaterY() + MARK_LIFT, Pos.z + Vel.z * OutTime);
-	return true;
-}
-
 void HitIndicator::AddShot(const FPVector3& Pos, const FPVector3& Vel)
 {
 	FPVector3 At; float t;
-	if (!Landing(Pos, Vel, At, t)) return;
+	if (!CannonBall::Landing(Pos, Vel, At, t)) return;
 	Mark& M = Marks[Next];
 	Next = (Next + 1) % MARK_MAX;
-	M.Pos = At;
+	M.Pos = At + FPVector3(0, MARK_LIFT, 0);
 	M.Time = 0;
 	M.Life = t;
 }
 
-void HitIndicator::Preview(const FPVector3& Pos, const FPVector3& Vel, float k)
+void HitIndicator::Preview(const FPVector3& Spot, float k)
 {
-	FPVector3 At; float t;
-	if (Landing(Pos, Vel, At, t)) Previews.push_back({ At, k });
+	Previews.push_back({ FPVector3(Spot.x, CannonBall::GetWaterY() + MARK_LIFT, Spot.z), k });
 }
 
 void HitIndicator::Update(float DeltaTime)
@@ -65,14 +52,15 @@ void HitIndicator::CollectRenderData(FPEffectRenderList& RenderList)
 {
 	if (Material != nullptr)
 	{
-		//예고 : 크기 0 → MARK_SIZE, 진하기는 쏜 순간 (ALPHA_START) 까지 → 쏘면 아래 원이 같은 자리 · 크기로 이어받음
+		//예고 : 크기 · 진하기 모두 0 → 쏜 순간 값 (SIZE_START · ALPHA_START) → 쏘면 아래 원이 같은 자리 · 크기로 이어받음
 		for (const PreviewMark& P : Previews)
-			Submit(RenderList, P.Pos, MARK_SIZE * P.k, ALPHA_START * P.k);
+			Submit(RenderList, P.Pos, SIZE_START * P.k, ALPHA_START * P.k);
 
 		for (const Mark& M : Marks)
 		{
 			if (M.Life <= 0) continue;
-			Submit(RenderList, M.Pos, MARK_SIZE, ALPHA_START + (ALPHA_END - ALPHA_START) * (M.Time / M.Life));
+			float r = M.Time / M.Life;	//비행 진행 (0 → 1)
+			Submit(RenderList, M.Pos, SIZE_START + (SIZE_END - SIZE_START) * r, ALPHA_START + (ALPHA_END - ALPHA_START) * r);
 		}
 	}
 	Previews.clear();

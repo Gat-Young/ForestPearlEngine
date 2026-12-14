@@ -5,7 +5,6 @@
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/InputValue.h"
-#include "DecalBoxGizmoComponent.h"
 
 void ADecal::Initialize()
 {
@@ -27,10 +26,6 @@ void ADecal::Initialize()
 	// Facing 0.5~0.9 구간에서 Fade 아웃시켜 바닥처럼 투영 방향과 마주보는 면에만 선명하게 나타나게 함
 	DecalComponent->SetProjectionAngleFade(0.5f, 0.9f);
 	DecalComponent->SetActive(true);
-
-	// [임시 디버그] Decal의 실제 투영 Box 범위를 노란 라인으로 표시
-	DebugBoxGizmo = new DecalBoxGizmoComponent(this, "DecalDebugBox_Mesh", DecalSize);
-	DebugBoxGizmo->SetupAttachment(DecalComponent);
 }
 
 void ADecal::BeginPlay()

@@ -67,7 +67,7 @@ class Renderer
 
 		//현재 장면 색상을 담고 있는 RenderTarget. GizmoRenderPass가 여기에 그리고 출력함.
 		//MeshRenderPass가 Mesh RT로 초기화하고, PostProcessRenderPass가 PostProcess RT로 바꿈.
-		std::string SceneRenderTarget = "MeshRenderPass-RT-BuiltIn";
+		std::string SceneRenderTarget = FPDefaultAssetName::RenderTarget_MeshRenderPass;
 
 		//Mesh Render Item
 		std::vector<RenderingData::MeshRenderItem> OpaqueRenderList;

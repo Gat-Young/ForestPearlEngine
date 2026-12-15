@@ -1720,6 +1720,8 @@ namespace FPDefaultAssetName
 
 	//RenderTarget
 	const static std::string RenderTarget_BRDFLUT = "BRDF_LUT";
+	const static std::string RenderTarget_MeshRenderPass = "MeshRenderPass-RT-BuiltIn";
+	const static std::string RenderTarget_PostProcessRenderPass = "PostProcessRenderPass-RT-BuiltIn";
 
 	//Decal이 Scene Depth를 안전하게(MSAA 영향 없이) 읽을 수 있도록 미리 1-Sample로 Resolve해 두는 전용 RenderTarget
 	const static std::string RenderTarget_DecalSceneDepthResolve = "DecalSceneDepthResolve-RT-BuiltIn";
@@ -1745,4 +1747,37 @@ namespace FPDefaultAssetName
 	const static std::string PixelShader_IBLIrradianceConvolution = "IBLIrradianceConvolutionPixelShader";
 	const static std::string PixelShader_IBLPrefilterConvolution = "IBLPrefilterConvolutionPixelShader";
 	const static std::string PixelShader_DecalSceneDepthResolve = "DecalSceneDepthResolvePixelShader";
+}
+
+//Renderer가 Device.SetCurrentRenderPass에 넘기는 디버그/프로파일링용 Pass 이름 (RenderDoc 등에서 구간을 구분하는 용도)
+namespace FPRenderPassName
+{
+	const static std::string Quad2DRenderPass = "Quad2DRenderPass";
+	const static std::string CascadeShadowMapMeshRenderPass = "CascadeShadowMapMeshRenderPass";
+	const static std::string PlanarReflectionRenderPass = "PlanarReflectionRenderPass";
+	const static std::string SceneCaptureRenderPass = "SceneCaptureRenderPass";
+	const static std::string EffectRenderPass = "EffectRenderPass";
+	const static std::string PreDepthStencilPass = "PreDepthStencilPass";
+	const static std::string CustomDepthStencilPass = "CustomDepthStencilPass";
+	const static std::string SkyBoxRenderPass = "SkyBoxRenderPass";
+	const static std::string OpaqueRenderPass = "OpaqueRenderPass";
+	const static std::string MaskedRenderPass = "MaskedRenderPass";
+	const static std::string TranslucentRenderPass = "TranslucentRenderPass";
+	const static std::string ResolveDecalSceneDepth = "ResolveDecalSceneDepth";
+	const static std::string DecalRenderPass = "DecalRenderPass";
+	const static std::string PlanarReflectionOpaqueRenderPass = "PlanarReflectionOpaqueRenderPass";
+	const static std::string PlanarReflectionMaskedRenderPass = "PlanarReflectionMaskedRenderPass";
+	const static std::string PlanarReflectionmTranslucentRenderPass = "PlanarReflectionmTranslucentRenderPass";
+	const static std::string PlanarReflectionOpaqueSceneCaptureRenderPass = "PlanarReflectionOpaqueSceneCaptureRenderPass";
+	const static std::string PlanarReflectionMaskedSceneCaptureRenderPass = "PlanarReflectionMaskedSceneCaptureRenderPass";
+	const static std::string PlanarReflectionmTranslucentSceneCaptureRenderPass = "PlanarReflectionmTranslucentSceneCaptureRenderPass";
+	const static std::string GizmoRenderPass = "GizmoRenderPass";
+	const static std::string OceanRenderPass = "OceanRenderPass";
+	const static std::string NormalRenderPass = "NormalRenderPass";
+	const static std::string ScreenSpaceCanvasRenderPass = "ScreenSpaceCanvasRenderPass";
+	const static std::string WorldSpaceWidgetRenderPass = "WorldSpaceWidgetRenderPass";
+	const static std::string BakeBRDFLUT = "BakeBRDFLUT";
+	const static std::string BakeIrradianceMap = "BakeIrradianceMap";
+	const static std::string BakePrefilteredMap = "BakePrefilteredMap";
+	const static std::string PostProcessRenderPass = "PostProcessRenderPass";
 }

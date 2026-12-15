@@ -26,6 +26,8 @@ void KMHud::Initialize()
 	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
 	ResultSave = MakeText(&bResultShow, 0, 0, { 0.6f, 1.0f, 1.0f, 1.0f });
 	ResultMessage = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 0.6f, 1.0f });
+	RankingTitle = MakeText(&bRankingShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
+	for (FPTextComponent*& T : RankingLines) T = MakeText(&bRankingShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
 }
 
 void KMHud::Tick(FPWorld* World)
@@ -54,6 +56,7 @@ void KMHud::ShowGameState(FPWorld* World)
 	PhaseText->SetTextData(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
 
 	bResultShow = (S.Phase == EPhase::Result);
+	bRankingShow = false;
 	if (!bResultShow)
 	{
 		return;
@@ -72,9 +75,17 @@ void KMHud::ShowGameState(FPWorld* World)
 	const ResultRecord& R = Mode->GetRecord();
 	if (R.IsOpen()) _stprintf_s(text, _T("기록 저장 - 번호 : [%s_]   (숫자 입력 · Enter 저장 · Esc 취소)"), R.GetNumber().c_str());
 	else if (R.IsSaved()) _stprintf_s(text, _T("기록 저장 완료"));
-	else            _stprintf_s(text, _T("R : 기록 저장"));
+	else            _stprintf_s(text, _T("R : 기록 저장   L : 랭킹"));
 	ResultSave->SetTextData(&bResultShow, x, y + 70, { 0.6f, 1.0f, 1.0f, 1.0f }, text);
 	ResultMessage->SetTextData(&bResultShow, x, y + 90, { 1.0f, 1.0f, 0.6f, 1.0f }, R.GetNotice());
+
+	//랭킹 (L) : 결과 아래에 1위부터. ponytail: 글자 줄, 이미지 UI 로 바꿀 때 R.GetRanking() 만 그리면 됨
+	bRankingShow = R.IsRankingOpen();
+	if (!bRankingShow) return;
+	RankingTitle->SetTextData(&bRankingShow, x, y + 120, { 1.0f, 0.9f, 0.3f, 1.0f }, _T("[랭킹]  (L · Esc 닫기)"));
+	const std::vector<std::wstring>& Lines = R.GetRanking();
+	for (int i = 0; i < ResultRecord::RANK_MAX; i++)
+		RankingLines[i]->SetTextData(&bRankingShow, x, y + 140 + i * 18, { 1.0f, 1.0f, 1.0f, 1.0f }, (i < (int)Lines.size()) ? Lines[i] : std::wstring());
 }
 
 void KMHud::ShowCameraInfo(FPWorld* World)

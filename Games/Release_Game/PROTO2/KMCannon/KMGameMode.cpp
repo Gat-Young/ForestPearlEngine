@@ -44,7 +44,7 @@ namespace
 
 		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, false  },	//P+6 Result        : 결과 화면, Enter → 로비로
 
-		{ 0.0f, EPhase::Lobby,         2, 1.0f,  0.0f, 0.0f, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = 로비
+		{ 1.0f, EPhase::Lobby,         2, 1.0f,  0.0f, 0.0f, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = 로비
 	};
 	static_assert(sizeof(PHASE) / sizeof(PHASE[0]) == (int)EPhase::COUNT, "PHASE 표 줄 수 = EPhase 개수");
 
@@ -110,7 +110,11 @@ void KMGameMode::SetPhase(EPhase P)
 
 	switch (P)
 	{
-	case EPhase::Lobby:				//배는 지금 자리 그대로 (상태가 바뀌어도 위치는 안 되돌림. 처음 자리 = F9)
+	case EPhase::ResultToLobby:		//귀환 시작 = 배를 처음 자리로 (카메라 이동은 새 자리에서 이어짐)
+		Player->ResetShipToStart();
+		break;
+	case EPhase::Lobby:				//배 처음 자리 (P+1 로 바로 와도). 카메라까지 처음으로 = F9
+		Player->ResetShipToStart();
 		Player->PlayerState = {};
 		State.Result = EResult::None;
 		break;

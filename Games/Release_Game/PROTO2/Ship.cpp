@@ -39,12 +39,21 @@ void Ship::ResetView(FInputValue Value)
 	ResetToStart();
 }
 
-void Ship::ResetToStart()
+void Ship::ResetShipToStart()
 {
-	// 배의 처음 위치·회전·크기 복원
+	// 배의 처음 위치·회전·크기 복원 (카메라 배치는 그대로)
 	SetActorLocation(InitialShipTransform.Location);
 	SetActorRotation(InitialShipTransform.Rotation);
 	SetActorScale3D(InitialShipTransform.Scale);
+	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
+	ShipRoll = 0.0f;
+	ShipPitch = 0.0f;
+	Buoyancy.ResetMotion();
+}
+
+void Ship::ResetToStart()
+{
+	ResetShipToStart();
 
 	// 카메라의 처음 상대 배치와 거리 복원
 	CameraPivot->SetRelativeLocation(InitialPivotLocation);
@@ -55,10 +64,7 @@ void Ship::ResetToStart()
 	CameraMode = ECameraMode::FirstPerson;	// 처음 배치 = 3인칭
 
 	ClearCameraTurn();
-	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
-	ShipRoll = 0.0f;
-	ShipPitch = 0.0f;
-	Buoyancy.ResetMotion();
+	FollowShipYaw(0.0f, true);	// 카메라 회전을 지웠으니 다시 배 방향으로
 }
 
 // 카메라 요를 배 요 쪽으로 늦게 따라가게 (화살표 회전량 CameraYawOffset 은 그대로 위에 얹힘)

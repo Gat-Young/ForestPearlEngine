@@ -77,6 +77,7 @@ public:
 	FPCameraComponent* GetPlayerCamera() const { return PlayerCamera; }
 	void ResetView(FInputValue Value);		// F9 → ResetToStart
 	void ResetToStart();					// 배 · 카메라 처음 상태
+	void ResetShipToStart();				// 배만 처음 위치 · 회전 (로비로 돌아갈 때, 카메라는 그대로)
 	void ClearCameraTurn();					// 화살표 로 돌린 회전 취소
 	void GetCameraTurn(float& Yaw, float& Pitch) const { Yaw = CameraYawOffset; Pitch = CameraPitchOffset; }
 	void SetCameraTurn(float Yaw, float Pitch);	// 화살표 회전량을 이 값으로

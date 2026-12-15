@@ -25,6 +25,7 @@
     <ClInclude Include="AFreeCam.h" />
     <ClInclude Include="ACube.h" />
     <ClInclude Include="ACubeFieldMesh.h" />
+    <ClInclude Include="AReflectionFloor.h" />
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameMode.h" />
     <ClInclude Include="CannonFireFX.h" />
@@ -37,6 +38,7 @@
     <ClCompile Include="AFreeCam.cpp" />
     <ClCompile Include="ACube.cpp" />
     <ClCompile Include="ACubeFieldMesh.cpp" />
+    <ClCompile Include="AReflectionFloor.cpp" />
     <ClCompile Include="GameController.cpp" />
     <ClCompile Include="GameMode.cpp" />
     <ClCompile Include="GameProjectLoader.cpp" />
@@ -49,6 +51,9 @@
     <None Include="Assets\StaticMesh\CubeField169_StaticMesh.json" />
     <None Include="Assets\Model\CubeField169.fbx" />
     <None Include="Assets\Material\CubeField_Red_Material.json" />
+    <None Include="Assets\RenderTarget\ReflectionFloor_RenderTarget.json" />
+    <None Include="Assets\DepthStencil\ReflectionFloor_DepthStencil.json" />
+    <None Include="Assets\Material\ReflectionFloor_Material.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />

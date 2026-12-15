@@ -1,0 +1,5 @@
+{
+  "Name": "DefaultShadowVertexShader",
+  "Path": "DefaultShadowVertexShader.vso",
+  "InputLayout": "ShadowPosition"
+}

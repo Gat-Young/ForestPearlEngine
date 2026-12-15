@@ -120,6 +120,32 @@ float3 FresnelSchlickRoughness(float CosTheta, float3 F0, float Roughness)
     return F0 + (MaxTerm - F0) * pow(clamp(1.0f - CosTheta, 0.0f, 1.0f), 5.0f);
 }
 
+//Specular IBL만 분리 계산 (CalculateIBL의 스펙큘러 항과 동일한 공식).
+//PBRSurfaceData가 없는 곳(예 : Planar Reflection에서 반사 RenderTarget 캡처 범위를 벗어난 픽셀의 대체용)에서도
+//N, V, Roughness, F0만 있으면 바로 쓸 수 있도록 CalculateIBL에서 분리해 둔다
+//N, V는 World Space로 주어줘야함
+float3 CalculateSpecularIBL(float3 N, float3 V, float Roughness, float3 F0)
+{
+    Roughness = clamp(Roughness, 0.045f, 1.0f);
+
+    N = normalize(N);
+    V = normalize(V);
+
+    float NdotV = clamp(dot(N, V), 0.0f, 1.0f);
+
+    float3 R = reflect(-V, N);
+    float MipLevel = Roughness * (IBL_PREFILTER_MIP_COUNT - 1);
+    float3 Prefiltered = PrefilteredMap.SampleLevel(IBLSampler, DirectionToEquirectUV(R), MipLevel).rgb;
+
+    float2 EnvBRDF = BRDF_LUT.Sample(BRDFLUTSampler, float2(NdotV, Roughness)).rg;
+
+    //Specular IBL : 기존 UE 방식 F90 근사 Split-Sum (CalculateIBL과 동일한 공식)
+    float F90 = saturate(50.0f * F0.g);
+    float3 SpecularFactor = F0 * EnvBRDF.x + F90 * EnvBRDF.y;
+
+    return Prefiltered * SpecularFactor;
+}
+
 //////////////////////////////////////////////////////////////////////////////
 //
 // 런타임 IBL 합성
@@ -142,19 +168,8 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
     float3 Irradiance = IrradianceMap.Sample(IBLSampler, DirectionToEquirectUV(N)).rgb;
     float3 Diffuse = Irradiance * Albedo;
 
-    //스펙큘러 IBL : 반사 방향으로 PrefilteredMap을 Roughness에 맞는 밉에서 샘플 + BRDF_LUT로 Split-Sum
-    float3 R = reflect(-V, N);
-    float MipLevel = Roughness * (IBL_PREFILTER_MIP_COUNT - 1);
-    float3 Prefiltered = PrefilteredMap.SampleLevel(IBLSampler, DirectionToEquirectUV(R), MipLevel).rgb;
-
+    //스펙큘러 IBL : CalculateSpecularIBL로 분리된 동일 공식을 그대로 사용
     float3 F = FresnelSchlickRoughness(NdotV, F0, Roughness);
-
-    float2 EnvBRDF = BRDF_LUT.Sample(BRDFLUTSampler, float2(NdotV, Roughness)).rg;
-
-    //Specular IBL : 기존 UE 방식 F90 근사 Split-Sum (주석 처리) -> Roughness-aware Schlick Fresnel(F)로 교체
-    float F90 = saturate(50.0f * F0.g);
-    float3 SpecularFactor = F0 * EnvBRDF.x + F90 * EnvBRDF.y;
-    //float3 SpecularFactor = F * EnvBRDF.x + EnvBRDF.y;
 
     //Diffuse IBL 에너지 분배 : FresnelSchlickRoughness(F)로 kS/kD를 구함
     float3 kS = saturate(F);
@@ -163,7 +178,7 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
 
     float3 DiffuseLighting = Irradiance * Albedo * kD;
 
-    float3 SpecularLighting = Prefiltered * SpecularFactor;
+    float3 SpecularLighting = CalculateSpecularIBL(N, V, Roughness, F0);
 
     float3 Ambient = (DiffuseLighting + SpecularLighting) * AO;
     

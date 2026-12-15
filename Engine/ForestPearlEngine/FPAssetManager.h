@@ -36,6 +36,7 @@ private:
 	std::unordered_map<std::string, FPStaticMeshData> LoadedStaticMeshData;
 	std::unordered_map<std::string, FPVertexShaderData> LoadedVertexShaderData;
 	std::unordered_map<std::string, FPPixelShaderData> LoadedPixelShaderData;
+	std::unordered_map<std::string, FPGeometryShaderInfo> LoadedGeometryShaderInfo;
 	std::unordered_map<std::string, FPMeshData> LoadedMeshData;
 	std::unordered_map<std::string, FPMeshData> LoadedOceanMeshData;
 	std::unordered_map<std::string, std::vector<FPActorData> > LevelData;
@@ -52,6 +53,7 @@ private:
 	//Shader
 	std::unordered_map<std::string, std::tuple<void*, void*, void*> > VertexShaderData;
 	std::unordered_map<std::string, std::pair<void*, void*> > PixelShaderData;
+	std::unordered_map<std::string, std::pair<void*, void*> > GeometryShaderData;
 
 	//Texture
 	std::unordered_map<std::string, FPTextureData> TextureData;
@@ -150,6 +152,7 @@ public:
 	//Shader 생성
 	void MakeVertexShader(FPVertexShaderData& VertexShaderData);
 	void MakePixelShader(FPPixelShaderData& PixelShaderData);
+	void MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo);
 
 	//FBX Load
 	void LoadFbxData(FPStaticMeshData& StaticMeshData);
@@ -452,4 +455,16 @@ public:
 	void AddPixelShader(const std::string& ShaderName, void* PixelShader, void* PSCode);
 	//PixelShader, PSCode
 	std::pair<void*, void*> GetPixelShader(const std::string& ShaderName);
+
+	//Geometry (Cascade Shadow Map Layered Rendering 전용)
+	FPGeometryShaderInfo& GetGeometryShaderInfo(const std::string& GeometryShaderName);
+	void AddGeometryShaderInfo(const std::string& GeometryShaderName, FPGeometryShaderInfo& GeometryShaderInfo);
+	bool HasGeometryShaderInfo(const std::string& GeometryShaderName);
+
+	//Shader 객체 생성
+	bool HasGeometryShader(const std::string& ShaderName);
+	void AddGeometryShader(const std::string& ShaderName, void* GeometryShader, void* GSCode);
+	//GeometryShader, GSCode
+	std::pair<void*, void*> GetGeometryShader(const std::string& ShaderName);
+	void ReleaseGeometryShader(const std::string& ShaderName);
 };

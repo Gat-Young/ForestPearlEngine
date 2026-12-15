@@ -71,6 +71,7 @@ void KMHud::ShowGameState(FPWorld* World)
 
 	const ResultRecord& R = Mode->GetRecord();
 	if (R.IsOpen()) _stprintf_s(text, _T("기록 저장 - 번호 : [%s_]   (숫자 입력 · Enter 저장 · Esc 취소)"), R.GetNumber().c_str());
+	else if (R.IsSaved()) _stprintf_s(text, _T("기록 저장 완료"));
 	else            _stprintf_s(text, _T("R : 기록 저장"));
 	ResultSave->SetTextData(&bResultShow, x, y + 70, { 0.6f, 1.0f, 1.0f, 1.0f }, text);
 	ResultMessage->SetTextData(&bResultShow, x, y + 90, { 1.0f, 1.0f, 0.6f, 1.0f }, R.GetNotice());

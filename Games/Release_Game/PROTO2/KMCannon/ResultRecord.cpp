@@ -40,13 +40,15 @@ void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
 	if (State.Phase != EPhase::Result)	//결과 화면을 벗어나면 정리
 	{
 		bOpen = false;
+		bSaved = false;
 		Message.clear();
 		return;
 	}
 
 	if (!bOpen)
 	{
-		if (bR) { bOpen = true; Number.clear(); Message.clear(); }
+		if (bR && bSaved) Message = L"이번 결과는 이미 저장했습니다";
+		else if (bR) { bOpen = true; Number.clear(); Message.clear(); }
 		return;
 	}
 
@@ -58,7 +60,8 @@ void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
 	if (Number.empty()) { Message = L"번호를 입력하세요"; return; }
 	bOpen = false;
 	bWaitEnterUp = true;
-	if (!Save(State, Player)) Message = L"저장 실패 : Saved 폴더에 쓸 수 없음";
+	bSaved = Save(State, Player);
+	if (!bSaved) Message = L"저장 실패 : Saved 폴더에 쓸 수 없음";
 }
 
 bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
@@ -66,7 +69,7 @@ bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
 	namespace fs = std::filesystem;
 	wchar_t Exe[MAX_PATH] = {};
 	GetModuleFileNameW(nullptr, Exe, MAX_PATH);
-	fs::path Dir = fs::path(Exe).parent_path() / "Saved";	//실행 파일 옆 Saved 폴더
+	fs::path Dir = fs::path(Exe).parent_path().parent_path().parent_path() / "Saved";	//x64/Debug(Release)/Runner.exe 기준 두 단계 위 = ForestPearlEngine/Saved
 	std::error_code ec;
 	fs::create_directories(Dir, ec);
 	fs::path File = Dir / "KM_Records.csv";

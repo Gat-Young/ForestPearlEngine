@@ -56,6 +56,11 @@ void GameController::BeginPlay()
 
 	// 레벨에 한 개 놓인 발사 이펙트 액터를 미리 찾아 캐시
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
+
+	// 시작 시 bReflectionOn 상태(기본 Off)를 반사 평면에 적용
+	std::vector<FPActor*> ReflectionFloors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AReflectionFloor", ReflectionFloors);
+	for (FPActor* Actor : ReflectionFloors) static_cast<AReflectionFloor*>(Actor)->SetReflectionActive(bReflectionOn);
 }
 
 void GameController::Tick()

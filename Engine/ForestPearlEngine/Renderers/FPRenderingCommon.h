@@ -377,7 +377,13 @@ struct FPDepthStencilArrayInfo
 struct FPDepthStencilArrayData
 {
 	void* Texture = nullptr;
+
+	//Cascade별 개별 DSV (기존 PerCascade Rendering 및 디버깅용으로 유지)
 	std::vector<void*> DepthStencilView;
+
+	//전체 Array Slice를 한 번에 포함하는 DSV (Layered Rendering Binding용)
+	void* ArrayDepthStencilView = nullptr;
+
 	void* ShaderResourceView = nullptr;
 	void* StencilShaderResourceView = nullptr;
 };
@@ -725,6 +731,14 @@ struct FPVertexShaderData
 
 //PixelShader 데이터 구조체
 struct FPPixelShaderData
+{
+	std::string Name;
+	std::string Path;
+	AssetOwner Owner;
+};
+
+//GeometryShader 데이터 구조체 (모든 Geometry Shader 공통. Cascade Count별 Variant는 Name으로 구분해 RenderPass에서 선택)
+struct FPGeometryShaderInfo
 {
 	std::string Name;
 	std::string Path;
@@ -1330,6 +1344,23 @@ namespace RenderingData
 		FPVector4 LightDirectionView;                   //Slope-Scaled Bias 계산용 View Space 빛 방향 (xyz만 사용)
 	};
 
+	//DefaultShadowVertexShader.vsh의 ShadowObjectConstBuffer(register b0, VS)와 1:1 대응되는 구조체
+	struct alignas(16) FPShadowObjectConstBuffer
+	{
+		FPMatrix WorldMatrix;
+	};
+	static_assert(sizeof(FPShadowObjectConstBuffer) == 64, "FPShadowObjectConstBuffer 크기가 HLSL ShadowObjectConstBuffer(WorldMatrix 64B)와 일치해야 함");
+
+	//DefaultShadowGeometryShader.gsh의 ShadowCascadeConstBuffer(register b0, GS)와 1:1 대응되는 구조체
+	struct alignas(16) FPShadowCascadeConstBuffer
+	{
+		FPMatrix LightViewProj[Cascade_MAX];
+
+		unsigned int CascadeCount;
+		float Padding[3];
+	};
+	static_assert(sizeof(FPShadowCascadeConstBuffer) == 528, "FPShadowCascadeConstBuffer 크기가 HLSL ShadowCascadeConstBuffer(LightViewProj 512B + CascadeCount 4B + Padding 12B)와 일치해야 함");
+
 	constexpr unsigned int Light_MAX = 64;
 
 	struct alignas(16) LightDataItem
@@ -1740,6 +1771,10 @@ namespace FPDefaultAssetName
 
 	//VertexShader
 	const static std::string VertexShader_DefaultQuad2D = "DefaultQuad2DVertexShader";
+	const static std::string VertexShader_DefaultShadow = "DefaultShadowVertexShader";
+
+	//GeometryShader (Cascade Shadow Map Layered Rendering 전용. CascadeCount별 Variant Asset Name Prefix, 실제 이름은 Prefix + CascadeCount)
+	const static std::string GeometryShader_ShadowCascadePrefix = "DefaultShadowCascadeGS";
 
 	//PixelShader
 	const static std::string PixelShader_DefaultQuad2D = "DefaultQuad2DPixelShader";

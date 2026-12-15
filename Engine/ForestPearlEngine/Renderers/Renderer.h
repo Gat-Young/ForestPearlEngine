@@ -219,7 +219,13 @@ class Renderer
 
 		void ClearCascadeShadowMaps();
 
-		void CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& ShadowCamItem, FPAssetManager* AssetManager);
+		void CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& ShadowCamItem, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeCB, FPAssetManager* AssetManager);
+
+		//Cascade Shadow Map 전용 Draw 함수 (Layered Rendering). 일반 DrawMeshRenderItem과 달리
+		//Position Vertex Buffer만 사용하고, Material/Light/IBL/CascadeShadowMap SRV 등은 전혀 Binding하지 않는다.
+		//ShadowGeometryShaderName : CascadeCount에 맞는 Variant Asset Name(RenderPass가 CascadeCount로부터 선택해 넘김)
+		//ShadowCascadeItem : 해당 Light의 Cascade별 LightViewProj(GS b0)
+		void DrawShadowMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager);
 
 		//RenderItem의 Bounding Sphere 중심과 CamItem의 월드 위치 사이의 거리 계산
 		float CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem);
@@ -265,7 +271,8 @@ class Renderer
 
 		void MeshRenderPass();
 
-		void CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, unsigned int CascadeIndex, const FPMatrix& LightVP, const FPVector3& LightPosition);
+		//Light 하나당 1회 호출 (Layered Rendering: 모든 Cascade Slice를 한 번에 Depth-only 렌더링)
+		void CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeCB, const FPVector3& RepresentativeLightPosition);
 
 		void PostProcessRenderPass();
 

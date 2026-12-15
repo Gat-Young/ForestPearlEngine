@@ -31,6 +31,7 @@ RenderingDevice::RenderingDevice()
 	//상수 버퍼를 담을 공간의 크기를 MAX_BufferSize로 설정
 	VertexShaderConstBuffer.resize(MAX_BufferSize);
 	PixelShaderConstBuffer.resize(MAX_BufferSize);
+	GeometryShaderConstBuffer.resize(MAX_BufferSize);
 }
 
 DXGI_FORMAT RenderingDevice::FPRenderTargetFormatToDXGI_FORMAT(FPRenderTargetFormat& RenderTargetFormat)
@@ -875,6 +876,39 @@ HRESULT RenderingDevice::CreateDepthStencilArrayViews(FPDepthStencilFormat& Dept
 	return hr;
 }
 
+//전체 Cascade Slice를 포함하는 DSV 1개 생성 (Directional Light당 1회만 Binding하는 Layered Rendering용. Cascade별 개별 DSV는 CreateDepthStencilArrayViews가 그대로 생성)
+HRESULT RenderingDevice::CreateDepthStencilArrayView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSView)
+{
+	HRESULT hr = S_OK;
+
+	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
+
+	D3D11_DEPTH_STENCIL_VIEW_DESC DSVDesc = {};
+	DSVDesc.Format = FPDepthStencilFormatToDXGI_FORMAT(DepthStencilFormat);
+	DSVDesc.Flags = 0;
+
+	if (MSAA > 1)
+	{
+		DSVDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2DMSARRAY;
+		DSVDesc.Texture2DMSArray.FirstArraySlice = 0;
+		DSVDesc.Texture2DMSArray.ArraySize = ArraySize;
+	}
+	else
+	{
+		DSVDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2DARRAY;
+		DSVDesc.Texture2DArray.MipSlice = 0;
+		DSVDesc.Texture2DArray.FirstArraySlice = 0;
+		DSVDesc.Texture2DArray.ArraySize = ArraySize;
+	}
+
+	ID3D11DepthStencilView* DSV;
+	hr = Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV);
+	if (FAILED(hr)) { std::cout << "DepthStencil Array(전체 Slice) DSV Create Fail!" << "\n"; return hr; }
+
+	*OutDSView = DSV;
+	return hr;
+}
+
 HRESULT RenderingDevice::CreateDepthStencilArraySRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSSRView)
 {
 	HRESULT hr = S_OK;
@@ -1263,6 +1297,17 @@ HRESULT RenderingDevice::CreatePixelShaderConstBuffer(UINT Size)
 	return hr;
 }
 
+HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
+{
+	HRESULT hr = S_OK;
+	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
+	{
+		hr = CreateConstBuffer(Size, &ConstBuffer);
+	}
+
+	return hr;
+}
+
 int RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer)
 {
 	HRESULT hr = S_OK;
@@ -1297,6 +1342,13 @@ HRESULT RenderingDevice::PSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 {
 	HRESULT hr = S_OK;
 	DeviceContext->PSSetConstantBuffers(StartSlot, NumBuffers, &PixelShaderConstBuffer[StartSlot]);
+	return hr;
+}
+
+HRESULT RenderingDevice::GSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
+{
+	HRESULT hr = S_OK;
+	DeviceContext->GSSetConstantBuffers(StartSlot, NumBuffers, &GeometryShaderConstBuffer[StartSlot]);
 	return hr;
 }
 
@@ -1350,6 +1402,31 @@ HRESULT RenderingDevice::UpdatePixelShaderSubresource(UINT Slot, const uint8_t* 
 	DeviceContext->Unmap(PixelShaderConstBuffer[Slot], 0);
 
 	//DeviceContext->UpdateSubresource(PixelShaderConstBuffer[Slot], DstSubresource, nullptr, pSrcData, SrcRowPitch, SrcDepthPitch);
+	return hr;
+}
+
+HRESULT RenderingDevice::UpdateGeometryShaderConstantBuffer(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size)
+{
+	assert(pSrcData != nullptr);
+	assert(GeometryShaderConstBuffer[Slot] != nullptr);
+
+	HRESULT hr = S_OK;
+	//memcpy 형식으로 변경 (고정 크기 상수 버퍼에 대해서 상수 버퍼보다 크기가 작은 가변 크기 사용자 상수 버퍼를 대응하기 위해)
+	D3D11_MAPPED_SUBRESOURCE Mapped{};
+
+	hr = DeviceContext->Map(GeometryShaderConstBuffer[Slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
+
+	if (FAILED(hr))
+	{
+		return hr;
+	}
+
+	assert(Mapped.pData != nullptr);
+
+	memcpy(Mapped.pData, (pSrcData + Offset), Size);
+
+	DeviceContext->Unmap(GeometryShaderConstBuffer[Slot], 0);
+
 	return hr;
 }
 
@@ -1676,6 +1753,14 @@ HRESULT RenderingDevice::PSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamp
 	return S_OK;
 }
 
+HRESULT RenderingDevice::GSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamplerState)
+{
+	ID3D11SamplerState* pSamplerState = static_cast<ID3D11SamplerState*>(InSamplerState);
+	ID3D11SamplerState* const* ppSamplerState = &pSamplerState;
+	DeviceContext->GSSetSamplers(Slot, NumSamplers, ppSamplerState);
+	return S_OK;
+}
+
 ///////////////////////////////////
 //
 // 블렌드 상태 객체 생성
@@ -1926,6 +2011,30 @@ void RenderingDevice::PSSetShader(void* PS)
 {
 	ID3D11PixelShader* pPS = static_cast<ID3D11PixelShader*>(PS);
 	DeviceContext->PSSetShader(pPS, nullptr, 0);
+}
+
+void RenderingDevice::GSSetShader(void* GS)
+{
+	ID3D11GeometryShader* pGS = static_cast<ID3D11GeometryShader*>(GS);
+	DeviceContext->GSSetShader(pGS, nullptr, 0);
+}
+
+//Geometry Shader는 Cascade Shadow Map Rendering 전용이므로, 사용이 끝나면 반드시 nullptr로 Binding을 해제해 다른 RenderPass의 Pipeline State에 남지 않도록 함
+void RenderingDevice::ResetGeometryShader()
+{
+	DeviceContext->GSSetShader(nullptr, nullptr, 0);
+}
+
+HRESULT RenderingDevice::CreateGeometryShader(const void* ShaderBytecode, SIZE_T BytecodeLength, void** OutGS)
+{
+	HRESULT hr = S_OK;
+
+	ID3D11GeometryShader* GS = nullptr;
+	hr = Device->CreateGeometryShader(ShaderBytecode, BytecodeLength, nullptr, &GS);
+	assert(SUCCEEDED(hr) && "지오메트리 셰이더 객체 생성 실패");
+
+	*OutGS = GS;
+	return hr;
 }
 
 
@@ -2388,6 +2497,14 @@ HRESULT RenderingDevice::VSSetShaderResources(UINT Slot, UINT NumViews, void* Sh
 	ID3D11ShaderResourceView* pShaderResourceView = static_cast<ID3D11ShaderResourceView*>(ShaderResourceView);
 	ID3D11ShaderResourceView* const* ppShaderResourceView = &pShaderResourceView;
 	DeviceContext->VSSetShaderResources(Slot, NumViews, ppShaderResourceView);
+	return S_OK;
+}
+
+HRESULT RenderingDevice::GSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView)
+{
+	ID3D11ShaderResourceView* pShaderResourceView = static_cast<ID3D11ShaderResourceView*>(ShaderResourceView);
+	ID3D11ShaderResourceView* const* ppShaderResourceView = &pShaderResourceView;
+	DeviceContext->GSSetShaderResources(Slot, NumViews, ppShaderResourceView);
 	return S_OK;
 }
 

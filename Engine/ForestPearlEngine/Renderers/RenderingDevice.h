@@ -95,6 +95,7 @@ class RenderingDevice
 
 		std::vector<ID3D11Buffer*> VertexShaderConstBuffer;
 		std::vector<ID3D11Buffer*> PixelShaderConstBuffer;
+		std::vector<ID3D11Buffer*> GeometryShaderConstBuffer;
 
 		//VSync 여부
 		bool IsVSync = true;
@@ -170,6 +171,8 @@ class RenderingDevice
 		//Depth Stencil Array Create (Cascade Shadow Map 등 Texture2DArray용)
 		HRESULT CreateDepthStencilArrayTexture(UINT SizeX, UINT SizeY, UINT ArraySize, UINT MSAA, bool ShaderResource, FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex);
 		HRESULT CreateDepthStencilArrayViews(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, UINT ArraySize, void* InDSTex, std::vector<void*>* OutDSViews);
+		//Cascade별 개별 DSV(CreateDepthStencilArrayViews)와 달리, 전체 Array Slice를 한 번에 포함하는 DSV 1개를 생성 (Layered Rendering Binding용)
+		HRESULT CreateDepthStencilArrayView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSView);
 		HRESULT CreateDepthStencilArraySRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSSRView);
 		HRESULT CreateDepthStencilArrayStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSSRView);
 
@@ -222,6 +225,7 @@ class RenderingDevice
 
 		HRESULT PSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
 		HRESULT VSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
+		HRESULT GSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
 
 		//VB 만들기
 		void* CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride);
@@ -237,15 +241,18 @@ class RenderingDevice
 		//CB 만들기
 		HRESULT CreateVertexShaderConstBuffer(UINT Size);
 		HRESULT CreatePixelShaderConstBuffer(UINT Size);
+		HRESULT CreateGeometryShaderConstBuffer(UINT Size);
 		int CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer);
 
 		//CB 등록
 		HRESULT VSSetConstantBuffers(UINT StartSlot, UINT NumBuffers);
 		HRESULT PSSetConstantBuffers(UINT StartSlot, UINT NumBuffers);
+		HRESULT GSSetConstantBuffers(UINT StartSlot, UINT NumBuffers);
 
 		//CB 업데이트
 		HRESULT UpdateVertexShaderSubresource(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size);
 		HRESULT UpdatePixelShaderSubresource(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size);
+		HRESULT UpdateGeometryShaderConstantBuffer(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size);
 
 		//Shader Reflection
 		HRESULT ReflectionShader(void* VScode, void* PScode, const std::set<std::pair<FPShaderType, std::string> >& ManagedCBs, FPShaderReflectionData* OutReflectionData, FPConstantBufferRenderData* OutVS, FPConstantBufferRenderData* OutPS);
@@ -263,6 +270,7 @@ class RenderingDevice
 
 		//Sampler 상태 설정
 		HRESULT PSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamplerState);
+		HRESULT GSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamplerState);
 
 		//BlendState 상태 객체 생성
 		HRESULT CreateBlendState(FPBlendStateInfo& BlendStateInfo, void** OutBSState);
@@ -302,9 +310,16 @@ class RenderingDevice
 		//RasterizerState bind
 		void RSSetState(void* InRasterizerState);
 
+		//Geometry Shader 객체 생성 (컴파일된 바이너리로부터, ID3D11Device::CreateGeometryShader 사용)
+		HRESULT CreateGeometryShader(const void* ShaderBytecode, SIZE_T BytecodeLength, void** OutGS);
+
 		//셰이더 설정
 		void VSSetShader(void* VS);
 		void PSSetShader(void* PS);
+		void GSSetShader(void* GS);
+
+		//Geometry Shader Binding 해제 (Cascade Shadow Map Rendering 전용으로만 사용하므로, 사용 후 반드시 호출해 Pipeline State에 남지 않도록 함)
+		void ResetGeometryShader();
 
 		//정점 버퍼 설정
 		void IASetVertexBuffers(UINT StartSlot, UINT NumBuffers, void* VertexBuffer, UINT* Strides, UINT* Offsets);

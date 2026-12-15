@@ -16,7 +16,7 @@ class GameController : public FPAController
 		static constexpr float AutoFireInterval = 1.0f;	// 초당 1번 = 1초 간격
 
 		// F3로 토글 : true면 바닥의 PlanarReflection(AReflectionFloor) On
-		bool bReflectionOn = true;
+		bool bReflectionOn = false;
 
 		// 레벨에 한 개 놓인 발사 이펙트 액터 (연기 · 총구 섬광 · 점광원) : BeginPlay에서 찾아 캐시
 		CannonFireFX* FireFX = nullptr;

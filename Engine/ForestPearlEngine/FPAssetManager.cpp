@@ -102,6 +102,12 @@ void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 		ShaderFactory::GetShaderFactory().NormalVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
 	}
 
+	//Cascade Shadow Map Layered Rendering 전용 (Position Vertex Buffer만 사용)
+	if (VertexShaderData.InputLayout == "ShadowPosition")
+	{
+		ShaderFactory::GetShaderFactory().ShadowVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
+	}
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	AssetManager->AddVertexShader(VertexShaderData.Name, VertexShader, VSCode, VBLayout);
@@ -121,6 +127,22 @@ void FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	AssetManager->AddPixelShader(PixelShaderData.Name, PixelShader, PSCode);
+}
+
+//Geometry Shader 제작 (Visual Studio에서 미리 컴파일된 목적 파일을 로드. Cascade Count별 Variant는 Name으로 구분된 별도 Asset)
+void FPAssetManager::MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo)
+{
+	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(GeometryShaderInfo.Path)));
+	if (GeometryShaderInfo.Owner == AssetOwner::Engine) FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetEngineAssetShaderPath(GeometryShaderInfo.Path)));
+
+	void* GeometryShader = nullptr;
+	void* GSCode = nullptr;
+
+	ShaderFactory::GetShaderFactory().GeometryShaderLoad(FilePath.c_str(), &GeometryShader, &GSCode);
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	AssetManager->AddGeometryShader(GeometryShaderInfo.Name, GeometryShader, GSCode);
 }
 
 //모든 Asset Data 객체를 생성
@@ -312,6 +334,16 @@ void FPAssetManager::AllAssetDataCreate()
 	}
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakePixelShader() : ", profileID18);
+
+	unsigned int profileID18_1 = FPSystemTimer::Get().StartProfileTimer();
+
+	//Geometry Shader 생성 (Cascade Shadow Map Layered Rendering 전용)
+	for (auto& [AssetName, Asset] : LoadedGeometryShaderInfo)
+	{
+		MakeGeometryShader(Asset);
+	}
+
+	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeGeometryShader() : ", profileID18_1);
 
 	unsigned int profileID19 = FPSystemTimer::Get().StartProfileTimer();
 
@@ -2284,6 +2316,7 @@ void FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencil
 		FPDepthStencilArrayData& OldDepthStencilResource = DepthStencilArrayData[DepthStencilArrayInfo.Name];
 		if (OldDepthStencilResource.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.ShaderResourceView)->Release();
 		if (OldDepthStencilResource.StencilShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.StencilShaderResourceView)->Release();
+		if (OldDepthStencilResource.ArrayDepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.ArrayDepthStencilView)->Release();
 		for (void* DSView : OldDepthStencilResource.DepthStencilView)
 		{
 			if (DSView) static_cast<ID3D11DepthStencilView*>(DSView)->Release();
@@ -2294,14 +2327,12 @@ void FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencil
 	FPDepthStencilArrayData DepthStencilResource;
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayTexture(DepthStencilArrayInfo.SizeX, DepthStencilArrayInfo.SizeY, DepthStencilArrayInfo.ArraySize, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.DepthStencilFormat, &DepthStencilResource.Texture);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayViews(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
+	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ArrayDepthStencilView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArraySRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayStencilSRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
 
-	//생성 직후 Info에 설정된 ClearDepth/ClearStencil 값으로 Clear해, 아직 한 번도 그려지지 않은 상태에서도 초기 Depth 값이 보장되도록 함
-	for (void* DepthStencilView : DepthStencilResource.DepthStencilView)
-	{
-		RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
-	}
+	//생성 직후 Info에 설정된 ClearDepth/ClearStencil 값으로 Clear해, 아직 한 번도 그려지지 않은 상태에서도 초기 Depth 값이 보장되도록 함 (전체 Slice를 포함하는 ArrayDepthStencilView 1회 Clear로 Cascade별 DSV까지 전부 초기화됨)
+	RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilResource.ArrayDepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
 
 	DepthStencilArrayData[DepthStencilArrayInfo.Name] = DepthStencilResource;
 }
@@ -2969,6 +3000,77 @@ std::pair<void*, void*> FPAssetManager::GetPixelShader(const std::string& Shader
 	}
 
 	return Iter->second;
+}
+
+////////////////////////////
+//
+// Geometry Shader (Cascade Shadow Map Layered Rendering 전용)
+//
+FPGeometryShaderInfo& FPAssetManager::GetGeometryShaderInfo(const std::string& GeometryShaderName)
+{
+	auto Iter = this->LoadedGeometryShaderInfo.find(GeometryShaderName);
+	if (Iter != this->LoadedGeometryShaderInfo.end())
+	{
+		return Iter->second;
+	}
+
+	return this->LoadedGeometryShaderInfo[GeometryShaderName];
+}
+
+void FPAssetManager::AddGeometryShaderInfo(const std::string& GeometryShaderName, FPGeometryShaderInfo& GeometryShaderInfo)
+{
+	this->LoadedGeometryShaderInfo[GeometryShaderName] = GeometryShaderInfo;
+}
+
+bool FPAssetManager::HasGeometryShaderInfo(const std::string& GeometryShaderName)
+{
+	if (LoadedGeometryShaderInfo.count(GeometryShaderName) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+bool FPAssetManager::HasGeometryShader(const std::string& ShaderName)
+{
+	if (GeometryShaderData.count(ShaderName) > 0)
+	{
+		return true;
+	}
+	return false;
+}
+
+void FPAssetManager::AddGeometryShader(const std::string& ShaderName, void* GeometryShader, void* GSCode)
+{
+	GeometryShaderData[ShaderName] = { GeometryShader, GSCode };
+}
+
+std::pair<void*, void*> FPAssetManager::GetGeometryShader(const std::string& ShaderName)
+{
+	auto Iter = GeometryShaderData.find(ShaderName);
+	if (Iter == GeometryShaderData.end())
+	{
+		std::cout << ShaderName << "의 Geometry Shader 데이터가 없습니다." << "\n";
+
+		return {};
+	}
+
+	return Iter->second;
+}
+
+//Geometry Shader Pipeline Binding이 아닌, AssetManager가 보유한 Shader Asset 자체를 Release (ShadowResolution 변경 등으로 재생성이 필요할 때 사용)
+void FPAssetManager::ReleaseGeometryShader(const std::string& ShaderName)
+{
+	if (!HasGeometryShader(ShaderName)) return;
+
+	ID3D11GeometryShader* GS = static_cast<ID3D11GeometryShader*>(GeometryShaderData[ShaderName].first);
+	if (GS != nullptr)
+	{
+		GS->Release();
+	}
+
+	GeometryShaderData.erase(ShaderName);
 }
 
 ////////////////////////////

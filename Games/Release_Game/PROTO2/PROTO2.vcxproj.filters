@@ -111,6 +111,9 @@
     <ClInclude Include="KMCannon\ShipRock.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\SequenceFire.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ChargeFire.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -231,6 +234,9 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipRock.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\SequenceFire.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ChargeFire.cpp">

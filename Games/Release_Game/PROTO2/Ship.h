@@ -7,6 +7,7 @@
 #include "KMCannon/ShipWeapons.h"
 #include "KMCannon/PlayerAim.h"
 #include "KMCannon/CameraShake.h"
+#include "KMCannon/SequenceFire.h"
 #include "KMCannon/KMGameState.h"
 #include <vector>
 
@@ -165,6 +166,8 @@ public:
 	void CannonInput(FInputValue Value);	// 숫자 키 → KMGameMode::OnKey (P+숫자 · Enter) → V+숫자 = 카메라 위치 → 쏠 수 있는 상태면 Input_KMCannon::OnKeyDown(Weapons)
 
 	// 카메라 흔들림 · 피격 표시
+	SequenceFire Volley;					// 혼합 모드 Space : 순차 발사 (뱃머리부터 하나씩)
+	bool bVolleySound = false;				// 순차 발사 소리 재생 중 (다 쏘면 줄여서 끔)
 	CameraShake Shake;						// 쏠 때 · 맞을 때 카메라 흔들림
 	void OnHitBy(const FPVector3& FromDir);	// 적 포탄에 맞음 (CannonBall) : 흔들림
 };

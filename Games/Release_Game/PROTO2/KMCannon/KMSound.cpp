@@ -22,7 +22,10 @@ const float BG_SEA_ALONE_VOLUME = 0.3f;	//바다만 (멜로디 없는 페이즈 
 const float BG_MEL_ALONE_VOLUME = 0.6f;	//멜로디만 (BG_SEA_OFF_PHASE)
 const int BG_SEA_OFF_PHASE = 6;	//이 페이즈는 바다 끔 → 멜로디만. 0 = 안 씀
 const float BG_FADE_TIME = 0.8f;	//곡이 바뀔 때 교차 페이드 시간 (초)
-const float PLAYER_FIRE_VOLUME = 0.6f;	//내 배 발사음
+const float PLAYER_FIRE_VOLUME = 0.8f;	//내 배 발사음
+const float PLAYER_FIRE_ONE_VOLUME = 0.3f;	//내 배 화면 중심 발사음 (Player_Fire_One, Q + Space)
+const float PLAYER_FIRE_RAND_VOLUME = 0.1f;	//내 배 순차 발사음 (Player_Fire_Rand)
+const float PLAYER_FIRE_RAND_FADE = 0.5f;	//순차 발사가 끝난 뒤 줄어드는 시간 (초)
 const float PLAYER_HIT_VOLUME = 0.3f;	//내 배 피격음
 //위치 있는 소리 : RADIUS 안은 최대 음량, 거기서 FALLOFF 만큼 더 멀어지면 0 (m)
 const float ENEMY_FIRE_VOLUME = 1.0f;	//적 발사음
@@ -67,6 +70,8 @@ void KMSound::Initialize()
 			return a;
 		};
 	PlayerFire = MakeSfx("Player_Fire", PLAYER_FIRE_VOLUME);
+	PlayerFireOne = MakeSfx("Player_Fire_One", PLAYER_FIRE_ONE_VOLUME);
+	PlayerFireRand = MakeSfx("Player_Fire_Rand", PLAYER_FIRE_RAND_VOLUME);
 	PlayerHit = MakeSfx("Player_Hit", PLAYER_HIT_VOLUME);
 
 	//위치 있는 효과음 : 소리 자리 = 이 컴포넌트 자리 (액터가 월드 원점이라 상대 위치 = 월드 위치)
@@ -87,6 +92,23 @@ void KMSound::Initialize()
 void KMSound::PlayPlayerFire()
 {
 	PlayerFire->Play();	//재생 중에 부르면 엔진이 처음부터 다시
+}
+
+void KMSound::PlayPlayerFireOne()
+{
+	PlayerFireOne->Play();	//재생 중에 부르면 엔진이 처음부터 다시
+}
+
+void KMSound::PlayPlayerFireRand()
+{
+	PlayerFireRandFade = 0;
+	PlayerFireRand->SetVolume(PLAYER_FIRE_RAND_VOLUME * SFX_MASTER_VOLUME);	//앞에서 줄어들던 음량 되돌림
+	PlayerFireRand->Play();
+}
+
+void KMSound::StopPlayerFireRand()
+{
+	if (PlayerFireRand->IsPlaying()) PlayerFireRandFade = (std::max)(PLAYER_FIRE_RAND_FADE, 0.001f);
 }
 
 void KMSound::PlayPlayerHit()
@@ -218,6 +240,12 @@ void KMSound::Tick()
 	bWhooshThisFrame = false;
 
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
+	if (PlayerFireRandFade > 0)	//순차 발사음 : 줄어든 뒤 멈춤
+	{
+		PlayerFireRandFade -= dTime;
+		if (PlayerFireRandFade <= 0) PlayerFireRand->Stop();
+		else PlayerFireRand->SetVolume(PLAYER_FIRE_RAND_VOLUME * SFX_MASTER_VOLUME * PlayerFireRandFade / (std::max)(PLAYER_FIRE_RAND_FADE, 0.001f));
+	}
 	if (EnemyFireLeft > 0)	//적 발사음 길이 제한 : 끝 ENEMY_FIRE_FADE 초 동안 줄어든 뒤 멈춤
 	{
 		EnemyFireLeft -= dTime;

@@ -36,6 +36,9 @@ private:
 
 	BGLayer Sea, Mel;
 	FPAudioComponent* PlayerFire = nullptr;	//내 배 발사 (위치 없음)
+	FPAudioComponent* PlayerFireOne = nullptr;	//내 배 화면 중심 발사 (Q + Space, 위치 없음)
+	FPAudioComponent* PlayerFireRand = nullptr;	//내 배 순차 발사 (위치 없음) : 쏘는 동안 계속, 끝나면 줄어들며 멈춤
+	float PlayerFireRandFade = 0;	//줄어드는 중 남은 시간 (0 = 안 줄어듦)
 	FPAudioComponent* PlayerHit = nullptr;		//내 배 피격 (위치 없음)
 	FPAudioComponent* EnemyFire[2] = {};	//적 발사 A · B 번갈아 (위치 있음 : 쏜 배 자리)
 	int EnemyFireNext = 0;
@@ -61,6 +64,9 @@ public:
 	virtual void Tick() override;
 
 	void PlayPlayerFire();	//플레이어가 쏨 : 쏠 때마다 처음부터
+	void PlayPlayerFireOne();	//화면 중심 발사 (Q + Space) : 쏠 때마다 처음부터
+	void PlayPlayerFireRand();	//순차 발사 시작 : 처음부터
+	void StopPlayerFireRand();	//순차 발사 끝 : PLAYER_FIRE_RAND_FADE 동안 줄어든 뒤 멈춤
 	void PlayPlayerHit();	//내 배가 맞음 : 재생 중이면 건너뜀 (일제사격을 맞아도 한 번)
 	void PlayEnemyFire(const FPVector3& Pos);	//적이 쏨 (일제사격 한 번에 한 번) : A · B 번갈아, 어느 쪽이든 재생 중이면 건너뜀
 	//적 포탄 날아가는 소리 : 빈 칸 번호 (없거나 이번 프레임에 이미 시작했으면 -1). 포탄이 매 프레임 Move, 떨어지면 Stop

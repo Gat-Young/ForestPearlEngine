@@ -241,6 +241,20 @@ void Ship::Tick()
 		FPVector3 Cam = PlayerCamera->GetComponentLocation();
 		Aim.Update(GetWorld()->GetGameTimer()->DeltaTime(), Cam, CameraPivot->GetComponentLocation() - Cam);
 	}
+	if (Model != nullptr)	//순차 발사 : 남은 포를 간격마다
+	{
+		int Shot = Volley.Update(*Model, GetLookTarget(), GetWorld()->GetGameTimer()->DeltaTime());
+		if (Shot > 0)
+		{
+			Shake.OnFire();
+			if (KMGameMode* GM = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode())) GM->OnShot(Shot);
+		}
+		if (bVolleySound && !Volley.IsFiring())	//다 쏨 → 소리 줄여서 끔
+		{
+			if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->StopPlayerFireRand();
+			bVolleySound = false;
+		}
+	}
 	Shake.Update(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
@@ -571,12 +585,30 @@ void Ship::CannonInput(FInputValue Value)
 
 	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
 	int Count = 0;
+	bool bScreen = false;	//화면 중심으로 쐈나 (소리가 다름)
 	if (Aim.FiresAtTarget() && IsKeyHeld(VK_SPACE))	//타겟 모드, 또는 혼합 모드 + 왼Shift
 	{
 		Count = (std::max)(0, TargetFire::Fire(*Model, Aim.GetTarget()));
 	}
+	else if (Aim.GetMode() == EFireMode::Mixed && IsKeyHeld(VK_SPACE))	//혼합 : 보는 쪽 포를 순차로. 첫 발만 여기서, 나머지는 Tick
+	{
+		Count = Volley.Start(*Model, GetLookTarget());
+		if (Count > 0)
+		{
+			Shake.OnFire();
+			if (Mode != nullptr) Mode->OnShot(Count);
+			if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+			{
+				Sound->PlayPlayerFireRand();	//순차 동안 계속
+				Sound->PlayPlayerFire();		//시작할 때 한 번만 쾅 (발마다 X)
+			}
+			bVolleySound = true;
+		}
+		return;
+	}
 	else if (Aim.GetMode() == EFireMode::Screen && IsKeyHeld(VK_SPACE))	//화면 중심 : 직선탄 (사거리 밖 = 포트리스 방식) 1 문
 	{
+		bScreen = true;
 		FPVector3 Cam = GetCameraLocation();
 		Count = ScreenFire::Fire(*Model, Cam, (GetLookTarget() - Cam).Normalize());
 	}
@@ -591,7 +623,11 @@ void Ship::CannonInput(FInputValue Value)
 	if (Count > 0)
 	{
 		Shake.OnFire();	// 쏜 반동 : 카메라가 암 방향으로 뒤로 밀렸다 돌아옴
-		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->PlayPlayerFire();
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+		{
+			if (bScreen) Sound->PlayPlayerFireOne();	//Q + Space : 한 발 소리
+			else Sound->PlayPlayerFire();
+		}
 	}
 }
 

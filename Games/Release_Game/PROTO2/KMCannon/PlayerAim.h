@@ -11,7 +11,7 @@ class FPMaterialInterface;
 //발사 모드 : Tab 으로 순환 (기획 : xRef/xRefDesign/PROTO2_포발사_기획.md)
 enum class EFireMode
 {
-	Mixed,		//혼합 (처음 모드) : Space = 기본처럼 보는 쪽, 왼Shift 누른 채 Space = 타겟 구슬로
+	Mixed,		//혼합 (처음 모드) : Space = 보는 쪽 포를 뱃머리부터 하나씩 (순차, SequenceFire), 왼Shift 누른 채 Space = 타겟 구슬로
 	Look,		//기본 : 바라보는 방향 무조건 발사 (포구 방향 + 중력)
 	Target,		//타겟 (수동 조준) : 타겟 구슬까지 포물선
 	AutoTarget,	//타겟자동 : 적 위치 + 속도 × 비행시간 + 보정

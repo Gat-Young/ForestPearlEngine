@@ -52,6 +52,7 @@
     <ClInclude Include="KMCannon\KMSound.h" />
     <ClInclude Include="KMCannon\ShipBurn.h" />
     <ClInclude Include="KMCannon\ShipRock.h" />
+    <ClInclude Include="KMCannon\SequenceFire.h" />
     <ClInclude Include="KMCannon\ChargeFire.h" />
     <ClInclude Include="KMCannon\KMHud.h" />
     <ClInclude Include="KMCannon\AimHud.h" />
@@ -94,6 +95,7 @@
     <ClCompile Include="KMCannon\KMSound.cpp" />
     <ClCompile Include="KMCannon\ShipBurn.cpp" />
     <ClCompile Include="KMCannon\ShipRock.cpp" />
+    <ClCompile Include="KMCannon\SequenceFire.cpp" />
     <ClCompile Include="KMCannon\ChargeFire.cpp" />
     <ClCompile Include="KMCannon\KMHud.cpp" />
     <ClCompile Include="KMCannon\AimHud.cpp" />

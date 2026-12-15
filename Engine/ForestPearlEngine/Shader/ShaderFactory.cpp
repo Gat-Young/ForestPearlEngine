@@ -54,6 +54,28 @@ HRESULT ShaderFactory::NormalVertexShaderLoad(const TCHAR* Objectname, void** pp
 	return hr;
 }
 
+//Shadow 전용 정점 셰이더 로드 (Cascade Shadow Map Layered Rendering 전용. Position Vertex Buffer만 사용하는 InputLayout 생성)
+HRESULT ShaderFactory::ShadowVertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout)
+{
+	ID3DBlob* pCode = nullptr;
+
+	//정점 셰이더 파일 로드
+	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
+	assert(SUCCEEDED(hr) && "Shadow 정점 셰이더 로딩 실패");
+
+	//정점 셰이더 객체 생성
+	ID3D11VertexShader* pVS = nullptr;
+	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
+	assert(SUCCEEDED(hr) && "Shadow 정점 셰이더 객체 생성 실패");
+
+	//완료후 외부 리턴
+	*ppVS = pVS;
+	*ppCode = pCode;
+
+	CreateShadowInputLayout(pCode, ppVBLayout);
+	return hr;
+}
+
 HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* Objectname, void** ppPS, void** ppCode)
 {
 	ID3DBlob* pCode = nullptr;
@@ -69,6 +91,27 @@ HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* Objectname, void** ppPS, voi
 
 	//완료후 외부 리턴
 	*ppPS = pPS;
+	*ppCode = pCode;
+
+	return hr;
+}
+
+//지오메트리 셰이더 로드 (Cascade Shadow Map Layered Rendering 전용. Cascade Count별 Variant는 Visual Studio에서 미리 컴파일된 목적 파일로 각각 존재)
+HRESULT ShaderFactory::GeometryShaderLoad(const TCHAR* Objectname, void** ppGS, void** ppCode)
+{
+	ID3DBlob* pCode = nullptr;
+
+	//지오메트리 셰이더 파일 로드
+	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
+	assert(SUCCEEDED(hr) && "지오메트리 셰이더 로딩 실패");
+
+	//지오메트리 셰이더 객체 생성
+	ID3D11GeometryShader* pGS = nullptr;
+	hr = RenderingDevice::GetRenderingDevice().CreateGeometryShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), reinterpret_cast<void**>(&pGS));
+	assert(SUCCEEDED(hr) && "지오메트리 셰이더 객체 생성 실패");
+
+	//완료후 외부 리턴
+	*ppGS = pGS;
 	*ppCode = pCode;
 
 	return hr;
@@ -170,6 +213,11 @@ HRESULT ShaderFactory::ShaderCompile(const TCHAR* FileName, const CHAR* EntryPoi
 		&pError						//[출력] 컴파일 에러 코드
 		);
 
+	if (FAILED(hr) && pError != nullptr)
+	{
+		std::cout << "셰이더 컴파일 실패: " << static_cast<const char*>(pError->GetBufferPointer()) << "\n";
+	}
+
 	assert(SUCCEEDED(hr) && "셰이더 컴파일 실패");
 
 	//임시 객체 제거
@@ -241,6 +289,26 @@ HRESULT ShaderFactory::CreateNormalInputLayout(void* InVSCode, void** ReturnLayo
 		//  Sementic          format                       offset         classification             
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,		0,  0,	D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 		{ "NORMAL"	, 0, DXGI_FORMAT_R32G32B32_FLOAT,		1,	0, D3D11_INPUT_PER_INSTANCE_DATA, 1 }
+	};
+
+	hr = RenderingDevice::GetRenderingDevice().CreateInputLayout(layout, ARRAYSIZE(layout), VScode, &Layout);
+
+	*ReturnLayout = Layout;
+	return hr;
+}
+
+//Shadow 전용 정점 입력구조 (Cascade Shadow Map Layered Rendering 전용)
+//일반 Mesh와 달리 Position Vertex Buffer(slot 0)만 사용. Normal/Color/UV/Tangent는 Bind하지 않음
+HRESULT ShaderFactory::CreateShadowInputLayout(void* InVSCode, void** ReturnLayout)
+{
+	HRESULT hr = S_OK;
+
+	ID3D11InputLayout* Layout = nullptr;
+	ID3DBlob* VScode = static_cast<ID3DBlob*>(InVSCode);
+
+	D3D11_INPUT_ELEMENT_DESC layout[] =
+	{
+		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,		0,  0,	D3D11_INPUT_PER_VERTEX_DATA, 0 },
 	};
 
 	hr = RenderingDevice::GetRenderingDevice().CreateInputLayout(layout, ARRAYSIZE(layout), VScode, &Layout);

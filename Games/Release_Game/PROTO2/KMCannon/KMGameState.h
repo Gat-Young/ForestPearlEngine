@@ -26,5 +26,6 @@ struct KMPlayerState
 	int Shots = 0;			//쏜 포탄 수
 	int Hits = 0;			//맞힌 수 (크리티컬 포함)
 	int CriticalHits = 0;	//그중 크리티컬
+	int Damaged = 0;		//맞은 수 (적 포탄이 내 배에 명중)
 	int Score = 0;			//GameMode 가 계산해서 씀 → 결과 화면
 };

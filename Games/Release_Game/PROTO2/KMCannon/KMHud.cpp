@@ -24,6 +24,8 @@ void KMHud::Initialize()
 	ResultTitle = MakeText(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
 	ResultScore = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
 	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
+	ResultSave = MakeText(&bResultShow, 0, 0, { 0.6f, 1.0f, 1.0f, 1.0f });
+	ResultMessage = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 0.6f, 1.0f });
 }
 
 void KMHud::Tick(FPWorld* World)
@@ -64,8 +66,14 @@ void KMHud::ShowGameState(FPWorld* World)
 	ResultTitle->SetTextData(&bResultShow, x, y, { 1.0f, 0.9f, 0.3f, 1.0f }, RESULT_NAME[(int)S.Result]);
 	_stprintf_s(text, _T("점수 %d"), P.Score);
 	ResultScore->SetTextData(&bResultShow, x, y + 20, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
-	_stprintf_s(text, _T("발사 %d   명중 %d   크리티컬 %d   명중률 %.0f%%"), P.Shots, P.Hits, P.CriticalHits, Acc);
+	_stprintf_s(text, _T("발사 %d   명중 %d   크리티컬 %d   명중률 %.0f%%   맞은 수 %d"), P.Shots, P.Hits, P.CriticalHits, Acc, P.Damaged);
 	ResultDetail->SetTextData(&bResultShow, x, y + 40, { 0.8f, 0.8f, 0.8f, 1.0f }, text);
+
+	const ResultRecord& R = Mode->GetRecord();
+	if (R.IsOpen()) _stprintf_s(text, _T("기록 저장 - 번호 : [%s_]   (숫자 입력 · Enter 저장 · Esc 취소)"), R.GetNumber().c_str());
+	else            _stprintf_s(text, _T("R : 기록 저장"));
+	ResultSave->SetTextData(&bResultShow, x, y + 70, { 0.6f, 1.0f, 1.0f, 1.0f }, text);
+	ResultMessage->SetTextData(&bResultShow, x, y + 90, { 1.0f, 1.0f, 0.6f, 1.0f }, R.GetNotice());
 }
 
 void KMHud::ShowCameraInfo(FPWorld* World)

@@ -22,5 +22,7 @@ private:
 	FPTextComponent* PhaseText = nullptr;		//상태 + 전투 남은 시간
 	FPTextComponent* ResultTitle = nullptr;		//승리 / 패배 / 무승부
 	FPTextComponent* ResultScore = nullptr;		//점수
-	FPTextComponent* ResultDetail = nullptr;	//쏜 수 · 맞힌 수 · 크리티컬 · 명중률
+	FPTextComponent* ResultDetail = nullptr;	//쏜 수 · 맞힌 수 · 크리티컬 · 명중률 · 맞은 수
+	FPTextComponent* ResultSave = nullptr;		//R : 기록 저장 / 번호 입력 칸
+	FPTextComponent* ResultMessage = nullptr;	//저장됨 · 실패 · 안내
 };

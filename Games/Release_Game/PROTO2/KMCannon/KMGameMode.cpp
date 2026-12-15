@@ -150,6 +150,7 @@ void KMGameMode::Tick()
 	if (!bStarted) { bStarted = true; Start(); }
 	if (Player == nullptr) { __super::Tick(); return; }
 	UpdateEnemySwitch();
+	Record.Update(State, Player->PlayerState);	//결과 화면 R : 기록 저장 입력
 
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	const PhaseDesc& d = PHASE[(int)State.Phase];
@@ -233,7 +234,7 @@ bool KMGameMode::OnKey()
 	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('1' + i);
 
 	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음)
-	if (IsKeyHeld(VK_RETURN) && !bDigit && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
+	if (IsKeyHeld(VK_RETURN) && !bDigit && !Record.OwnsKeys() && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
 	{
 		SetPhase(PHASE[(int)State.Phase].Next);
 		return true;
@@ -248,8 +249,9 @@ void KMGameMode::OnShot(int Count)
 
 void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 {
-	if (Player == nullptr || Shooter != ETeam::Player || State.Phase != EPhase::Battle) return;	//적이 맞힌 건 점수 없음, 전투 때만
+	if (Player == nullptr || State.Phase != EPhase::Battle) return;	//전투 때만
 	KMPlayerState& S = Player->PlayerState;
+	if (Shooter != ETeam::Player) { S.Damaged++; return; }	//적이 맞힘 = 내 배가 맞음 (점수에는 아직 안 넣음)
 	S.Hits++;
 	if (bCritical) S.CriticalHits++;
 	UpdateScore();

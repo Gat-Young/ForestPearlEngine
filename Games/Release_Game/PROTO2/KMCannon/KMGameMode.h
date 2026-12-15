@@ -3,6 +3,7 @@
 #include "KMGameState.h"
 #include "../Ship.h"		//FCameraPreset
 #include "CannonBall.h"			//ETeam
+#include "ResultRecord.h"
 #include <vector>
 
 class Ship;
@@ -29,6 +30,7 @@ class KMGameMode : public GameMode
 	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
 	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
+	ResultRecord Record;				//결과 화면 기록 저장 (R → 번호 입력 → Enter)
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
@@ -48,6 +50,7 @@ public:
 	bool OnKey();					//Ship::CannonInput 이 먼저 부름. 처리했으면 true
 	bool CanFire() const { return State.Phase == EPhase::Lobby || State.Phase == EPhase::Sail || State.Phase == EPhase::Battle; }
 	const KMGameState& GetState() const { return State; }
+	const ResultRecord& GetRecord() const { return Record; }
 
 	void OnShot(int Count);						//플레이어가 쏨
 	void OnHit(ETeam Shooter, bool bCritical);	//포탄이 배를 맞힘 : 명중 판정이 생기면 CannonBall 이 부름

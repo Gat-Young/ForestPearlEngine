@@ -167,7 +167,10 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 	}
 	if (FireFX != nullptr) FireFX->Impact(Type, Surface, Pos);
 	if (Surface == SurfaceType::Water)
+	{
 		for (ShipModel* Near : Ships) Near->OnSplash(Pos);	//근처 배 = 파도에 흔들림
+		if (Sound != nullptr && Team == ETeam::Enemy) Sound->PlaySplash(Pos);	//적 포탄만 퐁당
+	}
 }
 
 void CannonBall::Kill(Ball& b)

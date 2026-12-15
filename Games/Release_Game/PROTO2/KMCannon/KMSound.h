@@ -45,6 +45,9 @@ private:
 	FPAudioComponent* Whoosh[WHOOSH_MAX] = {};
 	bool bWhooshUsed[WHOOSH_MAX] = {};
 	bool bWhooshThisFrame = false;	//한 프레임 (= 한 번의 일제사격) 에 하나만
+	static constexpr int SPLASH_MAX = 3;	//물 퐁당 : 동시에 이만큼까지
+	FPAudioComponent* Splash[SPLASH_MAX] = {};
+	FPActor* PlayerShip = nullptr;	//내 배 (BeginPlay 에서 한 번 찾아 둠, 퐁당 거리 기준)
 	EPhase LastPhase = EPhase::COUNT;	//처음 Tick 에서 꼭 적용되게
 	EResult LastResult = EResult::None;
 
@@ -54,7 +57,7 @@ private:
 
 public:
 	virtual void Initialize() override;
-	virtual void BeginPlay() override {}
+	virtual void BeginPlay() override;
 	virtual void Tick() override;
 
 	void PlayPlayerFire();	//플레이어가 쏨 : 쏠 때마다 처음부터
@@ -64,6 +67,7 @@ public:
 	int StartWhoosh(const FPVector3& Pos);
 	void MoveWhoosh(int Slot, const FPVector3& Pos);
 	void StopWhoosh(int Slot);
+	void PlaySplash(const FPVector3& Pos);	//적 포탄이 물에 떨어짐 : 내 배 근처만, 빈 칸 없으면 건너뜀
 
 	//소리 이름 찾기 : Prefix_P{지금} → Prefix_P{지금-1} … → P1. 없으면 빈 문자열
 	static std::string FindBG(const std::string& Prefix, int PhaseNumber, EResult Result);

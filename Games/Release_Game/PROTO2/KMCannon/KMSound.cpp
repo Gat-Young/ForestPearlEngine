@@ -5,6 +5,8 @@
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/FPGameTimer.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "ForestPearlEngine/FTransform.h"
 #include <algorithm>
 #include <cmath>
 
@@ -31,6 +33,10 @@ const float ENEMY_FIRE_FADE = 0.5f;	//적 발사음 끝의 줄어드는 시간 (
 const float WHOOSH_VOLUME = 0.7f;	//적 포탄 날아가는 소리
 const float WHOOSH_RADIUS = 5.0f;
 const float WHOOSH_FALLOFF = 120.0f;
+const float SPLASH_VOLUME = 1.0f;	//물 퐁당
+const float SPLASH_RADIUS = 5.0f;
+const float SPLASH_FALLOFF = 60.0f;
+const float SPLASH_SOUND_RANGE = 40.0f;	//내 배에서 이 거리 (m) 안에 떨어진 것만 소리
 
 static void FadeTo(float& Volume, float& Target, float& Rate, float NewTarget)
 {
@@ -75,6 +81,7 @@ void KMSound::Initialize()
 	EnemyFire[0] = MakeSpatial("Enemy_Fire_A", ENEMY_FIRE_VOLUME, ENEMY_FIRE_RADIUS, ENEMY_FIRE_FALLOFF);
 	EnemyFire[1] = MakeSpatial("Enemy_Fire_B", ENEMY_FIRE_VOLUME, ENEMY_FIRE_RADIUS, ENEMY_FIRE_FALLOFF);
 	for (FPAudioComponent*& w : Whoosh) w = MakeSpatial("Ball_Whoosh", WHOOSH_VOLUME, WHOOSH_RADIUS, WHOOSH_FALLOFF);
+	for (FPAudioComponent*& s : Splash) s = MakeSpatial("Ball_Splash", SPLASH_VOLUME, SPLASH_RADIUS, SPLASH_FALLOFF);
 }
 
 void KMSound::PlayPlayerFire()
@@ -111,6 +118,23 @@ int KMSound::StartWhoosh(const FPVector3& Pos)
 		return i;
 	}
 	return -1;
+}
+
+void KMSound::BeginPlay()
+{
+	PlayerShip = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");	//퐁당 거리 기준 (없으면 퐁당 없음)
+}
+
+void KMSound::PlaySplash(const FPVector3& Pos)
+{
+	if (PlayerShip == nullptr || (Pos - PlayerShip->GetActorTransform().Location).Length() > SPLASH_SOUND_RANGE) return;
+	for (FPAudioComponent* s : Splash)
+	{
+		if (s->IsPlaying()) continue;
+		s->SetRelativeLocation(Pos);
+		s->Play();
+		return;
+	}
 }
 
 void KMSound::MoveWhoosh(int Slot, const FPVector3& Pos)

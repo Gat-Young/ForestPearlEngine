@@ -46,6 +46,18 @@ void LoadEngineAssets()
 	AssetLoader->LoadVertexShader("DefaultPlanarReflectionVertexShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("DefaultPlanarReflectionPixelShader.json", AssetOwner::Engine);
 
+	//Cascade Shadow Map Layered Rendering 전용 Vertex/Geometry Shader
+	//Geometry Shader는 CascadeCount(1~8)별로 미리 컴파일된 Variant가 각각 존재하며, RenderPass에서 실제 CascadeCount에 맞는 Asset Name을 선택해 사용
+	AssetLoader->LoadVertexShader("DefaultShadowVertexShader.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS1.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS2.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS3.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS4.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS5.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS6.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS7.json", AssetOwner::Engine);
+	AssetLoader->LoadGeometryShader("DefaultShadowCascadeGS8.json", AssetOwner::Engine);
+
 	//Effect(빌보드) 파티클 전용 Vertex/Pixel Shader : FPEffectSystem/FPEffectRenderList와 짝을 이루는 Engine 공용 셰이더
 	AssetLoader->LoadVertexShader("FXParticleVertexShader.json", AssetOwner::Engine);
 	AssetLoader->LoadPixelShader("FXParticlePixelShader.json", AssetOwner::Engine);

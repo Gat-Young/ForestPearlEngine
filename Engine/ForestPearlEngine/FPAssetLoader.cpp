@@ -680,6 +680,43 @@ void FPAssetLoader::LoadPixelShader(std::string ShaderPath, AssetOwner EngineAss
 	AssetManager->AddPixelShaderData(PixelShaderData.Name, PixelShaderData);
 }
 
+//GeometryShader (Cascade Shadow Map Layered Rendering 전용)
+void FPAssetLoader::LoadGeometryShader(std::string ShaderPath, AssetOwner EngineAsset)
+{
+	std::ifstream File(FPPathManager::Get().GetAssetPath("Shader/" + ShaderPath));
+	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Shader/" + ShaderPath));
+
+	if (!File.is_open())
+	{
+		std::cerr << ShaderPath << ".json 파일 열기 실패\n";
+		return;
+	}
+
+	json ShaderData;
+
+	try
+	{
+		File >> ShaderData;
+	}
+	catch (const json::parse_error& Error)
+	{
+		std::cerr << "JSON 파싱 실패: "
+			<< Error.what()
+			<< '\n';
+
+		return;
+	}
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	FPGeometryShaderInfo GeometryShaderInfo;
+	GeometryShaderInfo.Name = ShaderData.at("Name").get<std::string>();
+	GeometryShaderInfo.Path = ShaderData.at("Path").get<std::string>();
+	GeometryShaderInfo.Owner = EngineAsset;
+
+	AssetManager->AddGeometryShaderInfo(GeometryShaderInfo.Name, GeometryShaderInfo);
+}
+
 
 //StaticMesh
 void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner EngineAsset)

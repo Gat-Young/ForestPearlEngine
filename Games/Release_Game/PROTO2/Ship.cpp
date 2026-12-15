@@ -338,6 +338,13 @@ void Ship::Move(FInputValue Value)
 	{
 		return;
 	}
+	// 상태 표에서 이동 막은 상태 (결과 · 귀환)
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	if (Mode != nullptr && !Mode->CanMove())
+	{
+		TurnInput = 0.0f;
+		return;
+	}
 
 	//std::cout << "Actor Move [ " << GetActorLocation().x << " : " << GetActorLocation().y << " : " << GetActorLocation().z << " ]\n";
 	float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();

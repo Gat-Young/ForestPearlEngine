@@ -48,7 +48,8 @@ public:
 
 	void SetPhase(EPhase P);		//강제 SET + 그 상태 초기값 (P+숫자 · 자동 진행 · Enter 공통)
 	bool OnKey();					//Ship::CannonInput 이 먼저 부름. 처리했으면 true
-	bool CanFire() const { return State.Phase == EPhase::Lobby || State.Phase == EPhase::Sail || State.Phase == EPhase::Battle; }
+	bool CanMove() const;			//상태 표 bCanMove (결과 · 귀환 = 배 안 움직임)
+	bool CanFire() const;			//상태 표 bCanFire (로비 · 항해 · 전투만)
 	const KMGameState& GetState() const { return State; }
 	const ResultRecord& GetRecord() const { return Record; }
 

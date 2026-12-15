@@ -23,7 +23,7 @@ const float BG_MEL_ALONE_VOLUME = 0.6f;	//멜로디만 (BG_SEA_OFF_PHASE)
 const int BG_SEA_OFF_PHASE = 6;	//이 페이즈는 바다 끔 → 멜로디만. 0 = 안 씀
 const float BG_FADE_TIME = 0.8f;	//곡이 바뀔 때 교차 페이드 시간 (초)
 const float PLAYER_FIRE_VOLUME = 0.8f;	//내 배 발사음
-const float PLAYER_FIRE_ONE_VOLUME = 0.3f;	//내 배 화면 중심 발사음 (Player_Fire_One, Q + Space)
+const float PLAYER_FIRE_ONE_VOLUME = 0.3f;	//내 배 화면 중심 발사음 (Player_Fire_One, Tab + Space)
 const float PLAYER_FIRE_RAND_VOLUME = 0.1f;	//내 배 순차 발사음 (Player_Fire_Rand)
 const float PLAYER_FIRE_RAND_FADE = 0.5f;	//순차 발사가 끝난 뒤 줄어드는 시간 (초)
 const float PLAYER_HIT_VOLUME = 0.3f;	//내 배 피격음

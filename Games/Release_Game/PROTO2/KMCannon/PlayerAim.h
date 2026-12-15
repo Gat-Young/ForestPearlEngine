@@ -28,7 +28,7 @@ class PlayerAim
 public:
 	void Init(Ship* InOwner, FPSceneComponent* Root);	//Ship::Initialize : 타겟 구슬 4개를 Root 자식으로 만들기
 	void Update(float dTime, const FPVector3& CamPos, const FPVector3& CamForward);	//Ship::Tick 에서 매 프레임
-	EFireMode GetMode() const;			//Q 를 누르는 동안은 Screen
+	EFireMode GetMode() const;			//Tab 을 누르는 동안은 Screen
 	bool IsAiming() const { return bAiming; }	//조준 상태 (타겟 · 혼합 모드 + 왼Shift)
 	bool FiresAtTarget() const;			//지금 Space 가 타겟 구슬로 쏘나 (타겟 모드, 또는 혼합 모드 + 조준 중)
 	FPVector3 GetTarget() const;		//지금 고른 타겟의 월드 위치

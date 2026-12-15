@@ -36,7 +36,7 @@ private:
 
 	BGLayer Sea, Mel;
 	FPAudioComponent* PlayerFire = nullptr;	//내 배 발사 (위치 없음)
-	FPAudioComponent* PlayerFireOne = nullptr;	//내 배 화면 중심 발사 (Q + Space, 위치 없음)
+	FPAudioComponent* PlayerFireOne = nullptr;	//내 배 화면 중심 발사 (Tab + Space, 위치 없음)
 	FPAudioComponent* PlayerFireRand = nullptr;	//내 배 순차 발사 (위치 없음) : 쏘는 동안 계속, 끝나면 줄어들며 멈춤
 	float PlayerFireRandFade = 0;	//줄어드는 중 남은 시간 (0 = 안 줄어듦)
 	FPAudioComponent* PlayerHit = nullptr;		//내 배 피격 (위치 없음)
@@ -64,7 +64,7 @@ public:
 	virtual void Tick() override;
 
 	void PlayPlayerFire();	//플레이어가 쏨 : 쏠 때마다 처음부터
-	void PlayPlayerFireOne();	//화면 중심 발사 (Q + Space) : 쏠 때마다 처음부터
+	void PlayPlayerFireOne();	//화면 중심 발사 (Tab + Space) : 쏠 때마다 처음부터
 	void PlayPlayerFireRand();	//순차 발사 시작 : 처음부터
 	void StopPlayerFireRand();	//순차 발사 끝 : PLAYER_FIRE_RAND_FADE 동안 줄어든 뒤 멈춤
 	void PlayPlayerHit();	//내 배가 맞음 : 재생 중이면 건너뜀 (일제사격을 맞아도 한 번)

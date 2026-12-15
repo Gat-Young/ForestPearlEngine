@@ -15,8 +15,8 @@
 namespace
 {
 	//키 (키 JSON 없이 여기 한 곳에 모음)
-	const int KEY_MODE_CYCLE = VK_TAB;	//Tab : 발사 모드 순환 (오른Shift + T = 카메라 1인칭 ↔ 3인칭, Input_Camera)
-	const int KEY_SCREEN_HOLD = 'Q';	//누르는 동안 화면 중심 모드 (왼Ctrl + Q = 카메라 피벗 조정이라 그때는 무시)
+	const int KEY_MODE_CYCLE = 0;		//발사 모드 순환 : 키 비움 (기능은 남김, 다른 키를 넣으면 다시 동작). 0 = 안 씀
+	const int KEY_SCREEN_HOLD = VK_TAB;	//누르는 동안 화면 중심 모드 (Tab + Space = 화면 중심 발사)
 	const int KEY_AIM = VK_LSHIFT;		//누르는 동안 조준 상태 (타겟 모드에서만)
 	const int KEY_SNAP_ENEMY = 'F';		//조준 중 왼Shift + F : 고른 타겟을 보는 쪽 적 뱃머리로
 
@@ -43,7 +43,7 @@ namespace
 
 	bool IsKeyHeld(int VKey)
 	{
-		return (GetAsyncKeyState(VKey) & 0x8000) != 0;
+		return VKey != 0 && (GetAsyncKeyState(VKey) & 0x8000) != 0;	//0 = 비운 키 → 항상 안 눌림
 	}
 
 	FPVector3 Flat(FPVector3 v) { v.y = 0; return v; }
@@ -87,7 +87,7 @@ void PlayerAim::Init(Ship* InOwner, FPSceneComponent* Root)
 
 void PlayerAim::Update(float dTime, const FPVector3& CamPos, const FPVector3& CamForward)
 {
-	//Tab : 누른 순간 한 번 모드 바꾸기
+	//KEY_MODE_CYCLE : 누른 순간 한 번 모드 바꾸기 (지금은 키 비움)
 	bool bHeld = IsKeyHeld(KEY_MODE_CYCLE);
 	if (bHeld && !bCycleHeld)
 	{
@@ -289,7 +289,7 @@ FPVector3 PlayerAim::GetTarget() const
 
 EFireMode PlayerAim::GetMode() const
 {
-	if (IsKeyHeld(KEY_SCREEN_HOLD) && !IsKeyHeld(VK_LCONTROL))
+	if (IsKeyHeld(KEY_SCREEN_HOLD))
 	{
 		return EFireMode::Screen;
 	}

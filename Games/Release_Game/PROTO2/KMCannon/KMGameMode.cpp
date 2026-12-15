@@ -236,6 +236,13 @@ bool KMGameMode::OnKey()
 		return true;		//P 누른 채 숫자 = 상태 키 (대포 · 카메라 안 함)
 	}
 
+	//오른Shift + Enter : 어느 상태든 다음 상태로 (표의 Next)
+	if (IsKeyHeld(VK_RSHIFT) && IsKeyHeld(VK_RETURN) && !Record.OwnsKeys())
+	{
+		SetPhase(PHASE[(int)State.Phase].Next);
+		return true;
+	}
+
 	bool bDigit = false;
 	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('1' + i);
 

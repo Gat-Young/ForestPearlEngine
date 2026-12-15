@@ -638,7 +638,7 @@ void Ship::CannonInput(FInputValue Value)
 		Shake.OnFire();	// 쏜 반동 : 카메라가 암 방향으로 뒤로 밀렸다 돌아옴
 		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
 		{
-			if (bScreen) Sound->PlayPlayerFireOne();	//Q + Space : 한 발 소리
+			if (bScreen) Sound->PlayPlayerFireOne();	//Tab + Space : 한 발 소리
 			else Sound->PlayPlayerFire();
 		}
 	}

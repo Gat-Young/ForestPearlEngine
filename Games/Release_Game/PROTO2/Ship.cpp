@@ -231,6 +231,13 @@ void Ship::BeginPlay()
 
 void Ship::Tick()
 {
+	//설정창 (일시정지) : 키 확인 (X · V · 화살표 · 조준 등) 과 움직임 모두 건너뜀
+	if (KMGameMode* GM = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode()); GM != nullptr && GM->IsPaused())
+	{
+		__super::Tick();
+		return;
+	}
+
 	float mov = 180.0f * GetWorld()->GetGameTimer()->DeltaTime();
 	//RootComponent->AddLocalRotation(FPVector3{ 0.0f, -mov, 0.0f });
 

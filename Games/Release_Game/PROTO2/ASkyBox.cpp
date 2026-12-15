@@ -3,6 +3,8 @@
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "ForestPearlEngine/FPWorld.h"
+#include "KMCannon/KMGameMode.h"
 #include "ASkyLight.h"
 #include <Windows.h>
 #include <iostream>
@@ -31,6 +33,8 @@ void ASkyBox::UpdateSkySwap()
 	bool bDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
 	bool bPrev = bSwapHeld; bSwapHeld = bDown;
 	if (!bDown || bPrev) return;		// 누른 순간만
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	if (Mode != nullptr && Mode->IsPaused()) return;	//설정창 (일시정지) 중엔 F8 안 받음
 
 	int Next = 1 - SkyIndex;
 	if (SkyMaterials[Next] == nullptr) { std::cout << "[SkyBox] material not found : " << SKY_MATERIAL[Next] << std::endl; return; }

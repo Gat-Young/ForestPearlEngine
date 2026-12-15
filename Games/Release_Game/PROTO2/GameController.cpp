@@ -23,6 +23,9 @@
 
 //KM
 
+#include "ForestPearlEngine/FPWorld.h"
+#include "KMCannon/KMGameMode.h"
+#include "ForestPearlEngine/Systems/InputSystem.h"
 #include <iostream>
 
 void GameController::Initialize()
@@ -123,6 +126,14 @@ void GameController::BeginPlay()
 
 void GameController::Tick()
 {
+	//설정창 (일시정지) : 쌓인 키 입력을 버리고 처리 안 함 → 이동 · 발사 · 카메라 키 모두 막힘
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	if (Mode != nullptr && Mode->IsPaused())
+	{
+		FPInputSystem* Input = static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem());
+		std::queue<FKeyInputInfo>().swap(Input->GetInputQueue());
+		return;
+	}
 	__super::Tick();
 }
 

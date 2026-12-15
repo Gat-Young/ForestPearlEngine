@@ -1,4 +1,4 @@
-//#pragma once
+ï»¿//#pragma once
 ////#include "../Renderer.h"
 //#include <windows.h>
 //
@@ -22,7 +22,7 @@
 //		int WinHeight;
 //
 //		///////////////////////////////
-//		// Rendering ÇÔ¼ö µé
+//		// Rendering í•¨ìˆ˜ ë“¤
 //		void DrawCollider(HDC hdc, FPActor* Actor);
 //};
 //

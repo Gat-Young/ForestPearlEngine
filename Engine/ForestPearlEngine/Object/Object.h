@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 class FPObject
 {
 	protected:
@@ -8,7 +8,7 @@ class FPObject
 
 		virtual ~FPObject() = default;
 
-		//GetWorld¿ë
+		//GetWorldìš©
 		void SetOuter(FPObject* Outer) { this->Outer = Outer; }
 
 		virtual class FPWorld* GetWorld()
@@ -17,6 +17,8 @@ class FPObject
 			{
 				return Outer->GetWorld();
 			}
+
+			return nullptr;
 		}
 
 		virtual FPObject* GetOuter()

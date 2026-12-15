@@ -1,11 +1,11 @@
-#pragma once
+ï»¿#pragma once
 #include <algorithm>
 #include <cmath>
 #include <DirectXMath.h>
 constexpr float PI = 3.14159265358979323846f;
 
 
-//¹ü¿ë ¼öÇĞ ÇÔ¼ö
+//ë²”ìš© ìˆ˜í•™ í•¨ìˆ˜
 float DegToRad(float degree);
 float RadToDeg(float rad);
 
@@ -20,8 +20,8 @@ struct FPVector2
 	explicit operator bool() const { return x != 0.f || y != 0.f; }
 };
 
-//WidgetÀÇ Layout °è»ê °á°ú(Anchor, Position, Size) À§¿¡ Àû¿ëµÇ´Â Render Transform
-//Layout °è»ê ÀÚÃ¼¿¡´Â ¿µÇâÀ» ÁÖÁö ¾ÊÀ¸¸ç, AngleÀº °ø°³ ÀÎÅÍÆäÀÌ½º»ó Degree ´ÜÀ§ÀÌ°í Çà·Ä °è»ê ½Ã¿¡¸¸ RadianÀ¸·Î º¯È¯
+//Widgetì˜ Layout ê³„ì‚° ê²°ê³¼(Anchor, Position, Size) ìœ„ì— ì ìš©ë˜ëŠ” Render Transform
+//Layout ê³„ì‚° ìì²´ì—ëŠ” ì˜í–¥ì„ ì£¼ì§€ ì•Šìœ¼ë©°, Angleì€ ê³µê°œ ì¸í„°í˜ì´ìŠ¤ìƒ Degree ë‹¨ìœ„ì´ê³  í–‰ë ¬ ê³„ì‚° ì‹œì—ë§Œ Radianìœ¼ë¡œ ë³€í™˜
 struct FPWidgetTransform
 {
 	FPVector2 Translation = { 0.0f, 0.0f };
@@ -30,10 +30,10 @@ struct FPWidgetTransform
 	FPVector2 Pivot = { 0.5f, 0.5f };
 };
 
-//FPCanvasPanel ÇÏÀ§¿¡ Á¸ÀçÇÏ´Â WidgetÀÇ Layout µ¥ÀÌÅÍ
-//AnchorMin/AnchorMax´Â ºÎ¸ğ Canvas Å©±â¿¡ ´ëÇÑ 0~1 ¹üÀ§ÀÇ »ó´ë ÁÂÇ¥
-//AnchorMin == AnchorMaxÀÎ °æ¿ì °íÁ¤ À§Ä¡/Å©±â ¹èÄ¡ (PositionÀº Anchor ±âÁØ Offset, Size´Â Å©±â, Alignment´Â Á¤·Ä ±âÁØÁ¡)
-//AnchorMin != AnchorMaxÀÎ °æ¿ì Stretch ¹èÄ¡ (PositionÀº ½ÃÀÛ Margin, Size´Â Á¾·á MarginÀ¸·Î ÇØ¼®)
+//FPCanvasPanel í•˜ìœ„ì— ì¡´ì¬í•˜ëŠ” Widgetì˜ Layout ë°ì´í„°
+//AnchorMin/AnchorMaxëŠ” ë¶€ëª¨ Canvas í¬ê¸°ì— ëŒ€í•œ 0~1 ë²”ìœ„ì˜ ìƒëŒ€ ì¢Œí‘œ
+//AnchorMin == AnchorMaxì¸ ê²½ìš° ê³ ì • ìœ„ì¹˜/í¬ê¸° ë°°ì¹˜ (Positionì€ Anchor ê¸°ì¤€ Offset, SizeëŠ” í¬ê¸°, AlignmentëŠ” ì •ë ¬ ê¸°ì¤€ì )
+//AnchorMin != AnchorMaxì¸ ê²½ìš° Stretch ë°°ì¹˜ (Positionì€ ì‹œì‘ Margin, SizeëŠ” ì¢…ë£Œ Marginìœ¼ë¡œ í•´ì„)
 struct FPCanvasPanelSlot
 {
 	FPVector2 AnchorMin = { 0.0f, 0.0f };
@@ -113,7 +113,7 @@ struct FPVector3
 };
 
 
-//Box ±¸Á¶Ã¼
+//Box êµ¬ì¡°ì²´
 struct FPAABB
 {
 	FPVector3 Min;
@@ -122,9 +122,9 @@ struct FPAABB
 
 struct FPBoxSphereBounds
 {
-	FPVector3 Origin;			//Áß½É
-	FPVector3 BoxExtent;		//°¢Ãà Àı¹İ ±æÀÌ
-	float SphereRadius;			//Bounding SphereÀÇ ¹İÁö¸§
+	FPVector3 Origin;			//ì¤‘ì‹¬
+	FPVector3 BoxExtent;		//ê°ì¶• ì ˆë°˜ ê¸¸ì´
+	float SphereRadius;			//Bounding Sphereì˜ ë°˜ì§€ë¦„
 };
 
 struct FPVector4
@@ -253,13 +253,13 @@ struct FPMatrix
 	
 	FPMatrix(DirectX::XMMATRIX Matrix) : Matrix(Matrix) {}
 
-	//Matrix °ö
+	//Matrix ê³±
 	FPMatrix operator*(const FPMatrix& rhs) const
 	{
 		return FPMatrix(Matrix * rhs.Matrix);
 	}
 
-	//Scalar °ö
+	//Scalar ê³±
 	FPMatrix operator*(const float& rhs) const
 	{
 		return FPMatrix(rhs * Matrix);
@@ -267,7 +267,7 @@ struct FPMatrix
 
 	FPMatrix operator*(const int& rhs) const
 	{
-		return FPMatrix(rhs * Matrix);
+		return FPMatrix(static_cast<float>(rhs) * Matrix);
 	}
 
 
@@ -294,21 +294,21 @@ FPMatrix MatrixTranslation(float x, float y, float z);
 
 FPMatrix MatrixReflect(const FPVector4& Plane);
 
-//¿ª Çà·Ä
+//ì—­ í–‰ë ¬
 FPMatrix MatrixInverse(FPMatrix& Matrix);
 
 FPMatrix Transpose(FPMatrix& Matrix);
 
-//Matrix·Î Point º¯È¯ (Perspective Divide Æ÷ÇÔ)
+//Matrixë¡œ Point ë³€í™˜ (Perspective Divide í¬í•¨)
 FPVector3 TransformCoord(const FPVector3& Point, const FPMatrix& Matrix);
 
-//Matrix·Î BoxSphereBounds º¯È¯ (Box 8°³ ÄÚ³Ê º¯È¯ ÈÄ Àç°è»ê)
+//Matrixë¡œ BoxSphereBounds ë³€í™˜ (Box 8ê°œ ì½”ë„ˆ ë³€í™˜ í›„ ì¬ê³„ì‚°)
 FPBoxSphereBounds TransformBounds(const FPBoxSphereBounds& Bounds, const FPMatrix& Matrix);
 
-//FPAABB(Min/Max)·Î FPBoxSphereBounds »ı¼º
+//FPAABB(Min/Max)ë¡œ FPBoxSphereBounds ìƒì„±
 FPBoxSphereBounds BoundsFromAABB(const FPAABB& AABB);
 
-//Box Union (µÎ BoxSphereBounds¸¦ ÇÏ³ª·Î ÇÕÄ§)
+//Box Union (ë‘ BoxSphereBoundsë¥¼ í•˜ë‚˜ë¡œ í•©ì¹¨)
 FPBoxSphereBounds CombineBounds(const FPBoxSphereBounds& A, const FPBoxSphereBounds& B);
 
 FPQuaternion Conjugate(const FPQuaternion& quat);
@@ -319,16 +319,16 @@ FPQuaternion FromEuler(const FPVector3& eulerDeg);
 
 FPQuaternion AngleAxis(float angleRad, const FPVector3& axis);
 
-//Angle ¹üÀ§ -180 ~ 180 Á¦ÇÑ
+//Angle ë²”ìœ„ -180 ~ 180 ì œí•œ
 float NormalizeAxis(float Angle);
 
 
-//Transform Çà·Ä
+//Transform í–‰ë ¬
 FPMatrix MatrtixTranslation(const float& x, const float& y, const float& z);
 
 FPMatrix MatrtixTranslation(const FPVector3& Location);
 
-//Rotation Çà·Ä
+//Rotation í–‰ë ¬
 
 //RollPitchYaw
 FPMatrix MatrixRotaionRollPitch(const float& PitchDegree, const float& YawDegree, const float& RollDegree);
@@ -336,16 +336,16 @@ FPMatrix MatrixRotaionRollPitch(const float& PitchDegree, const float& YawDegree
 //Quternion
 FPMatrix MatrixRotationQuaternion(const FPQuaternion& quat);
 
-//Scale Çà·Ä
+//Scale í–‰ë ¬
 FPMatrix MatrixScaling(const FPVector3& Scale);
 
 
-//View Çà·Ä
+//View í–‰ë ¬
 
-//¿Ş¼Õ ÁÂÇ¥°è ¿ë
+//ì™¼ì† ì¢Œí‘œê³„ ìš©
 FPMatrix MatrixLookAtLH(const FPVector3& eye, const FPVector3& target, const FPVector3& up);
 
 FPMatrix MatrixLookToLH(const FPVector3& eye, const FPVector3& direction, const FPVector3& up);
 
-//Projection Çà·Ä
+//Projection í–‰ë ¬
 FPMatrix MatrixPerspectiveFovLH(const float& Fov, const float& Aspect, const float& Zn, const float& Zf);

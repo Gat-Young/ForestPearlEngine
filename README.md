@@ -39,6 +39,9 @@
 [Demo (Water Ship)](#-demo-프로젝트--demo_water_ship) ·
 [Demo (Ocean)](#-demo-프로젝트--demo_water) ·
 [Dev (TEST_PBR)](#-dev-테스트-프로젝트--test_pbr) ·
+[Dev (TEST_DECAL)](#-dev-테스트-프로젝트--test_decal) ·
+[Dev (CubeField)](#-dev-테스트-프로젝트--cubefield) ·
+[Screen Space Decal](#screen-space-decal) ·
 [알려진 문제](#-알려진-문제--소멸-처리)
 
 </div>
@@ -58,8 +61,10 @@
 | 🧵 | **Bump Mapping (Normal Map) · Tangent 생성** | FBX 로딩 시 `FPAssetManager::GenerateTangents`가 코너별 UV 면 탄젠트를 구해 **인접 삼각형끼리 각도 가중 평균 + Gram-Schmidt 직교화**로 부드럽게 섞은 뒤 5번째 정점 스트림(`TANGENT_VERTEX`, Input Slot 4)으로 추가. VS가 View 공간 Tangent/Normal(`T`/`N`)을 만들어 넘기면 `BumpMapping.hlsli::CalculateBumpNormal`이 TBN 행렬로 노멀 맵(`TexBumpMap`)을 View 공간 노멀로 바꿔 `CalculateLight`에 그대로 사용. `DwarfPixelShader` · 신규 `ToonLinkPixelShader`가 적용 |
 | 🧪 | **[PBR (Metallic / Roughness)](#pbr-metallic--roughness)** | Blinn-Phong 경로(`PixelLight.hlsli`)와 **별개의** 물리 기반 셰이딩 경로. `PBR.hlsli::CalculatePBR`은 Lambert Diffuse + Cook-Torrance Specular(GGX D · Schlick-GGX G · UE 방식 Fresnel) + Directional · Point 라이트 + 노멀 맵 세기(`NormalStrength`) + CSM 그림자로 **직접광만** 계산하고, 간접광(아래 IBL · [Planar Reflection과 연동](#pbr-연동--planarreflectionhlsli--reflectionweight))은 `IBL.hlsli`의 `CalculatePBRIBL`과 `PlanarReflection.hlsli`의 `CalculatePBRPlanarReflection`이 따로 계산해 셰이더가 `ReflectionWeight`로 직접 `lerp`합니다(*파일까지 분리*, Planar Reflection의 Fresnel은 `FresnelBias`로 보정 가능). 엔진 기본 셰이더 `DefaultPBRPixelShader`(텍스처 없이 Material 상수만), DEMO_WATER_SHIP의 `FrigatePBRPixelShader`(Albedo · Normal 텍스처), TEST_PBR의 `TexturedPBRPixelShader`(Substance Painter 텍스처 5장)가 사용 |
 | ☀️ | **[IBL (Image Based Lighting)](#ibl-image-based-lighting)** | `FPSkyLightComponent`의 SphereMap에서 **Irradiance Map(128×64) · Prefiltered Map(1024×512, Mip 6단계)** 을 GPU로 구워(새 `IBLBakeRenderPass`) PBR의 간접광으로 사용. **BRDF LUT(512×512, `RG16F`)** 는 부팅 때 한 번만 구움. PS `t124 ~ t127` · `s14` · `s15`를 엔진이 사용 |
+| 🎯 | **[Screen Space Decal](#screen-space-decal)** *(신규)* | `FPDecalComponent`가 공용 Cube 1개(FBX 없음, Local -0.5~0.5)의 Transform만으로 투영 영역을 정의. `DecalRenderPass`가 **Scene Depth에서 World Position · Geometry Normal을 역산**해 Cube 내부인 Pixel만 PBR로 라이팅하고 Scene Color에 Alpha Blend — 기존 Mesh의 정점 · UV는 전혀 건드리지 않음. `LifeTime` · `FadeIn/Out` · 투영 각도 Fade 지원, `FPGameplayStatics::SpawnDecalAtLocation`으로 1회성 Decal도 생성 가능. Demo: **[TEST_DECAL](#-dev-테스트-프로젝트--test_decal)** |
 | 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금은 솔루션에서 빠져 있어 실행하려면 프로젝트를 다시 추가하고 엔진 참조를 바꿔야 함). **[PROTO2](#-demo-프로젝트--proto2)** 의 `AOcean`도 같은 Ocean을 쓰며 F11로 기존 평면 물(`AWater`)과 전환, F10으로 평평하게 만듦 |
-| ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬해 즉시 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
+| ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`EffectBatchingKey`) 구간을 GPU Instancing(`DrawIndexedInstancedMeshRenderItem`)으로 묶어 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
+| 🧮 | **[GPU Instancing](#effect-system-fpeffectsystem) · DrawCall 카운터** *(신규)* | `Renderer::EffectRenderPass`가 뒤→앞 정렬 순서를 지키면서 같은 모양의 Effect를 묶어 **`DrawIndexedInstanced` 한 번**(Batch당 최대 100개)으로 그립니다. Instance별 MVP와 `Axis`/`Size`/`Color`는 **StructuredBuffer**로 올립니다. `RenderingDevice`는 프레임마다 Draw Call 횟수를 콘솔에 출력합니다. 확인용 프로젝트는 [CubeField](#-dev-테스트-프로젝트--cubefield) |
 | 🌐 | **[Environment Mapping (Sky Light · Sphere Map)](#environment-mapping-sky-light--sphere-map)** | `FPSkyLightComponent`가 지정한 **SphereMap(Equirectangular, 가로:세로 2:1 위경도) 2D 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`Texture2D`** t127 · `EnvSampler` s15 = `Filter_Tri_Linear_Sampler_SphereMap`, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌린 뒤 `atan2` · `acos`로 **위경도 UV**로 바꿔 `SampleLevel`로 읽고, `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌. 커밋 `669a7bc`에서 **큐브맵(`TextureCube`) → SphereMap(`Texture2D`)** 으로 바뀌었고 예전 MatCap 주석 블록은 삭제됨. 기본 환경맵은 엔진 에셋 **`DefaultSphereMap`**(8192×4096 JPG, WIC 로드 시 Mip 자동 생성)이며, 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`DefaultSphereMap`). 컴포넌트의 함수 · 필드 이름은 `SetCubeMap` / `CubeMap`에서 **`SetSphereMap` / `SphereMap`** (기본값 `DefaultSphereMap`)으로 바뀌었고, 같은 SphereMap에서 [IBL](#ibl-image-based-lighting) 텍스처도 구움. 실행 중 교체는 `ASkyLight::SetEnvironmentMap(이름)`(Tri_World). 예전 <kbd>F9</kbd> 환경맵 토글과 엔진 기본 큐브맵 `rustig_koppie_puresky_2k`는 **삭제됨** |
 | 🌌 | **[SkyBox](#skybox)** | 배경에 **SphereMap(Equirectangular) 환경맵을 화면 전체로** 그리는 엔진 기본 에셋(`SkyBoxQuad_StaticMesh` · `DefaultSkyBoxMaterial` · `DefaultSkyBoxQuadVertex/PixelShader` · `DefaultSphereMap`, `LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드). 전용 컴포넌트 없이 **일반 StaticMesh**로 `MeshRenderPass`의 **Sky 서브 패스**에서 가장 먼저 그려지며, VS가 클립 공간 Quad를 변환 없이 출력하면서 `mInverseProj` · `mInverseView`로 **픽셀별 월드 방향**을 만들고 PS가 그 방향을 위경도 UV로 바꿔 `Texture2D`를 샘플. Material은 `"bIsSky": true` · `BS_DEFAULT`(`bIsSky`가 `SkyBoxRenderList`로 분류하는 기준). 환경맵은 `GetMaterial().SetNamedTexture(PS, "EnvTex", 이름, Texture2D)`로 교체하며, Tri_World에서는 `ASkyBox::SetEnvironmentMap(이름)`이 이 호출을 감쌈(타입이 `CubeMap` → `Texture2D`로 고쳐짐). 데모: `ASkyBox`(Tri_World) |
 | 🪞 | **SceneCapture · RenderTarget (Mirror)** | `RenderTarget` · `DepthStencil` · `DepthStencilState`가 Material처럼 **JSON 에셋**이 됐습니다(예전엔 하드코딩이던 `DS_DEPTH_ON/OFF/WRITE_OFF`도 이제 JSON 3개이며, 스텐실용 6개가 더 추가돼 엔진 기본 9종. Mesh · SceneCapture Pass는 **서브 패스마다 정해진 State**를 쓰고 Material은 더 이상 `DepthStencilState`를 지정하지 않습니다. 스텐실 State 6종은 로드만 되고 아직 어떤 Pass도 쓰지 않습니다). `FPSceneCaptureComponent2D`가 매 프레임 **Mesh Pass보다 먼저** `SceneCaptureRenderPass`로 전체 씬을 자기 RenderTarget에 그린 뒤 `ResolveSubresource`로 샘플 가능한 텍스처로 만들어 두면, 같은 프레임의 `MeshRenderPass`가 `TextureType: "RenderTargetTexture2D"`로 그 텍스처를 **보통 `Texture2D`처럼** Material에서 그대로 샘플링. 거울 데모 `AMirror` |
@@ -114,10 +119,13 @@ ForestPearlEngine/
 │       ├── Tri_World/             #   메인 Demo 프로젝트 (폴더는 남아 있지만 **솔루션과 엔진 참조에서 빠짐** — "실행할 게임 바꾸기" 참고). 이전의 `Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle` 더미 프로젝트는 **삭제됨**
 │       ├── DEMO_WATER_SHIP/       #   Water · Frigate/Cannon 데모 (폴더와 `.vcxproj`는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. Frigate는 PBR Material 사용, 대포 연기 · 섬광은 [Effect System](#effect-system-fpeffectsystem))
 │       ├── DEMO_WATER/            #   Ocean(Gerstner Wave) 데모 (폴더는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**)
-│       ├── DEMO_UI/               #   ★ UI 시스템 데모 (솔루션에 포함. [DEMO_UI](#-demo-프로젝트--demo_ui) 참고)
-│       ├── DEMO_Audio/            #   ★ Audio 시스템 데모 (솔루션에 포함, **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. [DEMO_Audio](#-demo-프로젝트--demo_audio) 참고)
+│       ├── DEMO_UI/               #   UI 시스템 데모 (폴더는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. [DEMO_UI](#-demo-프로젝트--demo_ui) 참고)
+│       ├── DEMO_Audio/            #   Audio 시스템 데모 (폴더는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. [DEMO_Audio](#-demo-프로젝트--demo_audio) 참고)
 │       ├── PROTO2/                #   대포 모듈(KM_Cannon 포팅) + Ocean 프로토타입 (폴더와 `.vcxproj`는 남아 있지만 **지금은 솔루션과 엔진 참조에서 빠짐**. [PROTO2](#-demo-프로젝트--proto2) 참고)
-│       └── TEST_PBR/              #   PBR 머티리얼 확인용 Dev 테스트 프로젝트 (폴더는 남아 있지만 **지금은 솔루션에서 빠짐**. [TEST_PBR](#-dev-테스트-프로젝트--test_pbr) 참고)
+│       ├── TEST_PBR/              #   PBR 머티리얼 확인용 Dev 테스트 프로젝트 (폴더는 남아 있지만 **지금은 솔루션에서 빠짐**. [TEST_PBR](#-dev-테스트-프로젝트--test_pbr) 참고)
+│       ├── TEST_CubeField/        #   ★ Draw Call 비교용 테스트(신규): Cube 169개 ↔ 합친 Mesh 1개. **솔루션에는 없음** ([CubeField](#-dev-테스트-프로젝트--cubefield) 참고)
+│       ├── TEST_Effect_CubeField/ #   ★ GPU Instancing 부하 테스트(신규): CubeField + 발사 이펙트. **솔루션에는 없음**
+│       └── TEST_DECAL/            #   ★ Screen Space Decal 확인용 Dev 테스트 프로젝트(신규, `Dev` 솔루션 폴더). **엔진이 현재 참조 중** — 빌드하면 이 게임이 실행됨. [TEST_DECAL](#-dev-테스트-프로젝트--test_decal) 참고
 ├── Tool/
 │   ├── DXTexViewer/                # DxTex.exe — 이미지 → DDS 변환·확인 도구 (d3dx9 DLL 포함)
 │   ├── FBXToStaticMeshJsonTranslator/  # FBX 폴더 → StaticMesh / Material / Texture JSON 일괄 변환 콘솔 툴 (ufbx + nlohmann json). EXE/ 폴더에 빌드된 실행 파일 포함
@@ -128,7 +136,7 @@ ForestPearlEngine/
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
-    └── Release/                   #   DEMO_Audio.exe + Assets/ (엔진이 참조하는 게임 이름) + fmod.dll
+    └── Release/                   #   TEST_DECAL.exe + Assets/ (엔진이 참조하는 게임 이름) + fmod.dll
 ```
 
 ### Engine/ForestPearlEngine
@@ -249,8 +257,9 @@ Engine/ForestPearlEngine/
 │       └── DOHWA/ , DOHWARHI/        #   소프트웨어 렌더러 "DOHWA(圖畵)"
 ├── Utility/
 │   ├── FPPathManager.h / .cpp        # 에셋 경로 해석 (Debug / Release). Release는 현재 작업 디렉터리가 아니라 **exe 위치 기준**(`GetExecutableDirectory()`)
-│   ├── FPGameplayStatics.h / .cpp    # 액터 검색 유틸
-│   └── FPSystemTimer.h / .cpp        # 프로파일링용 싱글톤 타이머 (StartProfileTimer / EndProfileTimer)
+│   ├── FPGameplayStatics.h / .cpp    # 액터 검색 유틸 + `SpawnDecalAtLocation`([Screen Space Decal](#screen-space-decal))
+│   ├── FPSystemTimer.h / .cpp        # 프로파일링용 싱글톤 타이머 (StartProfileTimer / EndProfileTimer / CancelProfileTimer, 신규) — 결과를 FPLogSystem에도 기록
+│   └── FPLogSystem.h / .cpp          # 신규. exe와 같은 경로에 `Log.txt`를 만들어 한 줄씩 기록하는 파일 로그 싱글톤(`WriteLog`, 스레드 안전). 지금은 `FPSystemTimer::EndProfileTimer`만 사용
 ├── Assets/
 │   ├── Model/Primitive_Model/        # Cube / Sphere / Plane / SkyBoxQuad .fbx
 │   ├── StaticMesh/                   # Cube / Sphere / Plane / SkyBoxQuad _StaticMesh.json
@@ -439,7 +448,7 @@ FPAssetLoader* AssetLoader =
 | `FPGameTimer` | `GetGameTimer()` | `QueryPerformanceCounter` 기반. `DeltaTime()`(초), `DeltaTimeMS()`, `TotalTime()`, `Start/Stop/Reset` |
 | `FPGameProjectClassRegistry` | `GetClassRegister()` | `Register<T>("이름")`, `Create("이름")`, `HasFactory("이름")`. 이름은 **클래스 이름과 동일**해야 함 ([등록 규칙](#클래스-등록-규칙)) |
 | `FPInputSystem` | `GetInputSystem()` | Raw Input / XInput 수집, 입력 큐 |
-| `FPAssetManager` | `GetAssetManager()` | Mesh · VertexBuffer(Position / Normal / Color / UV) · IndexBuffer · StaticMesh · **Texture** · **Material** · **GameSetting**(`FPGameSettingData`, 전역 1개) · Level · GameMode · Shader 저장소. `AllAssetDataCreate()`로 설명 데이터 → GPU 리소스 일괄 생성 |
+| `FPAssetManager` | `GetAssetManager()` | Mesh · VertexBuffer(Position / Normal / Color / UV) · IndexBuffer · StaticMesh · **Texture** · **Material** · **GameSetting**(`FPGameSettingData`, 전역 1개) · Level · GameMode · Shader 저장소. `AllAssetDataCreate()`로 설명 데이터 → GPU 리소스 일괄 생성. Effect Instancing용 **StructuredBuffer**도 보관(`MakeStructuredBuffer` · `GetOrCreateStructuredBufferData` · `HasStructuredBufferData`). 이름 인자는 대부분 `const std::string&`로 받아 복사를 줄임 |
 | `FPAssetLoader` | `GetAssetLoader()` | **GameSetting JSON** / FBX / Level JSON / StaticMesh JSON / Texture JSON / **Material JSON** / Shader 로딩 (실제 GPU 리소스 생성은 `AllAssetDataCreate()`가 나중에 수행) |
 | `FPMeshRenderProxyList` | `GetMeshRenderList()` | 메시 `RenderProxy` 등록/해제 |
 | `FPGizmoRenderProxyList` | `GetGizmoRenderList()` | 기즈모 `GizmoRenderProxy` 등록/해제 |
@@ -477,7 +486,8 @@ FPAssetLoader* AssetLoader =
 | `FPPawn` | `Object/FPPawn.h/.cpp` | `PossessedBy / UnPossesed`, `GetController`, `AddControllerYaw/Pitch/RollInput` |
 | `FPGameplayStatics` | `Utility/FPGameplayStatics.h/.cpp` | `GetActorOfClass`, `GetAllActorsOfClass`, `GetAllActors`. 클래스 이름은 `FPGameProjectClassRegistry::GetClassType()`이 돌려주는 `std::type_index`로 비교하며, 등록되지 않은 이름이면 `nullptr`을 반환 |
 | `FPPathManager` | `Utility/FPPathManager.h/.cpp` | 구성(Debug/Release)에 따른 에셋 경로, `StringToWString` |
-| `FPSystemTimer` | `Utility/FPSystemTimer.h/.cpp` | 프로파일링용 싱글톤. `StartProfileTimer()`가 `std::chrono::steady_clock`으로 시작 시각을 기록하고 발급한 `ProfileID`(`unsigned int`, 호출마다 증가)를 돌려주면, `EndProfileTimer(LogText, ProfileID)`가 경과 시간(ms)을 `LogText` 뒤에 붙여 `std::cout`으로 출력하고 그 항목을 지움. 여러 구간을 동시에 잴 수 있도록 `ProfileID`별로 시작 시각을 `unordered_map`에 보관 |
+| `FPSystemTimer` | `Utility/FPSystemTimer.h/.cpp` | 프로파일링용 싱글톤. `StartProfileTimer()`가 `std::chrono::steady_clock`으로 시작 시각을 기록하고 발급한 `ProfileID`(`unsigned int`, 호출마다 증가)를 돌려주면, `EndProfileTimer(LogText, ProfileID)`가 경과 시간(ms)을 `LogText` 뒤에 붙여 `std::cout`으로 출력**하고 `FPLogSystem::Get().WriteLog(...)`로 `Log.txt`에도 기록**(신규)한 뒤 그 항목을 지움. 여러 구간을 동시에 잴 수 있도록 `ProfileID`별로 시작 시각을 `unordered_map`에 보관. 결과를 쓰지 않고 `ProfileID`만 버리는 **`CancelProfileTimer(ProfileID)`**(신규, Start만 해두고 더 이상 쓰지 않게 된 타이머 정리용)도 추가됨 |
+| `FPLogSystem` *(신규)* | `Utility/FPLogSystem.h/.cpp` | 파일 로그 싱글톤. 생성 시 exe와 같은 폴더에 `Log.txt`를 **새로 만들며**(매 실행마다 덮어씀), `WriteLog(LogText)`가 `std::mutex`로 보호된 채 `"[YYYY-MM-DD HH:MM:SS] LogText"` 한 줄을 기록하고 즉시 `flush`. 지금은 `FPSystemTimer::EndProfileTimer`만 호출하며, `MCLOG.h`(`PrintMCLog`)는 아직 연결되지 않아 콘솔에만 출력됨 |
 | `MCLOG` | `MCLOG.h` | `MCLOG(LogMC, "fmt %d", v)` → `Log: [Class::Func] 메시지` |
 
 </details>
@@ -709,6 +719,7 @@ flowchart LR
 - 등록된 항목은 컴포넌트 멤버의 **주소**를 담고 있으므로, 컴포넌트가 값을 바꾸면 별도 제출 과정 없이 다음 프레임에 반영됩니다.
 - `Renderer`는 프레임마다 이 포인터 목록을 읽어 **값 복사본(스냅샷)** 인 Render List를 만들고, Render Pass는 그 복사본만 사용합니다.
 - VertexBuffer, Shader, InputLayout 같은 GPU 리소스는 엔진 계층에서 `void*`로 다루고, `RenderingDevice` 내부에서만 D3D 타입으로 캐스팅합니다.
+- `RenderingDevice`는 `Draw` · `DrawIndexed` · `DrawInstanced` · `DrawIndexedInstanced`가 호출될 때마다 `DrawCallCount`를 올리고, `RenderTargetPresent()`에서 `[RenderingDevice] Frame DrawCall Count = N`을 **매 프레임 콘솔에 출력**한 뒤 0으로 되돌립니다(Release 빌드에서도 출력). `SpriteBatch`(텍스트)가 내부에서 호출하는 Draw는 세지 않습니다.
 
 | 계층 | 클래스 | 책임 |
 |---|---|---|
@@ -784,8 +795,9 @@ flowchart LR
 | `PreDepthStencilRenderPass` | `OpaqueRenderList` | `TRIANGLELIST`(이 Pass가 직접 설정) | 카메라 → ① Pre-Depth(전체 Opaque) → ② CustomDepthStencil(`bCustomDepthStencil`인 것만) | VS 쪽 Object · Material 상수 버퍼 (**렌더 타깃 없음, PS 해제**, 시작 시 14개 슬롯 바인딩 + Letterbox 뷰포트 설정) | 카메라 거리 **앞→뒤**([Mesh 정렬](#mesh-정렬-카메라-거리)). 자세한 내용은 [Depth Pre-Pass](#depth-pre-pass) |
 | `SceneCaptureRenderPass` | `SceneCaptureList` (스냅샷) × Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 캡처 항목 → 메시(전체, `HiddenActors`는 건너뜀) → 서브 메시 | Object(캡처의 View/Proj로 재계산) · Light · Material — `MeshRenderPass`와 동일한 바인딩 코드 재사용 | 없음. 각 캡처 항목을 순서대로 자신의 RenderTarget에 그리고 끝나면 바로 `Resolve` ([SceneCapture](#scenecapture--rendertarget-mirror-데모) 참고) |
 | `MeshRenderPass` | Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 카메라 → 메시 → 서브 메시 (RenderTarget **하나**에 그림, 카메라마다 Resolve) | Object · **Light · Material** (Renderer가 구성, [Light · Normal](#per-pixel-light--normal-line)) | **서브 패스 순서(Sky → Opaque → Masked → Translucent)** 안에서 **카메라 거리 정렬**(Opaque · Masked 앞→뒤, Translucent 뒤→앞, Sky는 정렬 없음 — [Mesh 정렬](#mesh-정렬-카메라-거리)). Blend는 메시마다 Material의 [BlendState](#alpha-blend--blendstate), 끝에서 `BS_DEFAULT`로 복원. Rasterizer는 **메시마다** `SetRasterizerState(true, !TwoSided)` ([Two Sided](#two-sided-material)). 끝에서 `Quad2DRenderPass` 호출 ([RenderTarget 합성](#rendertarget-합성-quad2d--letterbox)) 카메라마다 `PlanarReflectionRenderPass` → **`UpdateCascadeShadowMaps`** 다음, Sky 뒤의 Opaque ~ Translucent를 **그림자를 지는 Directional Light 수만큼 반복**합니다([Cascade Shadow Map](#cascade-shadow-map-csm)) |
+| `DecalRenderPass` *(신규, `MeshRenderPass` · `PlanarReflectionRenderPass` 안에서 호출)* | `DecalRenderList` | 공용 `DecalCube_Mesh`(Position 스트림만), `TRIANGLELIST` | 카메라(반사 View)마다 **Masked 이후 Translucent 이전에 1회만**(Shadow List 반복과 무관) → Decal 항목마다 `DrawDecalRenderItem` | Object(`b0`) · Light(PS `b2`) · SkyLight(PS `b1`) · Material(텍스처만, `Parameters`는 보통 비어 있음) · **Decal 전용(PS `b11`)** · Scene Depth(`t122`, MSAA면 `ResolveDecalSceneDepth`가 미리 1-Sample로 복사) · CSM(PS `b13`, Ocean과 같은 방식으로 Shadow List 첫 항목만 사용) | `RS_DECAL_CULLFRONT`(앞면 컬링 + `DepthClipEnable:false`) · `DS_DEPTH_OFF`(Depth Test/Write 모두 끔) · `BS_DECAL_ALPHA`(Straight Alpha 고정, Material의 BlendState 무시) — 목록이 비면 리소스 바인딩 없이 즉시 return ([Screen Space Decal](#screen-space-decal)) |
 | `OceanRenderPass` *(신규, Mesh · SceneCapture Pass 안에서 호출)* | `OceanRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라(캡처)마다 Mesh 서브 패스가 모두 끝난 뒤 1회 → Ocean 항목마다 `DrawIndexed` | Object(VS · PS `b0`) · Light(PS `b2`) · SkyLight(PS `b1`) · Material · **Ocean(VS · PS `b4`)** · CSM(PS `b13`) | 없음 ([Ocean](#ocean-gerstner-wave)) |
-| `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → Effect 항목마다 Quad 1장을 `DrawMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 즉시 그림 | Object(VS · PS `b0`) · Material의 `FXVertexCB`(VS) · `FXPixelCB`(PS) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
+| `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`EffectBatchingKey`)이 연속으로 나오는 구간을 모아 `DrawIndexedInstancedMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 한 번에 그림 (GPU Instancing) | Instance별 `MVPConstBuffer` 배열(`t0`)과 `FXInstanceItem`(`Axis`/`Size`/`Color`) 배열(`t10`)을 StructuredBuffer로 VS · PS에 바인딩 (Batch당 최대 100개) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
 | `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (반사 카메라 기준 거리 정렬 — Opaque · Masked 앞→뒤, Translucent 뒤→앞). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
 | `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → Cascade → 메시 (`CascadeShadowMap_N`의 Cascade 슬라이스 DSV에, 컬러 RT 없이 · PS 해제 · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²) | Object(`View = LightVP`, `Projection = 단위 행렬`) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움 캐스터는 Light 위치 기준 앞→뒤로 정렬해 그림 |
 | `WorldSpaceWidgetRenderPass` *(신규)* | `WidgetComponentRenderList` (활성 `FPWidgetComponent`) × `CameraList` | `TRIANGLESTRIP` | ① 컴포넌트마다 `SetCanvasSize(DrawSize)` → `ArrangeChildren` → `CreateRenderData` → 자기 Canvas RT에 그림 ② 카메라마다 컴포넌트 Quad 1장 | Object(월드 행렬 · 카메라 View/Proj) · Material(`TexDiff` = Canvas RT) | **`SceneRenderTarget` + 백버퍼 DepthStencil**에 `DS_DEPTH_ON` · Cull 끔 · Letterbox 뷰포트로 그림(Quad2D 합성 없음 — 뒤이은 Pass의 Quad2D 합성에 실림). 목록이나 카메라가 비면 즉시 return |
@@ -1063,6 +1075,7 @@ namespace FPConstantBufferRenderDataUtil
 | PS | `b12` | **엔진 예약** (Renderer) | VS `b13`과 **같은 `ClipPlanarReflectionConstBuffer`**를 `DrawMeshRenderItem` · `DrawSceneCaptureMeshItem`이 PS `b12`에도 그대로 복사(CSM이 이미 PS `b13`을 쓰고 있어 슬롯을 피함). `PlanarReflection.hlsli`가 이 cbuffer를 선언하고, **`ReflectionWeight`** · **`FresnelBias`**(둘 다 Material이 아니라 `FPPlanarReflectionComponent`가 공급, cbuffer 끝은 `ReflectionWeight` · `FresnelBias` · 패딩 `float2`)를 담음 — `ReflectionWeight`는 PBR의 IBL과 Planar Reflection을 섞는 데, `FresnelBias`는 Planar Reflection의 Fresnel 보정에 씀. 평면 반사를 안 쓰는 메시는 `ReflectionWeight = 0`이라 `lerp(IBL, PlanarReflection, 0) = IBL` ([PBR 연동](#pbr-연동--planarreflectionhlsli--reflectionweight)) | 그리기 호출 |
 | PS | `b13` | **엔진 예약** (Renderer) | `CascadeShadowConstBuffer`(`CascadeShadow.hlsli`) — Cascade별 `mLightViewProj[8]` · `CascadeNear/Far/DepthRange[8]` · `CascadeCount` · `DynamicShadowDistance` · `CascadeTransitionFraction` · `ShadowDistanceFadeoutFraction` · `ShadowBias` · `ShadowSlopeBias` · `CastShadow` · `LightDirectionView`. `DrawMeshRenderItem` · `DrawSceneCaptureMeshItem` · `DrawOceanRenderItem`이 **매 그리기마다** 덮어씀(그림자가 없으면 0으로 채운 값 → `CalculateShadow`가 1 반환). 함께 PS **`t123`**(`CascadeShadowMap`, `Texture2DArray<float>`)과 **`s13`**(`Filter_Shadow_Comparison_Sampler`)도 엔진이 바인딩하므로 Material이 쓰면 안 됩니다(IBL 추가 전에는 `t126` · `s14`). **그림자를 그리는 Light가 전혀 없어 `t123`에 바인딩할 CascadeShadowMap 자체가 없는 경우**, 엔진이 로드해 둔 더미 **`DefaultShadowMap`**(Engine 리소스, `4×4` `D32F` DepthStencilArray 1장)으로 대신 바인딩해 Null SRV가 올라가지 않도록 보장합니다 ([Cascade Shadow Map](#cascade-shadow-map-csm)) | 오브젝트마다 |
 | PS | `t123 ~ t127` · `s13 ~ s15` | **엔진 예약** (Renderer) | `t127` 원본 SphereMap(`EnvTex` / `EnvironmentMap`) · `t126` Irradiance Map · `t125` Prefiltered Map · `t124` BRDF LUT · `t123` Cascade Shadow Map<br/>`s15` SphereMap 샘플러 · `s14` `Filter_Tri_Linear_Sampler_CLAMP`(BRDF LUT) · `s13` 그림자 비교 샘플러. Material의 텍스처 · 샘플러를 바인딩한 **뒤에** 엔진이 덮어씀 ([IBL](#ibl-image-based-lighting)) | 그리기 호출 |
+| PS | `b11` · `t122` (**`DecalRenderPass`에서만** 예약) | **엔진 예약** (Renderer) | `DrawDecalRenderItem`이 Decal을 그릴 때만 `FPDecalConstantBuffer`(`DecalColor` · `Viewport` · `Opacity` · `MinFacing` · `MaxFacing`)를 PS `b11`에, Scene Depth(또는 MSAA Resolve 결과)를 `t122`에 덮어씀. 일반 Mesh Pass에서는 `b11`이 여전히 보통의 Material 슬롯이라 위 `b1, b3~b11` 범위에 포함되지만, **Decal Material**(`DefaultDecalPixelShader`를 쓰는 Material)은 이 두 슬롯을 피해야 합니다 ([Screen Space Decal](#screen-space-decal)) | Decal 항목마다 |
 
 **Mesh Pass의 슬롯은 "절대 번호"입니다.** `FPConstantBufferInfo::Slot`이 곧 셰이더 레지스터 번호이며, 리플렉션이 cbuffer의 `BindPoint`를 그대로 슬롯으로 기록합니다. 따라서 Material cbuffer를 `register(b4)`로 선언하면 해당 스테이지의 `b4`로 갱신됩니다. 뷰포트 상수는 슬롯 `1`, Light 블록은 슬롯 `2`로 등록되어 있습니다.
 
@@ -2054,9 +2067,11 @@ flowchart TD
 | `FPEffectRenderList` | `Submit(const FPEffectRenderData&)` · `GetRenderList()` · `Clear()`(`vector::clear`라 메모리는 재사용). 기존 `*RenderProxyList`(컴포넌트가 영구 등록)와 달리 **매 프레임 채우고 비우는** 목록 |
 | `FPGameProjectClassRegistry` | `RegisterEffectSystem<T>("이름")`(Instance는 만들지 않고 Factory만 등록, 중복 이름 · 중복 타입은 `assert` — **Debug 빌드에서만** 멈추고 Release에서는 나중 등록이 덮어씀) · `CreateEffectSystem(이름)` · `CreateEffectSystem<T>()`(타입 → 이름 역조회) · `HasEffectSystemFactory` · `GetEffectSystemClassType` |
 | `FPEffectRenderData` (`FPRenderingCommon.h`) | `Position`(`FPVector3`) · `Axis` · `Size` · `Color`(`FPVector4`) · `Material`(`FPMaterialInterface*`) — 아래 표 |
+| `RenderingData::EffectBatchingKey` / `EffectBatchingKeyHash` (`FPRenderingCommon.h`) | 한 Draw Call로 묶을 수 있는지 판정하는 Key. Material **포인터가 아니라 내용**을 비교합니다: `NodeName` · VS/PS 이름 · `BlendState` · `Detail` · `TwoSided` · `bIsSky` · `bUsePlanarForwardReflections` · 텍스처 목록(`Resources`) · `Samplers`. Hash는 앞의 문자열 4개만 섞고 나머지는 `operator==`로 가립니다 |
+| `RenderingData::FXInstanceItem` (`FPRenderingCommon.h`) | `Axis` · `Size` · `Color`(`float4`) — Effect 1개 = 원소 1개. 위치는 여기에 없고, `Position`으로 계산한 **Instance별 `MVPConstBuffer`**(별도 StructuredBuffer)에 담깁니다. `FXParticleVertexShader` / `FXParticlePixelShader`의 같은 이름 struct와 레이아웃이 맞아야 함 |
 | 엔진 에셋 (`LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드) | `FXParticleVertexShader` · `FXParticlePixelShader` · `DefaultFXMaterial`(`TwoSided`, `Details: "Translucent"`, `BS_FX_ALPHA`) · `BS_FX_ALPHA`(표준 알파 블렌드 `SRC_ALPHA / INV_SRC_ALPHA`). 이전에는 DEMO_WATER_SHIP의 `KM/` 폴더에 있던 셰이더를 **엔진 공용으로 옮긴 것**입니다(데모의 `KM/FXParticle*` 4개 파일 — Shader JSON 2 · `.vsh` · `.psh` — 은 삭제되고 `GameProjectLoader`의 로드 호출도 제거됨. 데모 Material은 같은 이름의 엔진 셰이더를 그대로 참조) |
 
-**`FPEffectRenderData` 필드 규약** (셰이더 `FXVertexCB`(VS `b3`) · `FXPixelCB`(PS `b3`)로 그대로 올라감)
+**`FPEffectRenderData` 필드 규약** (`Axis`/`Size`/`Color`는 Material Parameter로 **리플렉션하지 않고** `RenderingData::FXInstanceItem`에 복사되며, `Position`은 Instance별 `MVPConstBuffer`의 World 행렬이 되어 둘 다 StructuredBuffer로 GPU에 올라감)
 
 | 필드 | 의미 |
 |---|---|
@@ -2066,17 +2081,18 @@ flowchart TD
 | `Color` | RGB × 텍스처 + Alpha. 알파 블렌드는 `a`가 투명도, 더하기(Additive) 블렌드는 알파를 쓰지 않으므로 세기를 RGB에 곱해 넘김 |
 | `Material` | 공유 Material. 이 포인터는 **그 프레임의 모든 RenderPass가 끝날 때까지 유효**해야 함 |
 
-**빌보드 셰이더** — `Plane_StaticMesh`의 정점 위치는 쓰지 않고 **UV로 네 모서리를 다시 만듭니다**(메쉬 방향과 무관). `Axis.w = 0`이면 뷰 공간에서 `Size.xy` 크기의 판을 `Size.z`만큼 돌려 늘 카메라를 보게 하고, `Axis.w = 1`이면 판의 u축을 `Axis.xyz`에 고정한 채 v축만 카메라 쪽으로 돌립니다(카메라가 축 방향을 그대로 보면 `float3(0,1,0)`으로 대체). PS는 `텍스처 × Color`를 그대로 출력하며 **조명을 받지 않습니다**.
+**빌보드 셰이더** — `Plane_StaticMesh`의 정점 위치는 쓰지 않고 **UV로 네 모서리를 다시 만듭니다**(메쉬 방향과 무관). VS는 `SV_InstanceID`로 `StructuredBuffer<MVPConstBuffer> MVPCBBuffer : register(t0)`와 `StructuredBuffer<FXInstanceItem> InstanceBuffer : register(t10)`를 짝지어 읽으며, 공용 Object 상수 버퍼(`b0`)는 쓰지 않습니다. `Axis.w = 0`이면 뷰 공간에서 `Size.xy` 크기의 판을 `Size.z`만큼 돌려 늘 카메라를 보게 하고, `Axis.w = 1`이면 판의 u축을 `Axis.xyz`에 고정한 채 v축만 카메라 쪽으로 돌립니다(카메라가 축 방향을 그대로 보면 `float3(0,1,0)`으로 대체). PS는 같은 `InstanceBuffer`(`t10`)에서 (VS가 넘겨준 `InstanceID`로) `Color`를 읽어 `텍스처(t1) × Color`를 그대로 출력하며 **조명을 받지 않습니다**.
 
-**`Renderer::EffectRenderPass` 동작**
+**`Renderer::EffectRenderPass` 동작 (GPU Instancing)**
 
 | 항목 | 동작 |
 |---|---|
 | 그리는 시점 | `MeshRenderPass`에서 카메라마다 Sky · Opaque · Masked · Translucent · Ocean이 끝난 뒤 1회, `Resolve` 직전. SceneCapture · 평면 반사 · Cascade Shadow · PostProcess · Gizmo에는 그리지 않음 |
 | 정렬 | 모든 Effect를 카메라 위치와의 **거리 제곱 내림차순**(뒤→앞)으로 정렬. 서로 다른 EffectSystem의 Effect도 한 목록에서 섞여 정렬됨 |
-| 그리는 방식 | **즉시(Immediate)**: 항목마다 `Material->SetParameter(VS "FXVertexCB" "Axis"/"Size", PS "FXPixelCB" "Color")`로 값을 쓴 뒤 곧바로 `DrawMeshRenderItem(..., "DS_DEPTH_WRITE_OFF")`. 같은 Material을 여러 Effect가 공유해도 그릴 때마다 값을 새로 쓰므로 섞이지 않음 |
-| Material 설정 | `TwoSided` · `BlendState` · `Detail` · `bIsSky` · `bUsePlanarForwardReflections`와 셰이더 · 리소스 · 샘플러를 Material에서 읽음. `Material == nullptr`이면 건너뜀. 그림자는 드리우지 않음(`bCastShadow = false`) |
-| Quad Mesh | 엔진 에셋 `Plane_StaticMesh` 하나를 모든 Effect가 공유 |
+| Instance Batching | 정렬된 순서를 그대로 둔 채, 같은 `EffectBatchingKey`가 **연속으로** 나오는 동안만 Batch에 쌓습니다. 다른 Key가 나오거나 Batch가 **100개**(`MaxEffectInstanceCount`)에 차면 바로 그리고 새 Batch를 시작합니다. 떨어져 있는 같은 Key 구간은 합치지 않습니다(뒤→앞 순서 보존) |
+| 그리는 방식 | Batch마다 `FPAssetManager::MakeStructuredBuffer`로 StructuredBuffer 2개(`StructuredBuffer_FXEffectMVPCB` · `StructuredBuffer_FXEffectInstance`, 같은 이름의 이전 버퍼와 SRV는 해제 후 재생성)를 만든 뒤 `DrawIndexedInstancedMeshRenderItem(…, InstanceCount, DS_DEPTH_WRITE_OFF)`로 **Draw Call 한 번**에 그립니다. CPU에서 Material에 값을 쓰는 과정(`SetParameter`)은 없습니다 |
+| Material 설정 | `TwoSided` · `BlendState` · `Detail` · `bIsSky` · `bUsePlanarForwardReflections`와 셰이더 · 리소스 · 샘플러를 Batch의 대표 Material에서 읽음(Batch 안에서는 모두 같은 Material). `Material == nullptr`인 항목은 건너뜀. 그림자는 드리우지 않음(`bCastShadow = false`) |
+| Quad Mesh | 엔진 에셋 `Plane_StaticMesh` 하나를 모든 Effect가 공유 (대표 `MeshRenderItem`의 `Location/Rotation/Scale`은 Identity — Instance별 위치는 `MVPConstBuffer`로 전달) |
 
 **수명 주기**
 
@@ -2125,6 +2141,8 @@ Manager->GetOrCreate<CannonFireEffectSystem>()->Fire(MuzzlePos, MuzzleDir);
 
 > [!WARNING]
 > 코드를 읽어 확인한 현재 한계입니다(실행해서 확인하지 않음).
+> - **Batching Key에는 Material의 상수 버퍼 값이 없습니다.** Batch의 상수 버퍼는 **첫 항목의 Material**에서 가져오므로, 셰이더 · 텍스처 · 상태가 같고 상수 값만 다른 두 Material이 연속으로 정렬되면 뒤의 값이 무시됩니다.
+> - **StructuredBuffer를 카메라마다, Batch마다 새로 만듭니다.** Effect 종류가 거리 순으로 잘게 섞이면 Batch가 짧아져 Instancing 효과가 줄고 버퍼 생성 횟수가 늘어납니다.
 > - **`GetOrCreate<T>()`는 `RegisterEffectSystem<T>`가 안 된 타입이면 `nullptr`을 돌려줍니다.** 호출하는 쪽에서 `nullptr`을 검사하세요(`CannonFireFX::Fire`는 검사함).
 > - **`Update`는 `World::Tick` 뒤, 모든 Actor의 `Tick`이 끝난 다음에 불립니다.** 같은 프레임에 `Fire()`를 부른 Effect는 다음 프레임이 아니라 **그 프레임의 `Update`부터** 진행됩니다.
 > - **엔진과 DEMO_WATER_SHIP이 같은 이름 `BS_FX_ALPHA`의 BlendState를 각각 로드합니다**(엔진 `BS_FX_ALPHA.json`, 데모 `KM/BS_FX_ALPHA.json`). `AddBlendStateData`가 이름 키로 덮어쓰며, 두 파일의 내용은 현재 **동일**해서 동작에는 문제가 없습니다. 다만 한쪽만 고치면 나중에 로드된 쪽(데모)이 엔진 값을 덮어쓰므로, 데모의 중복 파일을 지우는 편이 안전합니다.
@@ -2450,13 +2468,13 @@ flowchart TD
 
 | Pass | 동작 |
 |---|---|
-| `MeshRenderPass` | 카메라마다 `PlanarReflectionRenderPass` → `UpdateCascadeShadowMaps(CamItem)` → RT · 뷰포트 복원 → Sky → **`ShadowList`(그림자를 지는 Light) 하나마다** PlanarReflection Opaque → Opaque → … → Translucent를 그림 → **Ocean**(`ShadowList`의 첫 번째 그림자만 사용) → Resolve → `ClearCascadeShadowMaps()` |
-| `PlanarReflectionRenderPass` | 반사 카메라(`ReflectedCamera`, 반사 RT의 Aspect)로 `UpdateCascadeShadowMaps` → Sky 다음 메시 목록을 `ShadowList`마다 그림 → Resolve → Clear. 반사 화면에도 그림자가 생김 |
+| `MeshRenderPass` | 카메라마다 `PlanarReflectionRenderPass` → `UpdateCascadeShadowMaps(CamItem)` → RT · 뷰포트 복원 → Sky → **`ShadowList`(그림자를 지는 Light) 하나마다** PlanarReflection Opaque → Opaque → … → **Decal**(View당 1회만, Masked 이후 Translucent 이전) → Translucent를 그림 → **Ocean**(`ShadowList`의 첫 번째 그림자만 사용) → Resolve → `ClearCascadeShadowMaps()`. `ShadowList`가 **비어 있으면**(그림자를 지는 Light가 하나도 없으면) 기본값(그림자 없음) 항목 1개를 채워 넣어 Opaque/Masked/Translucent/Decal이 정상적으로 그려지도록 보장합니다(아래 WARNING 참고) |
+| `PlanarReflectionRenderPass` | 반사 카메라(`ReflectedCamera`, 반사 RT의 Aspect)로 `UpdateCascadeShadowMaps` → Sky 다음 메시 목록을 `ShadowList`마다 그림(`ShadowList`가 비면 `MeshRenderPass`와 동일하게 기본값 1개로 채움) → **Decal**(이 반사 View당 1회) → Translucent → Resolve → Clear. 반사 화면에도 그림자가 생김 |
 | `SceneCaptureRenderPass` | 캡처마다 `UpdateCascadeShadowMaps(CaptureCamItem)`으로 **Shadow Map은 그리지만 반환값을 버리고**, `DrawSceneCaptureMeshItem`은 기본값(빈 상수 → `CastShadow = 0`)으로 그립니다. 그래서 **거울(`AMirror`) 등 SceneCapture 화면에는 그림자가 없습니다**(코드로 확인) |
 
 > [!WARNING]
 > **코드를 읽어 정리한 것이며 실행으로 확인하지는 않았습니다.** 다음은 현재 구조에서 생기는 동작입니다.
-> - **그림자를 지는 Directional Light가 하나도 없으면 Opaque · Masked · Translucent 메시가 전혀 그려지지 않습니다.** `MeshRenderPass`와 `PlanarReflectionRenderPass`가 메시 서브 패스를 `ShadowList` 개수만큼 반복하기 때문입니다(Sky만 남음). `ADirectionalLight`가 없는 레벨이나 `CastShadow`를 `false`로 둔 Light(Setter는 없지만 파생 클래스에서 가능)만 있는 레벨이 여기에 해당합니다.
+> - ~~그림자를 지는 Directional Light가 하나도 없으면 Opaque · Masked · Translucent 메시가 전혀 그려지지 않습니다.~~ → **해결됨.** [Screen Space Decal](#screen-space-decal) 작업과 함께 `MeshRenderPass` · `PlanarReflectionRenderPass`가 `UpdateCascadeShadowMaps`의 결과(`ShadowList`)가 비어 있으면 기본값(그림자 없음) 항목을 하나 채워 넣도록 고쳐져서, `ADirectionalLight`가 없는 레벨이나 `CastShadow`가 꺼진 Light만 있는 레벨에서도 Sky 외의 메시가 정상적으로 그려집니다.
 > - **Light가 2개 이상이면 메시를 Light 수만큼 다시 그립니다.** Opaque는 `LESS_EQUAL` 깊이로 덮어써 **마지막 Light의 그림자만** 남고, Translucent는 여러 번 블렌딩돼 진해집니다. Light 블록(`b2`)은 매번 모든 Light를 비추므로 조명 자체는 바뀌지 않습니다.
 > - **Shadow Map을 한 프레임에 여러 번 그립니다**: 카메라 · 평면 반사 항목 · SceneCapture(+ 그 캡처의 평면 반사)마다 `Cascade 수 × 그림자 캐스터 전체`를 다시 그립니다. Tri_World처럼 카메라 1 · 호수 반사 1 · 거울 캡처 1이면 Light 1개에 4번 × 4 Cascade입니다.
 > - 그림자 캐스터는 PS 없이 깊이만 쓰므로 **Masked 메시의 알파 테스트가 반영되지 않습니다**(잎사귀 등이 사각형 그림자로 나옴). Translucent 메시도 그림자를 드리웁니다.
@@ -2578,6 +2596,90 @@ flowchart TD
 > - 평면 반사는 **카메라 · 캡처마다 씬을 한 번 더 그리므로** 비용이 큽니다. 반사면이 여러 개이거나 카메라 · SceneCapture가 여럿이면 곱으로 늘어납니다.
 > - 반사 안에는 **다른 반사면이 나타나지 않습니다**(`PlanarReflection*RenderList`는 그리지 않음). Pre-Pass · PostProcess도 반사 RT에는 적용되지 않습니다.
 > - `Plane`의 앞면(법선 쪽) 반대편이 클립되므로, 컴포넌트 회전으로 **Forward가 수면 위쪽을 향하도록** 맞춰야 합니다.
+
+### Screen Space Decal
+
+기존 Mesh의 정점 · UV를 전혀 건드리지 않고, **화면에 이미 그려진 Scene Depth를 역산**해서 표면 위에 텍스처를 "투영"하는 Decal(탄흔, 발자국, 균열 등) 기능입니다. 전용 공용 Cube 하나(`DecalCube_Mesh`, Local `-0.5 ~ 0.5`)의 Transform이 곧 투영 Box이고, 실제 표면 색은 Pixel Shader가 Depth Buffer에서 되살린 World Position으로 계산합니다.
+
+```mermaid
+flowchart TD
+    C["FPDecalComponent<br/>DecalSize(Local X=Width,Y=Height,Z=투영 방향) · Material · LifeTime/Fade"] --> P["FPDecalRenderProxyList<br/>FPDecalRenderProxy (포인터 묶음)"]
+    P --> L["Renderer::CreateDecalRenderList<br/>매 프레임 값 복사 + Light(b2)·SkyLight(b1) 상수까지 미리 구성"]
+    L --> R["Renderer::DecalRenderPass<br/>MeshRenderPass/PlanarReflectionRenderPass: Masked 이후 Translucent 이전, 카메라(반사 View)당 1회"]
+    R --> RS["(MSAA면) ResolveDecalSceneDepth<br/>Texture2DMS Sample 0 → 1-Sample R32F RT"]
+    RS --> VS["DefaultDecalVertexShader<br/>공용 Cube Position만 WVP 투영 (Near Plane 밀어내기로 Clipping 방지)"]
+    VS --> PS["DefaultDecalPixelShader<br/>Scene Depth → View/World Position → Decal Local Position 역산"]
+    PS --> CLIP["clip(0.5 - abs(LocalPos))<br/>공용 Cube Volume 밖 Pixel 제거"]
+    CLIP --> SHADE["PBR(CalculatePBR + CalculatePBRIBL)로 라이팅<br/>Opacity × DecalColor.a × AngleFade로 Alpha Blend"]
+```
+
+#### 컴포넌트 · 리스트
+
+| 항목 | 내용 |
+|---|---|
+| `FPDecalComponent`(`FPSceneComponent` 상속) | `Material` · `DecalSize`(Local X=Width, Y=Height, Z=투영 Depth) · `DecalColor` · `LifeTime`(`< 0` 영구, `= 0` 즉시 만료, `> 0`초 뒤 제거) · `FadeInDuration` / `FadeOutDuration` · `Opacity` · `SetProjectionAngleFade(Min, Max)`(투영 방향과 거의 평행한 Grazing 면에서 Opacity를 서서히 0으로 — `Min >= Max`면 비활성). `FPPrimitiveComponent`가 아니라 **직접 Mesh Resource를 갖지 않음**(공용 Cube 재사용) |
+| `Tick()` | `ElapsedTime` 누적 → `FinalOpacity = CalculateOpacity()`(FadeIn/FadeOut 중 더 작은 쪽) 갱신 → `LifeTime`을 넘기면 `RequestDestroy()` 자동 호출 |
+| `RequestDestroy()` | **이 컴포넌트 전용 안전한 자기 소멸 패턴**: `SetActive(false)` → `FPDecalRenderProxyList::UnregistRenderList`로 즉시 렌더 등록 해제 → `DetachFromComponent()`(부모의 `ChildComponent`에서 먼저 제거) → `Owner->ClearRootComponent(this)`(자신이 Root였다면 Actor의 dangling 참조 정리) → `delete this`. 호출 뒤에는 이 컴포넌트의 어떤 멤버에도 접근하면 안 됨 |
+| `FPDecalRenderProxyList` *(신규 SubSystem)* | `GetDecalRenderList()`. 다른 Render List와 같은 `std::vector<std::unique_ptr<FPDecalRenderProxy>>` 패턴 |
+| `FPADecalActor`(`FPActor` 상속, 신규) | `SpawnDecalAtLocation` 전용의 빈 Actor. 생성된 `FPDecalComponent`를 자신의 RootComponent로 삼아 수명을 같이하며, `Tick()`에서 `GetRootComponent() == nullptr`(Decal이 `RequestDestroy()`로 스스로 소멸)이면 `World->DestroyActor(this)`로 자기 자신도 정리 |
+| `FPGameplayStatics::SpawnDecalAtLocation(World, Material, DecalSize, Location, Rotation, LifeTime, FadeIn, FadeOut, Opacity)` *(신규)* | 한 번 쓰고 버리는 Decal(탄흔 등)을 만드는 헬퍼. `FPADecalActor` + `FPDecalComponent`를 만들어 `World`의 `GameActorList`에 등록하므로, 다른 Actor와 동일하게 `DestroyActor`로 관리됨 — 수명이 다하면 Decal도 Actor도 스스로 정리되는 **엔진에서 처음으로 완결된 런타임 생성·소멸 사이클**([알려진 문제](#-알려진-문제--소멸-처리) 참고) |
+
+#### Pixel Shader — Depth에서 World Position 복원 (`Decal.hlsli`)
+
+| 함수 | 내용 |
+|---|---|
+| `ReconstructViewPosition(ScreenPos, Depth, Viewport, mInverseProj)` | 화면 Pixel 좌표를 Viewport로 UV화 → NDC(`y` 반전) → `mInverseProj`로 View Position 복원, `w`로 나눔 |
+| `ReconstructWorldPosition(ViewPosition, mInverseView)` | `mInverseView`를 곱해 World Position으로 변환 |
+| `CalculateDecalLocalPosition(WorldPosition, mInverseWorld)` | World Position을 Decal의 Local Position(공용 Cube 기준 `-0.5~0.5`)으로 변환. `mInverseWorld`에 `DecalSize`와 컴포넌트 Scale이 모두 반영돼 있어야 함 |
+| `CalculateDecalUV(LocalPosition)` | Local X/Y(`+0.5` 이동, V는 반전)를 Decal UV로 |
+| `ReconstructGeometryNormal(ViewPosition)` | **`ddx`/`ddy`(Screen Space Derivative)**로 실제 표면의 View Space Normal을 구함 — 분기(`discard`/`clip`) **이전에** 호출해야 함(비균일 분기 뒤에서는 `ddx`/`ddy`가 정의되지 않음) |
+| `CalculateDecalTangentBasis(GeometryNormalVS, mWV)` | Decal Local X축을 View Space로 투영해 `GeometryNormalVS`에 직교화(Gram-Schmidt)한 Tangent + Local -Y축 기준 Handedness를 구해, `PBR.hlsli`가 기대하는 `T`(Tangent+Handedness) 형식으로 반환 |
+| `CalculateProjectionAngleFade(GeometryNormalVS, mWV, MinFacing, MaxFacing)` | 투영 방향(Local `+Z`)과 표면 Normal의 각도(`Facing`, 정면 `1` · Grazing `0`)를 `smoothstep(Min, Max)`으로 Fade. `Min >= Max`면 항상 `1` |
+
+`DefaultDecalPixelShader`는 `Decal.hlsli` + `PBR.hlsli` + `IBL.hlsli` + `CascadeShadow.hlsli`를 그대로 재사용해(Decal 전용 BRDF를 새로 만들지 않음) `CalculatePBR`(직접광) · `CalculatePBRIBL`(간접광)을 호출하고, `BaseColorTexture`(`t0`) 샘플 결과만 `PBRSurfaceData.BaseColor`에 넣습니다(Metallic/Roughness/AO/Emissive는 중립값 고정, Normal Map 없음 — `CalculateDecalTangentBasis`가 만든 `T`와 `GeometryNormalVS`만 사용). **Planar Reflection은 계산하지 않습니다.**
+
+#### MSAA 대응 — `ResolveDecalSceneDepth`
+
+| 항목 | 내용 |
+|---|---|
+| 문제 | `DefaultDecalPixelShader`는 Scene Depth를 항상 `Texture2D`로 읽는데, MSAA가 켜진 프로젝트의 백버퍼 DepthStencil SRV는 `Texture2DMS`라 **Resource Dimension이 맞지 않아** Decal이 Mesh 삼각형 경계를 따라 잘리거나 카메라에 따라 흔들려 보임 |
+| 해결 | Decal을 그리기 **직전**(MSAA > 1일 때만) `DecalSceneDepthResolvePixelShader`로 `Texture2DMS`의 Sample 0번만 뽑아 1-Sample `R32F` Built-In RenderTarget(`DecalSceneDepthResolve-RT-BuiltIn`, 최초 1회만 생성 후 재사용)에 옮겨 담고, Decal PS는 그 결과만 `Texture2D`로 읽음 |
+| 호출 | `MeshRenderPass`가 `GetMSAA() > 1`일 때만 `DecalRenderPass` 직전에 `ResolveDecalSceneDepth()`를 호출. 이 과정에서 바뀐 RT/뷰포트는 `DecalRenderPass`가 시작하자마자 자신의 값으로 다시 Set하므로 별도 복원이 필요 없음 |
+
+#### 엔진 리소스 (`LoadEngineAssets()`가 로드)
+
+| 종류 | 이름 | 내용 |
+|---|---|---|
+| Built-In StaticMesh | `DecalCube_Mesh` | 정점 범위 `-0.5~0.5`인 공용 Cube (CCW-From-Outside Winding) |
+| VS/PS | `DefaultDecalVertexShader` / `DefaultDecalPixelShader` | 위 참고 |
+| PS | `DecalSceneDepthResolvePixelShader` | VS는 `DefaultQuad2DVertexShader` 재사용 |
+| Material | `DefaultDecalMaterial` | `BaseColorTexture = Default_Texture512`(흰색), `TwoSided: false` |
+| RasterizerState | `RS_DECAL_CULLFRONT`(+ `_FCCW`) | `CullMode: FRONT`, **`DepthClipEnable: false`**(카메라가 Box 안에 들어가도 Near Plane에 잘려 사라지지 않도록) |
+| BlendState | `BS_DECAL_ALPHA` | Straight Alpha(`SRC_ALPHA`/`INV_SRC_ALPHA`), Material의 `BlendState` 설정과 무관하게 항상 이 값 사용 |
+
+#### 사용 방법
+
+```cpp
+// 지속되는 Decal: 컴포넌트로 직접 부착 (TEST_DECAL의 ADecal 예)
+DecalComponent = new FPDecalComponent(this);
+DecalComponent->SetupAttachment(RootComponent);
+DecalComponent->SetMaterial(AssetManager->MakeMaterial("TestDecalMaterial"));
+DecalComponent->SetDecalSize({ 60.0f, 60.0f, 80.0f });   // Local X=Width, Y=Height, Z=투영 Depth
+DecalComponent->SetOpacity(1.0f);
+DecalComponent->SetProjectionAngleFade(0.5f, 0.9f);      // Grazing 면에서 Fade 아웃
+DecalComponent->SetActive(true);
+
+// 한 번 쓰고 버리는 Decal(탄흔 등): Actor 없이 바로 스폰
+FPGameplayStatics::SpawnDecalAtLocation(World, Material, DecalSize, Location, Rotation,
+                                        /*LifeTime*/5.0f, /*FadeIn*/0.1f, /*FadeOut*/1.0f, /*Opacity*/1.0f);
+```
+
+> [!NOTE]
+> - Decal Local 좌표계는 **+X가 Width(U 증가), +Y가 Height(V는 반전되어 사용), +Z가 투영 진행 방향**입니다. 바닥에 투영하려면 컴포넌트를 Pitch 90°만큼 돌려 Local `+Z`가 월드 `-Y`(아래)를 향하게 해야 합니다.
+> - **카메라가 Decal Box 가까이 가거나 내부로 들어가도 사라지지 않도록** 두 가지를 함께 씁니다 — VS가 View Space Z를 `0.01` 이상으로 밀어 Near Plane Clipping을 막고, Rasterizer는 `DepthClipEnable: false` + `CullMode: FRONT`로 Box 뒷면을 그려 카메라가 내부에 있어도 Pixel Shader가 실행되게 합니다. 실제로 보이는 범위는 Pixel Shader의 `clip()`이 결정하므로 화면 결과 자체는 바뀌지 않습니다.
+> - Decal은 **View(카메라/반사 View)당 1회만** 그려지며 Shadow List를 반복하지 않습니다(Ocean과 같은 방식으로 Shadow List의 **첫 번째 항목만** 사용) — Directional Light가 여러 개여도 Decal의 그림자 계산은 그중 하나만 반영됩니다.
+> - `SceneDepth`는 항상 `t122`에 바인딩되므로 커스텀 PS가 이 슬롯을 Material 리소스로 쓰면 안 됩니다. `FPDecalConstantBuffer`(PS `b11`)도 Decal 전용 예약 슬롯입니다.
+> - Decal은 Scene Depth가 이미 기록된 뒤에 그려야 하므로(Opaque/Masked 다음, Translucent 이전) **Translucent 메시 위에는 투영되지 않습니다.**
 
 ### UI 렌더링 (`Renderer::UIRenderPass`)
 
@@ -4452,14 +4554,15 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 |---|---|---|---|
 | `Engine/ForestPearlEngine` | Static Library | → **게임 프로젝트** | HLSL 컴파일(FxCompile) 포함 |
 | `Runners/Runner` | Application (Console) | → `ForestPearlEngine` | `DirectXTK.lib` 링크, 패키징 타깃 |
-| `Games/Release_Game/DEMO_Audio` | Static Library | — | **엔진이 현재 참조.** [Audio 시스템](#-audio-시스템-fmod) 데모 |
-| `Games/Release_Game/DEMO_UI` | Static Library | — | [UI 시스템](#ui-시스템-widget) 데모. 솔루션에는 포함되지만 엔진 참조는 아님 |
-| `Games/Release_Game/PROTO2` · `TEST_PBR` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음). 솔루션의 `Dev` 폴더는 비어 있음 |
+| `Games/Release_Game/TEST_DECAL` | Static Library | — | **엔진이 현재 참조.** `Dev` 솔루션 폴더. [Screen Space Decal](#screen-space-decal) 확인용 Dev 테스트 프로젝트 |
+| `Games/Release_Game/TEST_CubeField` · `TEST_Effect_CubeField` | Static Library | — | **솔루션에 없음**(폴더와 `.vcxproj`만 있음). [CubeField](#-dev-테스트-프로젝트--cubefield) |
+| `Games/Release_Game/TEST_PBR` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음, 원래도 `Dev` 폴더) |
+| `Games/Release_Game/DEMO_UI` · `DEMO_Audio` · `PROTO2` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음) |
 | `Games/Release_Game/DEMO_WATER` · `DEMO_WATER_SHIP` | Static Library | — | **솔루션에서 제외됨**(폴더와 `.vcxproj`는 남아 있음) |
 | `Games/Release_Game/Tri_World` | Static Library | — | **솔루션에서 제외됨**(폴더와 `Tri_World.vcxproj`는 남아 있음) |
 | `Tool/FBXToStaticMeshJsonTranslator` · `FBXToStaticMeshPBRJsonTranslator` | Application (Console) | — | 에셋 변환 도구 |
 
-빌드 순서는 **DEMO_Audio.lib → ForestPearlEngine.lib → Runner.exe** 입니다.
+빌드 순서는 **TEST_DECAL.lib → ForestPearlEngine.lib → Runner.exe** 입니다.
 엔진 프로젝트가 게임 프로젝트를 참조하므로, 게임이 구현한 Hook 함수가 최종 실행 파일에 함께 링크됩니다.
 
 ### 외부 라이브러리
@@ -4487,10 +4590,10 @@ FBXToStaticMeshPBRJsonTranslator.exe [FBX입력폴더] [Json출력폴더]
 | 3 | 시작 프로젝트 | 솔루션 탐색기 → **Runner** 우클릭 → **시작 프로젝트로 설정**. 엔진과 게임은 정적 라이브러리라 실행할 수 없음 |
 | 4 | 솔루션 플랫폼 | 도구 모음에서 **x64** 선택. 패키징은 `Release\|x64`에서만 동작 |
 | 5 | 디버깅 작업 디렉터리 | Runner 속성 → 디버깅 → 작업 디렉터리 = `$(ProjectDir)` (기본값 유지). Debug 구성은 작업 디렉터리 기준 `../../Games/…`, `../../Engine/…`에서 에셋을 읽음 |
-| 6 | 시스템 로캘 | Windows 시스템 로캘 **한국어** 기준. 소스 대부분이 CP949(ANSI)로 저장되어 있고, 렌더러가 `Font/굴림9k.sfont`를 좁은 문자열 경로로 엶 |
+| 6 | 시스템 로캘 | Windows 시스템 로캘 **한국어** 기준. 엔진의 C++ 소스는 **UTF-8(BOM)** 또는 ASCII로 바뀌었지만, HLSL 셰이더와 일부 게임 · Runner 소스는 아직 CP949(ANSI)입니다. 렌더러가 `Font/굴림9k.sfont`를 좁은 문자열 경로로 엶 |
 
 > [!CAUTION]
-> 프로젝트에 `/utf-8` 컴파일 옵션을 추가하지 마세요. BOM 없는 CP949 소스의 한글 문자열과 주석이 깨집니다.
+> 프로젝트에 `/utf-8` 컴파일 옵션을 추가하지 마세요. 남아 있는 BOM 없는 CP949 소스의 한글 문자열과 주석이 깨지고, 좁은 문자열 리터럴(예: `굴림9k.sfont` 경로)의 실행 인코딩도 UTF-8로 바뀝니다.
 
 #### ② 게임 프로젝트 속성
 
@@ -4625,7 +4728,7 @@ flowchart TD
 
 ```text
 x64/Release/
-├── DEMO_Audio.exe
+├── TEST_DECAL.exe
 ├── Runner.exe            (원본은 그대로 남음)
 ├── fmod.dll              (Runner PostBuild가 복사)
 └── Assets/
@@ -4648,10 +4751,10 @@ x64/Release/
 3. 게임의 `RegistProjectName()`에서 `FPPathManager::Get().Initialize("<이름>")`을 폴더 이름과 같게 지정합니다.
 4. `Assets/GameSetting/GameSetting.json`을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameSetting("GameSetting.json")`을 호출합니다 ([GameSetting](#gamesetting) 참고). 파일이 없으면 `FPGameProjectSetting::ProjectSetting()`이 `nullptr`인 `FPGameSettingData`를 참조해 죽습니다.
 
-> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `DEMO_Audio`와 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
+> `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `TEST_DECAL`과 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
 
 > [!NOTE]
-> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) · **`DEMO_UI`**([UI 시스템 데모](#-demo-프로젝트--demo_ui)) · **`DEMO_Audio`**([Audio 시스템 데모](#-demo-프로젝트--demo_audio)) · **`PROTO2`**(대포 모듈 + Ocean 프로토타입) · **`TEST_PBR`**([PBR Dev 테스트](#-dev-테스트-프로젝트--test_pbr)) 폴더가 있습니다. `ForestPearlEngine.sln`에 포함된 게임은 **`DEMO_UI` · `DEMO_Audio`**이고, `Tri_World` · `DEMO_WATER_SHIP` · `DEMO_WATER` · `PROTO2` · `TEST_PBR`는 폴더만 남아 있습니다(솔루션의 `Dev` 폴더는 비어 있음). `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `DEMO_Audio.vcxproj` 하나**라서 그대로 빌드하면 `DEMO_Audio.exe`가 만들어집니다. `DEMO_UI`를 실행하려면 이 참조를 `DEMO_UI.vcxproj`로 바꾸세요. 다른 게임을 실행하려면 위 절차 2번대로 참조를 바꾸세요(솔루션에 없는 게임은 `.vcxproj`를 솔루션에 먼저 다시 추가). 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
+> `Games/Release_Game`에는 **`Tri_World`** · **`DEMO_WATER_SHIP`**(Water · Frigate/Cannon · PBR 데모) · **`DEMO_WATER`**(Ocean 데모) · **`DEMO_UI`**([UI 시스템 데모](#-demo-프로젝트--demo_ui)) · **`DEMO_Audio`**([Audio 시스템 데모](#-demo-프로젝트--demo_audio)) · **`TEST_CubeField`** · **`TEST_Effect_CubeField`**([Instancing 테스트](#-dev-테스트-프로젝트--cubefield), 솔루션에 없음) · **`PROTO2`**(대포 모듈 + Ocean 프로토타입) · **`TEST_PBR`**([PBR Dev 테스트](#-dev-테스트-프로젝트--test_pbr)) · **`TEST_DECAL`**([Screen Space Decal Dev 테스트](#-dev-테스트-프로젝트--test_decal)) 폴더가 있습니다. `ForestPearlEngine.sln`에 포함된 게임은 **`TEST_DECAL`뿐**이고(`Dev` 솔루션 폴더), 나머지 `Tri_World` · `DEMO_WATER_SHIP` · `DEMO_WATER` · `DEMO_UI` · `DEMO_Audio` · `PROTO2` · `TEST_PBR`는 폴더와 `.vcxproj`만 남아 있습니다. `ForestPearlEngine.vcxproj`의 **`ProjectReference`는 `TEST_DECAL.vcxproj` 하나**라서 그대로 빌드하면 `TEST_DECAL.exe`가 만들어집니다. 다른 게임을 실행하려면 위 절차 1~2번대로 그 프로젝트를 솔루션에 다시 추가하고 참조를 바꾸세요. 두 게임을 동시에 참조할 수는 없습니다. 예전에 있던 더미 프로젝트(`Test_SphereMap` · `Car` · `Ship` · `Lambert_Light` · `ShaderCode_Triangle`)는 삭제됐습니다.
 
 ---
 
@@ -5169,7 +5272,7 @@ SamplerState Smpler    : register(s0);
 
 ## 🎬 Demo 프로젝트 — Tri_World
 
-> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [DEMO_Audio](#-demo-프로젝트--demo_audio)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/Tri_World`](Games/Release_Game/Tri_World) · 엔진의 **메인 Demo 프로젝트**입니다. 지금은 솔루션에서 빠져 있고 엔진 참조도 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 장면에서 확인하는 데모입니다.
 
@@ -5354,7 +5457,7 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_UI
 
-> 위치: [`Games/Release_Game/DEMO_UI`](Games/Release_Game/DEMO_UI) · [UI 시스템](#ui-시스템-widget)(Screen Space · World Space · 중첩 Canvas · Anchor 레이아웃)을 한 장면에서 확인하는 데모입니다. 솔루션에는 포함되지만 엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)이므로, 실행하려면 `ForestPearlEngine`의 참조를 `DEMO_UI`로 바꿉니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/DEMO_UI`](Games/Release_Game/DEMO_UI) · [UI 시스템](#ui-시스템-widget)(Screen Space · World Space · 중첩 Canvas · Anchor 레이아웃)을 한 장면에서 확인하는 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 `ForestPearlEngine`의 참조를 `DEMO_UI`로 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 ### 씬 구성 (`Assets/Level/UIDemo.json`)
 
@@ -5390,14 +5493,14 @@ flowchart LR
 
 ## 🎬 Demo 프로젝트 — DEMO_Audio
 
-> 위치: [`Games/Release_Game/DEMO_Audio`](Games/Release_Game/DEMO_Audio) · [Audio 시스템](#-audio-시스템-fmod)(2D 배경음 · 3D 공간음 · 거리 감쇠)을 확인하는 데모입니다. **솔루션에 포함돼 있고 엔진이 현재 참조하는 게임**이라 그대로 빌드하면 실행됩니다.
+> 위치: [`Games/Release_Game/DEMO_Audio`](Games/Release_Game/DEMO_Audio) · [Audio 시스템](#-audio-시스템-fmod)(2D 배경음 · 3D 공간음 · 거리 감쇠)을 확인하는 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 ### 실행
 
 | 방법 | 절차 |
 |---|---|
-| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/DEMO_Audio.exe` (`fmod.dll`이 exe 옆에 복사됨) |
-| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 (`fmodL.dll` 사용) |
+| 패키지 실행 | `DEMO_Audio`를 솔루션에 추가하고 엔진의 `ProjectReference`를 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_Audio.exe` (`fmod.dll`이 exe 옆에 복사됨) |
+| 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 (`fmodL.dll` 사용) |
 
 ### 씬 구성 (`Assets/Level/AudioDemo.json`)
 
@@ -5425,7 +5528,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 ## 🎬 Demo 프로젝트 — PROTO2
 
-> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
+> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
 
 플레이어 배(`Ship`)를 조종해 항해하며 적 배와 포격전을 벌이는 한 판(**Lobby → 항해 → 전투 → 결과**)이 `KMGameMode`의 상태 머신으로 진행됩니다. 배 종류 · 전투 구성은 코드가 아니라 **JSON 데이터**로 정합니다.
 
@@ -5522,7 +5625,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER_SHIP
 
-> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
+> 위치: [`Games/Release_Game/DEMO_WATER_SHIP`](Games/Release_Game/DEMO_WATER_SHIP) · 메인 Demo([Tri_World](#-demo-프로젝트--tri_world))와 별도로 추가된 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 범선(Frigate)은 [PBR](#pbr-metallic--roughness) Material로 그려집니다.
 
 [Water 평면 반사 셰이더](#water-material--planar-reflection), 다른 FBX 소스의 외부 모델(범선 `frigate.fbx`)을 엔진 파이프라인에 올리는 과정, 포탄 발사 이펙트([Effect System](#effect-system-fpeffectsystem)의 빌보드 파티클 + 점광원)를 한 장면에서 보여주는 데모입니다. 3인칭 카메라 하나로 조작하며 Possess 전환은 없습니다.
 
@@ -5596,7 +5699,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 ## 🎬 Demo 프로젝트 — DEMO_WATER
 
-> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있고 엔진 참조는 [DEMO_Audio](#-demo-프로젝트--demo_audio)** 이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+> 위치: [`Games/Release_Game/DEMO_WATER`](Games/Release_Game/DEMO_WATER) · [Ocean](#ocean-gerstner-wave) 기능을 보여주는 새 데모입니다. **지금은 솔루션과 엔진 참조에서 빠져 있고 엔진 참조는 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)** 이므로, 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
 
 하늘(SkyBox Quad) · 태양광 · Gerstner Wave 바다를 놓고 자유 비행 카메라로 둘러보는 장면입니다.
 
@@ -5721,18 +5824,84 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 
 ---
 
+## 🧪 Dev 테스트 프로젝트 — TEST_DECAL
+
+> 위치: [`Games/Release_Game/TEST_DECAL`](Games/Release_Game/TEST_DECAL) · `.sln`의 **`Dev` 솔루션 폴더**에 속한, **[Screen Space Decal](#screen-space-decal)** 기능을 눈으로 확인하기 위한 작은 테스트 프로젝트입니다. 현재 **엔진의 `ProjectReference`가 이 프로젝트를 가리키고 있어**, 솔루션을 그대로 빌드하면 이 게임이 만들어집니다.
+
+### 실행
+
+| 방법 | 절차 |
+|---|---|
+| 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/TEST_DECAL.exe` |
+| 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
+
+> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`. **MSAA가 4라서 Decal의 `ResolveDecalSceneDepth` 경로(Scene Depth MSAA 대응)가 실제로 동작하는 것을 확인할 수 있습니다.**
+
+### 씬 구성 (`Assets/Level/TestDecal.json`)
+
+| 클래스 | 수 | 베이스 | 설명 |
+|---|:-:|---|---|
+| `ASkyLight` · `ASkySphere` | 각 1 | `FPActor` | 환경광(IBL) · 배경. 둘 다 엔진 기본 `DefaultSphereMap`을 그대로 씀 |
+| `ADirectionalLight` | 1 | `FPActor` | Direction `(-1,-1,-1)`, `SetShadowBias(0.45f)`, `SetStrength(1.0f)` |
+| `APlane`(`Floor_1`) | 1 | `FPActor` | 바닥. `Plane_StaticMesh`(Scale 100)를 회전 없이 그대로 사용 — 이미 +Y를 향해 누워 있음 |
+| `ACube`(`Cube_1`) | 1 | `FPActor` | `Cube_StaticMesh`(Scale 3, 위치 `(30, 3, 30)`). Decal이 바닥뿐 아니라 **다른 Geometry와도 교차**할 때의 모습을 보여주는 용도 |
+| `ADecal`(`Decal_1`) | 1 | `FPActor` | 테스트 대상. 위치 `(0, 10, 0)`, Pitch `90°`로 돌려 투영 방향(Local `+Z`)이 바닥(월드 `-Y`)을 향하게 함. 방향키로 바닥 위를 이동시키며 확인 |
+| `AFreeCam` | 1 | `FPPawn` | SpringArm(길이 `0`) + Camera. 시작 시 스스로 Possess. 시작 위치 `(0, 40, -80)` |
+
+### `ADecal`
+
+| 항목 | 내용 |
+|---|---|
+| `ADecal::Initialize()` | `FPDecalComponent`를 만들어 `TestDecalMaterial`을 입히고 `DecalSize = (60, 60, 80)`(Width·Height·Depth), `SetProjectionAngleFade(0.5f, 0.9f)`로 Grazing 면(예: Cube 옆면) Fade 아웃을 설정 |
+| `TestDecalMaterial` | `DefaultDecalVertexShader` + `DefaultDecalPixelShader`, `BaseColorTexture = TestDecalTexture`(`OctagonDecal.png`), `BlendState: "BS_DECAL_ALPHA"`(Material에 적어도 실제로는 `DecalRenderPass`가 항상 `BS_DECAL_ALPHA`로 덮어씀) |
+
+### 조작법
+
+| 키 | 동작 |
+|:-:|---|
+| <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | FreeCam 이동 |
+| <kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> | FreeCam 회전 |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | `ADecal`을 바닥 평면(X-Z) 위에서 이동(`MoveLimit = ±90`으로 바닥을 벗어나지 않게 제한) |
+
+게임패드 입력은 매핑하지 않았습니다. `GameController::MoveDecal`이 `GetActorOfClass`로 `ADecal`을 찾아 `Move()`를 그대로 호출합니다.
+
+---
+
+## 🧪 Dev 테스트 프로젝트 — CubeField
+
+> 위치: [`Games/Release_Game/TEST_CubeField`](Games/Release_Game/TEST_CubeField) · [`Games/Release_Game/TEST_Effect_CubeField`](Games/Release_Game/TEST_Effect_CubeField). **Draw Call 수**와 [Effect System](#effect-system-fpeffectsystem)의 **GPU Instancing**을 확인하는 테스트 프로젝트입니다. 두 프로젝트 모두 **지금 솔루션에 없고** 엔진 참조는 [TEST_DECAL](#-dev-테스트-프로젝트--test_decal)이므로, 실행하려면 `.vcxproj`를 솔루션에 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)).
+
+| 프로젝트 | 내용 |
+|---|---|
+| `TEST_CubeField` | 개별 `ACube` **169개**(13 × 13, 간격 3)와, 같은 배치를 하나로 합친 Mesh(`CubeField169.fbx`, 빨간 Material)를 <kbd>F1</kbd>로 바꿔 보며 Draw Call 수를 비교 |
+| `TEST_Effect_CubeField` | 위 장면에 PROTO2의 발사 이펙트(`CannonFireFX` · `CannonFireEffectSystem`)를 옮겨 와, 169개 Cube 윗면에서 한꺼번에 발사해 Instancing 부하를 확인 |
+
+### 조작
+
+| 키 | 동작 | 프로젝트 |
+|---|---|---|
+| <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> | 자유 비행 카메라 이동 · 회전 (시작 위치 0, 65, −37.5) | 둘 다 |
+| <kbd>F1</kbd> | 개별 Cube 169개 ↔ 합친 Mesh 1개 | 둘 다 |
+| <kbd>Space</kbd> | 169개 Cube에서 위쪽으로 한 번 발사 (발사 1회당 연기 12개 + 총구 섬광) | `TEST_Effect_CubeField` |
+| <kbd>F2</kbd> | 1초마다 자동 발사 On/Off | `TEST_Effect_CubeField` |
+
+결과는 콘솔의 `[RenderingDevice] Frame DrawCall Count = N` 로그로 확인합니다. Effect Pool은 연기 · 섬광 각각 100,000칸입니다(`SMOKE_MAX` · `FLASH_MAX`).
+
+> 그래픽 옵션: `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`. 소스를 읽고 정리한 것이며, 빌드 · 실행과 Draw Call 수 측정은 하지 못했습니다.
+
+---
+
 ## 🚧 알려진 문제 — 소멸 처리
 
-현재 버전은 객체를 **생성**하는 경로는 갖춰져 있지만 **소멸**하는 경로는 아직 구성되지 않았습니다.
-대부분의 소멸자가 `= default`이거나 비어 있고, `new`로 만든 객체를 소유자가 `delete`하지 않습니다.
+**[Screen Space Decal](#screen-space-decal) 작업과 함께 런타임 소멸 경로 일부가 새로 생겼습니다** — `FPWorld::DestroyActor()`(액터를 안전하게 런타임에 제거), `FPActor`/`FPSceneComponent`의 소멸자(계층을 재귀적으로 정리), `FPWorld::OpenLevel`의 레벨 전환 누수 수정이 이번에 추가됐습니다(아래 각 항목에 ~~취소선~~ + **해결됨**으로 표시). 다만 **엔진 전체가 일관되게 소멸을 지원하는 것은 아직 아니며**, 아래는 여전히 남아 있거나 이번에 손대지 않은 부분입니다. 대부분의 소멸자가 `= default`이거나 비어 있고, `new`로 만든 객체를 소유자가 `delete`하지 않습니다.
 Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐름에서는 드러나지 않지만, 아래 상황에서는 문제가 됩니다.
 
 | 상황 | 현재 결과 |
 |---|---|
 | 프로그램 종료 | SubSystem · GPU 리소스 미해제, D3D Device 계열 이중 Release |
-| 레벨 전환 (`OpenLevel` 재호출) | 이전 레벨의 액터가 모두 누수되고, 메시 · 텍스트 · 카메라가 렌더 목록에 남아 계속 사용됨 |
-| 런타임에 액터 `delete` | 컴포넌트가 남아 계속 그려지고, 입력 · UI 쪽에 Dangling 포인터 발생 |
-| 런타임에 컴포넌트 `delete` | 트랜스폼 계층과 렌더 목록에 Dangling 포인터 발생 |
+| 레벨 전환 (`OpenLevel` 재호출) | ~~이전 레벨의 액터가 모두 누수되고, 메시 · 텍스트 · 카메라가 렌더 목록에 남아 계속 사용됨~~ → **해결됨** (아래 참고) |
+| 런타임에 액터 `delete` (또는 `FPWorld::DestroyActor()`) | **`DestroyActor()`를 쓰면 안전합니다** — `GameActorList`에서 제거한 뒤 `delete`하며, `FPActor`/`FPSceneComponent` 소멸자가 RootComponent 이하 컴포넌트 트리를 재귀적으로 정리합니다. **RootComponent 트리 밖의 포인터**(입력 바인딩, UI 등 아래 3번 항목)는 여전히 정리되지 않습니다 |
+| 런타임에 컴포넌트 `delete` | `FPSceneComponent` 하위 트리는 소멸자가 재귀적으로 정리하지만, **자신을 부모의 `ChildComponent` 목록에서 빼는 것은 여전히 호출자의 책임**입니다(`delete` 전에 직접 `DetachFromComponent()` 호출 필요 — [`FPDecalComponent::RequestDestroy()`](#screen-space-decal)가 이 패턴의 예시) |
 
 ### 1. 소유한 객체를 해제하지 않는 곳
 
@@ -5740,11 +5909,11 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 |---|---|---|
 | `FPGameInstance` | 생성자에서 `new`한 SubSystem 23개 | `= default` |
 | `FPOceanComponent` | `MakeMaterial`로 만든 Material(교체 전 것 포함), 격자 Mesh의 데이터 · GPU 버퍼 | Render List 등록만 해제 |
-| `FPWorld` | `GameActorList`의 모든 액터 | `= default`. `Finalize()` / `UnLoadData()`를 직접 호출해야만 삭제됨 |
-| `FPGameInstance::OpenLevel` | 이전 World의 액터 전부 | `World.reset()`만 호출하고 `Finalize()`를 호출하지 않음 |
+| `FPWorld` | `GameActorList`의 모든 액터 | `= default`. `Finalize()` / `UnLoadData()`를 직접 호출해야만 삭제됨(이 자체는 그대로지만, 아래처럼 이제 `OpenLevel`이 알아서 호출함) |
+| ~~`FPGameInstance::OpenLevel`~~ | ~~이전 World의 액터 전부~~ | → **해결됨.** `World.reset()` 전에 `GameWorld.World->UnLoadData()`를 먼저 호출하도록 고쳐져서, 레벨을 다시 열어도 이전 레벨의 액터가 제대로 `delete`됩니다 |
 | `FPAGameMode` | `GameController`의 Controller들 | `= default` |
 | `FPAController` | `InputComponent` | 비어 있음. `FPInputComponent`의 소멸자는 IMC · Input Action을 해제하지만 호출되지 않음 |
-| `FPActor` | 기본 `RootComponent`, 액터가 `new`로 만든 모든 컴포넌트 | `= default`. 액터는 자신이 만든 컴포넌트 목록을 갖고 있지 않음 |
+| ~~`FPActor`~~ | ~~기본 `RootComponent`, 액터가 `new`로 만든 모든 컴포넌트~~ | → **부분적으로 해결됨.** `FPActor::~FPActor()`가 `delete RootComponent`를 호출하고, `FPSceneComponent::~FPSceneComponent()`가 `ChildComponent`를 재귀적으로 `delete`하므로 **RootComponent 트리에 `SetupAttachment`로 붙은 컴포넌트는 함께 정리됩니다.** 액터가 Root 트리 밖에서 들고 있는 포인터(예: 입력 바인딩 대상 자기 자신)는 여전히 대상이 아님 |
 | `FPStaticMeshComponent` | `StaticMesh`(컴포넌트마다 새로 생성되는 `FPStaticMesh`), `Material` | 비어 있음 |
 | `FPStaticMesh` | `Material`. 생성자에서 만든 `FPMaterial`이 곧바로 `SetMaterial()`로 덮어써져 즉시 누수 | 없음 |
 | `FPMaterial` | `VBLayout`(InputLayout). `SetVertexShader()`를 호출하면 이전 레이아웃도 해제되지 않음 | 없음 |
@@ -5761,8 +5930,8 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 | 위치 | 문제 |
 |---|---|
 | `RenderingDevice::DeviceFinalize()` | `RenderTargetView`, `SwapChain`, `DeviceContext`, `Device`는 `ComPtr`인데 `->Release()`로 직접 해제함. 종료 시 싱글톤이 소멸하면서 `ComPtr`이 한 번 더 Release → **이중 해제** |
-| `FPWorld::UnLoadData()` | 액터를 `delete`한 뒤 `GameActorList`를 비우지 않음. 이후 `Tick()`이 돌거나 다시 호출되면 해제된 메모리 접근 / 이중 `delete` |
-| `FPGameInstance::UnLoadData()` + `Finalize()` | `Finalize()`가 내부에서 `UnLoadData()`를 다시 호출하므로 둘 다 호출하면 같은 액터를 두 번 `delete` |
+| ~~`FPWorld::UnLoadData()`~~ | ~~액터를 `delete`한 뒤 `GameActorList`를 비우지 않음~~ → **해결됨.** `delete` 반복문 다음에 `GameActorList.clear()`를 추가해, 다시 호출되거나 `Tick()`이 돌아도 해제된 포인터를 다시 건드리지 않습니다 |
+| ~~`FPGameInstance::UnLoadData()` + `Finalize()`~~ | ~~`Finalize()`가 내부에서 `UnLoadData()`를 다시 호출하므로 둘 다 호출하면 같은 액터를 두 번 `delete`~~ → **사실상 해결됨.** 위 `GameActorList.clear()` 덕분에 `UnLoadData()`를 두 번 불러도(또는 `Finalize()` 뒤에 다시 불러도) 두 번째 호출은 빈 목록을 순회할 뿐이라 이중 `delete`가 일어나지 않습니다 |
 | `FPActor::SetRootComponent()` | 기본 루트를 `delete`함. 이미 자식이 붙어 있거나 다른 컴포넌트에 Attach된 뒤라면 상대 쪽 포인터가 Dangling |
 | `FPStaticMeshComponent::SetStaticMesh()` | 이전 `FPStaticMesh`를 해제하지 않음 (렌더 항목은 이제 `RegistMeshRenderList()`가 먼저 해제하므로 두 메시가 함께 그려지지는 않음) |
 
@@ -5773,9 +5942,8 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 **~~렌더 목록이 내준 포인터가 무효화됨~~ → 해결됨**
 모든 `FP…RenderProxyList`가 `std::vector<std::unique_ptr<…Proxy>>`로 바뀌어, 등록 · 해제로 벡터가 재할당되거나 당겨져도 컴포넌트가 받은 포인터는 그대로 유효합니다. 소멸자의 `UnregistRenderList`도 `unique_ptr::get()`과 주소를 비교하므로 다른 컴포넌트의 항목을 지우지 않습니다. 남은 문제는 아래 "렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함"(Proxy가 가리키는 대상의 수명)입니다.
 
-**`FPSceneComponent`에 소멸자가 없음**
-부모의 `ChildComponent`와 자식의 `ParentComponent`에서 자신을 제거하지 않습니다.
-다른 액터에 Attach된 경우(예: `WindmillWing` → `Windmill`) 삭제 순서에 따라 Dangling 포인터가 남습니다.
+**~~`FPSceneComponent`에 소멸자가 없음~~ → 절반만 해결됨**
+이제 소멸자가 있고, 자신의 `ChildComponent`에 남아 있는 하위 컴포넌트를 재귀적으로 `delete`합니다(상위에서 `delete this`로 트리 전체를 정리할 수 있음). 하지만 **부모의 `ChildComponent` 목록이나 자식의 `ParentComponent`에서 자기 자신을 빼는 코드는 여전히 없습니다** — 트리 중간의 컴포넌트 하나만 따로 `delete`하려면(부모 입장에서 Dangling 방지) 먼저 직접 `DetachFromComponent()`를 호출해야 하며, 이 패턴을 지키는 곳은 지금은 `FPDecalComponent::RequestDestroy()`뿐입니다. 다른 액터에 Attach된 경우(예: `WindmillWing` → `Windmill`)는 여전히 삭제 순서에 따라 Dangling 포인터가 남을 수 있습니다.
 
 **렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함**
 `RenderProxy`, `CameraProxy`, `UIContextProxy`은 값이 아니라 주소를 담습니다.
@@ -5789,9 +5957,9 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 
 | 규칙 | 이유 |
 |---|---|
-| 액터 · 컴포넌트를 런타임에 `delete`하지 않는다. 숨길 때는 `SetActive(false)` | 1, 3번 |
-| 한 번의 실행에서 레벨은 하나만 연다 (`OpenLevel`을 다시 호출하지 않는다) | 이전 레벨이 누수되고 렌더 목록에 남음 |
-| `FPGameInstance::UnLoadData()`를 직접 호출하지 않는다 | 종료 시 엔진이 `Finalize()`를 호출하므로 이중 `delete` |
+| 액터를 런타임에 직접 `delete`하지 않고 **`FPWorld::DestroyActor(Actor)`를 쓴다**(신규). 컴포넌트는 여전히 직접 `delete`하지 않는 편이 안전하고, 숨길 때는 `SetActive(false)` | `DestroyActor`는 `GameActorList` 제거 + `delete`를 한 번에 안전하게 처리함(1번 항목 참고). 컴포넌트를 따로 지우려면 `FPDecalComponent::RequestDestroy()`처럼 먼저 `DetachFromComponent()`를 직접 호출해야 함(3번) |
+| 레벨은 `OpenLevel`로 다시 열어도 된다(신규 — 이전엔 누수 때문에 한 번만 열도록 권고했음) | `OpenLevel`이 이제 `World.reset()` 전에 `UnLoadData()`를 호출해 이전 레벨 액터를 정리함 |
+| `FPGameInstance::UnLoadData()`를 직접 호출해도 이제 안전하다(참고) | `GameActorList.clear()`가 추가돼 `Finalize()`와 함께 호출해도 이중 `delete`가 일어나지 않음(2번 항목 참고). 다만 꼭 직접 호출해야 할 상황이 아니면 피하는 편이 명확함 |
 | `GetActorOfClass` 계열은 `BeginPlay()`에서 한 번 호출해 멤버에 보관하는 편이 좋다 | 호출마다 월드의 액터 목록 전체를 순회합니다 (임시 인스턴스를 만들지 않으므로 이전의 누수는 없어졌습니다) |
 | `SetRootComponent()`는 `Initialize()`에서 다른 컴포넌트를 붙이기 전에 가장 먼저 호출한다 | 기본 루트가 `delete`됨 |
 | `SetMaterial()`은 메시 컴포넌트를 만든 직후에 호출하는 편이 안전하다 | 렌더 목록 포인터 무효화는 `unique_ptr` 보관으로 해결됐지만, 이전 Material은 여전히 해제되지 않음 |

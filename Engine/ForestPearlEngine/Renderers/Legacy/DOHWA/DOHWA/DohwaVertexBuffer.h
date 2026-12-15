@@ -1,8 +1,8 @@
-#pragma once
+ï»¿#pragma once
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// ½Ã½ºÅÛ / ÇÃ·§Æû Çì´õ
+// ì‹œìŠ¤í…œ / í”Œëž«í¼ í—¤ë”
 //
 #include "windows.h"
 #include "tchar.h"
@@ -17,24 +17,24 @@ using namespace std;
 /////////////////////////////////////////////////////////////////////////////// 
 //
 // B3YenaVertexBuffer9
-// Á¤Á¡ ¹öÆÛ ±¸Çö Å¬·¡½º : IDirect3DVertexBuffer9 ´ëÀÀ  
+// ì •ì  ë²„í¼ êµ¬í˜„ í´ëž˜ìŠ¤ : IDirect3DVertexBuffer9 ëŒ€ì‘  
 // 
-//  Á¤Á¡¹öÆÛ
-//  Á¤Á¡¹öÆÛ´Â ÀÏ·ÃÀÇ ±âÇÏ(Geometry)¸¦ ±¸¼ºÇÏ´Â Á¤Á¡ µ¥ÀÌÅÍ°¡ ÀúÀåµÇ´Â ¹öÆÛÀÔ´Ï´Ù.  
-//  ÀÌ µ¥ÀÌÅÍµéÀº Á¤Á¡ ´ÜÀ§±Ô°Ý(Vertex Format ¶Ç´Â Vertex Declaration) À¸·Î ¹è¿­È­ ÀúÀåµÇ¸ç ÀÐ±â Àü¿ëÀ¸·Î GPU ¿¡ Àü´ÞµË´Ï´Ù.  
-//  ÇÊ¿ä½Ã µ¿Àû Á¤Á¡ ¹öÆÛ (Dynamic Vertex Buffer) ¸¦ ±¸¼ºÇÏ´Â °Íµµ °¡´ÉÇÕ´Ï´Ù.
+//  ì •ì ë²„í¼
+//  ì •ì ë²„í¼ëŠ” ì¼ë ¨ì˜ ê¸°í•˜(Geometry)ë¥¼ êµ¬ì„±í•˜ëŠ” ì •ì  ë°ì´í„°ê°€ ì €ìž¥ë˜ëŠ” ë²„í¼ìž…ë‹ˆë‹¤.  
+//  ì´ ë°ì´í„°ë“¤ì€ ì •ì  ë‹¨ìœ„ê·œê²©(Vertex Format ë˜ëŠ” Vertex Declaration) ìœ¼ë¡œ ë°°ì—´í™” ì €ìž¥ë˜ë©° ì½ê¸° ì „ìš©ìœ¼ë¡œ GPU ì— ì „ë‹¬ë©ë‹ˆë‹¤.  
+//  í•„ìš”ì‹œ ë™ì  ì •ì  ë²„í¼ (Dynamic Vertex Buffer) ë¥¼ êµ¬ì„±í•˜ëŠ” ê²ƒë„ ê°€ëŠ¥í•©ë‹ˆë‹¤.
 //  
-//  Á¤Á¡¹öÆÛ ·»´õ¸µ 
-//  ·»´õ¸µ ÀåÄ¡´Â ·»´õ¸µ ÆÄÀÌÇÁ¶óÀÎ¿¡ ¼³Á¤µÈ Á¤Á¡¹öÆÛ¸¦ ÀÐ¾î¿À¸ç, ·»´õ¸µ ±âÇÏ±¸¼º(Primitive Topology) 
-//  ÁÖ¹®¿¡ µû¶ó µ¥ÀÌÅÍ¸¦ Ã³¸®ÇÕ´Ï´Ù. (Vertex Streaming)  
-//  ·»´õ¸µ ÆÄÀÌÇÁ¶óÀÎÀº ÇÏ³ª ÀÌ»óÀÇ Á¤Á¡¹öÆÛ¸¦ ¿¬°á(Binding) ÇÒ ¼ö ÀÖÀ¸¸ç (DX9, max.16)  
-//  Á¤Á¡ Á¶¸³ ½ºÅ×ÀÌÁö(Vertex Assembly ¶Ç´Â Input Assembly Stage) ¿¡¼­ Àç±¸¼ºµÇ¾î »ç¿ëµË´Ï´Ù.
+//  ì •ì ë²„í¼ ë Œë”ë§ 
+//  ë Œë”ë§ ìž¥ì¹˜ëŠ” ë Œë”ë§ íŒŒì´í”„ë¼ì¸ì— ì„¤ì •ëœ ì •ì ë²„í¼ë¥¼ ì½ì–´ì˜¤ë©°, ë Œë”ë§ ê¸°í•˜êµ¬ì„±(Primitive Topology) 
+//  ì£¼ë¬¸ì— ë”°ë¼ ë°ì´í„°ë¥¼ ì²˜ë¦¬í•©ë‹ˆë‹¤. (Vertex Streaming)  
+//  ë Œë”ë§ íŒŒì´í”„ë¼ì¸ì€ í•˜ë‚˜ ì´ìƒì˜ ì •ì ë²„í¼ë¥¼ ì—°ê²°(Binding) í•  ìˆ˜ ìžˆìœ¼ë©° (DX9, max.16)  
+//  ì •ì  ì¡°ë¦½ ìŠ¤í…Œì´ì§€(Vertex Assembly ë˜ëŠ” Input Assembly Stage) ì—ì„œ ìž¬êµ¬ì„±ë˜ì–´ ì‚¬ìš©ë©ë‹ˆë‹¤.
 //  
-//  <DX9> IDirect3DVertexBuffer9 À¸·Î Á¤Á¡¹öÆÛ¸¦ ¿î¿ëÇÕ´Ï´Ù.  
-//  <Dohwa> IDohwaVertexBuffer9 À¸·Î DX ÀÎÅÍÆäÀÌ½º¸¦ ´ëÀÀÇÕ´Ï´Ù.  
+//  <DX9> IDirect3DVertexBuffer9 ìœ¼ë¡œ ì •ì ë²„í¼ë¥¼ ìš´ìš©í•©ë‹ˆë‹¤.  
+//  <Dohwa> IDohwaVertexBuffer9 ìœ¼ë¡œ DX ì¸í„°íŽ˜ì´ìŠ¤ë¥¼ ëŒ€ì‘í•©ë‹ˆë‹¤.  
 // 
-//  ÀåÄ¡(Device)´Â ÆÄÀÌÇÁ¶óÀÎ¿¡ ¼³Á¤µÈ "ÇöÀç" Á¤Á¡ ¹öÆÛ¸¦ »ç¿ëÇÏ¹Ç·Î ·»´õ¸µ ¸í·É
-//			(Draw / DrawPrimitive) Àü¿¡ ÀåÄ¡¿¡ ¿¬°á(Binding) µÇ¾î¾ß ÇÕ´Ï´Ù.  
+//  ìž¥ì¹˜(Device)ëŠ” íŒŒì´í”„ë¼ì¸ì— ì„¤ì •ëœ "í˜„ìž¬" ì •ì  ë²„í¼ë¥¼ ì‚¬ìš©í•˜ë¯€ë¡œ ë Œë”ë§ ëª…ë ¹
+//			(Draw / DrawPrimitive) ì „ì— ìž¥ì¹˜ì— ì—°ê²°(Binding) ë˜ì–´ì•¼ í•©ë‹ˆë‹¤.  
 // 
 // 
 /////////////////////////////////////////////////////////////////////////////// 
@@ -46,36 +46,36 @@ class DohwaVertexBuffer9 : public IDohwaVertexBuffer9
 
 
 protected:
-	//·¹ÆÛ·±½º ÂüÁ¶ Ä«¿îÆ® 
+	//ë ˆí¼ëŸ°ìŠ¤ ì°¸ì¡° ì¹´ìš´íŠ¸ 
 	ULONG m_ref = 0;
 
 protected:
-	void* m_pVBuffer;				//!< Á¤Á¡ ¹öÆÛ : ½ÇÁ¦ µ¥ÀÌÅÍ°¡ ÀúÀåµÊ.
-	DWORD m_SizeInByte;				//!< Á¤Á¡ ¹öÆÛ Å©±â (¹ÙÀÌÆ®)
-	DWORD m_FVF;					//!< Á¤Á¡ ¹öÆÛ ±Ô°Ý Á¶ÇÕ ÇÃ·¡±×.
-	UINT  m_Stride;					//!< Á¤Á¡ ¹öÆÛ ¾ÈÀÇ 1¸¶µð(Á¤Á¡ ±¸Á¶ ÇÏ³ª) ÀÇ Å©±â.
-	UINT  m_VtxCnt;					//!< Á¤Á¡ °³¼ö.¡Ú
-	BOOL  m_bLocked;				//!< ¹öÆÛ Àá±Ý »óÅÂ (On/Off)
+	void* m_pVBuffer;				//!< ì •ì  ë²„í¼ : ì‹¤ì œ ë°ì´í„°ê°€ ì €ìž¥ë¨.
+	DWORD m_SizeInByte;				//!< ì •ì  ë²„í¼ í¬ê¸° (ë°”ì´íŠ¸)
+	DWORD m_FVF;					//!< ì •ì  ë²„í¼ ê·œê²© ì¡°í•© í”Œëž˜ê·¸.
+	UINT  m_Stride;					//!< ì •ì  ë²„í¼ ì•ˆì˜ 1ë§ˆë””(ì •ì  êµ¬ì¡° í•˜ë‚˜) ì˜ í¬ê¸°.
+	UINT  m_VtxCnt;					//!< ì •ì  ê°œìˆ˜.â˜…
+	BOOL  m_bLocked;				//!< ë²„í¼ ìž ê¸ˆ ìƒíƒœ (On/Off)
 
 
-	DOHWAVERTEXBUFFER_DESC m_Desc;	//!< Á¤Á¡ ¹öÆÛ Á¤º¸ 
+	DOHWAVERTEXBUFFER_DESC m_Desc;	//!< ì •ì  ë²„í¼ ì •ë³´ 
 
 protected:
-	//(³»ºÎ) ¹öÆÛ ¿î¿ë ÇÔ¼öµé 
+	//(ë‚´ë¶€) ë²„í¼ ìš´ìš© í•¨ìˆ˜ë“¤ 
 	int		Create(DOHWAVERTEXBUFFER_DESC desc);
-	int		Create(UINT Length, DWORD FVF, DOHWAPOOL Pool);		//±¸Çü È£È¯.
+	int		Create(UINT Length, DWORD FVF, DOHWAPOOL Pool);		//êµ¬í˜• í˜¸í™˜.
 
 	void* GetVBuffer() { return m_pVBuffer; }
 	DWORD	GetSizeInByte() { return m_SizeInByte; }
 	DWORD	GetFVF() { return m_FVF; }
 	DWORD	GetStride() { return m_Stride; }
-	UINT	GetVtxCnt(); //¡Ú	
+	UINT	GetVtxCnt(); //â˜…	
 
-	//(³»ºÎ) Á¤Á¡ µ¥ÀÌÅÍ Á¢±Ù ¸Þ¼Òµåµé
-	DOHWAVECTOR2		GetPos2(int index);	//Á÷Á¢Á¢±Ù¿ë.
+	//(ë‚´ë¶€) ì •ì  ë°ì´í„° ì ‘ê·¼ ë©”ì†Œë“œë“¤
+	DOHWAVECTOR2		GetPos2(int index);	//ì§ì ‘ì ‘ê·¼ìš©.
 	DOHWAVECTOR3		GetPos3(int index);
 	DWORD				GetDiffuse(int index);
-	//DOHWAXVECTOR2		GetPos2	();				//°£Á¢Á¢±Ù¿ë.
+	//DOHWAXVECTOR2		GetPos2	();				//ê°„ì ‘ì ‘ê·¼ìš©.
 	//DOHWAXVECTOR3		GetPos3	();
 	//DOHWAXCOLOR		GetDiffuse(); 
 
@@ -86,20 +86,20 @@ public:
 
 
 	//-----------------------------------------------------------------
-	// ÀÎÅÍÆäÀÌ½º ÀçÁ¤ÀÇ
-	// DX ¿Í (°ÅÀÇ)µ¿ÀÏÇÑ ½Ã±×´ÏÃÄ(Signature) ¸¦ ±¸ÇöÇÏ´Â °ÍÀÌ ¸ñÇ¥ÀÔ´Ï´Ù. 
+	// ì¸í„°íŽ˜ì´ìŠ¤ ìž¬ì •ì˜
+	// DX ì™€ (ê±°ì˜)ë™ì¼í•œ ì‹œê·¸ë‹ˆì³(Signature) ë¥¼ êµ¬í˜„í•˜ëŠ” ê²ƒì´ ëª©í‘œìž…ë‹ˆë‹¤. 
 	//-----------------------------------------------------------------
 	virtual int   Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags);
 	virtual int   Unlock(void);
 	virtual int   GetDesc(_out_ DOHWAVERTEXBUFFER_DESC* pDesc);
 
-	//ÀÚ¿ø ¹öÆÛ È¹µæ : Yena Àü¿ë
+	//ìžì› ë²„í¼ íšë“ : Yena ì „ìš©
 	virtual void* GetBuffer(void);
-	virtual UINT  GetVertexCount(void);	//¡Ú
+	virtual UINT  GetVertexCount(void);	//â˜…
 	virtual int	  GetPrivateData(_out_ void** ppBuffer, _out_ UINT* pSizeData);
 
 	//--------------------------------
-	// ÂüÁ¶ Ä«¿îÆ® ¸Þ¼Òµå ÀçÁ¤ÀÇ 
+	// ì°¸ì¡° ì¹´ìš´íŠ¸ ë©”ì†Œë“œ ìž¬ì •ì˜ 
 	//--------------------------------
 	virtual ULONG AddRef(void);
 	virtual ULONG Release(void);

@@ -1,0 +1,75 @@
+{
+  "gamemode": "GameMode",
+
+  "actors": [
+    {
+      "class": "ASkyLight",
+      "name": "SkyLight_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "ASkySphere",
+      "name": "SkyMap_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "ADirectionalLight",
+      "name": "DirectionLight_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "APlane",
+      "name": "Floor_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 100.0, "y": 100.0, "z": 100.0 }
+      }
+    },
+
+    {
+      "class": "ACube",
+      "name": "Cube_1",
+      "transform": {
+        "location": { "x": 30.0, "y": 3.0, "z": 30.0 },
+        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 3.0, "y": 3.0, "z": 3.0 }
+      }
+    },
+
+    {
+      "class": "ADecal",
+      "name": "Decal_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 10.0, "z": 0.0 },
+        "rotation": { "x": 90.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    },
+
+    {
+      "class": "AFreeCam",
+      "name": "FreeCam_1",
+      "transform": {
+        "location": { "x": 0.0, "y": 40.0, "z": -80.0 },
+        "rotation": { "x": 25.0, "y": 0.0, "z": 0.0 },
+        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
+      }
+    }
+  ]
+}

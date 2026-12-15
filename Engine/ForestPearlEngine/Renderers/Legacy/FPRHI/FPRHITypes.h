@@ -1,17 +1,17 @@
-////////////////////////
-// FPRHI¿¡¼­ »ç¿ëµÇ´Â Å¸ÀÔ
+ï»¿////////////////////////
+// FPRHIì—ì„œ ì‚¬ìš©ë˜ëŠ” íƒ€ì…
 
 #pragma once
 /////////////////
-// À©µµ¿ì È¯°æ¿¡¼­¸¸ µ¿ÀÛÇÑ´Ù.
+// ìœˆë„ìš° í™˜ê²½ì—ì„œë§Œ ë™ì‘í•œë‹¤.
 #include <windows.h>
 #include <mmsystem.h>
 
-//À©µµ¿ì ÇÚµé Àü¹æ ¼±¾ğ
+//ìœˆë„ìš° í•¸ë“¤ ì „ë°© ì„ ì–¸
 struct HWND__;
 using HWND = HWND__*;
 
-// Format Á¤º¸
+// Format ì •ë³´
 typedef enum FPRHIFORMAT
 {
     FPRHIFMT_UNKNOWN = 0,
@@ -258,20 +258,20 @@ typedef enum FPRHISWAPEFFECT
     FPRHISWAPEFFECT_FORCE_DWORD = 0x7fffffff
 } FPRHISWAPEFFECT;
 
-//·»´õ Å¸°Ù Á¤º¸ ÆÄ¶ó¹ÌÅÍ
+//ë Œë” íƒ€ê²Ÿ ì •ë³´ íŒŒë¼ë¯¸í„°
 typedef struct FPRHIPRESENT_PARAMETERS
 {
     UINT                        BackBufferWidth;
     UINT                        BackBufferHeight;
     FPRHIFORMAT                 BackBufferFormat;
-    UINT                        BackBufferCount;        //¹é¹öÆÛ °³¼ö
+    UINT                        BackBufferCount;        //ë°±ë²„í¼ ê°œìˆ˜
 
     FPRHIMULTISAMPLE_TYPE       MultiSampleType;
     DWORD                       MultiSampleQuality;
 
     FPRHISWAPEFFECT             SwapEffect;
     HWND                        hDeviceWindow;
-    BOOL                        Windowed;               //Ã¢¸ğµå ½ÇÇà ¿©ºÎ
+    BOOL                        Windowed;               //ì°½ëª¨ë“œ ì‹¤í–‰ ì—¬ë¶€
     BOOL                        EnableAutoDepthStencil;
     FPRHIFORMAT                 AutoDepthStencilFormat;
     DWORD                       Flags;
@@ -282,7 +282,7 @@ typedef struct FPRHIPRESENT_PARAMETERS
 
 }FPRHIPRESENT_PARAMETERS;
 
-//Rect Á¤º¸
+//Rect ì •ë³´
 typedef struct FPRHIRECT
 {
     LONG x1;
@@ -292,7 +292,7 @@ typedef struct FPRHIRECT
 
 }FPRHIRECT;
 
-// Color Á¤º¸
+// Color ì •ë³´
 typedef DWORD FPRHICOLOR;
 
 // maps unsigned 8 bits/channel to FPRHICOLOR

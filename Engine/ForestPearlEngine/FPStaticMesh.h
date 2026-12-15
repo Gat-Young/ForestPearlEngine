@@ -1,8 +1,8 @@
-#pragma once
+ï»¿#pragma once
 #include "FPStreamableRenderAssetr.h"
 #include "Renderers/FPRenderingCommon.h"
 #include "FTransform.h"
-#include <map>
+#include <unordered_map>
 #include <vector>
 #include <string>
 
@@ -11,14 +11,14 @@ class FPMaterialInterface;
 class FPStaticMesh : public FPStreamableRenderAsset
 {
 	private:
-		//Mesh Data Á¤º¸
+		//Mesh Data ì •ë³´
 		std::string MeshPath;
 		std::string NodeName;
 
-		//Mesh°¡ °¡Áö´Â ¼ÒÄÏ Á¤º¸
-		std::map<std::string, FTransform> Sockets;
+		//Meshê°€ ê°€ì§€ëŠ” ì†Œì¼“ ì •ë³´
+		std::unordered_map<std::string, FTransform> Sockets;
 	
-		//StaticMesh°¡ ±âº»ÀûÀ¸·Î °¡Áö´Â Material Á¤º¸
+		//StaticMeshê°€ ê¸°ë³¸ì ìœ¼ë¡œ ê°€ì§€ëŠ” Material ì •ë³´
 		FPMaterialInterface* Material = nullptr;
 
 		int StencilRefValue = 0;
@@ -27,13 +27,13 @@ class FPStaticMesh : public FPStreamableRenderAsset
 		//Mesh BoundingBox(AABB)
 		FPAABB BoundingBox;
 
-		//Mesh BoxSphereBounds (BoundingBox·ÎºÎÅÍ °è»ê)
+		//Mesh BoxSphereBounds (BoundingBoxë¡œë¶€í„° ê³„ì‚°)
 		FPBoxSphereBounds Bounds;
 
 	public:
 		FPStaticMesh(std::string StaticMeshPath, std::string NodeName);
 
-		void AddSocketData(std::string SocketName, FTransform SocketTransform);
+		void AddSocketData(const std::string& SocketName, FTransform SocketTransform);
 		void SetMaterial(FPMaterialInterface* Material);
 		FPMaterialInterface** GetStaticMeshMaterial();
 
@@ -44,7 +44,7 @@ class FPStaticMesh : public FPStreamableRenderAsset
 
 		std::string* GetMeshPath();
 		std::string* GetNodeName();
-		bool GetSocketTransform(std::string SocketName, FTransform& OutSocketTransform);
+		bool GetSocketTransform(const std::string& SocketName, FTransform& OutSocketTransform);
 
 		void SetBoundingBox(FPAABB BoundingBox);
 		FPAABB GetBoundingBox();

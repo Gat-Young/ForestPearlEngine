@@ -1,11 +1,11 @@
-#pragma once
+ï»¿#pragma once
 #include <vector>
 #include "FPRHI/FPRHI.h"
 
-// Á¤Á¡ Æ÷¸ä(VERTEX FORMAT) 
+// ì •ì  í¬ë©§(VERTEX FORMAT) 
 struct COLVTX
 {
-	float x, y, z;        //x(pos), y(pos), z(Depth)¡Ú
+	float x, y, z;        //x(pos), y(pos), z(Depth)â˜…
 	DWORD color;
 };
 
@@ -22,7 +22,7 @@ class Legacy_Renderer
 
 		HFONT		g_hSysFont = NULL;
 
-		// Á¤Á¡ Æ÷¸äÀÇ ÇÃ·¡±× Á¶ÇÕ.. 
+		// ì •ì  í¬ë©§ì˜ í”Œë˜ê·¸ ì¡°í•©.. 
 		DWORD FVF_COLVTX = (FPRHIFVF_XYZ | FPRHIFVF_DIFFUSE);
 
 		void DrawText(int x, int y, COLORREF color, const TCHAR* msg, ...);

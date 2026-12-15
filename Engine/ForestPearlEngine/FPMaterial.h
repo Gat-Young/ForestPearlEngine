@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <string>
 #include "FPMaterialInterface.h"
 #include "FPTexture.h"
@@ -11,7 +11,7 @@ class FPMaterial : public FPMaterialInterface
 		std::string VertexShaderPath;
 		std::string PixelShaderPath;
 
-		//Two Side ¿©ºÎ <Two Side Ã¼Å©½Ã ÇØ´ç ¸Ş½Ã´Â Cull ÇÏÁö ¾ÊÀ¸¸ç Back NormalÀ» »ç¿ë> (±âº»°ª : False)
+		//Two Side ì—¬ë¶€ <Two Side ì²´í¬ì‹œ í•´ë‹¹ ë©”ì‹œëŠ” Cull í•˜ì§€ ì•Šìœ¼ë©° Back Normalì„ ì‚¬ìš©> (ê¸°ë³¸ê°’ : False)
 		bool TwoSided = false;
 
 		std::string BlendState = "BS_ADD";
@@ -19,10 +19,10 @@ class FPMaterial : public FPMaterialInterface
 		bool bIsSky = false;
 		bool bUsePlanarForwardReflections = false;
 
-		// ¼ÎÀÌ´õ ºĞ¼® °á°ú´Â FPMaterialÀÌ º¸°üÇÏ¸ç GPU ÀÛ¾÷Àº ÇÏÁö ¾ÊÀ½
+		// ì…°ì´ë” ë¶„ì„ ê²°ê³¼ëŠ” FPMaterialì´ ë³´ê´€í•˜ë©° GPU ì‘ì—…ì€ í•˜ì§€ ì•ŠìŒ
 		FPShaderReflectionData ReflectionData;
 
-		//»ó¼ö ¹öÆÛ Á¤º¸
+		//ìƒìˆ˜ ë²„í¼ ì •ë³´
 		FPConstantBufferRenderData VertexConstantBuffer;
 		FPConstantBufferRenderData PixelConstantBuffer;
 
@@ -68,7 +68,7 @@ class FPMaterial : public FPMaterialInterface
 		void SetUsePlanarForwardReflections(bool bUse) override;
 		bool* GetUsePlanarForwardReflections() override;
 
-		//»ó¼Ó ¹ŞÀº ±¸ÇöÃ¼¿¡¼­ ¹İµå½Ã Super¸¦ È£Ãâ ÇÒ °Í
+		//ìƒì† ë°›ì€ êµ¬í˜„ì²´ì—ì„œ ë°˜ë“œì‹œ Superë¥¼ í˜¸ì¶œ í•  ê²ƒ
 		virtual void UpdateMaterial(float DeltaTime) override;
 
 };

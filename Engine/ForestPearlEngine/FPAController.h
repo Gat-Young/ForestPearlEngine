@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "Object/Actor.h"
 #include "Define/FPMath.h"
 
@@ -15,12 +15,12 @@ class FPAController : public FPActor
 		virtual void BeginPlay() override;
 		virtual void Tick() override;
 
-		//Possess °ü·Ã
+		//Possess ê´€ë ¨
 		void Possess(FPPawn* PossessedPawn);
 		void UnPossess();
-		FPPawn* GetPawn();						//PossessµÈ Pawn Á¤º¸¸¦ ¹İÈ¯
+		FPPawn* GetPawn();						//Possessëœ Pawn ì •ë³´ë¥¼ ë°˜í™˜
 
-		//Controller È¸Àü
+		//Controller íšŒì „
 		void AddYawInput(float Value);
 		void AddPitchInput(float Value);
 		void AddRollInput(float Value);
@@ -30,6 +30,6 @@ class FPAController : public FPActor
 	private:
 		FPInputComponent* InputComponent;
 		FPPawn* PossessedPawn = nullptr;
-		//È¸Àü ´©Àû¿ë
+		//íšŒì „ ëˆ„ì ìš©
 		FPVector3 ControlRotation;
 };

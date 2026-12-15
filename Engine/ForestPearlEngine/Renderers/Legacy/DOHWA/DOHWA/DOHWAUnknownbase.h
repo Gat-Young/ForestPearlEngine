@@ -1,8 +1,8 @@
-#pragma once
+ï»¿#pragma once
 
 ///////////////////////////////////////////
 // 
-// ½Ã½ºÅÛ / ÇÃ·§Æû Çì´õ
+// ì‹œìŠ¤í…œ / í”Œë«í¼ í—¤ë”
 //
 #include <Windows.h>
 #include "tchar.h"
@@ -18,7 +18,7 @@ using namespace std;
 
 #define DHinterface __interface
 
-//°¡µ¶¼º Çâ»ó
+//ê°€ë…ì„± í–¥ìƒ
 #ifndef _in_
 #define _in_            //input
 #define _in_out_        //input & output
@@ -28,57 +28,57 @@ using namespace std;
 #define _in_opt_        //input, option
 #endif
 
-//¸Ş¼Òµå ¼ø¼ö °¡»ó ÇÔ¼ö Ç¥½Ã
+//ë©”ì†Œë“œ ìˆœìˆ˜ ê°€ìƒ í•¨ìˆ˜ í‘œì‹œ
 #ifndef pure
 #define pure =0
 #endif
 
 //////////////////////////////////////////
 //
-// Dohwa ¼ÒÇÁÆ®¿ş¾î COM »ó¼ö Á¤ÀÇ
+// Dohwa ì†Œí”„íŠ¸ì›¨ì–´ COM ìƒìˆ˜ ì •ì˜
 
-//DX11 ´ëÀÀ interface/GUID °ü·Ã ÀçÁ¤ÀÇ
-#define DH_IID	const DHID&									//ÀÎÅÍÆäÀÌ½º ID, GUID/REFFID ´ëÀÀ
-#define DH_DECLSPEC_UUID(x)     __declspec(uuid(x))         //ÀÎÅÍÆäÀÌ½º ID ÄÄÆÄÀÏ·¯ ÁöÁ¤,  COM/DECLSPEC_UUID ´ëÀÀ
-#define DH_DECLSPEC_NOVTABLE    __declspec(novtable)        //ÀÎÅÍÆäÀÌ½º Á¢±Ù(»ı¼º)Á¦ÇÑ ÄÄÆÄÀÏ·¯ ¿É¼Ç ¼³Á¤, COM/DECLSPEC_NOVTABLE ´ëÀÀ, novtable : ÀÌ Å¬·¡½º´Â Á÷Á¢ °´Ã¼·Î ¸¸µéÁö ¾Ê´Â ¼ø¼ö ÀÎÅÍÆäÀÌ½º¿ë Å¬·¡½ºÀÌ¹Ç·Î, »ı¼ºÀÚ/¼Ò¸êÀÚ¿¡¼­ vtable °ü·Ã ÃÊ±âÈ­ ÄÚµå¸¦ ¸¸µéÁö ¸»¶ó´Â ¶æ
+//DX11 ëŒ€ì‘ interface/GUID ê´€ë ¨ ì¬ì •ì˜
+#define DH_IID	const DHID&									//ì¸í„°í˜ì´ìŠ¤ ID, GUID/REFFID ëŒ€ì‘
+#define DH_DECLSPEC_UUID(x)     __declspec(uuid(x))         //ì¸í„°í˜ì´ìŠ¤ ID ì»´íŒŒì¼ëŸ¬ ì§€ì •,  COM/DECLSPEC_UUID ëŒ€ì‘
+#define DH_DECLSPEC_NOVTABLE    __declspec(novtable)        //ì¸í„°í˜ì´ìŠ¤ ì ‘ê·¼(ìƒì„±)ì œí•œ ì»´íŒŒì¼ëŸ¬ ì˜µì…˜ ì„¤ì •, COM/DECLSPEC_NOVTABLE ëŒ€ì‘, novtable : ì´ í´ë˜ìŠ¤ëŠ” ì§ì ‘ ê°ì²´ë¡œ ë§Œë“¤ì§€ ì•ŠëŠ” ìˆœìˆ˜ ì¸í„°í˜ì´ìŠ¤ìš© í´ë˜ìŠ¤ì´ë¯€ë¡œ, ìƒì„±ì/ì†Œë©¸ìì—ì„œ vtable ê´€ë ¨ ì´ˆê¸°í™” ì½”ë“œë¥¼ ë§Œë“¤ì§€ ë§ë¼ëŠ” ëœ»
 #define DH_MIDL_INTERFACE(x)    struct DH_DECLSPEC_UUID(x) DH_DECLSPEC_NOVTABLE
 #define DH_INTERFACE(x)         struct DH_DECLSPEC_UUID(x) DH_DECLSPEC_NOVTABLE
 
-//DX9 ´ëÀÀ interface/GUID °ü·Ã ÀçÁ¤ÀÇ
+//DX9 ëŒ€ì‘ interface/GUID ê´€ë ¨ ì¬ì •ì˜
 #define DH_DECLARE_INTERFACE(iface)                interface DH_DECLSPEC_NOVTABLE iface
 #define DH_DECLARE_INTERFACE_(iface, baseiface)    interface DH_DECLSPEC_NOVTABLE iface : public baseiface
 
-//SW-COM È£Ãâ ±Ô¾à
+//SW-COM í˜¸ì¶œ ê·œì•½
 #define DH_STDMETHODCALLTYPE    __stdcall                   
 #define DH_STDMETHOD(method)    virtual int method
 
 ///////////////////////
 //
-// DOHWA GUID ±¸Á¶Ã¼
+// DOHWA GUID êµ¬ì¡°ì²´
 struct DHID
 {
-    unsigned long  Data1;       //16Áø¼ö 8°³
-    unsigned short Data2;       //16Áø¼ö 4°³
-    unsigned short Data3;       //16Áø¼ö 4°³
-    unsigned char  Data4[8];    //16Áø¼ö 4°³(2byte) + 16Áø¼ö 6°³(4byte)	
+    unsigned long  Data1;       //16ì§„ìˆ˜ 8ê°œ
+    unsigned short Data2;       //16ì§„ìˆ˜ 4ê°œ
+    unsigned short Data3;       //16ì§„ìˆ˜ 4ê°œ
+    unsigned char  Data4[8];    //16ì§„ìˆ˜ 4ê°œ(2byte) + 16ì§„ìˆ˜ 6ê°œ(4byte)	
 };
 
 typedef DHID DHIID;
 typedef DHID DHCLSID;
 
-//DOHWA IID Á¤ÀÇ : ÀÎÅÍÆäÀÌ½ºº° °íÀ¯ ID  ÁöÁ¤
-//Interface IID ¹ü·Ê = { "YNSW"(8), ¿£Áø¹öÀü(4), API(4), ¹öÀü(2), ÀÎÅÍÆäÀÌ½º¸í(4), ¹öÀü + ºÎ°¡Á¤º¸(10) };
+//DOHWA IID ì •ì˜ : ì¸í„°í˜ì´ìŠ¤ë³„ ê³ ìœ  ID  ì§€ì •
+//Interface IID ë²”ë¡€ = { "YNSW"(8), ì—”ì§„ë²„ì „(4), API(4), ë²„ì „(2), ì¸í„°í˜ì´ìŠ¤ëª…(4), ë²„ì „ + ë¶€ê°€ì •ë³´(10) };
 EXTERN_C const DHIID IID_DHIUnknown;
 EXTERN_C const DHIID IID_IDohwa;
 EXTERN_C const DHIID IID_IDohwaDevice9;
 EXTERN_C const DHIID IID_IDohwaVertexBuffer9;
 
-//DOHWA Interface ±¸Çö Å¬·¡½º ID (CID)
+//DOHWA Interface êµ¬í˜„ í´ë˜ìŠ¤ ID (CID)
 EXTERN_C const DHCLSID CLSID_Dohwa;
 EXTERN_C const DHCLSID CLSID_DohwaDevice9;
 EXTERN_C const DHCLSID CLSID_DohwaVertexBuffer9;
 
-//IID µ¿ÀÏ ¿©ºÎ °Ë»ç ÇÔ¼ö
+//IID ë™ì¼ ì—¬ë¶€ ê²€ì‚¬ í•¨ìˆ˜
 BOOL DHIsEqualIID(const DHIID& id1, const DHIID& id2);
 
 DHinterface DHIUnknown
@@ -95,11 +95,11 @@ T* DhGetClassObject(DHIUnknown* DhInterface)
     T* pObj = dynamic_cast<T*>(DhInterface);
     if(DOHWA_INVALIED(pObj))
     {
-        //¿¡·¯ Ã³¸®
+        //ì—ëŸ¬ ì²˜ë¦¬
         return nullptr;
     }
 
-    //ÂüÁ¶ Ä«¿îÆ® Áõ°¡
+    //ì°¸ì¡° ì¹´ìš´íŠ¸ ì¦ê°€
     // ...
     return pObj;
 }

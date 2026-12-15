@@ -1,4 +1,4 @@
-#include <stdio.h>
+ï»¿#include <stdio.h>
 #include <windows.h>
 #include <conio.h>
 
@@ -8,7 +8,7 @@ void gotoxy(int x, int y)
     COORD Cur;
     Cur.X = x;
     Cur.Y = y;
-    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Cur); //Ä¿¼­ À§Ä¡ º¯°æ
+    SetConsoleCursorPosition(GetStdHandle(STD_OUTPUT_HANDLE), Cur); //ì»¤ì„œ ìœ„ì¹˜ ë³€ê²½
 }
 
 int x = 0;
@@ -32,7 +32,7 @@ int main(void)
         ProcessInput();
 
         gotoxy(x, y);
-        putchar('@');    //ÇöÀç Ä¿¼­ À§Ä¡¿¡ ´ŞÆØÀÌ¸¦ ±×·Á¿ä    
+        putchar('@');    //í˜„ì¬ ì»¤ì„œ ìœ„ì¹˜ì— ë‹¬íŒ½ì´ë¥¼ ê·¸ë ¤ìš”    
     }
 
 

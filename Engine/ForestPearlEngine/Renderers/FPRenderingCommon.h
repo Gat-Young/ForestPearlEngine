@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "../Define/FPMath.h"
 #include "FPConstantBufferCommon.h"
 #include <string>
@@ -8,6 +8,7 @@
 #include <tuple>
 #include <array>
 #include <cstdint>
+#include <functional>
 
 //Project Setting
 struct FPGameSettingData
@@ -41,29 +42,29 @@ enum FPProjectionMode
 	Orthographic
 };
 
-//Á¤Á¡ ±¸Á¶Ã¼ ºĞ¸® 
+//ì •ì  êµ¬ì¡°ì²´ ë¶„ë¦¬ 
 //Position
 struct POSITION_VERTEX
 {
-	float x, y, z;		//ÁÂÇ¥ Position
+	float x, y, z;		//ì¢Œí‘œ Position
 };
 
 //Color
 struct COLOR_VERTEX
 {
-	float r = 0, g = 0, b = 0, a = 0;	//Vertex »ö»ó
+	float r = 0, g = 0, b = 0, a = 0;	//Vertex ìƒ‰ìƒ
 };
 
 //Normal
 struct NORMAL_VERTEX
 {
-	float nx, ny, nz;	//³ë¸» Normal
+	float nx, ny, nz;	//ë…¸ë§ Normal
 };
 
 //UV
 struct UV_VERTEX
 {
-	float u, v;			//ÁÂÇ¥ UV
+	float u, v;			//ì¢Œí‘œ UV
 };
 
 //Index
@@ -77,7 +78,7 @@ struct INDEX_32BIT
 	unsigned long A, B, C;
 };
 
-//Tangnet , w´Â TangentSign : ¹æÇâ °ª, BinormalÀ» ¿ÜÀû°ú TangentSignÀ¸·Î ±¸ÇÔ
+//Tangnet , wëŠ” TangentSign : ë°©í–¥ ê°’, Binormalì„ ì™¸ì ê³¼ TangentSignìœ¼ë¡œ êµ¬í•¨
 struct TANGENT_VERTEX
 {
 	float x, y, z, w;
@@ -94,7 +95,7 @@ struct VERTEX
 	INDEX_32BIT Index;
 };
 
-//¸Ş½Ã µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//ë©”ì‹œ ë°ì´í„° êµ¬ì¡°ì²´
 struct FPMeshData
 {
 	std::string Name;
@@ -110,7 +111,7 @@ struct FPMeshData
 	FPAABB BoundingBox;
 };
 
-//¼ÒÄÏ¿ë Æ®·£½ºÆû
+//ì†Œì¼“ìš© íŠ¸ëœìŠ¤í¼
 struct SOCKET_TRANSFORM
 {
 	std::string SocketName;
@@ -131,7 +132,7 @@ enum class Topology
 
 Topology StringToTopology(std::string Topo);
 
-//Static ¸Ş½Ã µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//Static ë©”ì‹œ ë°ì´í„° êµ¬ì¡°ì²´
 struct FPStaticMeshData
 {
 	std::string Name;
@@ -222,7 +223,7 @@ enum class FPColorWriteMask
 
 FPColorWriteMask StringToFPColorWriteMask(const std::string& Name);
 
-//Textue µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//Textue ë°ì´í„° êµ¬ì¡°ì²´
 struct FPTextureData
 {
 	void* ShaderResourceView = nullptr;
@@ -240,7 +241,7 @@ struct FPTextureInfo
 	std::string Name;
 	std::string Path;
 	std::string Type;
-	bool CubeMap = false;			//CubeMap Texture »ı¼º ¿©ºÎ
+	bool CubeMap = false;			//CubeMap Texture ìƒì„± ì—¬ë¶€
 	AssetOwner Owner;
 };
 
@@ -288,7 +289,7 @@ struct FPRenderTargetData
 	void* ShaderResourceView = nullptr;
 };
 
-//Mip Chain RenderTarget »ı¼º Á¤º¸ (ÀÏ¹İ RenderTarget°ú »ı¼º È£ÃâÀÌ ´Ş¶ó º°µµ Info ±¸Á¶Ã¼/ÀúÀå map »ç¿ë - ÃßÈÄ ÀÚ¿ø ¼Ò½Ç ´ëÀÀ¿ë)
+//Mip Chain RenderTarget ìƒì„± ì •ë³´ (ì¼ë°˜ RenderTargetê³¼ ìƒì„± í˜¸ì¶œì´ ë‹¬ë¼ ë³„ë„ Info êµ¬ì¡°ì²´/ì €ì¥ map ì‚¬ìš© - ì¶”í›„ ìì› ì†Œì‹¤ ëŒ€ì‘ìš©)
 struct FPMipChainRenderTargetTexture2DInfo
 {
 	std::string Name;
@@ -299,7 +300,7 @@ struct FPMipChainRenderTargetTexture2DInfo
 	AssetOwner Owner;
 };
 
-//Mip Chain RenderTarget (IBL PrefilteredMapÃ³·³ ¹Ó ·¹º§º°·Î Á÷Á¢ ·»´õ¸µÇØ¾ß ÇÏ´Â °æ¿ì¿¡ »ç¿ë)
+//Mip Chain RenderTarget (IBL PrefilteredMapì²˜ëŸ¼ ë°‰ ë ˆë²¨ë³„ë¡œ ì§ì ‘ ë Œë”ë§í•´ì•¼ í•˜ëŠ” ê²½ìš°ì— ì‚¬ìš©)
 struct FPMipChainRenderTargetData
 {
 	void* Texture = nullptr;
@@ -307,7 +308,7 @@ struct FPMipChainRenderTargetData
 	void* ShaderResourceView = nullptr;
 };
 
-//IBL ±Á±â ´ë±â ¿äÃ» (FPSkyLightComponent::SetSphereMap¿¡¼­ Å¥¿¡ ½×°í, Renderer::IBLBakeRenderPass¿¡¼­ ÇÑ ¹ø¿¡ ¼Òºñ)
+//IBL êµ½ê¸° ëŒ€ê¸° ìš”ì²­ (FPSkyLightComponent::SetSphereMapì—ì„œ íì— ìŒ“ê³ , Renderer::IBLBakeRenderPassì—ì„œ í•œ ë²ˆì— ì†Œë¹„)
 struct FPPendingIBLBakeRequest
 {
 	std::string SourceSphereMap;
@@ -511,7 +512,7 @@ struct FPSamplerStateInfo
 	FPTextureAddressMode AddressV;
 	FPTextureAddressMode AddressW;
 
-	//ComparisonBiLinear(PCF) Filter¿¡¼­¸¸ »ç¿ë
+	//ComparisonBiLinear(PCF) Filterì—ì„œë§Œ ì‚¬ìš©
 	FPCompraisonFunc ComparisonFunc;
 	FPVector4 BorderColor;
 
@@ -551,7 +552,7 @@ struct FPBlendStateInfo
 	bool AlphaToCoverageEnable;
 	bool IndependentBlendEnable;
 
-	//IndependentBlendEnableÀÌ false¸é RenderTargets[0]¸¸ »ç¿ë
+	//IndependentBlendEnableì´ falseë©´ RenderTargets[0]ë§Œ ì‚¬ìš©
 	std::vector<FPRenderTargetBlendDesc> RenderTargets;
 
 	AssetOwner Owner;
@@ -615,7 +616,7 @@ enum class FPMaterialDetail
 
 FPMaterialDetail StringToFPMaterialDetail(const std::string& Name);
 
-//////Material Data ±¸Á¶Ã¼////////
+//////Material Data êµ¬ì¡°ì²´////////
 
 struct FPReflectionParameterInfo
 {
@@ -624,8 +625,8 @@ struct FPReflectionParameterInfo
 	std::string ParameterName;
 	size_t BufferOffset = 0;
 	unsigned int Components = 0;
-	unsigned int ArrayCount = 1; // ¹è¿­ ¿ä¼Ò °³¼ö
-	size_t ArrayStride = 0;      // ´ÙÀ½ ¿ä¼Ò±îÁöÀÇ ¹ÙÀÌÆ® °£°İ
+	unsigned int ArrayCount = 1; // ë°°ì—´ ìš”ì†Œ ê°œìˆ˜
+	size_t ArrayStride = 0;      // ë‹¤ìŒ ìš”ì†Œê¹Œì§€ì˜ ë°”ì´íŠ¸ ê°„ê²©
 };
 
 struct FPReflectionResourceInfo
@@ -635,6 +636,12 @@ struct FPReflectionResourceInfo
 	FPTextureType TextureType = Texture2D;
 	unsigned int Slot = 0;
 	unsigned int BindCount = 1;
+
+	//Effect Instance Batchingì—ì„œ ê°™ì€ Textureë¥¼ ì“°ëŠ”ì§€ ë¹„êµí•˜ëŠ” ìš©ë„ (RenderingData::EffectBatchingKey)
+	bool operator==(const FPReflectionResourceInfo& Other) const
+	{
+		return Name == Other.Name && AssetName == Other.AssetName && TextureType == Other.TextureType && Slot == Other.Slot && BindCount == Other.BindCount;
+	}
 };
 
 struct FPReflectionSamplerInfo
@@ -643,6 +650,12 @@ struct FPReflectionSamplerInfo
 	std::string SamplerType = "Filter_Tri_Linear_Sampler_CLAMP";
 	unsigned int Slot = 0;
 	unsigned int BindCount = 1;
+
+	//Effect Instance Batchingì—ì„œ ê°™ì€ Samplerë¥¼ ì“°ëŠ”ì§€ ë¹„êµí•˜ëŠ” ìš©ë„ (RenderingData::EffectBatchingKey)
+	bool operator==(const FPReflectionSamplerInfo& Other) const
+	{
+		return Name == Other.Name && SamplerType == Other.SamplerType && Slot == Other.Slot && BindCount == Other.BindCount;
+	}
 };
 
 struct FPShaderReflectionData
@@ -654,34 +667,34 @@ struct FPShaderReflectionData
 
 //////////////////////////////////////////////////////////
 
-//½Ç¼ö ÆÄ¶óÀÌÅÍ µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//ì‹¤ìˆ˜ íŒŒë¼ì´í„° ë°ì´í„° êµ¬ì¡°ì²´
 struct FPFloatParameterData
 {
 	FPShaderType Type = FPShaderType::PS;
-	std::string ConstantBufferName; // ¿¹: SurfaceCB
-	std::string ParameterName;      // ¿¹: TintColor ¶Ç´Â Material.BaseColor
+	std::string ConstantBufferName; // ì˜ˆ: SurfaceCB
+	std::string ParameterName;      // ì˜ˆ: TintColor ë˜ëŠ” Material.BaseColor
 	std::vector<float> Values;
 };
 
-// ÅØ½ºÃ³ SRV(t#)¿Í »ùÇÃ·¯ »óÅÂ(s#)´Â ¼­·Î µ¶¸³ÀûÀ¸·Î ¼³Á¤
+// í…ìŠ¤ì²˜ SRV(t#)ì™€ ìƒ˜í”ŒëŸ¬ ìƒíƒœ(s#)ëŠ” ì„œë¡œ ë…ë¦½ì ìœ¼ë¡œ ì„¤ì •
 struct FPTextureParameterData
 {
 	FPShaderType Type = FPShaderType::PS;
-	std::string Parameter;							// HLSL ÅØ½ºÃ³ º¯¼ö ÀÌ¸§
-	std::string Name;								// ·ÎµùÇÑ ÅØ½ºÃ³ ¿¡¼Â ÀÌ¸§
+	std::string Parameter;							// HLSL í…ìŠ¤ì²˜ ë³€ìˆ˜ ì´ë¦„
+	std::string Name;								// ë¡œë”©í•œ í…ìŠ¤ì²˜ ì—ì…‹ ì´ë¦„
 	FPTextureType TextureType = Texture2D;
-	unsigned int ArrayIndex = 0;					// HLSL ¸®¼Ò½º ¹è¿­ ÀÎµ¦½º. Texture2DArrayÀÇ ½½¶óÀÌ½º°¡ ¾Æ´Ô
+	unsigned int ArrayIndex = 0;					// HLSL ë¦¬ì†ŒìŠ¤ ë°°ì—´ ì¸ë±ìŠ¤. Texture2DArrayì˜ ìŠ¬ë¼ì´ìŠ¤ê°€ ì•„ë‹˜
 };
 
 struct FPSamplerParameterData
 {
 	FPShaderType Type = FPShaderType::PS;
-	std::string Parameter;							// HLSL »ùÇÃ·¯ º¯¼ö ÀÌ¸§
+	std::string Parameter;							// HLSL ìƒ˜í”ŒëŸ¬ ë³€ìˆ˜ ì´ë¦„
 	std::string SamplerType = "Filter_Tri_Linear_Sampler_Wrap";
-	unsigned int ArrayIndex = 0;					// HLSL SamplerState ¹è¿­ ¿ø¼Ò ¹øÈ£
+	unsigned int ArrayIndex = 0;					// HLSL SamplerState ë°°ì—´ ì›ì†Œ ë²ˆí˜¸
 };
 
-//Material µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//Material ë°ì´í„° êµ¬ì¡°ì²´
 struct FPMaterialData
 {
 	std::string Name;
@@ -701,7 +714,7 @@ struct FPMaterialData
 	std::vector<FPSamplerParameterData> NamedSamplers;
 };
 
-//VertexShader µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//VertexShader ë°ì´í„° êµ¬ì¡°ì²´
 struct FPVertexShaderData
 {
 	std::string Name;
@@ -710,7 +723,7 @@ struct FPVertexShaderData
 	AssetOwner Owner;
 };
 
-//PixelShader µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//PixelShader ë°ì´í„° êµ¬ì¡°ì²´
 struct FPPixelShaderData
 {
 	std::string Name;
@@ -718,7 +731,7 @@ struct FPPixelShaderData
 	AssetOwner Owner;
 };
 
-//VertexBuffer µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//VertexBuffer ë°ì´í„° êµ¬ì¡°ì²´
 struct FPVertexBufferData
 {
 	void* VertexBuffer;
@@ -728,7 +741,7 @@ struct FPVertexBufferData
 	unsigned int Offset;
 };
 
-//IndexBuffer µ¥ÀÌÅÍ ±¸Á¶Ã¼
+//IndexBuffer ë°ì´í„° êµ¬ì¡°ì²´
 struct FPIndexBufferData
 {
 	void* IndexBuffer;
@@ -737,6 +750,20 @@ struct FPIndexBufferData
 	unsigned long FaceCnt;
 	unsigned int Stride;
 	unsigned int Offset;
+};
+
+//StructuredBuffer ìƒì„±ì— ì‚¬ìš©ë˜ëŠ” ì •ë³´ : Struct í•˜ë‚˜ì˜ í¬ê¸°ì™€ ë²„í¼ê°€ ë‹´ì„ ìˆ˜ ìˆëŠ” ì „ì²´ ìš©ëŸ‰(ì›ì†Œ ê°œìˆ˜)ì„ ê¸°ë¡
+struct StructuredBufferDataInfo
+{
+	uint32_t StructureByteStride = 0;	//Struct í•˜ë‚˜ì˜ í¬ê¸° (Byte)
+	uint32_t ElementCount = 0;			//ë²„í¼ ì „ì²´ ìš©ëŸ‰ (Struct ê°œìˆ˜)
+};
+
+//StructuredBuffer ë°ì´í„° êµ¬ì¡°ì²´ : ì‹¤ì œ GPU Bufferì™€ ê·¸ì— ëŒ€ì‘í•˜ëŠ” SRV
+struct FPStructuredBufferData
+{
+	void* Buffer = nullptr;
+	void* ShaderResourceView = nullptr;
 };
 
 struct FPActorData
@@ -759,7 +786,7 @@ struct RenderProxy
 	std::string* MeshPath = nullptr;
 	std::string* NodeName = nullptr;
 	
-	//ÇÙ½É µ¥ÀÌÅÍ
+	//í•µì‹¬ ë°ì´í„°
 	bool* TwoSided = nullptr;
 
 	std::string* BlendState = nullptr;
@@ -780,12 +807,12 @@ struct RenderProxy
 	std::vector<FPReflectionResourceInfo>* Resources = nullptr;
 	std::vector<FPReflectionSamplerInfo>* Samplers = nullptr;
 
-	//»ó¼ö ¹öÆÛ¿ë
+	//ìƒìˆ˜ ë²„í¼ìš©
 	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 };
 
-//WaveParameter: ÇÏ³ªÀÇ Gerstner Wave¸¦ ±¸¼ºÇÏ´Â ÆÄ¶ó¹ÌÅÍ
+//WaveParameter: í•˜ë‚˜ì˜ Gerstner Waveë¥¼ êµ¬ì„±í•˜ëŠ” íŒŒë¼ë¯¸í„°
 struct WaveParameter
 {
 	float dx = 0.0f;
@@ -795,38 +822,38 @@ struct WaveParameter
 	float Steepness = 0.0f;
 	float Phase = 0.0f;
 
-	//HLSL cbuffer ¹è¿­Àº ¿ø¼Ò°¡ 16B °æ°è¿¡ ¸ÂÃçÁö¹Ç·Î(24B->32B), OceanWave.hlsliÀÇ WaveParameter¿Í ·¹ÀÌ¾Æ¿ôÀ» ¸ÂÃß±â À§ÇÑ Padding
+	//HLSL cbuffer ë°°ì—´ì€ ì›ì†Œê°€ 16B ê²½ê³„ì— ë§ì¶°ì§€ë¯€ë¡œ(24B->32B), OceanWave.hlsliì˜ WaveParameterì™€ ë ˆì´ì•„ì›ƒì„ ë§ì¶”ê¸° ìœ„í•œ Padding
 	float Padding[2] = {};
 };
 
 static constexpr uint32_t MaxOceanWaves = 8;
 static constexpr uint32_t MaxBumpTexSize = 4;
 
-//WaterBumpParameter: WaterBump ÅØ½ºÃ³ »ùÇÃ¸µ¿¡ ¾²ÀÌ´Â UV ÆÄ¶ó¹ÌÅÍ
+//WaterBumpParameter: WaterBump í…ìŠ¤ì²˜ ìƒ˜í”Œë§ì— ì“°ì´ëŠ” UV íŒŒë¼ë¯¸í„°
 struct WaterBumpParameter
 {
 	float RepeatCount = 0.0f;
 	float ScrollSpeedU = 0.0f;
 	float ScrollSpeedV = 0.0f;
-	float Padding = 0.0f;				//MetersPerUV Á¦°Å ÈÄ¿¡µµ OceanWave.hlsliÀÇ 16Byte ¹è¿­ Á¤¸®À» À§ÇÑ Padding
+	float Padding = 0.0f;				//MetersPerUV ì œê±° í›„ì—ë„ OceanWave.hlsliì˜ 16Byte ë°°ì—´ ì •ë¦¬ì„ ìœ„í•œ Padding
 };
 
-//OceanConstructBuffer: Ocean ¼ÎÀÌ´õ »ó¼ö ¹öÆÛ·Î Àü´ŞµÇ´Â ÆÄ¶ó¹ÌÅÍ
+//OceanConstructBuffer: Ocean ì…°ì´ë” ìƒìˆ˜ ë²„í¼ë¡œ ì „ë‹¬ë˜ëŠ” íŒŒë¼ë¯¸í„°
 struct OceanConstructBuffer
 {
 	std::array<WaveParameter, MaxOceanWaves> Waves{};
 	uint32_t WaveCount = 0;
 
-	//HLSL cbuffer¿¡¼­ WaterBumpParamP ¹è¿­ÀÌ 16B °æ°è¿¡¼­ ½ÃÀÛÇÏµµ·Ï ¸ÂÃß´Â Padding (OceanWave.hlsli¿Í ·¹ÀÌ¾Æ¿ô ÀÏÄ¡)
+	//HLSL cbufferì—ì„œ WaterBumpParamP ë°°ì—´ì´ 16B ê²½ê³„ì—ì„œ ì‹œì‘í•˜ë„ë¡ ë§ì¶”ëŠ” Padding (OceanWave.hlsliì™€ ë ˆì´ì•„ì›ƒ ì¼ì¹˜)
 	float Padding1[3] = {};
 	std::array<WaterBumpParameter, MaxBumpTexSize> WaterBumpParamP{};
 	uint32_t Cells = 0;
 	float OceanPlaneSize = 0.0f;
 	float DeltaTime = 0.0f;
-	float ElapsedTime = 0.0f;	//Gerstner WaveÀÇ Seconds·Î ¾²ÀÌ´Â ´©Àû °æ°ú ½Ã°£ (FPGameTimer::TotalTime())
+	float ElapsedTime = 0.0f;	//Gerstner Waveì˜ Secondsë¡œ ì“°ì´ëŠ” ëˆ„ì  ê²½ê³¼ ì‹œê°„ (FPGameTimer::TotalTime())
 };
 
-//OceanRenderProxy: Ocean Mesh/Material Á¤º¸ + Ocean Àü¿ë ÆÄ¶ó¹ÌÅÍ¸¦ ·»´õ ÆĞ½º¿¡ Àü´Ş
+//OceanRenderProxy: Ocean Mesh/Material ì •ë³´ + Ocean ì „ìš© íŒŒë¼ë¯¸í„°ë¥¼ ë Œë” íŒ¨ìŠ¤ì— ì „ë‹¬
 struct OceanRenderProxy
 {
 	bool* Active = nullptr;
@@ -856,12 +883,41 @@ struct OceanRenderProxy
 	std::vector<FPReflectionResourceInfo>* Resources = nullptr;
 	std::vector<FPReflectionSamplerInfo>* Samplers = nullptr;
 
-	//¸ÓÆ¼¸®¾ó »ó¼ö ¹öÆÛ¿ë
+	//ë¨¸í‹°ë¦¬ì–¼ ìƒìˆ˜ ë²„í¼ìš©
 	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 
-	//Ocean Àü¿ë Wave/WaterBump/Grid ÆÄ¶ó¹ÌÅÍ
+	//Ocean ì „ìš© Wave/WaterBump/Grid íŒŒë¼ë¯¸í„°
 	OceanConstructBuffer* OceanBuffer = nullptr;
+};
+
+class FPMaterialInterface;
+
+//FPDecalRenderProxy: FPDecalComponentì˜ Rendering ê´€ë ¨ ì •ë³´ë¥¼ ì°¸ì¡° (Component/Materialì˜ ì†Œìœ ê¶Œì„ ê°€ì§€ì§€ ì•ŠìŒ)
+//LifeTime/ElapsedTime ë“±ì˜ Gameplay ë¡œì§ ì •ë³´ëŠ” í¬í•¨í•˜ì§€ ì•ŠìŒ
+struct FPDecalRenderProxy
+{
+	//FPActor*
+	void* OwnActor = nullptr;
+
+	bool* Active = nullptr;
+
+	FPMatrix* Location = nullptr;
+	FPMatrix* Rotation = nullptr;
+	FPMatrix* Scale = nullptr;
+
+	FPVector3* DecalSize = nullptr;
+	FPVector4* DecalColor = nullptr;
+
+	//Componentê°€ ê³„ì‚°í•œ FinalOpacityë¥¼ ì°¸ì¡°
+	float* Opacity = nullptr;
+
+	//Projection Angle Fade ë²”ìœ„ (Facingì´ MinFacing ì´í•˜ë©´ 0, MaxFacing ì´ìƒì´ë©´ 1, ê·¸ ì‚¬ì´ëŠ” smoothstep)
+	float* MinFacing = nullptr;
+	float* MaxFacing = nullptr;
+
+	//Componentê°€ ë‹¤ë¥¸ Materialë¡œ ë³€ê²½í•˜ë”ë¼ë„ ìµœì‹  ê°’ì„ ì°¸ì¡°í•  ìˆ˜ ìˆë„ë¡ ì´ì¤‘ í¬ì¸í„°ë¡œ êµ¬ì„±
+	FPMaterialInterface** Material = nullptr;
 };
 
 struct GizmoRenderProxy
@@ -871,7 +927,7 @@ struct GizmoRenderProxy
 
 	std::string* MeshPath = nullptr;
 
-	//ÇÙ½É µ¥ÀÌÅÍ
+	//í•µì‹¬ ë°ì´í„°
 	FPMatrix* Location = nullptr;
 	FPMatrix* Rotation = nullptr;
 	FPMatrix* Scale = nullptr;
@@ -880,7 +936,7 @@ struct GizmoRenderProxy
 	std::string* VertexShaderPath = nullptr;
 	std::string* PixelShaderPath = nullptr;
 
-	//»ó¼ö ¹öÆÛ¿ë
+	//ìƒìˆ˜ ë²„í¼ìš©
 	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 };
@@ -891,7 +947,7 @@ struct NormalRenderProxy
 	std::string* MeshPath = nullptr;
 	float* NormalLength = nullptr;
 
-	//ÇÙ½É µ¥ÀÌÅÍ
+	//í•µì‹¬ ë°ì´í„°
 	FPMatrix* Location = nullptr;
 	FPMatrix* Rotation = nullptr;
 	FPMatrix* Scale = nullptr;
@@ -902,10 +958,10 @@ struct NormalRenderProxy
 
 class FPMaterialInterface;
 
-//FPEffectRenderData : FPEffectSystemÀÌ ¸Å ÇÁ·¹ÀÓ Á¦ÃâÇÏ´Â Effect(ºôº¸µå) ·»´õ¸µ µ¥ÀÌÅÍ
-//  Axis.xyz = ´ÃÀÎ ºôº¸µåÀÇ Ãà(¿ùµå, Á¤±ÔÈ­), Axis.w = 0 º¸Åë ºôº¸µå / 1 ´ÃÀÎ ºôº¸µå
-//  Size.xy = ºôº¸µå °¡·Î/¼¼·Î(¶Ç´Â ±æÀÌ/Æø), Size.z = È­¸é»ó È¸Àü, Size.w = ¿¹¾à
-//  Color = RGB ¹× Alpha. MaterialÀº °øÀ¯ ÂüÁ¶ÀÌ¸ç, ÇØ´ç ÇÁ·¹ÀÓÀÇ ¸ğµç RenderPass°¡ ³¡³¯ ¶§±îÁö À¯È¿ÇØ¾ß ÇÑ´Ù.
+//FPEffectRenderData : FPEffectSystemì´ ë§¤ í”„ë ˆì„ ì œì¶œí•˜ëŠ” Effect(ë¹Œë³´ë“œ) ë Œë”ë§ ë°ì´í„°
+//  Axis.xyz = ëŠ˜ì¸ ë¹Œë³´ë“œì˜ ì¶•(ì›”ë“œ, ì •ê·œí™”), Axis.w = 0 ë³´í†µ ë¹Œë³´ë“œ / 1 ëŠ˜ì¸ ë¹Œë³´ë“œ
+//  Size.xy = ë¹Œë³´ë“œ ê°€ë¡œ/ì„¸ë¡œ(ë˜ëŠ” ê¸¸ì´/í­), Size.z = í™”ë©´ìƒ íšŒì „, Size.w = ì˜ˆì•½
+//  Color = RGB ë° Alpha. Materialì€ ê³µìœ  ì°¸ì¡°ì´ë©°, í•´ë‹¹ í”„ë ˆì„ì˜ ëª¨ë“  RenderPassê°€ ëë‚  ë•Œê¹Œì§€ ìœ íš¨í•´ì•¼ í•œë‹¤.
 struct FPEffectRenderData
 {
 	FPVector3 Position;
@@ -919,7 +975,7 @@ struct FPEffectRenderData
 
 struct CameraProxy
 {
-	//Ä«¸Ş¶óÀÇ À§Ä¡
+	//ì¹´ë©”ë¼ì˜ ìœ„ì¹˜
 	FPMatrix* Location = nullptr;
 	FPMatrix* Rotation = nullptr;
 	FPMatrix* Scale = nullptr;
@@ -927,12 +983,12 @@ struct CameraProxy
 	FPMatrix* View = nullptr;
 	FPMatrix* Projection = nullptr;
 
-	bool* Active = nullptr;			//Ä«¸Ş¶ó »ç¿ë ¿©ºÎ
+	bool* Active = nullptr;			//ì¹´ë©”ë¼ ì‚¬ìš© ì—¬ë¶€
 
-	//PostProcess Material (nullptr = ¾øÀ½). PostProcess MaterialÀ» °¡Áø Camera´Â PostProcessList¿¡ µî·ÏµÊ
+	//PostProcess Material (nullptr = ì—†ìŒ). PostProcess Materialì„ ê°€ì§„ CameraëŠ” PostProcessListì— ë“±ë¡ë¨
 	FPMaterialInterface** PostProcessMaterial = nullptr;
 
-	//Projection ¼³Á¤
+	//Projection ì„¤ì •
 	float* Fov = nullptr;
 	float* Aspect = nullptr;
 	float* Zn = nullptr;
@@ -944,7 +1000,7 @@ struct CameraProxy
 //SceneCapture Component
 struct SceneCaptureProxy
 {
-	//Ä«¸Ş¶óÀÇ À§Ä¡
+	//ì¹´ë©”ë¼ì˜ ìœ„ì¹˜
 	FPMatrix* Location = nullptr;
 	FPMatrix* Rotation = nullptr;
 	FPMatrix* Scale = nullptr;
@@ -952,9 +1008,9 @@ struct SceneCaptureProxy
 	FPMatrix* View = nullptr;
 	FPMatrix* Projection = nullptr;
 
-	bool* Active = nullptr;			//Ä«¸Ş¶ó »ç¿ë ¿©ºÎ
+	bool* Active = nullptr;			//ì¹´ë©”ë¼ ì‚¬ìš© ì—¬ë¶€
 
-	std::string* RenderTarget = nullptr;								//»ç¿ëÇÏ´Â RenderTarget ÀÌ¸§
+	std::string* RenderTarget = nullptr;								//ì‚¬ìš©í•˜ëŠ” RenderTarget ì´ë¦„
 	std::string* DepthStencil = nullptr;
 
 	bool* CaptureEveryFrame = nullptr;
@@ -962,7 +1018,7 @@ struct SceneCaptureProxy
 
 	std::vector<std::string>* HiddenActors = nullptr;
 
-	//Projection ¼³Á¤
+	//Projection ì„¤ì •
 	float* Fov = nullptr;
 	float* Aspect = nullptr;
 	float* Zn = nullptr;
@@ -993,7 +1049,7 @@ struct PlanarReflectionProxy
 	FPVector4* Plane = nullptr;
 	FPMatrix* ReflectionMatrix = nullptr;
 
-	//Specular IBL°ú Planar ReflectionÀ» ¼¯´Â °¡ÁßÄ¡ (PlanarReflection.hlsli, Pixel Shader b12)
+	//Specular IBLê³¼ Planar Reflectionì„ ì„ëŠ” ê°€ì¤‘ì¹˜ (PlanarReflection.hlsli, Pixel Shader b12)
 	float* ReflectionWeight = nullptr;
 	float* FresnelBias = nullptr;
 };
@@ -1016,7 +1072,7 @@ struct FPViewPort
 	float Height;
 	float MinDepth = 0.0f;
 	float MaxDepth = 1.0f;
-	//»ó¼ö ¹öÆÛ¿ë
+	//ìƒìˆ˜ ë²„í¼ìš©
 	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
 };
@@ -1059,7 +1115,7 @@ struct FPSkyLightRenderProxy
 
 	std::string* SphereMap = nullptr;
 
-	//IBL¿ë : SphereMapÀ¸·ÎºÎÅÍ ±¸¿ö³½ IrradianceMap / PrefilteredMap ÀÌ¸§
+	//IBLìš© : SphereMapìœ¼ë¡œë¶€í„° êµ¬ì›Œë‚¸ IrradianceMap / PrefilteredMap ì´ë¦„
 	std::string* IrradianceMap = nullptr;
 	std::string* PrefilteredMap = nullptr;
 };
@@ -1093,7 +1149,7 @@ namespace RenderingData
 
 		std::string MeshPath;
 
-		//ÁÖ¿ä Á¤º¸
+		//ì£¼ìš” ì •ë³´
 		FPMatrix Location;
 		FPMatrix Rotation;
 		FPMatrix Scale;
@@ -1118,7 +1174,7 @@ namespace RenderingData
 		std::string MeshPath;
 		float NormalLength;
 
-		//ÇÙ½É µ¥ÀÌÅÍ
+		//í•µì‹¬ ë°ì´í„°
 		FPMatrix Location;
 		FPMatrix Rotation;
 		FPMatrix Scale;
@@ -1127,14 +1183,14 @@ namespace RenderingData
 		std::string PixelShaderPath;
 
 
-		//»ó¼ö ¹öÆÛ¿ë
+		//ìƒìˆ˜ ë²„í¼ìš©
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
 	};
 
 	struct CameraItem
 	{
-		//Ä«¸Ş¶óÀÇ À§Ä¡
+		//ì¹´ë©”ë¼ì˜ ìœ„ì¹˜
 		FPMatrix Location;
 		FPMatrix Rotation;
 		FPMatrix Scale;
@@ -1142,7 +1198,7 @@ namespace RenderingData
 		FPMatrix View;
 		FPMatrix Projection;
 
-		//Projection ¼³Á¤
+		//Projection ì„¤ì •
 		float Fov;
 		float Aspect;
 		float Zn;
@@ -1151,10 +1207,10 @@ namespace RenderingData
 		float OrthoWidth;
 	};
 
-	//PostProcess ¸ñ·Ï Ç×¸ñ (PostProcess MaterialÀ» °¡Áø Camera)
+	//PostProcess ëª©ë¡ í•­ëª© (PostProcess Materialì„ ê°€ì§„ Camera)
 	struct PostProcessItem
 	{
-		FPMaterialInterface* Material = nullptr;		//Camera°¡ °¡Áø PostProcess Material
+		FPMaterialInterface* Material = nullptr;		//Cameraê°€ ê°€ì§„ PostProcess Material
 	};
 
 	struct UIContextItem
@@ -1167,8 +1223,8 @@ namespace RenderingData
 		std::basic_string<TCHAR> msg;
 	};
 
-	//FPImage ÇÏ³ª¸¦ Canvas RenderTarget¿¡ ±×¸®±â À§ÇÑ Draw ´ÜÀ§ µ¥ÀÌÅÍ
-	//MeshÀÇ RenderingData::MeshRenderItem°ú µ¿ÀÏÇÏ°Ô, MaterialÀÇ Reflection °á°ú¸¦ ÇÁ·¹ÀÓ¸¶´Ù °ªÀ¸·Î º¹»çÇØ »ç¿ëÇÑ´Ù
+	//FPImage í•˜ë‚˜ë¥¼ Canvas RenderTargetì— ê·¸ë¦¬ê¸° ìœ„í•œ Draw ë‹¨ìœ„ ë°ì´í„°
+	//Meshì˜ RenderingData::MeshRenderItemê³¼ ë™ì¼í•˜ê²Œ, Materialì˜ Reflection ê²°ê³¼ë¥¼ í”„ë ˆì„ë§ˆë‹¤ ê°’ìœ¼ë¡œ ë³µì‚¬í•´ ì‚¬ìš©í•œë‹¤
 	struct WidgetDrawItem
 	{
 		bool Active = true;
@@ -1186,7 +1242,7 @@ namespace RenderingData
 		FPConstantBufferRenderData PixelConstBuffer;
 	};
 
-	//FPTextBlock ÇÏ³ª¸¦ Canvas RenderTarget¿¡ SpriteFont/SpriteBatch·Î ±×¸®±â À§ÇÑ Draw µ¥ÀÌÅÍ, PositionÀº Canvas ÁÂ»ó´Ü ±âÁØ Pixel ÁÂÇ¥
+	//FPTextBlock í•˜ë‚˜ë¥¼ Canvas RenderTargetì— SpriteFont/SpriteBatchë¡œ ê·¸ë¦¬ê¸° ìœ„í•œ Draw ë°ì´í„°, Positionì€ Canvas ì¢Œìƒë‹¨ ê¸°ì¤€ Pixel ì¢Œí‘œ
 	struct WidgetTextDrawItem
 	{
 		bool Active = true;
@@ -1210,7 +1266,7 @@ namespace RenderingData
 
 		std::string SphereMap;
 
-		//IBL¿ë : SphereMapÀ¸·ÎºÎÅÍ ±¸¿ö³½ IrradianceMap / PrefilteredMap ÀÌ¸§
+		//IBLìš© : SphereMapìœ¼ë¡œë¶€í„° êµ¬ì›Œë‚¸ IrradianceMap / PrefilteredMap ì´ë¦„
 		std::string IrradianceMap;
 		std::string PrefilteredMap;
 	};
@@ -1248,30 +1304,30 @@ namespace RenderingData
 		FPMatrix InvCascadeVP;
 	};
 
-	//ÇÑ Light°¡ °¡Áú ¼ö ÀÖ´Â ÃÖ´ë Cascade °³¼ö (CascadeShadow.hlsliÀÇ MAX_CASCADE¿Í ÀÏÄ¡ÇØ¾ß ÇÔ)
+	//í•œ Lightê°€ ê°€ì§ˆ ìˆ˜ ìˆëŠ” ìµœëŒ€ Cascade ê°œìˆ˜ (CascadeShadow.hlsliì˜ MAX_CASCADEì™€ ì¼ì¹˜í•´ì•¼ í•¨)
 	constexpr unsigned int Cascade_MAX = 8;
 
-	//CascadeShadow.hlsliÀÇ CascadeShadowConstBuffer(register b13)¿Í 1:1 ´ëÀÀµÇ´Â ±¸Á¶Ã¼
+	//CascadeShadow.hlsliì˜ CascadeShadowConstBuffer(register b13)ì™€ 1:1 ëŒ€ì‘ë˜ëŠ” êµ¬ì¡°ì²´
 	struct alignas(16) CascadeShadowConstBuffer
 	{
-		FPMatrix mLightViewProj[Cascade_MAX];           //Shadow Map Åõ¿µ ÁÂÇ¥ °è»ê
+		FPMatrix mLightViewProj[Cascade_MAX];           //Shadow Map íˆ¬ì˜ ì¢Œí‘œ ê³„ì‚°
 
-		//HLSL¿¡¼­ float ¹è¿­ÀÇ °¢ ¿ø¼Ò´Â 16B ´ÜÀ§·Î ÆĞÅ·µÇ¹Ç·Î x¸¸ »ç¿ë
-		FPVector4 CascadeNear[Cascade_MAX];             //Cascade ½ÃÀÛ ±íÀÌ
-		FPVector4 CascadeFar[Cascade_MAX];              //Cascade Á¾·á ±íÀÌ ¹× ¼±ÅÃ
-		FPVector4 CascadeDepthRange[Cascade_MAX];       //Light ProjectionÀÇ Far-Near, Bias Á¤±ÔÈ­
+		//HLSLì—ì„œ float ë°°ì—´ì˜ ê° ì›ì†ŒëŠ” 16B ë‹¨ìœ„ë¡œ íŒ¨í‚¹ë˜ë¯€ë¡œ xë§Œ ì‚¬ìš©
+		FPVector4 CascadeNear[Cascade_MAX];             //Cascade ì‹œì‘ ê¹Šì´
+		FPVector4 CascadeFar[Cascade_MAX];              //Cascade ì¢…ë£Œ ê¹Šì´ ë° ì„ íƒ
+		FPVector4 CascadeDepthRange[Cascade_MAX];       //Light Projectionì˜ Far-Near, Bias ì •ê·œí™”
 
-		unsigned int CascadeCount;                      //Cascade °³¼ö
-		float DynamicShadowDistance;                    //ÃÖ´ë ±×¸²ÀÚ Àû¿ë °Å¸®
+		unsigned int CascadeCount;                      //Cascade ê°œìˆ˜
+		float DynamicShadowDistance;                    //ìµœëŒ€ ê·¸ë¦¼ì ì ìš© ê±°ë¦¬
 		float CascadeTransitionFraction;                //Cascade Blending
 
-		float ShadowDistanceFadeoutFraction;            //°Å¸® ±â¹İ Shadow Fade Out
-		float ShadowBias;                               //±íÀÌ ºñ±³ º¸Á¤
-		float ShadowSlopeBias;                          //Slope-Scaled Bias °è¼ö
-		unsigned int CastShadow;                        //±×¸²ÀÚ Àû¿ë ¿©ºÎ
-		float Padding;                                  //16B ¹è¼ö À¯Áö¿ë Padding
+		float ShadowDistanceFadeoutFraction;            //ê±°ë¦¬ ê¸°ë°˜ Shadow Fade Out
+		float ShadowBias;                               //ê¹Šì´ ë¹„êµ ë³´ì •
+		float ShadowSlopeBias;                          //Slope-Scaled Bias ê³„ìˆ˜
+		unsigned int CastShadow;                        //ê·¸ë¦¼ì ì ìš© ì—¬ë¶€
+		float Padding;                                  //16B ë°°ìˆ˜ ìœ ì§€ìš© Padding
 
-		FPVector4 LightDirectionView;                   //Slope-Scaled Bias °è»ê¿ë View Space ºû ¹æÇâ (xyz¸¸ »ç¿ë)
+		FPVector4 LightDirectionView;                   //Slope-Scaled Bias ê³„ì‚°ìš© View Space ë¹› ë°©í–¥ (xyzë§Œ ì‚¬ìš©)
 	};
 
 	constexpr unsigned int Light_MAX = 64;
@@ -1299,7 +1355,7 @@ namespace RenderingData
 		LightDataItem Light[Light_MAX];
 	};
 
-	//»ó¼ö ¹öÆÛ¿ë ±¸Á¶Ã¼ : ¼ÎÀÌ´õ ³»ºÎ ¿¬»ê¿¡ »ç¿ëµÉ µ¥ÀÌÅÍµé
+	//ìƒìˆ˜ ë²„í¼ìš© êµ¬ì¡°ì²´ : ì…°ì´ë” ë‚´ë¶€ ì—°ì‚°ì— ì‚¬ìš©ë  ë°ì´í„°ë“¤
 	struct alignas(16) MVPConstBuffer
 	{
 		DirectX::XMMATRIX WorldMatrix;
@@ -1328,9 +1384,9 @@ namespace RenderingData
 		DirectX::XMMATRIX InverseTranseposeWVPMatrix;
 	};
 
-	//Planar Reflection Clip Plane / ReflectionViewProj / ReflectionWeight »ó¼ö ¹öÆÛ (°íÁ¤ ½½·Ô b13, VS/PS °ø¿ë)
-	//ReflectionWeight´Â MaterialÀÌ ¾Æ´Ï¶ó FPPlanarReflectionComponent(¹İ»ç ÄÄÆ÷³ÍÆ®)°¡ °ªÀ» °ø±ŞÇÏ¸ç,
-	//ÀÌ ¹öÆÛ¿¡ ÇÔ²² ´ã°Ü¼­ VS¿Í PSÀÇ b13 ½½·Ô ¾çÂÊÀ¸·Î º¸³»Áø´Ù
+	//Planar Reflection Clip Plane / ReflectionViewProj / ReflectionWeight ìƒìˆ˜ ë²„í¼ (ê³ ì • ìŠ¬ë¡¯ b13, VS/PS ê³µìš©)
+	//ReflectionWeightëŠ” Materialì´ ì•„ë‹ˆë¼ FPPlanarReflectionComponent(ë°˜ì‚¬ ì»´í¬ë„ŒíŠ¸)ê°€ ê°’ì„ ê³µê¸‰í•˜ë©°,
+	//ì´ ë²„í¼ì— í•¨ê»˜ ë‹´ê²¨ì„œ VSì™€ PSì˜ b13 ìŠ¬ë¡¯ ì–‘ìª½ìœ¼ë¡œ ë³´ë‚´ì§„ë‹¤
 	struct alignas(16) ClipPlanarReflectionConstBuffer
 	{
 		FPVector4 GlobalClipPlane = FPVector4(0.0f, 0.0f, 0.0f, 0.0f);
@@ -1342,14 +1398,14 @@ namespace RenderingData
 		float ReflectionWeightPadding[2] = {};
 	};
 
-	//IBL PrefilteredMap ±Á±â¿ë : ¹Ó ·¹º§¸¶´Ù ¹Ù²î´Â Roughness (IBLPrefilterConvolutionPixelShader.psh, b1)
+	//IBL PrefilteredMap êµ½ê¸°ìš© : ë°‰ ë ˆë²¨ë§ˆë‹¤ ë°”ë€ŒëŠ” Roughness (IBLPrefilterConvolutionPixelShader.psh, b1)
 	struct alignas(16) IBLPrefilterConstBuffer
 	{
 		float Roughness = 0.0f;
 		float Padding[3] = {};
 	};
 
-	//RenderTarget ÀÌ¸§º°·Î Ä³½ÌµÈ ReflectionMatrix/Plane/ReflectionWeight (Renderer::PlanarReflectionCache Âü°í)
+	//RenderTarget ì´ë¦„ë³„ë¡œ ìºì‹±ëœ ReflectionMatrix/Plane/ReflectionWeight (Renderer::PlanarReflectionCache ì°¸ê³ )
 	struct PlanarReflectionCacheData
 	{
 		FPMatrix ReflectionMatrix;
@@ -1374,7 +1430,7 @@ namespace RenderingData
 		FPMatrix Rotation;
 		FPMatrix Scale;
 
-		//»ó¼ö ¹öÆÛ¿ë
+		//ìƒìˆ˜ ë²„í¼ìš©
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
 	};
@@ -1401,7 +1457,7 @@ namespace RenderingData
 		std::string MeshPath;
 		std::string NodeName;
 
-		//ÁÖ¿ä Á¤º¸
+		//ì£¼ìš” ì •ë³´
 		bool TwoSided;
 
 		std::string BlendState;
@@ -1435,7 +1491,7 @@ namespace RenderingData
 		std::string MeshPath;
 		std::string NodeName;
 
-		//ÀçÁú °ü·Ã
+		//ì¬ì§ˆ ê´€ë ¨
 		bool TwoSided;
 
 		std::string BlendState;
@@ -1457,14 +1513,63 @@ namespace RenderingData
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
 
-		//Ocean Àü¿ë Wave/WaterBump/Grid ÆÄ¶ó¹ÌÅÍ
+		//Ocean ì „ìš© Wave/WaterBump/Grid íŒŒë¼ë¯¸í„°
 		OceanConstructBuffer OceanBuffer;
+	};
+
+	//Decal Component : CreateDecalRenderListê°€ ë§¤ í”„ë ˆì„ ìˆ˜ì§‘í•˜ëŠ” Draw ë‹¨ìœ„ ë°ì´í„°
+	//World Matrixì˜ ì—­í–‰ë ¬ì€ ì—¬ê¸°ì— ì €ì¥í•˜ì§€ ì•Šê³  DrawDecalRenderItemì—ì„œ ê³„ì‚°í•¨
+	struct DecalRenderItem
+	{
+		FPMatrix WorldMatrix;
+
+		FPBoxSphereBounds Bounds;
+
+		std::string ActorName;
+
+		FPVector4 DecalColor;
+
+		float Opacity;
+
+		//Projection Angle Fade ë²”ìœ„ (MinFacing >= MaxFacingì´ë©´ ë¹„í™œì„±í™”ë¡œ ê°„ì£¼í•´ í•­ìƒ Fade ì—†ìŒ)
+		float MinFacing;
+		float MaxFacing;
+
+		std::string VertexShaderPath;
+		std::string PixelShaderPath;
+
+		std::vector<FPReflectionResourceInfo> Resources;
+		std::vector<FPReflectionSamplerInfo> Samplers;
+
+		FPConstantBufferRenderData VertexConstBuffer;
+		FPConstantBufferRenderData PixelConstBuffer;
+
+		//ì‹ë³„ ë° ì¡°íšŒ ëª©ì ìœ¼ë¡œë§Œ ì‚¬ìš© (ìˆ˜ëª…ì€ Rendererê°€ ë³´ì¥í•˜ì§€ ì•ŠìŒ, í˜¸ì¶œ Frame ë™ì•ˆë§Œ ìœ íš¨)
+		FPMaterialInterface* Material = nullptr;
+	};
+
+	//Decal ì „ìš© Property / Viewport ì •ë³´ (Decal.pshì˜ register(b11)ê³¼ 1:1 ëŒ€ì‘)
+	//Material Parameterê°€ ì•„ë‹ˆë¼ DrawDecalRenderItemì´ ë§¤ Drawë§ˆë‹¤ ì§ì ‘ ì±„ì›Œ ì˜¬ë¦¼
+	struct alignas(16) FPDecalConstantBuffer
+	{
+		FPVector4 DecalColor;
+
+		//x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
+		FPVector4 Viewport;
+
+		float Opacity;
+
+		//Projection Angle Fade ë²”ìœ„ (MinFacing >= MaxFacingì´ë©´ Shaderì—ì„œ Fadeë¥¼ ì ìš©í•˜ì§€ ì•ŠìŒ)
+		float MinFacing;
+		float MaxFacing;
+
+		float Padding;
 	};
 
 	//SceneCapture Component
 	struct SceneCaptureItem
 	{
-		//Ä«¸Ş¶óÀÇ À§Ä¡
+		//ì¹´ë©”ë¼ì˜ ìœ„ì¹˜
 		FPMatrix Location;
 		FPMatrix Rotation;
 		FPMatrix Scale;
@@ -1472,12 +1577,12 @@ namespace RenderingData
 		FPMatrix View;
 		FPMatrix Projection;
 
-		std::string RenderTarget;								//»ç¿ëÇÏ´Â RenderTarget ÀÌ¸§
+		std::string RenderTarget;								//ì‚¬ìš©í•˜ëŠ” RenderTarget ì´ë¦„
 		std::string DepthStencil;
 
 		std::vector<std::string> HiddenActors;
 
-		//Projection ¼³Á¤
+		//Projection ì„¤ì •
 		float Fov;
 		float Aspect;
 		float Zn;
@@ -1511,4 +1616,133 @@ namespace RenderingData
 		};
 	};
 
+	//GPU Instancing Draw(DrawIndexedInstancedMeshRenderItem)ì— ë„˜ê¸°ëŠ” StructuredBuffer í•˜ë‚˜ì˜ ë°”ì¸ë”© ì •ë³´
+	//ShaderResourceViewë¥¼ Slot ìœ„ì¹˜ì— VSÂ·PS ì–‘ìª½ìœ¼ë¡œ ë°”ì¸ë”©í•œë‹¤ (ì—¬ëŸ¬ ê°œë¥¼ ë°°ì—´ë¡œ ë°›ì•„ í•œ ë²ˆì— ë°”ì¸ë”©)
+	struct StructuredBufferBindingInfo
+	{
+		void* ShaderResourceView = nullptr;
+		unsigned int Slot = 0;
+	};
+
+	//FX Effect GPU Instancingìš© Instance ë°ì´í„° : StructuredBufferë¡œ ì „ë‹¬ (FXParticleVertexShader/FXParticlePixelShaderì˜ FXInstanceItemê³¼ ë ˆì´ì•„ì›ƒ ì¼ì¹˜)
+	//Instanceë³„ MVPConstBuffer(World/View/Proj)ëŠ” ì´ êµ¬ì¡°ì²´ê°€ ì•„ë‹ˆë¼ ë³„ê°œì˜ StructuredBuffer(MVPConstBuffer ë°°ì—´, VSÂ·PS ê³µí†µ t0)ë¡œ ë”°ë¡œ ì „ë‹¬ë¨ - ê°™ì€ SV_InstanceIDë¡œ ì§ì„ ë§ì¶° ì½ìŒ
+	//Axis/Size/ColorëŠ” Material Parameterë¡œ ë¦¬í”Œë ‰ì…˜í•˜ì§€ ì•Šê³  ì´ êµ¬ì¡°ì²´ë¥¼ í†µí•´ ì§ì ‘ ì „ë‹¬í•¨ (VSÂ·PS ê³µí†µ t10)
+	struct alignas(16) FXInstanceItem
+	{
+		FPVector4 Axis;		//xyz = ëŠ˜ì¸ ì¶• (ì›”ë“œ, ì •ê·œí™”), w = 0 ë³´í†µ ë¹Œë³´ë“œ / 1 ëŠ˜ì¸ ë¹Œë³´ë“œ
+		FPVector4 Size;		//x = ê°€ë¡œ(ê¸¸ì´), y = ì„¸ë¡œ(í­), z = í™”ë©´ ì•ˆ íšŒì „ (ë¼ë””ì•ˆ), w = ë¯¸ì‚¬ìš© Padding
+		FPVector4 Color;	//RGBA
+	};
+
+	//Effect Instance Batching Key : ê°™ì€ Mesh(NodeName)ì´ê³ , Material í¬ì¸í„°ê°€ ì•„ë‹ˆë¼ Material ë‚´ë¶€ì˜ ì‹¤ì œ ë Œë”ë§ ìš”ì†Œë“¤
+	//(Shader / BlendState / Detail / TwoSided ë“± ìƒíƒœê°’ê³¼ Texture/Sampler ëª©ë¡)ì´ ì „ë¶€ ê°™ì€ Effectì¸ì§€ ê²€ì¦ (unordered_map Keyë¡œ ì‚¬ìš©)
+	//Material í¬ì¸í„°ë¡œë§Œ ë¹„êµí•˜ë©´, ì„œë¡œ ë‹¤ë¥¸ Material ì¸ìŠ¤í„´ìŠ¤ê°€ ë‚´ìš©ì´ ì™„ì „íˆ ê°™ì•„ë„ Batchingë˜ì§€ ëª»í•˜ëŠ” ë¬¸ì œê°€ ìˆì–´ ë‚´ìš© ë¹„êµë¡œ ê²€ì¦í•¨
+	struct EffectBatchingKey
+	{
+		std::string NodeName;
+		std::string VertexShaderPath;
+		std::string PixelShaderPath;
+		std::string BlendState;
+		FPMaterialDetail Detail = FPMaterialDetail::Opaque;
+		bool TwoSided = false;
+		bool bIsSky = false;
+		bool bUsePlanarForwardReflections = false;
+		std::vector<FPReflectionResourceInfo> Resources;	//Texture ëª©ë¡ì´ ë‹¬ë¼ì§€ë©´ í•œ Draw Callë¡œ ë¬¶ì¼ ìˆ˜ ì—†ìŒ
+		std::vector<FPReflectionSamplerInfo> Samplers;
+
+		bool operator==(const EffectBatchingKey& Other) const
+		{
+			return NodeName == Other.NodeName
+				&& VertexShaderPath == Other.VertexShaderPath
+				&& PixelShaderPath == Other.PixelShaderPath
+				&& BlendState == Other.BlendState
+				&& Detail == Other.Detail
+				&& TwoSided == Other.TwoSided
+				&& bIsSky == Other.bIsSky
+				&& bUsePlanarForwardReflections == Other.bUsePlanarForwardReflections
+				&& Resources == Other.Resources
+				&& Samplers == Other.Samplers;
+		}
+	};
+
+	//EffectBatchingKeyë¥¼ unordered_map Keyë¡œ ì‚¬ìš©í•˜ê¸° ìœ„í•œ Hash
+	//Resources/Samplersê¹Œì§€ í•´ì‹œì— ì„ì§€ ì•Šì•„ë„, ë‹¤ë¥¸ ê²½ìš°ì—” operator==ê°€ ì–´ì°¨í”¼ falseë¥¼ ë°˜í™˜í•˜ë¯€ë¡œ ì •í™•ì„±ì—ëŠ” ë¬¸ì œ ì—†ìŒ (ì¶©ëŒë§Œ ì¡°ê¸ˆ ëŠ˜ì–´ë‚¨)
+	struct EffectBatchingKeyHash
+	{
+		size_t operator()(const EffectBatchingKey& Key) const
+		{
+			size_t Hash = std::hash<std::string>()(Key.NodeName);
+			Hash ^= (std::hash<std::string>()(Key.VertexShaderPath) << 1);
+			Hash ^= (std::hash<std::string>()(Key.PixelShaderPath) << 2);
+			Hash ^= (std::hash<std::string>()(Key.BlendState) << 3);
+			return Hash;
+		}
+	};
+
+}
+//Rendererì—ì„œ ì„ì‹œ ë¬¸ìì—´ë¡œ ì‚¬ìš©í•˜ë˜ ê¸°ë³¸(Built-In) ì• ì…‹ ì´ë¦„ë“¤ì„ ëª¨ì•„ë‘” Namespace
+namespace FPDefaultAssetName
+{
+	//RasterizerState
+	const static std::string RasterizerState_CullBack = "RS_CULLBACK";
+	const static std::string RasterizerState_Solid = "RS_SOLID";
+	const static std::string RasterizerState_WireCullBack = "RS_WIRECULLBACK";
+	const static std::string RasterizerState_WireFrame = "RS_WIREFRM";
+	const static std::string RasterizerState_CullFront = "RS_CULLFRONT";
+	const static std::string RasterizerState_FrontCounterClockwiseSuffix = "_FCCW";
+
+	//Decal ì „ìš© CullFront (DepthClipEnable = false) : ì¹´ë©”ë¼ê°€ Decal Box ê°€ê¹Œì´/ë‚´ë¶€ë¡œ ë“¤ì–´ê°€ë„ Near Planeì—
+	//Box Meshê°€ Clippingë˜ì–´ ì‚¬ë¼ì§€ì§€ ì•Šê²Œ í•¨
+	const static std::string RasterizerState_DecalCullFront = "RS_DECAL_CULLFRONT";
+
+	//DepthStencilState
+	const static std::string DepthStencilState_DepthOff = "DS_DEPTH_OFF";
+	const static std::string DepthStencilState_DepthOn = "DS_DEPTH_ON";
+	const static std::string DepthStencilState_DepthWriteOff = "DS_DEPTH_WRITE_OFF";
+	const static std::string DepthStencilState_DepthOnStencilOn = "DS_DEPTH_ON_STENCIL_ON";
+
+	//BlendState
+	const static std::string BlendState_Default = "BS_DEFAULT";
+	const static std::string BlendState_PremultAlpha = "BS_PREMULT_ALPHA";
+	const static std::string BlendState_DecalAlpha = "BS_DECAL_ALPHA";
+
+	//SamplerState
+	const static std::string SamplerState_TriLinearClamp = "Filter_Tri_Linear_Sampler_CLAMP";
+	const static std::string SamplerState_TriLinearSphereMap = "Filter_Tri_Linear_Sampler_SphereMap";
+	const static std::string SamplerState_ShadowComparison = "Filter_Shadow_Comparison_Sampler";
+
+	//DepthStencil (ë¦¬ì†ŒìŠ¤ ì´ë¦„)
+	const static std::string DepthStencil_BackBuffer = "BackBufferDepthStencil";
+	const static std::string DepthStencil_Custom = "CustomDepthStencil";
+
+	//DepthStencilArray (ë¦¬ì†ŒìŠ¤ ì´ë¦„)
+	const static std::string DepthStencilArray_DefaultShadowMap = "DefaultShadowMap";
+
+	//RenderTarget
+	const static std::string RenderTarget_BRDFLUT = "BRDF_LUT";
+
+	//Decalì´ Scene Depthë¥¼ ì•ˆì „í•˜ê²Œ(MSAA ì˜í–¥ ì—†ì´) ì½ì„ ìˆ˜ ìˆë„ë¡ ë¯¸ë¦¬ 1-Sampleë¡œ Resolveí•´ ë‘ëŠ” ì „ìš© RenderTarget
+	const static std::string RenderTarget_DecalSceneDepthResolve = "DecalSceneDepthResolve-RT-BuiltIn";
+
+	//StructuredBuffer (ë¦¬ì†ŒìŠ¤ ì´ë¦„)
+	//FX Effect Instance Batching ì „ìš© StructuredBuffer : Batchë§ˆë‹¤ ë‚´ìš©ì„ ë‹¤ì‹œ ì±„ì›Œ ê°™ì€ ì´ë¦„ìœ¼ë¡œ ì¬ìƒì„±ë¨
+	//Axis/Size/Color(FXInstanceItem) ë°°ì—´ : VSÂ·PS ê³µí†µ t10
+	const static std::string StructuredBuffer_FXEffectInstance = "FXEffectInstanceBuffer-StructuredBuffer-BuiltIn";
+	//Instanceë³„ MVPConstBuffer(World/View/Proj) ë°°ì—´ : VSÂ·PS ê³µí†µ t0 (FXEffectInstanceì™€ ë³„ê°œ ë²„í¼, ê°™ì€ SV_InstanceIDë¡œ ì§ì„ ë§ì¶° ì½ìŒ)
+	const static std::string StructuredBuffer_FXEffectMVPCB = "FXEffectMVPCBBuffer-StructuredBuffer-BuiltIn";
+
+	//Mesh / VertexBuffer / IndexBuffer
+	const static std::string Mesh_Quad2D = "Quad2D";
+	const static std::string Mesh_DecalCube = "DecalCube";
+	const static std::string StaticMesh_Plane = "Plane_StaticMesh";
+
+	//VertexShader
+	const static std::string VertexShader_DefaultQuad2D = "DefaultQuad2DVertexShader";
+
+	//PixelShader
+	const static std::string PixelShader_DefaultQuad2D = "DefaultQuad2DPixelShader";
+	const static std::string PixelShader_IBLBRDFIntegration = "IBLBRDFIntegrationPixelShader";
+	const static std::string PixelShader_IBLIrradianceConvolution = "IBLIrradianceConvolutionPixelShader";
+	const static std::string PixelShader_IBLPrefilterConvolution = "IBLPrefilterConvolutionPixelShader";
+	const static std::string PixelShader_DecalSceneDepthResolve = "DecalSceneDepthResolvePixelShader";
 }

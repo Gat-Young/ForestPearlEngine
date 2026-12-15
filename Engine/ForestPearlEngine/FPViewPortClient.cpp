@@ -1,4 +1,4 @@
-#include "FPViewPortClient.h"
+ï»¿#include "FPViewPortClient.h"
 #include "FPGameInstance.h"
 #include "FPGameProjectSetting.h"
 #include "Renderers/FPRenderingCommon.h"
@@ -18,7 +18,7 @@ void FPViewPortClient::CreateViewPort()
 {
 	FPGameProjectSetting* ProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 
-	//ViewPort »ý¼º
+	//ViewPort ìƒì„±
 	float Aspect = ProjectSetting->GetDisplayAspect();
 
 	int DisplayWidth = ProjectSetting->GetDisplayWidth();
@@ -42,8 +42,8 @@ void FPViewPortClient::CreateViewPort()
 	UIViewPort.resize(1);
 	UIViewPort[0] = new FPViewPort();
 
-	UIViewPort[0]->Width = ProjectSetting->GetDisplayWidth();
-	UIViewPort[0]->Height = ProjectSetting->GetDeisplayHeight();
+	UIViewPort[0]->Width = static_cast<float>(ProjectSetting->GetDisplayWidth());
+	UIViewPort[0]->Height = static_cast<float>(ProjectSetting->GetDeisplayHeight());
 
 	ViewPortArray[static_cast<size_t>(FPViewPortName::UIViewPort)] = std::move(UIViewPort);
 
@@ -78,7 +78,7 @@ void FPViewPortClient::CreateViewPort()
 
 void FPViewPortClient::CalculateViewPortSize(std::vector<FPViewPort*> ViewPort, int Width, int Heigth, float Aspect)
 {
-	int ViewPortLength = ViewPort.size();
+	int ViewPortLength = static_cast<int>(ViewPort.size());
 	if (ViewPortLength == 0) return;
 
 	bool LongAxisVertical = Heigth >= Width;
@@ -89,20 +89,20 @@ void FPViewPortClient::CalculateViewPortSize(std::vector<FPViewPort*> ViewPort, 
 	if (LongAxisVertical)
 	{
 		NewViewPortHeight = Heigth / ViewPortLength;
-		NewViewPortWidth = NewViewPortHeight * Aspect;
+		NewViewPortWidth = static_cast<int>(NewViewPortHeight * Aspect);
 
 		for (int i = 0; i < ViewPortLength; ++i)
 		{
-			ViewPort[i]->TopLeftX = Width/2 - NewViewPortWidth/2;
+			ViewPort[i]->TopLeftX = static_cast<float>(Width/2 - NewViewPortWidth/2);
 			ViewPort[i]->TopLeftY = 0.0f + (NewViewPortHeight * i);
-			ViewPort[i]->Width = NewViewPortWidth;
-			ViewPort[i]->Height = NewViewPortHeight;
+			ViewPort[i]->Width = static_cast<float>(NewViewPortWidth);
+			ViewPort[i]->Height = static_cast<float>(NewViewPortHeight);
 		}
 	}
 	else
 	{
 		NewViewPortWidth = Width / ViewPortLength;
-		NewViewPortHeight = NewViewPortWidth * (1 / Aspect);
+		NewViewPortHeight = static_cast<int>(NewViewPortWidth * (1 / Aspect));
 
 
 
@@ -110,9 +110,9 @@ void FPViewPortClient::CalculateViewPortSize(std::vector<FPViewPort*> ViewPort, 
 		for (int i = 0; i < ViewPortLength; ++i)
 		{
 			ViewPort[i]->TopLeftX = 0.0f + (NewViewPortWidth * i);
-			ViewPort[i]->TopLeftY = Heigth/2 - NewViewPortHeight/2;
-			ViewPort[i]->Width = NewViewPortWidth;
-			ViewPort[i]->Height = NewViewPortHeight;
+			ViewPort[i]->TopLeftY = static_cast<float>(Heigth/2 - NewViewPortHeight/2);
+			ViewPort[i]->Width = static_cast<float>(NewViewPortWidth);
+			ViewPort[i]->Height = static_cast<float>(NewViewPortHeight);
 		}
 	}
 }
@@ -121,7 +121,7 @@ void FPViewPortClient::CalculateAllViewPortSize()
 {
 	FPGameProjectSetting* ProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 
-	//ViewPort »ý¼º
+	//ViewPort ìƒì„±
 	float Aspect = ProjectSetting->GetDisplayAspect();
 
 	int DisplayWidth = ProjectSetting->GetDisplayWidth();
@@ -142,9 +142,9 @@ void FPViewPortClient::CalculateAllViewPortSize()
 
 void FPViewPortClient::CalculateUIViewPortSize(std::vector<FPViewPort*> ViewPort, int Width, int Heigth, float Aspect)
 {
-	int ViewPortLength = ViewPort.size();
+	int ViewPortLength = static_cast<int>(ViewPort.size());
 	if (ViewPortLength == 0) return;
 
-	ViewPort[0]->Width = Width;
-	ViewPort[0]->Height = Heigth;
+	ViewPort[0]->Width = static_cast<float>(Width);
+	ViewPort[0]->Height = static_cast<float>(Heigth);
 }

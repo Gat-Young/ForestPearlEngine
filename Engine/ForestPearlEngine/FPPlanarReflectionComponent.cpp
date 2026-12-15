@@ -1,4 +1,4 @@
-#include "FPPlanarReflectionComponent.h"
+﻿#include "FPPlanarReflectionComponent.h"
 #include "FPGameInstance.h"
 #include <algorithm>
 
@@ -85,11 +85,6 @@ void FPPlanarReflectionComponent::UpdatePlaneAndReflectionMatrix()
 {
 	Plane = PlaneFromPointNormal(GetComponentLocation(), GetForwardVector());
 	ReflectionMatrix = MatrixReflect(Plane);
-}
-
-void FPPlanarReflectionComponent::Tick()
-{
-	__super::Tick();
 }
 
 //HiddenActors 등록 함수

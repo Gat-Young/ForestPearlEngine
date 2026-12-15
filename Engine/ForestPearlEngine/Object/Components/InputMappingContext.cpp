@@ -3,7 +3,7 @@
 #include "../../Define/FPMath.h"
 #include <iostream>
 
-void FPInputMappingContext::AddMappingKey(std::string IAName, USHORT VKey, FModifyInfo MappingInfo)
+void FPInputMappingContext::AddMappingKey(const std::string& IAName, USHORT VKey, FModifyInfo MappingInfo)
 {
 	//std::cout << "AddMappingKey :: " << VKey << "\n";
 	MappingKeys.insert({ VKey, { IAName, MappingInfo } });
@@ -11,10 +11,11 @@ void FPInputMappingContext::AddMappingKey(std::string IAName, USHORT VKey, FModi
 
 bool FPInputMappingContext::SearchMappingInfo(USHORT VKey, std::string& IAName, FModifyInfo& OutMappingInfo)
 {
-	if (MappingKeys.find(VKey) != MappingKeys.end())
+	auto Iter = MappingKeys.find(VKey);
+	if (Iter != MappingKeys.end())
 	{
-		IAName = MappingKeys[VKey].first;
-		OutMappingInfo = MappingKeys[VKey].second;
+		IAName = Iter->second.first;
+		OutMappingInfo = Iter->second.second;
 		return true;
 	}
 	else

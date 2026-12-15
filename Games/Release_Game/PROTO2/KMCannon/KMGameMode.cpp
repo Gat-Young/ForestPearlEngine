@@ -155,6 +155,16 @@ void KMGameMode::Tick()
 {
 	if (!bStarted) { bStarted = true; Start(); }
 	if (Player == nullptr) { __super::Tick(); return; }
+
+	//Esc : 설정창 열기 / 닫기 (누른 순간 한 번만). 결과 화면 번호 입력 · 랭킹이 열려 있으면 그쪽이 먼저 씀
+	bool bPrevEsc = bEscHeld;
+	bEscHeld = IsKeyHeld(VK_ESCAPE);
+	if (bEscHeld && !bPrevEsc && !Record.IsOpen() && !Record.IsRankingOpen())
+	{
+		SetPaused(!bPaused);
+	}
+	if (bPaused) { __super::Tick(); return; }	//멈춘 동안 다른 처리 안 함
+
 	UpdateEnemySwitch();
 	Record.Update(State, Player->PlayerState);	//결과 화면 R : 기록 저장 입력
 
@@ -253,6 +263,16 @@ bool KMGameMode::OnKey()
 		return true;
 	}
 	return false;
+}
+
+void KMGameMode::SetPaused(bool bPause)
+{
+	if (bPaused == bPause) return;
+	bPaused = bPause;
+	FPGameTimer* Timer = GetWorld()->GetGameTimer();
+	if (bPaused) Timer->Stop();
+	else Timer->Start();
+	std::cout << "[GameMode] " << (bPaused ? "일시정지" : "이어하기") << std::endl;
 }
 
 bool KMGameMode::CanMove() const { return PHASE[(int)State.Phase].bCanMove; }

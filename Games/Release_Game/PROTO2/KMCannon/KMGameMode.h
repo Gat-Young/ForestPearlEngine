@@ -31,6 +31,8 @@ class KMGameMode : public GameMode
 	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
 	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
 	ResultRecord Record;				//결과 화면 기록 저장 (R → 번호 입력 → Enter)
+	bool bPaused = false;				//설정창 (Esc) : 게임 타이머 멈춤
+	bool bEscHeld = false;				//Esc 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
@@ -50,6 +52,8 @@ public:
 	bool OnKey();					//Ship::CannonInput 이 먼저 부름. 처리했으면 true
 	bool CanMove() const;			//상태 표 bCanMove (결과 · 귀환 = 배 안 움직임)
 	bool CanFire() const;			//상태 표 bCanFire (로비 · 항해 · 전투만)
+	bool IsPaused() const { return bPaused; }
+	void SetPaused(bool bPause);	//true = 게임 타이머 멈춤 (DeltaTime 0, TotalTime 고정)
 	const KMGameState& GetState() const { return State; }
 	const ResultRecord& GetRecord() const { return Record; }
 

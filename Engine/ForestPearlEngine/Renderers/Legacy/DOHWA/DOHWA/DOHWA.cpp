@@ -1,9 +1,9 @@
-#include "Dohwa.h"
+ï»¿#include "Dohwa.h"
 #include <iostream>
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// Dohwa SWR ±¸Çö Å¬·¡½º ¼±¾ð : ¿ÜºÎ ³ëÃâ ¹æÁö¿ë.¡Ú
+// Dohwa SWR êµ¬í˜„ í´ëž˜ìŠ¤ ì„ ì–¸ : ì™¸ë¶€ ë…¸ì¶œ ë°©ì§€ìš©.â˜…
 //
 #include "DohwaClass.h"
 #include "DohwaVertexBuffer.h"
@@ -11,12 +11,12 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Dohwa 3D ¿î¿ë ±â¹Ý, ±¸Çö Å¬·¡½º, IDirect3D9 ´ëÀÀ
+// Dohwa 3D ìš´ìš© ê¸°ë°˜, êµ¬í˜„ í´ëž˜ìŠ¤, IDirect3D9 ëŒ€ì‘
 //
 class Dohwa9 : public IDohwa
 {
 	protected:
-		//·¹ÆÛ·±½º ÂüÁ¶ Ä«¿îÆ®
+		//ë ˆí¼ëŸ°ìŠ¤ ì°¸ì¡° ì¹´ìš´íŠ¸
 		ULONG m_ref = 0;
 
 	public:
@@ -24,16 +24,16 @@ class Dohwa9 : public IDohwa
 		virtual ~Dohwa9(void);
 
 
-		//! Dohwa SWR ·»´õ¸µ µð¹ÙÀÌ½º °³Ã¼ »ý¼º : D3D9 ´ëÀÀ
+		//! Dohwa SWR ë Œë”ë§ ë””ë°”ì´ìŠ¤ ê°œì²´ ìƒì„± : D3D9 ëŒ€ì‘
 		virtual int CreateDevice(
-									HWND hwnd,						//[in] µð¹ÙÀÌ½ºÀÇ ·»´õ¸µ ¸ñÇ¥ À©µµ¿ì ÇÚµé.
-									DOHWAPRESENT_PARAMETERS* pp,	//[in] µð¹ÙÀÌ½º È­¸é ±¸¼º Á¤º¸.	
-									DWORD vp,						//[in] Á¤Á¡¿¬»ê ¹æ¹ý °áÁ¤ (ÇöÀç´Â SW ¸¸ °¡´É)
-									_out_ IDohwaDevice9** pDev		//[out] ¼º°ø½Ã ¸®ÅÏ¹ÞÀ» µð¹ÙÀÌ½º °³Ã¼ Æ÷ÀÎÅÍ.
+									HWND hwnd,						//[in] ë””ë°”ì´ìŠ¤ì˜ ë Œë”ë§ ëª©í‘œ ìœˆë„ìš° í•¸ë“¤.
+									DOHWAPRESENT_PARAMETERS* pp,	//[in] ë””ë°”ì´ìŠ¤ í™”ë©´ êµ¬ì„± ì •ë³´.	
+									DWORD vp,						//[in] ì •ì ì—°ì‚° ë°©ë²• ê²°ì • (í˜„ìž¬ëŠ” SW ë§Œ ê°€ëŠ¥)
+									_out_ IDohwaDevice9** pDev		//[out] ì„±ê³µì‹œ ë¦¬í„´ë°›ì„ ë””ë°”ì´ìŠ¤ ê°œì²´ í¬ì¸í„°.
 								) override;
 
 
-		//ÂüÁ¶ Ä«¿îÆ® ¸Þ¼Òµå ÀçÁ¤ÀÇ
+		//ì°¸ì¡° ì¹´ìš´íŠ¸ ë©”ì†Œë“œ ìž¬ì •ì˜
 		virtual ULONG AddRef(void) override;
 		virtual ULONG Release(void) override;
 		virtual int   QueryInterface(DH_IID riid, _out_ void** ppvObject) override;
@@ -42,28 +42,28 @@ class Dohwa9 : public IDohwa
 
 /////////////////////////////////////////
 //
-// DOHWA ·»´õ¸µ ÀåÄ¡ Device ±¸Çö Å¬·¡½º  : IDirect3DDevice ´ëÀÀ
+// DOHWA ë Œë”ë§ ìž¥ì¹˜ Device êµ¬í˜„ í´ëž˜ìŠ¤  : IDirect3DDevice ëŒ€ì‘
 //
 class DohwaDevice9 : public IDohwaDevice9
 {
 	friend class Dohwa9;
 
 	protected:
-		//·¹ÆÛ·±½º ÂüÁ¶ Ä«¿îÆ® ¡Ú
+		//ë ˆí¼ëŸ°ìŠ¤ ì°¸ì¡° ì¹´ìš´íŠ¸ â˜…
 		ULONG m_ref = 0;
 
 
 	protected:
 
-		// ÀåÄ¡ ¿î¿ë ±âº» Á¤º¸.
+		// ìž¥ì¹˜ ìš´ìš© ê¸°ë³¸ ì •ë³´.
 		HWND					 m_hWnd;
 		DWORD					 m_VertexProcessing;
 
-		// ·»´õÅ¸°Ù(Back-Buffer) ±¸¼º¿ë ÇÚµé.
+		// ë Œë”íƒ€ê²Ÿ(Back-Buffer) êµ¬ì„±ìš© í•¸ë“¤.
 		HDC		 m_hRT;
 		COLORREF m_BkColor;
 
-		//·»´õ¸µ ±×·¡ÇÈ½º ¿£Áø
+		//ë Œë”ë§ ê·¸ëž˜í”½ìŠ¤ ì—”ì§„
 		DohwaGraphicsEngine9* m_pGraphics;
 
 
@@ -76,31 +76,31 @@ class DohwaDevice9 : public IDohwaDevice9
 		DohwaDevice9(void);
 		virtual ~DohwaDevice9(void);
 
-		// ½º¿ÒÃ¼ÀÎ ¹× ·»´õÅ¸°Ù ¿î¿ë ¸Þ¼Òµå
+		// ìŠ¤ì™‘ì²´ì¸ ë° ë Œë”íƒ€ê²Ÿ ìš´ìš© ë©”ì†Œë“œ
 		virtual int BeginScene() override;
 		virtual int EndScene() override;
 		virtual int Clear(COLORREF col) override;
 		virtual int Present() override;
 
-		//±âÇÏ ¹öÆÛ ¹× ·»´õ¸µ ¸Þ¼Òµå
+		//ê¸°í•˜ ë²„í¼ ë° ë Œë”ë§ ë©”ì†Œë“œ
 		virtual int CreateVertexBuffer(UINT Length, DWORD Usage, DWORD FVF, DOHWAPOOL Pool, _out_ IDohwaVertexBuffer9** ppVertexBuffer, _in_opt_ HANDLE* pSharedHandle);
 		virtual int SetStreamSource(UINT StreamNumber, IDohwaVertexBuffer9* pStreamData, UINT OffsetInBytes, UINT Stride);
 		virtual int SetFVF(DWORD FVF);
 		virtual int DrawPrimitive(DOHWAPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT PrimitiveCount);
 
-		//·»´õ¸µ »óÅÂ Á¶Á¤ ¸Þ¼Òµå
+		//ë Œë”ë§ ìƒíƒœ ì¡°ì • ë©”ì†Œë“œ
 		virtual int SetRenderState(DOHWARENDERSTATETYPE	State, DWORD Value);
 		virtual int GetRenderState(DOHWARENDERSTATETYPE State, DWORD* pValue);
 
-		// º¯È¯ Çà·Ä ¼³Á¤
+		// ë³€í™˜ í–‰ë ¬ ì„¤ì •
 		virtual int SetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* mTM);
 		virtual int GetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* mTM);
 
-		//	Dohwa Àü¿ë
+		//	Dohwa ì „ìš©
 		virtual HDC		 GetRT();
 		virtual COLORREF GetBkColor();
 
-		//ÂüÁ¶ Ä«¿îÆ® ¸Þ¼­µå
+		//ì°¸ì¡° ì¹´ìš´íŠ¸ ë©”ì„œë“œ
 		virtual ULONG AddRef(void) override;
 		virtual ULONG Release(void) override;
 		virtual int   QueryInterface(DH_IID riid, _out_ void** ppvObject) override;
@@ -110,15 +110,15 @@ class DohwaDevice9 : public IDohwaDevice9
 
 /////////////////////////////////////////////////////////////
 // 
-// DohwaCreate9 : Dohwa ÃÖ»óÀ§ ÀÎÅÍÆäÀÌ½º »ý¼º ÇÔ¼ö
+// DohwaCreate9 : Dohwa ìµœìƒìœ„ ì¸í„°íŽ˜ì´ìŠ¤ ìƒì„± í•¨ìˆ˜
 //
 IDohwa* DohwaCreate9(DWORD ver)
 {
-	//COM°´Ã¼ »ý¼º
+	//COMê°ì²´ ìƒì„±
 	Dohwa9* Dohwa9Object = new Dohwa9;
 	assert(Dohwa9Object != NULL);
 
-	//ÀÎÅÍÆäÀÌ½º »ý¼º RTTI
+	//ì¸í„°íŽ˜ì´ìŠ¤ ìƒì„± RTTI
 	IDohwa* IDohwaObject = nullptr;
 	if (DOHWA_FAILED(Dohwa9Object->QueryInterface(IID_IDohwa, (void**)&IDohwaObject)))
 	{
@@ -131,8 +131,8 @@ IDohwa* DohwaCreate9(DWORD ver)
 
 //////////////////////////////////////////////////////////////
 //
-// class Dohwa9 : Á¤ÀÇ¿Í ±¸Çö
-//				: IDirect3D9 ´ëÀÀ
+// class Dohwa9 : ì •ì˜ì™€ êµ¬í˜„
+//				: IDirect3D9 ëŒ€ì‘
 //
 //////////////////////////////////////////////////////////////
 
@@ -148,7 +148,7 @@ Dohwa9::~Dohwa9()
 
 //////////////////////////////////////////////////////////////
 //
-// DOHWA ·»´õ¸µ µð¹ÙÀÌ½º °´Ã¼ »ý¼º : D3D9 ´ëÀÀ
+// DOHWA ë Œë”ë§ ë””ë°”ì´ìŠ¤ ê°ì²´ ìƒì„± : D3D9 ëŒ€ì‘
 //
 //
 
@@ -157,20 +157,20 @@ int Dohwa9::CreateDevice(HWND hwnd,
 							 DWORD vp,
 						     IDohwaDevice9** ppDevice)
 {
-	//ÀÔ·Â Á¤º¸ È®ÀÎ : ¿À·ùº°·Î ¸®ÅÏ°ªÀ» ´Ù¸£°Ô ÇÏ´Â °ÍÀ» ÃßÃµ.
+	//ìž…ë ¥ ì •ë³´ í™•ì¸ : ì˜¤ë¥˜ë³„ë¡œ ë¦¬í„´ê°’ì„ ë‹¤ë¥´ê²Œ í•˜ëŠ” ê²ƒì„ ì¶”ì²œ.
 	if (hwnd == NULL) return DOHWA_FAIL;
 	if (pp == NULL) return DOHWA_FAIL;
 	if (ppDevice == NULL) return DOHWA_FAIL;
 
 
-	//µð¹ÙÀÌ½º COM °´Ã¼ »ý¼º.
+	//ë””ë°”ì´ìŠ¤ COM ê°ì²´ ìƒì„±.
 	DohwaDevice9* DohwaDeviceObj = new DohwaDevice9;
 	assert(DohwaDeviceObj != NULL);
 	DohwaDeviceObj->Create(hwnd, pp, vp);
 
-	//ÀÎÅÍÆäÀÌ½º ÁúÀÇ ¹× È¹µæ.(GUID ¹× Query) ¡Ú
-	//GUID ¿Í Query ¸¦ »ç¿ëÇÏ´Â °ÍÀÌ º¸´Ù DX/COM Ç¥ÁØ ¿î¿ë¿¡ °¡±õ½À´Ï´Ù.
-	//È¹µæÇÑ ÀÎÅÍÆäÀÌ½º´Â »ç¿ëÈÄ Release ¸¦ È£ÃâÇØ¾ß ÇÕ´Ï´Ù. (¾ÈÀüÇÑ ¸Þ¸ð¸® ÇØÁ¦)
+	//ì¸í„°íŽ˜ì´ìŠ¤ ì§ˆì˜ ë° íšë“.(GUID ë° Query) â˜…
+	//GUID ì™€ Query ë¥¼ ì‚¬ìš©í•˜ëŠ” ê²ƒì´ ë³´ë‹¤ DX/COM í‘œì¤€ ìš´ìš©ì— ê°€ê¹ìŠµë‹ˆë‹¤.
+	//íšë“í•œ ì¸í„°íŽ˜ì´ìŠ¤ëŠ” ì‚¬ìš©í›„ Release ë¥¼ í˜¸ì¶œí•´ì•¼ í•©ë‹ˆë‹¤. (ì•ˆì „í•œ ë©”ëª¨ë¦¬ í•´ì œ)
 	IDohwaDevice9* IDohwaDeviceObj = nullptr;
 	if (DOHWA_FAILED(DohwaDeviceObj->QueryInterface(IID_IDohwaDevice9, (void**)&IDohwaDeviceObj)))
 	{
@@ -178,7 +178,7 @@ int Dohwa9::CreateDevice(HWND hwnd,
 	}
 
 
-	//¿ÜºÎ¿¡ ¸®ÅÏ..W
+	//ì™¸ë¶€ì— ë¦¬í„´..W
 	*ppDevice = IDohwaDeviceObj;
 
 	return DOHWA_OK;
@@ -187,7 +187,7 @@ int Dohwa9::CreateDevice(HWND hwnd,
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// Dohwa9 ÂüÁ¶ °ü·Ã ¸Þ¼Òµå
+// Dohwa9 ì°¸ì¡° ê´€ë ¨ ë©”ì†Œë“œ
 //
 
 ULONG Dohwa9::AddRef(void)
@@ -223,8 +223,8 @@ int Dohwa9::QueryInterface(DH_IID riid, _out_ void** ppvObject)
 
 /////////////////////////////////////////////////////////////////////////////// 
 // 
-// class DohwaDevice9  : Á¤ÀÇ ¿Í ±¸Çö
-//					   : IDirect3DDevice9´ëÀÀ
+// class DohwaDevice9  : ì •ì˜ ì™€ êµ¬í˜„
+//					   : IDirect3DDevice9ëŒ€ì‘
 //
 /////////////////////////////////////////////////////////////////////////////// 
 
@@ -249,35 +249,35 @@ DohwaDevice9::~DohwaDevice9(void)
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-//! ÁöÁ¤ ·»´õ¸µ µð¹ÙÀÌ½º °³Ã¼ »ý¼º ¸Þ¼Òµå.
+//! ì§€ì • ë Œë”ë§ ë””ë°”ì´ìŠ¤ ê°œì²´ ìƒì„± ë©”ì†Œë“œ.
 //
 int DohwaDevice9::Create(HWND hwnd,
 	DOHWAPRESENT_PARAMETERS* pp,
 	DWORD vp
 )
 {
-	//ÀÔ·Â Á¤º¸ È®ÀÎ : ¿À·ùº°·Î ¸®ÅÏ°ªÀ» ´Ù¸£°Ô ÇÏ´Â °ÍÀ» ÃßÃµ.
+	//ìž…ë ¥ ì •ë³´ í™•ì¸ : ì˜¤ë¥˜ë³„ë¡œ ë¦¬í„´ê°’ì„ ë‹¤ë¥´ê²Œ í•˜ëŠ” ê²ƒì„ ì¶”ì²œ.
 	if (DOHWA_INVALIED(hwnd)) return DOHWA_FAIL;
 	if (DOHWA_INVALIED(pp))   return DOHWA_FAIL;
 
 
-	//±×·¡ÇÈ½º ¿£Áø »ý¼º (v1.5.3) ¡Ú
+	//ê·¸ëž˜í”½ìŠ¤ ì—”ì§„ ìƒì„± (v1.5.3) â˜…
 	DohwaGraphicsEngine9* pGraphics = new DohwaGraphicsEngine9;
 	ASSERT(pGraphics);
 
-	//µð¹ÙÀÌ½º/±×·¡ÇÈ½º ¿£Áø ÃÊ±âÈ­.
+	//ë””ë°”ì´ìŠ¤/ê·¸ëž˜í”½ìŠ¤ ì—”ì§„ ì´ˆê¸°í™”.
 	DohwaGraphicsEngine9::OUTPUT_MERGE om = {};
 	om.hWnd = hwnd;
 	om.PresentParam = *pp;
 	pGraphics->m_om = om;
 	//pGraphics->m_om.VertexProcessing = vp;
-	pGraphics->RenderTargetCreate();			//·»´õÅ¸°Ù(¹é¹öÆÛ) »ý¼º <Dohwa> 1°³¸¸ Áö¿ø.
+	pGraphics->RenderTargetCreate();			//ë Œë”íƒ€ê²Ÿ(ë°±ë²„í¼) ìƒì„± <Dohwa> 1ê°œë§Œ ì§€ì›.
 
 
-	//µð¹ÙÀÌ½º - ±×·¡ÇÈ½º ¿£Áø ¹ÙÀÎµù.
+	//ë””ë°”ì´ìŠ¤ - ê·¸ëž˜í”½ìŠ¤ ì—”ì§„ ë°”ì¸ë”©.
 	pGraphics->SetDev(this);
 
-	//µð¹ÙÀÌ½º - ±×·¡ÇÈ½º ¿£Áø Á¤º¸ ÂüÁ¶.
+	//ë””ë°”ì´ìŠ¤ - ê·¸ëž˜í”½ìŠ¤ ì—”ì§„ ì •ë³´ ì°¸ì¡°.
 	m_hWnd = hwnd;
 	m_VertexProcessing = vp;
 	m_pGraphics = pGraphics;
@@ -290,9 +290,9 @@ int DohwaDevice9::Create(HWND hwnd,
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// ·»´õÅ¸°Ù DC ÇÚµé È¹µæ
+// ë Œë”íƒ€ê²Ÿ DC í•¸ë“¤ íšë“
 // 
-// return	·»´õÅ¸°Ù DC ÇÚµé
+// return	ë Œë”íƒ€ê²Ÿ DC í•¸ë“¤
 //
 HDC DohwaDevice9::GetRT()
 {
@@ -306,7 +306,7 @@ HDC DohwaDevice9::GetRT()
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// ·»´õÅ¸°Ù ¹è°æ»ö È¹µæ
+// ë Œë”íƒ€ê²Ÿ ë°°ê²½ìƒ‰ íšë“
 //
 COLORREF DohwaDevice9::GetBkColor()
 {
@@ -318,7 +318,7 @@ COLORREF DohwaDevice9::GetBkColor()
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// Àå¸é ±×¸®±â ½ÃÀÛ : ·»´õ¸µ¿¡ ÇÊ¿äÇÑ (µð¹ÙÀÌ½ºÀÇ) ¼±À§ ÀÛ¾÷À» ¼öÇà.
+// ìž¥ë©´ ê·¸ë¦¬ê¸° ì‹œìž‘ : ë Œë”ë§ì— í•„ìš”í•œ (ë””ë°”ì´ìŠ¤ì˜) ì„ ìœ„ ìž‘ì—…ì„ ìˆ˜í–‰.
 //
 int DohwaDevice9::BeginScene()
 {
@@ -332,7 +332,7 @@ int DohwaDevice9::BeginScene()
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// Àå¸é ±×¸®±â Á¾·á : ·»´õ¸µ Á¾·á¿¡ ÇÊ¿äÇÑ (µð¹ÙÀÌ½ºÀÇ) ÈÄÀ§ ÀÛ¾÷À» ¼öÇà.
+// ìž¥ë©´ ê·¸ë¦¬ê¸° ì¢…ë£Œ : ë Œë”ë§ ì¢…ë£Œì— í•„ìš”í•œ (ë””ë°”ì´ìŠ¤ì˜) í›„ìœ„ ìž‘ì—…ì„ ìˆ˜í–‰.
 //
 int DohwaDevice9::EndScene()
 {
@@ -346,10 +346,10 @@ int DohwaDevice9::EndScene()
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// ·»´õÅ¸°Ù Å¬¸®¾î.
+// ë Œë”íƒ€ê²Ÿ í´ë¦¬ì–´.
 //
-// param  col	RT À» Áö¿ï ÁöÁ¤»ö.
-// return		¼º°ø½Ã OK, ½ÇÆÐ½Ã FALSE
+// param  col	RT ì„ ì§€ìš¸ ì§€ì •ìƒ‰.
+// return		ì„±ê³µì‹œ OK, ì‹¤íŒ¨ì‹œ FALSE
 //
 int DohwaDevice9::Clear(COLORREF col)
 {
@@ -364,11 +364,11 @@ int DohwaDevice9::Clear(COLORREF col)
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// RT ÀÇ ³»¿ë(·»´õ¸µµÈ Àå¸é)À» Front Buffer ¿¡ Ãâ·ÂÇÕ´Ï´Ù. "Flipping", "Swapping"
+// RT ì˜ ë‚´ìš©(ë Œë”ë§ëœ ìž¥ë©´)ì„ Front Buffer ì— ì¶œë ¥í•©ë‹ˆë‹¤. "Flipping", "Swapping"
 //
-// param   ¾øÀ½
-// return  ¿À·ù½Ã YN_OK ÀÌ¿ÜÀÇ °ª.
-// note <Dohwa> ÁÖ¿ä ·»´õ¸µ ÀÛ¾÷Àº Dohwa GraphicsEngine ¿¡¼­ Ã³¸®ÇÕ´Ï´Ù.
+// param   ì—†ìŒ
+// return  ì˜¤ë¥˜ì‹œ YN_OK ì´ì™¸ì˜ ê°’.
+// note <Dohwa> ì£¼ìš” ë Œë”ë§ ìž‘ì—…ì€ Dohwa GraphicsEngine ì—ì„œ ì²˜ë¦¬í•©ë‹ˆë‹¤.
 //
 int DohwaDevice9::Present()
 {
@@ -380,16 +380,16 @@ int DohwaDevice9::Present()
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//! Á¤Á¡ ¹öÆÛ »ý¼º.
-//! \note »ý¼ºµÈ Á¤Á¡ ¹öÆÛ´Â ·»´õ¸µ Àü, ÀåÄ¡(Device)¿¡ ¼³Á¤(Binding) µÇ¾î¾ß ÇÕ´Ï´Ù.
+//! ì •ì  ë²„í¼ ìƒì„±.
+//! \note ìƒì„±ëœ ì •ì  ë²„í¼ëŠ” ë Œë”ë§ ì „, ìž¥ì¹˜(Device)ì— ì„¤ì •(Binding) ë˜ì–´ì•¼ í•©ë‹ˆë‹¤.
 //! 
-//! \param	Length			Á¤Á¡ ¹öÆÛÀÇ ÀüÃ¼ Å©±â (¹ÙÀÌÆ®)	
-//! \param	Usage			¹öÆÛ ¿ëµµ (¹ÌÁöÁ¤Àº 0)
-//! \param	FVF				Á¤Á¡ ±Ô°Ý
-//! \param	Pool			¹öÆÛ-¸Þ¸ð¸® Çü½Ä : ½Ã½ºÅÛ¸Þ¸ð¸® »ç¿ë. (Yena À¯ÀÏ ¿É¼Ç) 
-//! \param	ppVertexBuffer	¼º°ø½Ã ¸®ÅÏµÇ´Â Á¤Á¡ ¹öÆÛ ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ
-//! \param	pSharedHandle	°øÀ¯ Çîµé (±âº» NULL)
-//! \return		¼º°ø½Ã OK, ½ÇÆÐ½Ã FALSE
+//! \param	Length			ì •ì  ë²„í¼ì˜ ì „ì²´ í¬ê¸° (ë°”ì´íŠ¸)	
+//! \param	Usage			ë²„í¼ ìš©ë„ (ë¯¸ì§€ì •ì€ 0)
+//! \param	FVF				ì •ì  ê·œê²©
+//! \param	Pool			ë²„í¼-ë©”ëª¨ë¦¬ í˜•ì‹ : ì‹œìŠ¤í…œë©”ëª¨ë¦¬ ì‚¬ìš©. (Yena ìœ ì¼ ì˜µì…˜) 
+//! \param	ppVertexBuffer	ì„±ê³µì‹œ ë¦¬í„´ë˜ëŠ” ì •ì  ë²„í¼ ì¸í„°íŽ˜ì´ìŠ¤ í¬ì¸í„°
+//! \param	pSharedHandle	ê³µìœ  í—¨ë“¤ (ê¸°ë³¸ NULL)
+//! \return		ì„±ê³µì‹œ OK, ì‹¤íŒ¨ì‹œ FALSE
 //
 int DohwaDevice9::CreateVertexBuffer(UINT Length,
 	DWORD Usage,
@@ -400,22 +400,22 @@ int DohwaDevice9::CreateVertexBuffer(UINT Length,
 )
 {
 
-	//Á¤Á¡ ¹öÆÛ ¿î¿ë °³Ã¼ »ý¼º.
+	//ì •ì  ë²„í¼ ìš´ìš© ê°œì²´ ìƒì„±.
 	DohwaVertexBuffer9* pB3VB = new DohwaVertexBuffer9;
 	if (DOHWA_INVALIED(pB3VB)) return DOHWA_FAIL;
 
-	//»ý¼ºÇÒ Á¤Á¡ ¹öÆÛ Á¤º¸ ±â¼ú
-	//<Dohwa> ½Ã½ºÅÛ ¸Þ¸ð¸®¸¦ »ç¿ëÇÏ¹Ç·Î ÇÊ¼ö µ¿ÀÛÀº ¾Æ´ÏÁö¸¸, ±¸Á¶ÀÇ ÀÏ°ü¼ºÀ» À§ÇØ »ç¿ë.
-	//GPU ¸Þ¸ð¸®(VRAM) È®º¸¸¦ À§ÇØ¼­ ÀÌ Á¤µµÀÇ ¼ö°í´Â ÇÊ¿äÇÏ´Ù...Á¤µµ·Î ÀÌÇØÇØ º¾½Ã´Ù.
+	//ìƒì„±í•  ì •ì  ë²„í¼ ì •ë³´ ê¸°ìˆ 
+	//<Dohwa> ì‹œìŠ¤í…œ ë©”ëª¨ë¦¬ë¥¼ ì‚¬ìš©í•˜ë¯€ë¡œ í•„ìˆ˜ ë™ìž‘ì€ ì•„ë‹ˆì§€ë§Œ, êµ¬ì¡°ì˜ ì¼ê´€ì„±ì„ ìœ„í•´ ì‚¬ìš©.
+	//GPU ë©”ëª¨ë¦¬(VRAM) í™•ë³´ë¥¼ ìœ„í•´ì„œ ì´ ì •ë„ì˜ ìˆ˜ê³ ëŠ” í•„ìš”í•˜ë‹¤...ì •ë„ë¡œ ì´í•´í•´ ë´…ì‹œë‹¤.
 	DOHWAVERTEXBUFFER_DESC desc = {};
-	desc.Format = DOHWAFMT_VERTEXDATA;		//¹öÆÛ Æ÷¸ä : Á¤Á¡ µ¥ÀÌÅÍ¿ë
-	desc.Type = DOHWARTYPE_VERTEXBUFFER;	//¹öÆì Çü½Ä : Á¤Á¡ ¹öÆÛ
-	desc.Usage = DOHWAUSAGE_WRITEONLY;		//¹öÆÛ »ç¿ë¹æ½Ä : ÀÐ±â Àü¿ë, <ÁÖ> Á¤Á¡¹öÆÛ´Â CPU "¾²±âÀü¿ë", GPU "ÀÐ±â Àü¿ë" ÀÓÀ» »ó±âÇÕ½Ã´Ù.
-	desc.Pool = Pool;						//¹öÆÛ ¸Þ¸ð¸® Ç® Çü½Ä
-	desc.Size = Length;					//¹öÆÛ Å©±â
-	desc.FVF = FVF;						//¹öÆÛ¿¡ ÀúÀåµÉ Á¤Á¡ ±Ô°Ý
+	desc.Format = DOHWAFMT_VERTEXDATA;		//ë²„í¼ í¬ë©§ : ì •ì  ë°ì´í„°ìš©
+	desc.Type = DOHWARTYPE_VERTEXBUFFER;	//ë²„íŽ´ í˜•ì‹ : ì •ì  ë²„í¼
+	desc.Usage = DOHWAUSAGE_WRITEONLY;		//ë²„í¼ ì‚¬ìš©ë°©ì‹ : ì½ê¸° ì „ìš©, <ì£¼> ì •ì ë²„í¼ëŠ” CPU "ì“°ê¸°ì „ìš©", GPU "ì½ê¸° ì „ìš©" ìž„ì„ ìƒê¸°í•©ì‹œë‹¤.
+	desc.Pool = Pool;						//ë²„í¼ ë©”ëª¨ë¦¬ í’€ í˜•ì‹
+	desc.Size = Length;					//ë²„í¼ í¬ê¸°
+	desc.FVF = FVF;						//ë²„í¼ì— ì €ìž¥ë  ì •ì  ê·œê²©
 
-	//Á¤Á¡ ¹öÆÛ »ý¼º.
+	//ì •ì  ë²„í¼ ìƒì„±.
 	if (DOHWA_FAILED(pB3VB->Create(desc)))
 	{
 		//Error...
@@ -428,7 +428,7 @@ int DohwaDevice9::CreateVertexBuffer(UINT Length,
 		//...ERROR...
 	}
 
-	//¿ÜºÎ·Î ¸®ÅÏ..
+	//ì™¸ë¶€ë¡œ ë¦¬í„´..
 	*ppVertexBuffer = pVB;
 
 	return DOHWA_OK;
@@ -439,33 +439,33 @@ int DohwaDevice9::CreateVertexBuffer(UINT Length,
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// Á¤Á¡ ¹öÆÛ¸¦ µð¹ÙÀÌ½º¿¡ µî·Ï.  
+// ì •ì  ë²„í¼ë¥¼ ë””ë°”ì´ìŠ¤ì— ë“±ë¡.  
 // 
-// <DX> º¹¼öÀÇ Á¤Á¡ ¹öÆÛ·Î µ¿½Ã '±âÇÏ ½ºÆ®¸®¹Ö'À» Áö¿øÇÕ´Ï´Ù. (DX9, ÃÖ´ë 16)
-// ¶Ç´Â ÁöÁ¤ VB ³»ÀÇ µ¥ÀÌÅÍÁß ºÎºÐ ·»´õ¸µ(OffsetBytes)µµ °¡´ÉÇÕ´Ï´Ù.  
+// <DX> ë³µìˆ˜ì˜ ì •ì  ë²„í¼ë¡œ ë™ì‹œ 'ê¸°í•˜ ìŠ¤íŠ¸ë¦¬ë°'ì„ ì§€ì›í•©ë‹ˆë‹¤. (DX9, ìµœëŒ€ 16)
+// ë˜ëŠ” ì§€ì • VB ë‚´ì˜ ë°ì´í„°ì¤‘ ë¶€ë¶„ ë Œë”ë§(OffsetBytes)ë„ ê°€ëŠ¥í•©ë‹ˆë‹¤.  
 //
 //  GraphicsEngine.pVB[StreamNumber] = pVB; 
 //
-// <Dohwa> 1°³ÀÇ Á¤Á¡ ¹öÆÛ¸¸ »ç¿ëÇÕ´Ï´Ù. 
+// <Dohwa> 1ê°œì˜ ì •ì  ë²„í¼ë§Œ ì‚¬ìš©í•©ë‹ˆë‹¤. 
 // 
 // 
-// StreamNumber	(±âÇÏ, Á¤Á¡)½ºÆ®¸®¹Ö »öÀÎ (Yena ±âº»°ªÀº 0)
-// pVB				·»´õ¸µ ÇÒ Á¤Á¡ ¹öÆÛ Æ÷ÀÎÅÍ.
-// OffsetBytes		(±âÇÏ,Á¤Á¡) ½ºÆ®¸®¹Ö ½ÃÀÛ »öÀÎ (Yena ±âº»°ªÀº 0)
-// Stride			·»´õ¸µ ÇÒ ¹öÆÛÀÇ 1¸¶µð(Á¤Á¡ µ¥ÀÌÅÍ) Å©±â
+// StreamNumber	(ê¸°í•˜, ì •ì )ìŠ¤íŠ¸ë¦¬ë° ìƒ‰ì¸ (Yena ê¸°ë³¸ê°’ì€ 0)
+// pVB				ë Œë”ë§ í•  ì •ì  ë²„í¼ í¬ì¸í„°.
+// OffsetBytes		(ê¸°í•˜,ì •ì ) ìŠ¤íŠ¸ë¦¬ë° ì‹œìž‘ ìƒ‰ì¸ (Yena ê¸°ë³¸ê°’ì€ 0)
+// Stride			ë Œë”ë§ í•  ë²„í¼ì˜ 1ë§ˆë””(ì •ì  ë°ì´í„°) í¬ê¸°
 // 
-// note <Dohwa> ÁÖ¿ä ·»´õ¸µ ÀÛ¾÷Àº Dohwa GraphicsEngine ¿¡¼­ Ã³¸®ÇÕ´Ï´Ù.
+// note <Dohwa> ì£¼ìš” ë Œë”ë§ ìž‘ì—…ì€ Dohwa GraphicsEngine ì—ì„œ ì²˜ë¦¬í•©ë‹ˆë‹¤.
 //
 int DohwaDevice9::SetStreamSource(UINT StreamNumber, IDohwaVertexBuffer9* pVB, UINT OffsetBytes, UINT Stride)
 {
 	if (DOHWA_INVALIED(pVB)) return DOHWA_FAIL;
 
-	// <Dohwa> 1°³ÀÇ Á¤Á¡ ¹öÆÛ¸¸ »ç¿ëÇÕ´Ï´Ù. 
-	// ±×·¡ÇÈ¿£Áø¿¡ ¼³Á¤ : ¹ÙÀÎµù Binding 
-	m_pGraphics->SetVertexBuffer(pVB, Stride);	//¡Ú
+	// <Dohwa> 1ê°œì˜ ì •ì  ë²„í¼ë§Œ ì‚¬ìš©í•©ë‹ˆë‹¤. 
+	// ê·¸ëž˜í”½ì—”ì§„ì— ì„¤ì • : ë°”ì¸ë”© Binding 
+	m_pGraphics->SetVertexBuffer(pVB, Stride);	//â˜…
 
 
-	// ÀÌÇÏ »ý·«.. <Yena> ¹ÌÁö¿ø
+	// ì´í•˜ ìƒëžµ.. <Yena> ë¯¸ì§€ì›
 	// ... = StreamNumber
 	// ... = OffsetBytes
 
@@ -477,15 +477,15 @@ int DohwaDevice9::SetStreamSource(UINT StreamNumber, IDohwaVertexBuffer9* pVB, U
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// Á¤Á¡ ±Ô°ÝÀ» ¼³Á¤ÇÕ´Ï´Ù. 
+// ì •ì  ê·œê²©ì„ ì„¤ì •í•©ë‹ˆë‹¤. 
 // 
-// note ·»´õ¸µ½Ã ÀåÄ¡¿¡ ¼³Á¤µÈ Á¤Á¡¹öÆÛ ³» Á¤Á¡°ú µ¿ÀÏ ±Ô°ÝÀ» ¸í½ÃÇØ¾ß ÇÕ´Ï´Ù.
-//		±×·¸Áö ¾Ê´Ù¸é Á¤»óÀûÀÎ ·»´õ¸µ °á°ú¸¦ ±â´ëÇÒ ¼ö ¾ø½À´Ï´Ù.
+// note ë Œë”ë§ì‹œ ìž¥ì¹˜ì— ì„¤ì •ëœ ì •ì ë²„í¼ ë‚´ ì •ì ê³¼ ë™ì¼ ê·œê²©ì„ ëª…ì‹œí•´ì•¼ í•©ë‹ˆë‹¤.
+//		ê·¸ë ‡ì§€ ì•Šë‹¤ë©´ ì •ìƒì ì¸ ë Œë”ë§ ê²°ê³¼ë¥¼ ê¸°ëŒ€í•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤.
 // 
 //
 int DohwaDevice9::SetFVF(DWORD fvf)
 {
-	m_pGraphics->SetFVF(fvf);	//¡Ú
+	m_pGraphics->SetFVF(fvf);	//â˜…
 
 	return DOHWA_OK;
 }
@@ -495,16 +495,16 @@ int DohwaDevice9::SetFVF(DWORD fvf)
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// ·»´õ¸µ ÀÛ¾÷À» ½ÃÀÛÇÕ´Ï´Ù.  
+// ë Œë”ë§ ìž‘ì—…ì„ ì‹œìž‘í•©ë‹ˆë‹¤.  
 // 
-// ÀÌ ¸Þ¼ÒµåÀÇ È£Ãâ ÀÌÀü¿¡ Á¤Á¡¹öÆÛ, FVF, ¸¶µð Å©±â(Stride) µî ·»´õ¸µ¿¡ ÇÊ¿äÇÑ
-// ¸ðµç Á¤º¸°¡ µð¹ÙÀÌ½º¿¡ µî·ÏµÇ¾î ÀÖ¾î¾ß ÇÕ´Ï´Ù.  
+// ì´ ë©”ì†Œë“œì˜ í˜¸ì¶œ ì´ì „ì— ì •ì ë²„í¼, FVF, ë§ˆë”” í¬ê¸°(Stride) ë“± ë Œë”ë§ì— í•„ìš”í•œ
+// ëª¨ë“  ì •ë³´ê°€ ë””ë°”ì´ìŠ¤ì— ë“±ë¡ë˜ì–´ ìžˆì–´ì•¼ í•©ë‹ˆë‹¤.  
 // 
-// PrimitiveType	·»´õ¸µ ±âÇÏ Å¸ÀÔ.
-// StartVertex		·»´õ¸µ Á¤Á¡ ½ÃÀÛ¹øÈ£ (Á¤Á¡ ¹öÆÛ ¾È)
-// PrimitiveCount	·»´õ¸µ ±âÇÏ °³¼ö.
+// PrimitiveType	ë Œë”ë§ ê¸°í•˜ íƒ€ìž….
+// StartVertex		ë Œë”ë§ ì •ì  ì‹œìž‘ë²ˆí˜¸ (ì •ì  ë²„í¼ ì•ˆ)
+// PrimitiveCount	ë Œë”ë§ ê¸°í•˜ ê°œìˆ˜.
 //
-// note <Dohwa> ÁÖ¿ä ·»´õ¸µ ÀÛ¾÷Àº Dohwaw GraphicsEngine ¿¡¼­ Ã³¸®ÇÕ´Ï´Ù.
+// note <Dohwa> ì£¼ìš” ë Œë”ë§ ìž‘ì—…ì€ Dohwaw GraphicsEngine ì—ì„œ ì²˜ë¦¬í•©ë‹ˆë‹¤.
 //
 //
 int DohwaDevice9::DrawPrimitive(DOHWAPRIMITIVETYPE PrimitiveType, UINT StartVertex, UINT PrimitiveCount)
@@ -513,32 +513,32 @@ int DohwaDevice9::DrawPrimitive(DOHWAPRIMITIVETYPE PrimitiveType, UINT StartVert
 	if (DOHWA_INVALIED(m_pGraphics->m_input.Stride)) return DOHWA_FAIL;
 
 	//------------------------------------------------------------
-	// ·»´õ¸µ ÁØºñ
-	// ·»´õ¸µ Àü µð¹ÙÀÌ½º¿¡ °ø±ÞµÈ °³º° µ¥ÀÌÅÍ¸¦ Àç±¸¼ºÇÏ¿©
-	// ·»´õ¸µ °¢ ´Ü°èº° ¹Ýº¹ÀûÀ¸·Î °è»êµÇ´Â »ó¼ö µ¥ÀÌÅÍ¸¦ 
-	// ¹Ì¸® °è»êÇÕ´Ï´Ù.  ÆÄÀÌÇÁ¶óÀÎÀÇ ¿¬»ê ¼Óµµ °³¼±ÀÌ ¸ñÀû.
+	// ë Œë”ë§ ì¤€ë¹„
+	// ë Œë”ë§ ì „ ë””ë°”ì´ìŠ¤ì— ê³µê¸‰ëœ ê°œë³„ ë°ì´í„°ë¥¼ ìž¬êµ¬ì„±í•˜ì—¬
+	// ë Œë”ë§ ê° ë‹¨ê³„ë³„ ë°˜ë³µì ìœ¼ë¡œ ê³„ì‚°ë˜ëŠ” ìƒìˆ˜ ë°ì´í„°ë¥¼ 
+	// ë¯¸ë¦¬ ê³„ì‚°í•©ë‹ˆë‹¤.  íŒŒì´í”„ë¼ì¸ì˜ ì—°ì‚° ì†ë„ ê°œì„ ì´ ëª©ì .
 	//------------------------------------------------------------
 	//------------------------------------------------------------
-	// ±×·¡ÇÈ ¿£Áø Á¤º¸ ±¸¼º
+	// ê·¸ëž˜í”½ ì—”ì§„ ì •ë³´ êµ¬ì„±
 	//------------------------------------------------------------ 
 	m_pGraphics->PreDraw(PrimitiveType, StartVertex, PrimitiveCount);
 
 
 	//------------------------------------------------------------
-	// ·»´õ¸µ ½ÃÀÛ
-	// °¢ ·»´õ¸µ ÆÄÀÌÇÁ¶óÀÎ ´Ü°èº° ÀûÀýÇÑ ¿¬»êÀÌ ¼öÇàµÇ¸ç
-	// ±× °á°ú¸¦ ´ÙÀ½ ÆÄÀÌÇÁ¶óÀÎÀ¸·Î °ø±ÞÇÕ´Ï´Ù.¡Ú
-	// Yena ´Â °¢ ±â´ÉÀ» °¡´ÉÇÑ »ó¼¼ÇÏ°Ô ±¸ÇöÇÏ°Ú½À´Ï´Ù.
+	// ë Œë”ë§ ì‹œìž‘
+	// ê° ë Œë”ë§ íŒŒì´í”„ë¼ì¸ ë‹¨ê³„ë³„ ì ì ˆí•œ ì—°ì‚°ì´ ìˆ˜í–‰ë˜ë©°
+	// ê·¸ ê²°ê³¼ë¥¼ ë‹¤ìŒ íŒŒì´í”„ë¼ì¸ìœ¼ë¡œ ê³µê¸‰í•©ë‹ˆë‹¤.â˜…
+	// Yena ëŠ” ê° ê¸°ëŠ¥ì„ ê°€ëŠ¥í•œ ìƒì„¸í•˜ê²Œ êµ¬í˜„í•˜ê² ìŠµë‹ˆë‹¤.
 	// 
-	// °¢ º¯È¯¿¡ ÇÊ¿äÇÑ µ¥ÀÌÅÍ´Â DrawPrimitive ÇÔ¼ö°¡ È£ÃâµÇ±â Àü¿¡
-	// Device ¿¡ °ø±ÞµÇ¾î¾ß ÇÕ´Ï´Ù. 
+	// ê° ë³€í™˜ì— í•„ìš”í•œ ë°ì´í„°ëŠ” DrawPrimitive í•¨ìˆ˜ê°€ í˜¸ì¶œë˜ê¸° ì „ì—
+	// Device ì— ê³µê¸‰ë˜ì–´ì•¼ í•©ë‹ˆë‹¤. 
 	//------------------------------------------------------------
-	m_pGraphics->Draw(); //¡Ú
+	m_pGraphics->Draw(); //â˜…
 
 
 	//------------------------------------------------------------
-	// ·»´õ¸µ Á¾·á - ÆÄÀÌÇÁ¶óÀÎ Á¾·á ÈÄÃ³¸® 
-	// ÀÓ½Ã ¹öÆÛ ÇØÁ¦, µð¹ö±ë Á¤º¸ Á¤¸® µî...
+	// ë Œë”ë§ ì¢…ë£Œ - íŒŒì´í”„ë¼ì¸ ì¢…ë£Œ í›„ì²˜ë¦¬ 
+	// ìž„ì‹œ ë²„í¼ í•´ì œ, ë””ë²„ê¹… ì •ë³´ ì •ë¦¬ ë“±...
 	//------------------------------------------------------------
 	m_pGraphics->PostDraw();
 
@@ -551,7 +551,7 @@ int DohwaDevice9::DrawPrimitive(DOHWAPRIMITIVETYPE PrimitiveType, UINT StartVert
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-//! ·»´õ¸µ »óÅÂ Á¶Àý.
+//! ë Œë”ë§ ìƒíƒœ ì¡°ì ˆ.
 //
 int DohwaDevice9::SetRenderState(DOHWARENDERSTATETYPE state, DWORD value)
 {
@@ -563,7 +563,7 @@ int DohwaDevice9::SetRenderState(DOHWARENDERSTATETYPE state, DWORD value)
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// ·»´õ¸µ »óÅÂ ¾ò±â   
+// ë Œë”ë§ ìƒíƒœ ì–»ê¸°   
 //
 int DohwaDevice9::GetRenderState(DOHWARENDERSTATETYPE state, DWORD* value)
 {
@@ -574,9 +574,9 @@ int DohwaDevice9::GetRenderState(DOHWARENDERSTATETYPE state, DWORD* value)
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// º¯È¯ Çà·Ä ¼³Á¤
+// ë³€í™˜ í–‰ë ¬ ì„¤ì •
 //
-int DohwaDevice9::SetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* m) //¡Ú
+int DohwaDevice9::SetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* m) //â˜…
 {
 	m_pGraphics->SetTransform(ts, m);
 	//m_mTFM[ts] = *m;
@@ -587,9 +587,9 @@ int DohwaDevice9::SetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* m) //¡Ú
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-// º¯È¯ Çà·Ä ¾ò±â
+// ë³€í™˜ í–‰ë ¬ ì–»ê¸°
 //
-int DohwaDevice9::GetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* m) // ¡Ú 
+int DohwaDevice9::GetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* m) // â˜… 
 {
 	m_pGraphics->GetTransform(ts, m);
 	//*m = m_mTFM[ts];
@@ -601,7 +601,7 @@ int DohwaDevice9::GetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* m) // ¡
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// DohwaDevice9 ÂüÁ¶ °ü·Ã ¸Þ¼Òµå
+// DohwaDevice9 ì°¸ì¡° ê´€ë ¨ ë©”ì†Œë“œ
 // 
 ULONG DohwaDevice9::AddRef(void)
 {

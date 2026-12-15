@@ -1,4 +1,4 @@
-#include "FPGizmoNormalLineComponent.h"
+ï»¿#include "FPGizmoNormalLineComponent.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include "FPMeshNormalRenderProxyList.h"
@@ -9,7 +9,7 @@ void FPGizmoNormalLineComponent::RegistNormalRenderList()
 	FPMeshNormalRenderProxyList* NormalRenderList = static_cast<FPMeshNormalRenderProxyList*>(FPGameInstance::Get().GetNormalRenderList());
 	RenderItem = NormalRenderList->RegistRenderList();
 
-	if (RenderItem == nullptr) { std::cout << "[GizmoNormalLineComponent] : µî·Ï ¹ÞÀº ·»´õ ¾ÆÀÌÅÛÀÌ ¾ø½À´Ï´Ù." << "\n"; return; }
+	if (RenderItem == nullptr) { std::cout << "[GizmoNormalLineComponent] : ë“±ë¡ ë°›ì€ ë Œë” ì•„ì´í…œì´ ì—†ìŠµë‹ˆë‹¤." << "\n"; return; }
 
 	RenderItem->Active = &(this->isActive);
 	RenderItem->MeshPath = &(MeshPath);

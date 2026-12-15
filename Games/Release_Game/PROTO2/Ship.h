@@ -5,6 +5,9 @@
 #include "ForestPearlEngine/FTransform.h"
 #include "KMCannon/ShipBuoyancy.h"
 #include "KMCannon/ShipWeapons.h"
+#include "KMCannon/PlayerAim.h"
+#include "KMCannon/CameraShake.h"
+#include "KMCannon/SequenceFire.h"
 #include "KMCannon/KMGameState.h"
 #include <vector>
 
@@ -32,7 +35,7 @@ class Ship : public FPPawn
 {
 private:
 	// 부력 컴포넌트
-	ShipBuoyancy Buoyancy{this};
+	ShipBuoyancy Buoyancy{ this };
 
 	FTransform InitialShipTransform;	// 처음 배 위치·회전·크기
 	FTransform InitialArmTransform;		// 처음 스프링암 상대 위치·회전·크기
@@ -47,7 +50,7 @@ private:
 	float CameraFollowYaw = 0.0f;	// 카메라가 지금 따라와 있는 배 요 (도)
 	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
 	void StopFollowShipYaw();		// ← → 회전 : 남은 따라가기를 화살표 회전량으로 넘기고 멈춤 (화면은 그대로)
-	bool bRecentering = false;		// S 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (← → 로 취소)
+	bool bRecentering = false;		// Z 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (← → 로 취소)
 	void RecenterCamera(float DeltaTime);
 
 	// ← → 누르는 동안 모델 롤 (놓으면 서서히 0)
@@ -89,9 +92,9 @@ public:
 	void UpdateCameraSave();				// 오른Shift + C : 지금 카메라를 마지막 V+숫자 자리에 덮어쓰고 Camera.json 저장
 
 	// ← → 배 회전
-	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)
+	float ShipTurnSpeed = 15.0f;			// 배 요 회전 속도 (도/초)
 	float CameraFollowRate = 2.0f;			// 카메라가 배 정면으로 따라오는 빠르기 (클수록 빨리. 1/초)
-	float CameraRecenterRate = 10.0f;		// S : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
+	float CameraRecenterRate = 10.0f;		// Z : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
 	float ShipRollMax = 8.0f;				// ← → 누르는 동안 기우는 각도 (도). 반대로 기울면 부호 바꾸기
 	float ShipRollRate = 2.0f;				// 기울고 · 원복하는 빠르기 (1/초). 작을수록 묵직
 	float ShipPitchMax = 1.0f;				// W 누르는 동안 앞머리 드는 각도 (도).
@@ -125,7 +128,7 @@ public:
 	void AddArmLength(float Delta);		// 길이를 더하고 Min ~ Max 로 자름
 	void AdjustPivot(float DeltaTime);	// 왼Ctrl + QWEASD 로 회전 중심 이동
 
-	// 카메라 모드 (Tab 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
+	// 카메라 모드 (오른Shift + T 전환 : 화살표 회전 방향만 바뀌고 위치는 그대로)
 	ECameraMode CameraMode = ECameraMode::FirstPerson;
 	float CameraTurnSign[2] = { 1.0f, -1.0f };	// 화살표 회전 방향 : 3인칭 +1 / 1인칭 -1 (yaw · pitch 둘 다)
 	void ToggleCameraMode(FInputValue Value);
@@ -146,6 +149,7 @@ public:
 	void ApplyCameraPreset(int Index);	// Index 번째 위치로 (0 = V+1)
 	void ApplyCamera(const FCameraPreset& P);
 	FPVector3 GetLookTarget() const;	// 카메라가 보는 쪽 먼 점 (Space 사격 목표)
+	FPVector3 GetCameraLocation() const;	// 카메라 월드 위치 (화면 중심 시선의 시작점)
 	FCameraPreset GetCamera() const;	// 지금 카메라 (길이 · 회전 중심 · 스프링암 회전)
 	FPVector3 GetArmWorldRotation() const;	// 스프링암 실제(월드) 회전 (GetComponentRotation)
 	void BlendCamera(const FCameraPreset& From, int To, float t);	// 컷씬 : From → To 번 위치 사이 t (0 ~ 1)
@@ -158,5 +162,12 @@ public:
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지
+	PlayerAim Aim;							// 발사 모드 (Tab 순환, Q 누르는 동안 화면 중심)
 	void CannonInput(FInputValue Value);	// 숫자 키 → KMGameMode::OnKey (P+숫자 · Enter) → V+숫자 = 카메라 위치 → 쏠 수 있는 상태면 Input_KMCannon::OnKeyDown(Weapons)
+
+	// 카메라 흔들림 · 피격 표시
+	SequenceFire Volley;					// 혼합 모드 Space : 순차 발사 (뱃머리부터 하나씩)
+	bool bVolleySound = false;				// 순차 발사 소리 재생 중 (다 쏘면 줄여서 끔)
+	CameraShake Shake;						// 쏠 때 · 맞을 때 카메라 흔들림
+	void OnHitBy(const FPVector3& FromDir);	// 적 포탄에 맞음 (CannonBall) : 흔들림
 };

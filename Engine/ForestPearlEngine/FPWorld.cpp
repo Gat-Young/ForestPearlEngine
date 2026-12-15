@@ -1,9 +1,10 @@
-#include "FPWorld.h"
+﻿#include "FPWorld.h"
 #include "FPAssetManager.h"
 #include "FPAGameMode.h"
 #include "Object/Actor.h"
 #include "FPGameTimer.h"
 #include <iostream>
+#include <algorithm>
 
 FPWorld::FPWorld() = default;
 
@@ -31,7 +32,10 @@ void FPWorld::Tick()
 {
 	GameMode->Tick();
 
-	for (FPActor* actor : GameActorList)
+	//Actor가 자신의 Tick 도중 스스로를 제거(DestroyActor)하는 경우에도 안전하게 순회하기 위해 복사본을 사용
+	std::vector<FPActor*> GameActorListSnapshot = GameActorList;
+
+	for (FPActor* actor : GameActorListSnapshot)
 	{
 		actor->Tick();
 	}
@@ -61,6 +65,9 @@ void FPWorld::UnLoadData()
 	{
 		delete(actor);
 	}
+
+	//중복 해제를 방지하기 위해 비워둠
+	GameActorList.clear();
 }
 
 void FPWorld::Finalize()
@@ -69,8 +76,8 @@ void FPWorld::Finalize()
 }
 
 
-//json Level Data�� �о�� Actor List�� �ʱ�ȭ
-//GameMode�� ����
+//json Level Data를 읽어와 Actor List를 초기화
+//GameMode를 생성
 void FPWorld::OpenLevel(std::string LevelName)
 {
 	FPGameInstance* GameInstance = static_cast<FPGameInstance*>(GetOuter());
@@ -79,14 +86,14 @@ void FPWorld::OpenLevel(std::string LevelName)
 
 	FPGameProjectClassRegistry* ClassRegistry = static_cast<FPGameProjectClassRegistry*>(GameInstance->GetClassRegister());
 
-	//GameMode ����
+	//GameMode 생성
 	std::string GameModeName = AssetManager->GetGameModeData(LevelName);
-	if (!ClassRegistry->HasFactory(GameModeName)) { std::cout << GameModeName << "�� Class�� �������� ����" << "\n"; return; }
+	if (!ClassRegistry->HasFactory(GameModeName)) { std::cout << GameModeName << "의 Class가 존재하지 않음" << "\n"; return; }
 	FPAGameMode* CreateGameMode = CreateClassInstnce<FPAGameMode>(GameModeName);
 	CreateGameMode->SetOuter(this);
 	GameMode.reset(CreateGameMode);
 
-	//Level Data�� �������� ActorList �ʱ�ȭ
+	//Level Data를 바탕으로 ActorList 초기화
 	std::vector<FPActorData>& ActorData = AssetManager->GetLevelData(LevelName);
 
 	for (FPActorData& Data : ActorData)
@@ -146,4 +153,19 @@ FPAGameMode* FPWorld::GetAuthGameMode()
 std::vector<FPActor*>& FPWorld::GetGameActorList()
 {
 	return GameActorList;
+}
+
+void FPWorld::DestroyActor(FPActor* Actor)
+{
+	if (Actor == nullptr) { return; }
+
+	auto it = std::find(GameActorList.begin(), GameActorList.end(), Actor);
+
+	if (it != GameActorList.end())
+	{
+		GameActorList.erase(it);
+	}
+
+	//Actor 자신의 Tick 호출 스택 안에서 호출되어도 안전함 (Tick()은 GameActorList의 복사본을 순회하기 때문)
+	delete Actor;
 }

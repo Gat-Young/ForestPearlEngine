@@ -13,7 +13,7 @@ class Ship;
 //    마우스 이동            : 카메라 회전      (IA_MouseLook        → Ship::CameraMouseLook)
 //    ;                      : 마우스 회전 = 항상 ↔ 오른쪽 버튼 누른 채만 (IA_ToggleMouseLookButton)
 //    마우스 휠              : 카메라 거리     (IA_ZoomCamera       → Ship::CameraZoom)
-//    Tab                    : 3인칭 ↔ 1인칭 (모드만, 위치 그대로)   (IA_ToggleCameraMode → Ship::ToggleCameraMode)
+//    오른Shift + T          : 3인칭 ↔ 1인칭 (모드만, 위치 그대로)   (IA_ToggleCameraMode → Ship::ToggleCameraMode)
 //    V 누른 채 1 ~ 6        : 지금 모드의 카메라 위치   (숫자 키는 대포 액션에 묶여 있어 Ship::CannonInput 에서 나눔)
 //    F9                     : 배·카메라 처음 상태 (IA_ResetView    → Ship::ResetView)
 //

@@ -1,0 +1,5 @@
+{
+    "Name": "DefaultDecalVertexShader",
+    "Path": "DefaultDecalVertexShader.vso",
+    "InputLayout": "Default"
+}

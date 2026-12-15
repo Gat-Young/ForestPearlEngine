@@ -1,10 +1,5 @@
 #include "BloomCommon.hlsli"
 
-cbuffer BloomStep : register(b0)
-{
-    float2 StepUV;
-};
-
 // Match the first four outputs of DefaultQuad2DVertexShader.
 float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0,
                float4 posv : TEXCOORD1, float2 uv : TEXCOORD0) : SV_TARGET
@@ -14,7 +9,7 @@ float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0,
     [unroll]
     for (int i = 1; i <= 4; ++i)
     {
-        float2 offset = StepUV * BlurScale * i;
+        float2 offset = StepUV * i;
         sum += weights[i] * (Source.SampleLevel(LinearClamp, uv + offset, 0).rgb
                            + Source.SampleLevel(LinearClamp, uv - offset, 0).rgb);
     }

@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "../../FPRHI/FPRHI.h"
 #include <memory>
 
@@ -11,7 +11,7 @@ class DOHWAVertexBuffer : public FPRHIVertexBuffer
     private:
         std::unique_ptr< DOHWAVertexBufferImpl> DOHWAVertexBufferimpl;
 
-        //DXRHIDevice¿¡¼­ VertexBuffer¿¡ Á¢±ÙÇÏ±â À§ÇØ »ç¿ë
+        //DXRHIDeviceì—ì„œ VertexBufferì— ì ‘ê·¼í•˜ê¸° ìœ„í•´ ì‚¬ìš©
         friend class DOHWARHIDevice;
 
     public :
@@ -25,10 +25,10 @@ class DOHWAVertexBuffer : public FPRHIVertexBuffer
 class DOHWARHIDevice : public FPRHIDevice
 {
 private:
-    //DOHWADeviceImpl °´Ã¼ ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ
+    //DOHWADeviceImpl ê°ì²´ ì¸í„°í˜ì´ìŠ¤ í¬ì¸í„°
     std::unique_ptr<DOHWADeviceImpl> DOHWADeviceimpl;
 
-    //DOHWARHI¿¡¼­ Device¿¡ Á¢±ÙÇÏ±â À§ÇØ »ç¿ë
+    //DOHWARHIì—ì„œ Deviceì— ì ‘ê·¼í•˜ê¸° ìœ„í•´ ì‚¬ìš©
     friend class DOHWARHI;
 
 public:
@@ -59,7 +59,7 @@ class DOHWARHI : public FPRHI
 {
 private:
     UINT DeviceVersion;
-    // DOHWA °´Ã¼ ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ.
+    // DOHWA ê°ì²´ ì¸í„°í˜ì´ìŠ¤ í¬ì¸í„°.
     std::unique_ptr<DOHWAImpl> DOHWAimpl;
 
 public:

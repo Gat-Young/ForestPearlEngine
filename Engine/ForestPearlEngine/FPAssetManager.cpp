@@ -1,4 +1,4 @@
-#include "FPAssetManager.h"
+ï»¿#include "FPAssetManager.h"
 #include <iostream>
 #include <filesystem>
 #include <set>
@@ -24,46 +24,46 @@
 void* FPAssetManager::MakePositionVertexBuffer(std::vector<struct POSITION_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), Mesh.size(), sizeof(POSITION_VERTEX));
+	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(POSITION_VERTEX));
 }
 
 void* FPAssetManager::MakeColorVertexBuffer(std::vector<struct COLOR_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), Mesh.size(), sizeof(COLOR_VERTEX));
+	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(COLOR_VERTEX));
 }
 
 void* FPAssetManager::MakeNormalVertexBuffer(std::vector<struct NORMAL_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), Mesh.size(), sizeof(NORMAL_VERTEX));
+	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(NORMAL_VERTEX));
 }
 
 void* FPAssetManager::MakeUVVertexBuffer(std::vector<struct UV_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), Mesh.size(), sizeof(UV_VERTEX));
+	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(UV_VERTEX));
 }
 
 void* FPAssetManager::MakeIndex16BitBuffer(std::vector<struct INDEX_16BIT>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), Mesh.size(), sizeof(INDEX_16BIT));
+	return RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(INDEX_16BIT));
 }
 
 void* FPAssetManager::MakeIndex32BitBuffer(std::vector<struct INDEX_32BIT>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), Mesh.size(), sizeof(INDEX_32BIT));
+	return RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(INDEX_32BIT));
 }
 
 void* FPAssetManager::MakeTangentVertexBuffer(std::vector<struct TANGENT_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), Mesh.size(), sizeof(TANGENT_VERTEX));
+	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(TANGENT_VERTEX));
 }
 
-//ÅëÇÕ Mesh Buffer Á¦ÀÛ
+//í†µí•© Mesh Buffer ì œì‘
 void FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
 {
 	void* PositionVB = MakePositionVertexBuffer(MeshData.Position_Vertices);
@@ -73,16 +73,16 @@ void FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
 	void* Index32B = MakeIndex32BitBuffer(MeshData.Index);
 	void* TangentVB = MakeTangentVertexBuffer(MeshData.Tangent_Vertices);
 
-	//¹öÆÛ »ı¼º ÈÄ Map¿¡ Á¤º¸ µî·Ï 
-	AddPositionVertexBuffer(MeshData.NodeName, PositionVB, MeshData.Position_Vertices.size() * sizeof(POSITION_VERTEX), MeshData.Position_Vertices.size(), sizeof(POSITION_VERTEX), 0);
-	AddColorVertexBuffer(MeshData.NodeName, ColorVB, MeshData.Color_Vertices.size() * sizeof(COLOR_VERTEX), MeshData.Color_Vertices.size(), sizeof(COLOR_VERTEX), 0);
-	AddNormalVertexBuffer(MeshData.NodeName, NormalVB, MeshData.Normal_Vertices.size() * sizeof(NORMAL_VERTEX), MeshData.Normal_Vertices.size(), sizeof(NORMAL_VERTEX), 0);
-	AddUVVertexBuffer(MeshData.NodeName, UVVB, MeshData.UV_Vertices.size() * sizeof(UV_VERTEX), MeshData.UV_Vertices.size(), sizeof(UV_VERTEX), 0);
-	AddIndexBuffer(MeshData.NodeName, Index32B, MeshData.Index.size() * sizeof(INDEX_32BIT), MeshData.Index.size() * 3, MeshData.Index.size(), sizeof(INDEX_32BIT), 0);
-	AddTangentVertexBuffer(MeshData.NodeName, TangentVB, MeshData.Tangent_Vertices.size() * sizeof(TANGENT_VERTEX), MeshData.Tangent_Vertices.size(), sizeof(TANGENT_VERTEX), 0);
+	//ë²„í¼ ìƒì„± í›„ Mapì— ì •ë³´ ë“±ë¡ 
+	AddPositionVertexBuffer(MeshData.NodeName, PositionVB, static_cast<unsigned long>(MeshData.Position_Vertices.size() * sizeof(POSITION_VERTEX)), static_cast<unsigned long>(MeshData.Position_Vertices.size()), sizeof(POSITION_VERTEX), 0);
+	AddColorVertexBuffer(MeshData.NodeName, ColorVB, static_cast<unsigned long>(MeshData.Color_Vertices.size() * sizeof(COLOR_VERTEX)), static_cast<unsigned long>(MeshData.Color_Vertices.size()), sizeof(COLOR_VERTEX), 0);
+	AddNormalVertexBuffer(MeshData.NodeName, NormalVB, static_cast<unsigned long>(MeshData.Normal_Vertices.size() * sizeof(NORMAL_VERTEX)), static_cast<unsigned long>(MeshData.Normal_Vertices.size()), sizeof(NORMAL_VERTEX), 0);
+	AddUVVertexBuffer(MeshData.NodeName, UVVB, static_cast<unsigned long>(MeshData.UV_Vertices.size() * sizeof(UV_VERTEX)), static_cast<unsigned long>(MeshData.UV_Vertices.size()), sizeof(UV_VERTEX), 0);
+	AddIndexBuffer(MeshData.NodeName, Index32B, static_cast<unsigned long>(MeshData.Index.size() * sizeof(INDEX_32BIT)), static_cast<unsigned long>(MeshData.Index.size() * 3), static_cast<unsigned long>(MeshData.Index.size()), sizeof(INDEX_32BIT), 0);
+	AddTangentVertexBuffer(MeshData.NodeName, TangentVB, static_cast<unsigned long>(MeshData.Tangent_Vertices.size() * sizeof(TANGENT_VERTEX)), static_cast<unsigned long>(MeshData.Tangent_Vertices.size()), sizeof(TANGENT_VERTEX), 0);
 }
 
-//Vertex Shader Á¦ÀÛ
+//Vertex Shader ì œì‘
 void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 {
 	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(VertexShaderData.Path)));
@@ -102,12 +102,18 @@ void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 		ShaderFactory::GetShaderFactory().NormalVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
 	}
 
+	//Cascade Shadow Map Layered Rendering ì „ìš© (Position Vertex Bufferë§Œ ì‚¬ìš©)
+	if (VertexShaderData.InputLayout == "ShadowPosition")
+	{
+		ShaderFactory::GetShaderFactory().ShadowVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
+	}
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	AssetManager->AddVertexShader(VertexShaderData.Name, VertexShader, VSCode, VBLayout);
 }
 
-//Pixel Shader Á¦ÀÛ
+//Pixel Shader ì œì‘
 void FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
 {
 	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(PixelShaderData.Path)));
@@ -123,12 +129,28 @@ void FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
 	AssetManager->AddPixelShader(PixelShaderData.Name, PixelShader, PSCode);
 }
 
-//¸ğµç Asset Data °´Ã¼¸¦ »ı¼º
+//Geometry Shader ì œì‘ (Visual Studioì—ì„œ ë¯¸ë¦¬ ì»´íŒŒì¼ëœ ëª©ì  íŒŒì¼ì„ ë¡œë“œ. Cascade Countë³„ VariantëŠ” Nameìœ¼ë¡œ êµ¬ë¶„ëœ ë³„ë„ Asset)
+void FPAssetManager::MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo)
+{
+	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(GeometryShaderInfo.Path)));
+	if (GeometryShaderInfo.Owner == AssetOwner::Engine) FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetEngineAssetShaderPath(GeometryShaderInfo.Path)));
+
+	void* GeometryShader = nullptr;
+	void* GSCode = nullptr;
+
+	ShaderFactory::GetShaderFactory().GeometryShaderLoad(FilePath.c_str(), &GeometryShader, &GSCode);
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	AssetManager->AddGeometryShader(GeometryShaderInfo.Name, GeometryShader, GSCode);
+}
+
+//ëª¨ë“  Asset Data ê°ì²´ë¥¼ ìƒì„±
 void FPAssetManager::AllAssetDataCreate()
 {
 	unsigned int profileID1 = FPSystemTimer::Get().StartProfileTimer();
 
-	//BuiltIn Mesh Buffer »ı¼º
+	//BuiltIn Mesh Buffer ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedBuiltInMesh)
 	{
 		MakeMeshBuffer(Asset);
@@ -138,7 +160,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID2 = FPSystemTimer::Get().StartProfileTimer();
 
-	//BuiltIn Vertex Shader »ı¼º
+	//BuiltIn Vertex Shader ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedBuiltInVertexShaderData)
 	{
 		MakeVertexShader(Asset);
@@ -148,7 +170,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID3 = FPSystemTimer::Get().StartProfileTimer();
 
-	//BuiltIn Pixel Shader »ı¼º
+	//BuiltIn Pixel Shader ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedBuiltInPixelShaderData)
 	{
 		MakePixelShader(Asset);
@@ -158,7 +180,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID4 = FPSystemTimer::Get().StartProfileTimer();
 
-	//BuiltIn Render Target »ı¼º
+	//BuiltIn Render Target ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedBuiltInRenderTargetTexture2DData)
 	{
 		MakeBuiltInRenderTarget(Asset);
@@ -168,7 +190,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID5 = FPSystemTimer::Get().StartProfileTimer();
 
-	//BuiltIn DepthStencil »ı¼º
+	//BuiltIn DepthStencil ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedBuiltInDepthStencilData)
 	{
 		MakeBuiltInDepthStencil(Asset);
@@ -179,7 +201,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID6 = FPSystemTimer::Get().StartProfileTimer();
 
-	//Texture »ı¼º
+	//Texture ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedTextureData)
 	{
 		MakeTexture(Asset);
@@ -189,7 +211,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID7 = FPSystemTimer::Get().StartProfileTimer();
 
-	//Texture Array »ı¼º
+	//Texture Array ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedTextureArrayData)
 	{
 		MakeTextureArray(Asset);
@@ -199,7 +221,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID8 = FPSystemTimer::Get().StartProfileTimer();
 
-	//RenderTarget »ı¼º
+	//RenderTarget ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedRenderTargetTexture2DData)
 	{
 		MakeRenderTarget(Asset);
@@ -209,7 +231,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID9 = FPSystemTimer::Get().StartProfileTimer();
 
-	//DepthStencil »ı¼º
+	//DepthStencil ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedDepthStencilData)
 	{
 		MakeDepthStencil(Asset);
@@ -219,7 +241,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID10 = FPSystemTimer::Get().StartProfileTimer();
 
-	//DepthStencil Array »ı¼º
+	//DepthStencil Array ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedDepthStencilArrayData)
 	{
 		MakeDepthStencilArray(Asset);
@@ -230,7 +252,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID11 = FPSystemTimer::Get().StartProfileTimer();
 
-	//DepthStencilState »ı¼º
+	//DepthStencilState ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedDepthStencilStateData)
 	{
 		MakeDepthStencilState(Asset);
@@ -240,7 +262,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID12 = FPSystemTimer::Get().StartProfileTimer();
 
-	//BlendState »ı¼º
+	//BlendState ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedBlendStateData)
 	{
 		MakeBlendState(Asset);
@@ -282,7 +304,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID16 = FPSystemTimer::Get().StartProfileTimer();
 
-	//Mesh Buffer »ı¼º
+	//Mesh Buffer ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedMeshData)
 	{
 		MakeMeshBuffer(Asset);
@@ -293,7 +315,7 @@ void FPAssetManager::AllAssetDataCreate()
 
 	unsigned int profileID17 = FPSystemTimer::Get().StartProfileTimer();
 
-	//Vertex Buffer »ı¼º
+	//Vertex Buffer ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedVertexShaderData)
 	{
 		MakeVertexShader(Asset);
@@ -305,7 +327,7 @@ void FPAssetManager::AllAssetDataCreate()
 	unsigned int profileID18 = FPSystemTimer::Get().StartProfileTimer();
 
 
-	//Pixel Buffer »ı¼º
+	//Pixel Buffer ìƒì„±
 	for (auto& [AssetName, Asset] : LoadedPixelShaderData)
 	{
 		MakePixelShader(Asset);
@@ -313,9 +335,19 @@ void FPAssetManager::AllAssetDataCreate()
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakePixelShader() : ", profileID18);
 
+	unsigned int profileID18_1 = FPSystemTimer::Get().StartProfileTimer();
+
+	//Geometry Shader ìƒì„± (Cascade Shadow Map Layered Rendering ì „ìš©)
+	for (auto& [AssetName, Asset] : LoadedGeometryShaderInfo)
+	{
+		MakeGeometryShader(Asset);
+	}
+
+	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeGeometryShader() : ", profileID18_1);
+
 	unsigned int profileID19 = FPSystemTimer::Get().StartProfileTimer();
 
-	//Sound »ı¼º
+	//Sound ìƒì„±
 	for (auto& [AssetName, Asset] : SoundInfoData)
 	{
 		MakeSound(Asset);
@@ -332,7 +364,7 @@ void FPAssetManager::MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, con
 {
 	if (HasStaticMeshData(GizemoMeshPath))
 	{
-		std::cout << "ÀÌ¹Ì Á¸Àç ÇÏ´Â ¸Ş½Ã µ¥ÀÌÅÍ ÀÔ´Ï´Ù!" << "\n";
+		std::cout << "ì´ë¯¸ ì¡´ì¬ í•˜ëŠ” ë©”ì‹œ ë°ì´í„° ì…ë‹ˆë‹¤!" << "\n";
 		return;
 	}
 
@@ -340,7 +372,7 @@ void FPAssetManager::MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, con
 	MeshData.Name = GizemoMeshPath;
 	MeshData.NodeName = GizemoMeshPath;
 
-	//Gizmo°¡ ÇÊ¿äÇÑ Á¤º¸¸¸ ¸ğ¾Æ¼­ Vertex Buffer¸¦ »ı¼º
+	//Gizmoê°€ í•„ìš”í•œ ì •ë³´ë§Œ ëª¨ì•„ì„œ Vertex Bufferë¥¼ ìƒì„±
 	std::vector<POSITION_VERTEX> PositionVertex;
 	std::vector<COLOR_VERTEX> ColorVertex;
 
@@ -353,7 +385,7 @@ void FPAssetManager::MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, con
 	MeshData.Position_Vertices = PositionVertex;
 	MeshData.Color_Vertices = ColorVertex;
 
-	//Gizmo Mesh Á¤º¸¸¦ ÀúÀå
+	//Gizmo Mesh ì •ë³´ë¥¼ ì €ì¥
 	AddMeshData(GizemoMeshPath, MeshData);
 	MakeMeshBuffer(MeshData);
 }
@@ -362,17 +394,23 @@ void FPAssetManager::MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, con
 //
 // Mesh
 //
-void FPAssetManager::AddMeshData(std::string ModelNodeName, FPMeshData& MeshData)
+void FPAssetManager::AddMeshData(const std::string& ModelNodeName, FPMeshData& MeshData)
 {
 	LoadedMeshData[ModelNodeName] = MeshData;
 }
 
-FPMeshData& FPAssetManager::GetMeshData(std::string FbxPath)
+FPMeshData& FPAssetManager::GetMeshData(const std::string& FbxPath)
 {
+	auto Iter = LoadedMeshData.find(FbxPath);
+	if (Iter != LoadedMeshData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedMeshData[FbxPath];
 }
 
-bool FPAssetManager::HasMeshData(std::string ModelNodeName)
+bool FPAssetManager::HasMeshData(const std::string& ModelNodeName)
 {
 	if (LoadedMeshData.count(ModelNodeName) <= 0)
 	{
@@ -385,17 +423,23 @@ bool FPAssetManager::HasMeshData(std::string ModelNodeName)
 //
 // Ocean Mesh
 //
-void FPAssetManager::AddOceanMeshData(std::string MeshName, FPMeshData& MeshData)
+void FPAssetManager::AddOceanMeshData(const std::string& MeshName, FPMeshData& MeshData)
 {
 	LoadedOceanMeshData[MeshName] = MeshData;
 }
 
-FPMeshData& FPAssetManager::GetOceanMeshData(std::string MeshName)
+FPMeshData& FPAssetManager::GetOceanMeshData(const std::string& MeshName)
 {
+	auto Iter = LoadedOceanMeshData.find(MeshName);
+	if (Iter != LoadedOceanMeshData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedOceanMeshData[MeshName];
 }
 
-bool FPAssetManager::HasOceanMeshData(std::string MeshName)
+bool FPAssetManager::HasOceanMeshData(const std::string& MeshName)
 {
 	if (LoadedOceanMeshData.count(MeshName) <= 0)
 	{
@@ -409,7 +453,7 @@ void FPAssetManager::RemoveOceanMeshData(std::string MeshName)
 	LoadedOceanMeshData.erase(MeshName);
 }
 
-//FPGizmoComponentÀÇ MakeVertexBuffer°¡ MakeGizmoVertexBuffer¸¦ È£ÃâÇÏ´Â °Í°ú µ¿ÀÏÇÑ ÆĞÅÏ
+//FPGizmoComponentì˜ MakeVertexBufferê°€ MakeGizmoVertexBufferë¥¼ í˜¸ì¶œí•˜ëŠ” ê²ƒê³¼ ë™ì¼í•œ íŒ¨í„´
 std::string FPAssetManager::MakeOceanMeshBuffer(FPMeshData& MeshData)
 {
 	std::string OceanMeshName = "OceanGrid_" + std::to_string(OceanMeshCount);
@@ -424,17 +468,23 @@ std::string FPAssetManager::MakeOceanMeshBuffer(FPMeshData& MeshData)
 	return OceanMeshName;
 }
 
-void FPAssetManager::AddBuiltInMeshData(std::string MeshName, FPMeshData& MeshData)
+void FPAssetManager::AddBuiltInMeshData(const std::string& MeshName, FPMeshData& MeshData)
 {
 	LoadedBuiltInMesh[MeshName] = MeshData;
 }
 
-FPMeshData& FPAssetManager::GetBuiltInMeshData(std::string MeshName)
+FPMeshData& FPAssetManager::GetBuiltInMeshData(const std::string& MeshName)
 {
+	auto Iter = LoadedBuiltInMesh.find(MeshName);
+	if (Iter != LoadedBuiltInMesh.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedBuiltInMesh[MeshName];
 }
 
-bool FPAssetManager::HasBuiltInMeshData(std::string MeshName)
+bool FPAssetManager::HasBuiltInMeshData(const std::string& MeshName)
 {
 	if (LoadedBuiltInMesh.count(MeshName) <= 0)
 	{
@@ -443,12 +493,12 @@ bool FPAssetManager::HasBuiltInMeshData(std::string MeshName)
 	return true;
 }
 
-void FPAssetManager::AddPositionVertexBuffer(std::string FbxPath, FPVertexBufferData& PositionVertexBuffer)
+void FPAssetManager::AddPositionVertexBuffer(const std::string& FbxPath, FPVertexBufferData& PositionVertexBuffer)
 {
 	MeshPositionVertexBuffer[FbxPath] = PositionVertexBuffer;
 }
 
-void FPAssetManager::AddPositionVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
+void FPAssetManager::AddPositionVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
 {
 	FPVertexBufferData VBData;
 	VBData.VertexBuffer = VertexBuffer;
@@ -460,7 +510,7 @@ void FPAssetManager::AddPositionVertexBuffer(std::string FbxPath, void* VertexBu
 	MeshPositionVertexBuffer[FbxPath] = VBData;
 }
 
-bool FPAssetManager::HasPositionBuffer(std::string MeshPath)
+bool FPAssetManager::HasPositionBuffer(const std::string& MeshPath)
 {
 	if (MeshPositionVertexBuffer.count(MeshPath) <= 0)
 	{
@@ -469,24 +519,30 @@ bool FPAssetManager::HasPositionBuffer(std::string MeshPath)
 	return true;
 }
 
-FPVertexBufferData FPAssetManager::GetPositionVertexBuffer(std::string MeshPath)
+FPVertexBufferData FPAssetManager::GetPositionVertexBuffer(const std::string& MeshPath)
 {
 	if (!HasPositionBuffer(MeshPath))
 	{
-		std::cout << MeshPath << "ÀÇ VB Position µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << MeshPath << "ì˜ VB Position ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
+	}
+
+	auto Iter = MeshPositionVertexBuffer.find(MeshPath);
+	if (Iter != MeshPositionVertexBuffer.end())
+	{
+		return Iter->second;
 	}
 
 	return MeshPositionVertexBuffer[MeshPath];
 }
 
-void FPAssetManager::AddColorVertexBuffer(std::string FbxPath, FPVertexBufferData& ColorVertexBuffer)
+void FPAssetManager::AddColorVertexBuffer(const std::string& FbxPath, FPVertexBufferData& ColorVertexBuffer)
 {
 	MeshColorVertexBuffer[FbxPath] = ColorVertexBuffer;
 }
 
-void FPAssetManager::AddColorVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
+void FPAssetManager::AddColorVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
 {
 	FPVertexBufferData VBData;
 	VBData.VertexBuffer = VertexBuffer;
@@ -498,7 +554,7 @@ void FPAssetManager::AddColorVertexBuffer(std::string FbxPath, void* VertexBuffe
 	MeshColorVertexBuffer[FbxPath] = VBData;
 }
 
-bool FPAssetManager::HasColorBuffer(std::string MeshPath)
+bool FPAssetManager::HasColorBuffer(const std::string& MeshPath)
 {
 	if (MeshColorVertexBuffer.count(MeshPath) <= 0)
 	{
@@ -507,24 +563,30 @@ bool FPAssetManager::HasColorBuffer(std::string MeshPath)
 	return true;
 }
 
-FPVertexBufferData FPAssetManager::GetColorVertexBuffer(std::string MeshPath)
+FPVertexBufferData FPAssetManager::GetColorVertexBuffer(const std::string& MeshPath)
 {
 	if (!HasColorBuffer(MeshPath))
 	{
-		std::cout << MeshPath << "ÀÇ VB Color µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << MeshPath << "ì˜ VB Color ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
+	}
+
+	auto Iter = MeshColorVertexBuffer.find(MeshPath);
+	if (Iter != MeshColorVertexBuffer.end())
+	{
+		return Iter->second;
 	}
 
 	return MeshColorVertexBuffer[MeshPath];
 }
 
-void FPAssetManager::AddNormalVertexBuffer(std::string FbxPath, FPVertexBufferData& NormalVertexBuffer)
+void FPAssetManager::AddNormalVertexBuffer(const std::string& FbxPath, FPVertexBufferData& NormalVertexBuffer)
 {
 	MeshNormalVertexBuffer[FbxPath] = NormalVertexBuffer;
 }
 
-void FPAssetManager::AddNormalVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
+void FPAssetManager::AddNormalVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
 {
 	FPVertexBufferData VBData;
 	VBData.VertexBuffer = VertexBuffer;
@@ -536,7 +598,7 @@ void FPAssetManager::AddNormalVertexBuffer(std::string FbxPath, void* VertexBuff
 	MeshNormalVertexBuffer[FbxPath] = VBData;
 }
 
-bool FPAssetManager::HasNormalBuffer(std::string MeshPath)
+bool FPAssetManager::HasNormalBuffer(const std::string& MeshPath)
 {
 	if (MeshNormalVertexBuffer.count(MeshPath) <= 0)
 	{
@@ -545,24 +607,30 @@ bool FPAssetManager::HasNormalBuffer(std::string MeshPath)
 	return true;
 }
 
-FPVertexBufferData FPAssetManager::GetNormalVertexBuffer(std::string MeshPath)
+FPVertexBufferData FPAssetManager::GetNormalVertexBuffer(const std::string& MeshPath)
 {
 	if (!HasNormalBuffer(MeshPath))
 	{
-		std::cout << MeshPath << "ÀÇ VB Normal µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << MeshPath << "ì˜ VB Normal ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
+	}
+
+	auto Iter = MeshNormalVertexBuffer.find(MeshPath);
+	if (Iter != MeshNormalVertexBuffer.end())
+	{
+		return Iter->second;
 	}
 
 	return MeshNormalVertexBuffer[MeshPath];
 }
 
-void FPAssetManager::AddUVVertexBuffer(std::string FbxPath, FPVertexBufferData& UVVertexBuffer)
+void FPAssetManager::AddUVVertexBuffer(const std::string& FbxPath, FPVertexBufferData& UVVertexBuffer)
 {
 	MeshUVVertexBuffer[FbxPath] = UVVertexBuffer;
 }
 
-void FPAssetManager::AddUVVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
+void FPAssetManager::AddUVVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
 {
 	FPVertexBufferData VBData;
 	VBData.VertexBuffer = VertexBuffer;
@@ -574,7 +642,7 @@ void FPAssetManager::AddUVVertexBuffer(std::string FbxPath, void* VertexBuffer, 
 	MeshUVVertexBuffer[FbxPath] = VBData;
 }
 
-bool FPAssetManager::HasUVBuffer(std::string MeshPath)
+bool FPAssetManager::HasUVBuffer(const std::string& MeshPath)
 {
 	if (MeshUVVertexBuffer.count(MeshPath) <= 0)
 	{
@@ -583,24 +651,30 @@ bool FPAssetManager::HasUVBuffer(std::string MeshPath)
 	return true;
 }
 
-FPVertexBufferData FPAssetManager::GetUVVertexBuffer(std::string MeshPath)
+FPVertexBufferData FPAssetManager::GetUVVertexBuffer(const std::string& MeshPath)
 {
 	if (!HasUVBuffer(MeshPath))
 	{
-		std::cout << MeshPath << "ÀÇ VB UV µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << MeshPath << "ì˜ VB UV ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
+	}
+
+	auto Iter = MeshUVVertexBuffer.find(MeshPath);
+	if (Iter != MeshUVVertexBuffer.end())
+	{
+		return Iter->second;
 	}
 
 	return MeshUVVertexBuffer[MeshPath];
 }
 
-void FPAssetManager::AddIndexBuffer(std::string FbxPath, FPIndexBufferData& PositionVertexBuffer)
+void FPAssetManager::AddIndexBuffer(const std::string& FbxPath, FPIndexBufferData& PositionVertexBuffer)
 {
 	MeshIndexBuffer[FbxPath] = PositionVertexBuffer;
 }
 
-void FPAssetManager::AddIndexBuffer(std::string FbxPath, void* IndexBuffer, unsigned long IBSize, unsigned long IBCnt, unsigned long FaceCnt, unsigned long Stride, unsigned long Offset)
+void FPAssetManager::AddIndexBuffer(const std::string& FbxPath, void* IndexBuffer, unsigned long IBSize, unsigned long IBCnt, unsigned long FaceCnt, unsigned long Stride, unsigned long Offset)
 {
 	FPIndexBufferData IBData;
 	IBData.IndexBuffer = IndexBuffer;
@@ -613,7 +687,7 @@ void FPAssetManager::AddIndexBuffer(std::string FbxPath, void* IndexBuffer, unsi
 	MeshIndexBuffer[FbxPath] = IBData;
 }
 
-bool FPAssetManager::HasIndexBuffer(std::string MeshPath)
+bool FPAssetManager::HasIndexBuffer(const std::string& MeshPath)
 {
 	if (MeshIndexBuffer.count(MeshPath) <= 0)
 	{
@@ -622,24 +696,30 @@ bool FPAssetManager::HasIndexBuffer(std::string MeshPath)
 	return true;
 }
 
-FPIndexBufferData FPAssetManager::GetIndexBuffer(std::string MeshPath)
+FPIndexBufferData FPAssetManager::GetIndexBuffer(const std::string& MeshPath)
 {
 	if (!HasIndexBuffer(MeshPath))
 	{
-		std::cout << MeshPath << "ÀÇ IB µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << MeshPath << "ì˜ IB ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
+	}
+
+	auto Iter = MeshIndexBuffer.find(MeshPath);
+	if (Iter != MeshIndexBuffer.end())
+	{
+		return Iter->second;
 	}
 
 	return MeshIndexBuffer[MeshPath];
 }
 
-void FPAssetManager::AddTangentVertexBuffer(std::string FbxPath, FPVertexBufferData& TangentVertexBuffer)
+void FPAssetManager::AddTangentVertexBuffer(const std::string& FbxPath, FPVertexBufferData& TangentVertexBuffer)
 {
 	MeshTangentVertexBuffer[FbxPath] = TangentVertexBuffer;
 }
 
-void FPAssetManager::AddTangentVertexBuffer(std::string FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
+void FPAssetManager::AddTangentVertexBuffer(const std::string& FbxPath, void* VertexBuffer, unsigned long VBSize, unsigned long VBCnt, unsigned long Stride, unsigned long Offset)
 {
 	FPVertexBufferData VBData;
 	VBData.VertexBuffer = VertexBuffer;
@@ -651,7 +731,7 @@ void FPAssetManager::AddTangentVertexBuffer(std::string FbxPath, void* VertexBuf
 	MeshTangentVertexBuffer[FbxPath] = VBData;
 }
 
-bool FPAssetManager::HasTangentBuffer(std::string MeshPath)
+bool FPAssetManager::HasTangentBuffer(const std::string& MeshPath)
 {
 	if (MeshTangentVertexBuffer.count(MeshPath) <= 0)
 	{
@@ -660,13 +740,19 @@ bool FPAssetManager::HasTangentBuffer(std::string MeshPath)
 	return true;
 }
 
-FPVertexBufferData FPAssetManager::GetTangentVertexBuffer(std::string MeshPath)
+FPVertexBufferData FPAssetManager::GetTangentVertexBuffer(const std::string& MeshPath)
 {
 	if (!HasTangentBuffer(MeshPath))
 	{
-		std::cout << MeshPath << "ÀÇ Tangent VB µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << MeshPath << "ì˜ Tangent VB ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
+	}
+
+	auto Iter = MeshTangentVertexBuffer.find(MeshPath);
+	if (Iter != MeshTangentVertexBuffer.end())
+	{
+		return Iter->second;
 	}
 
 	return MeshTangentVertexBuffer[MeshPath];
@@ -681,7 +767,7 @@ void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
 
 	bool hasMesh = HasMeshData(StaticMeshData.NodeName);
 	
-	//NodeName ±âÁØÀ¸·Î ÀÌ¹Ì Load µÈ Àû ÀÖÀ¸¸é ³Ñ¾î°¨
+	//NodeName ê¸°ì¤€ìœ¼ë¡œ ì´ë¯¸ Load ëœ ì  ìˆìœ¼ë©´ ë„˜ì–´ê°
 	if (hasMesh)
 	{
 		return;
@@ -689,7 +775,7 @@ void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] HasMeshData() " + std::to_string(hasMesh) + " : ", Profileid);
 
-	//fbx Load ¿É¼Ç ¼³Á¤
+	//fbx Load ì˜µì…˜ ì„¤ì •
 	ufbx_load_opts Opts = {};
 	Opts.target_axes = ufbx_axes_left_handed_y_up;
 	Opts.target_unit_meters = 1.0f;
@@ -699,7 +785,7 @@ void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
 	std::string FilePath = (FPPathManager::Get().GetAssetPath("Model/" + StaticMeshData.MeshPath));
 	if (StaticMeshData.Owner == AssetOwner::Engine) FilePath = (FPPathManager::Get().GetEngineAssetPath("Model/" + StaticMeshData.MeshPath));
 
-	//Tool(FBXToStaticMeshJsonTranslator)ÀÌ NodeNameÀ» "<FbxFileStem>_<FBX ³ëµå ÀÌ¸§>" ÇüÅÂ·Î ¸¸µé¹Ç·Î, ¿©±â¼­µµ µ¿ÀÏÇÑ StemÀ» ºÙ¿©¾ß JsonÀÇ NodeName°ú ÀÏÄ¡ÇÔ
+	//Tool(FBXToStaticMeshJsonTranslator)ì´ NodeNameì„ "<FbxFileStem>_<FBX ë…¸ë“œ ì´ë¦„>" í˜•íƒœë¡œ ë§Œë“¤ë¯€ë¡œ, ì—¬ê¸°ì„œë„ ë™ì¼í•œ Stemì„ ë¶™ì—¬ì•¼ Jsonì˜ NodeNameê³¼ ì¼ì¹˜í•¨
 	const std::string FbxFileStem = std::filesystem::path(StaticMeshData.MeshPath).stem().string();
 
 	ufbx_scene* Scene = ufbx_load_file(FilePath.c_str(), &Opts, &Error);
@@ -717,17 +803,17 @@ void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
 
 		//std::cout << NodeName << "\n";
 
-		// º», Ä«¸Ş¶ó, ¶óÀÌÆ®, ºó ³ëµå µî ¸Ş½Ã°¡ ¾ø´Â ¿ä¼Ò´Â °Ç³Ê ¶Ü
+		// ë³¸, ì¹´ë©”ë¼, ë¼ì´íŠ¸, ë¹ˆ ë…¸ë“œ ë“± ë©”ì‹œê°€ ì—†ëŠ” ìš”ì†ŒëŠ” ê±´ë„ˆ ëœ€
 		if (!Node->mesh) { continue; }
 
 		const ufbx_mesh* Mesh = Node->mesh;
 
-		//¸Ş½Ã Á¤Á¡ ÃßÃâ
+		//ë©”ì‹œ ì •ì  ì¶”ì¶œ
 		FPMeshData MeshData = ConvertUfbxMesh(Mesh, Node);
 		MeshData.Name = NodeName;
 
 
-		//ConvertUfbxMesh°¡ Result.NodeNameÀ» ¿øº»(raw) ³ëµå ÀÌ¸§À¸·Î Ã¤¿öµÎ¹Ç·Î, MakeMeshBuffer°¡ ¾²´Â ÇÕ¼º NodeNameÀ¸·Î µ¤¾î¾¸
+		//ConvertUfbxMeshê°€ Result.NodeNameì„ ì›ë³¸(raw) ë…¸ë“œ ì´ë¦„ìœ¼ë¡œ ì±„ì›Œë‘ë¯€ë¡œ, MakeMeshBufferê°€ ì“°ëŠ” í•©ì„± NodeNameìœ¼ë¡œ ë®ì–´ì”€
 		MeshData.NodeName = NodeName;
 
 		AddMeshData(NodeName, MeshData);
@@ -752,7 +838,7 @@ bool FPAssetManager::CalculateTriangleTangent(const POSITION_VERTEX& P0, const P
 
 	float Deter = DeltaU1 * DeltaV2 - DeltaU2 * DeltaV1;
 
-	//ÅğÈ­ÇÑ »ï°¢Çü °Ë»ç
+	//í‡´í™”í•œ ì‚¼ê°í˜• ê²€ì‚¬
 	float UVScale = (std::max)((std::max)(std::fabs(DeltaU1), std::fabs(DeltaV1)),(std::max)(std::fabs(DeltaU2), std::fabs(DeltaV2)));
 	
 	if (UVScale < 1e-12f || std::fabs(Deter) < 1e-6f * UVScale * UVScale)
@@ -760,7 +846,7 @@ bool FPAssetManager::CalculateTriangleTangent(const POSITION_VERTEX& P0, const P
 		return false;
 	}
 
-	// Position »ï°¢Çü ÅğÈ­ °Ë»ç
+	// Position ì‚¼ê°í˜• í‡´í™” ê²€ì‚¬
 	FPVector3 Edge1{ E1.x, E1.y, E1.z };
 	FPVector3 Edge2{ E2.x, E2.y, E2.z };
 
@@ -793,7 +879,7 @@ bool FPAssetManager::CalculateTriangleTangent(const POSITION_VERTEX& P0, const P
 	return true;
 }
 
-//°°Àº ¿øº» Á¤Á¡ ±×·ì ³»¿¡¼­ Normal°ú UV°¡ °°ÀºÁö È®ÀÎ
+//ê°™ì€ ì›ë³¸ ì •ì  ê·¸ë£¹ ë‚´ì—ì„œ Normalê³¼ UVê°€ ê°™ì€ì§€ í™•ì¸
 bool FPAssetManager::SameTangentAttributes(const FPMeshData& Mesh, uint32_t A, uint32_t B)
 {
 	const NORMAL_VERTEX& N0 = Mesh.Normal_Vertices[A];
@@ -809,7 +895,7 @@ bool FPAssetManager::SameTangentAttributes(const FPMeshData& Mesh, uint32_t A, u
 			U0.v == U1.v;
 }
 
-//Tanget ´©Àû½Ã ÀÚ¿¬½º·´°Ô ¸¸µé±â À§ÇÑ »ï°¢Çü ÄÚ³Ê °¢µµ °¡ÁßÄ¡ °è»ê
+//Tanget ëˆ„ì ì‹œ ìì—°ìŠ¤ëŸ½ê²Œ ë§Œë“¤ê¸° ìœ„í•œ ì‚¼ê°í˜• ì½”ë„ˆ ê°ë„ ê°€ì¤‘ì¹˜ ê³„ì‚°
 float FPAssetManager::CalculateCornerAngle(const FPMeshData& Mesh, size_t Base, size_t LocalCorner)
 {
 	const POSITION_VERTEX& P_Vertex = Mesh.Position_Vertices[Base + LocalCorner];
@@ -843,20 +929,20 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 
 	const size_t VertexCount = MeshData.Position_Vertices.size();
 
-	// 1. ÀÔ·Â µ¥ÀÌÅÍ °ËÁõ
+	// 1. ì…ë ¥ ë°ì´í„° ê²€ì¦
 	if (VertexCount == 0 || VertexCount % 3 != 0) { return false; }
 	if (MeshData.Normal_Vertices.size() != VertexCount || MeshData.UV_Vertices.size() != VertexCount) { return false; }
 	
-	//ÃÖÁ¾ Tanget ÀúÀå °ø°£ ÃÊ±âÈ­
+	//ìµœì¢… Tanget ì €ì¥ ê³µê°„ ì´ˆê¸°í™”
 	MeshData.Tangent_Vertices.assign(VertexCount, TANGENT_VERTEX{});
 
-	//»ï°¢Çü ÄÚ³Êº° ÀÓ½Ã µ¥ÀÌÅÍ
+	//ì‚¼ê°í˜• ì½”ë„ˆë³„ ì„ì‹œ ë°ì´í„°
 	std::vector<FPCornerTangentData> CornerData(VertexCount);
 
-	//ÃÖÁ¾ Tangent ÇÒ´ç ¿©ºÎ
+	//ìµœì¢… Tangent í• ë‹¹ ì—¬ë¶€
 	std::vector<uint8_t> Processed(VertexCount, 0);
 
-	//¸ğµç »ï°¢ÇüÀÇ Tangent / Binormal °è»ê
+	//ëª¨ë“  ì‚¼ê°í˜•ì˜ Tangent / Binormal ê³„ì‚°
 
 	for (size_t i = 0; i < VertexCount; i += 3)
 	{
@@ -874,9 +960,9 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 												Traw,
 												Braw);
 
-		if (!Success) { continue; } //ÅğÈ­ »ï°¢ÇüÀº ´©Àû ±â¿© X
+		if (!Success) { continue; } //í‡´í™” ì‚¼ê°í˜•ì€ ëˆ„ì  ê¸°ì—¬ X
 
-		//ÇÑ »ï°¢Çü¿¡ ¼¼ ÄÚ³Ê Ã³¸®
+		//í•œ ì‚¼ê°í˜•ì— ì„¸ ì½”ë„ˆ ì²˜ë¦¬
 		for (size_t j = 0; j < 3; ++j)
 		{
 			const size_t Corner = i + j;
@@ -886,13 +972,13 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 
 			N = N.Normalize();
 
-			//Gram - Schmidt Á÷±³
-			//Tangent¸¦ Normal¿¡ Á÷±³
+			//Gram - Schmidt ì§êµ
+			//Tangentë¥¼ Normalì— ì§êµ
 			FPVector3 T = Traw - (N * Dot(N, Traw));
 
 			T = T.Normalize();
 
-			//TangentSign °è»ê
+			//TangentSign ê³„ì‚°
 			float TangentSign = Dot(Cross(N, T), Braw);
 			if (!std::isfinite(TangentSign) || std::fabs(TangentSign) < 1e-20f)
 			{
@@ -901,7 +987,7 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 
 			TangentSign = TangentSign < 0.0f ? -1.0f : 1.0f;
 
-			//»ï°¢Çü ÄÚ³Ê °¢µµ
+			//ì‚¼ê°í˜• ì½”ë„ˆ ê°ë„
 			float Weight = CalculateCornerAngle(MeshData, i, j);
 
 			if (!std::isfinite(Weight) || Weight <= 0.0f)
@@ -909,7 +995,7 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 				continue;
 			}
 
-			//ÄÚ³Êº° ÀÓ½Ã Tanget¿¡ ÀúÀå
+			//ì½”ë„ˆë³„ ì„ì‹œ Tangetì— ì €ì¥
 			CornerData[Corner].Tangent = T;
 			CornerData[Corner].TangentSign = TangentSign;
 			CornerData[Corner].Weight = Weight;
@@ -917,7 +1003,7 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 		}
 	}
 
-	//3. ¿øº» Á¤Á¡ ÀÎÁ¢ Á¤º¸¸¦ ÀÌ¿ëÇÑ Tanget ´©Àû
+	//3. ì›ë³¸ ì •ì  ì¸ì ‘ ì •ë³´ë¥¼ ì´ìš©í•œ Tanget ëˆ„ì 
 	for (size_t v = 0; v < MeshData.VertexAdjacency.size(); ++v)
 	{
 		const std::vector<uint32_t>& AdjacentCorners = MeshData.VertexAdjacency[v];
@@ -929,11 +1015,11 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 			if (Seed >= VertexCount) { return false; }
 			if (Processed[Seed]) { continue; }
 
-			//±×·ìº° Tangent Sign °áÁ¤
+			//ê·¸ë£¹ë³„ Tangent Sign ê²°ì •
 			float GroupSign = 1.0f;
 			bool HasSign = false;
 
-			//Seed¿Í ¼Ó¼ºÀÌ °°Àº À¯È¿ ÄÚ³Ê¿¡¼­ ºÎÈ£ °Ë»ö
+			//Seedì™€ ì†ì„±ì´ ê°™ì€ ìœ íš¨ ì½”ë„ˆì—ì„œ ë¶€í˜¸ ê²€ìƒ‰
 			for (size_t b = 0; b < AdjacentCorners.size(); ++b)
 			{
 				const uint32_t Candidate = AdjacentCorners[b];
@@ -947,7 +1033,7 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 				break;
 			}
 
-			//°°Àº ±×·ìÀÇ Tanget ´©Àû
+			//ê°™ì€ ê·¸ë£¹ì˜ Tanget ëˆ„ì 
 			std::vector<uint32_t> GroupCorners;
 			FPVector3 TangentSum{};
 			FPVector3 FirstValidTangent{};
@@ -958,10 +1044,10 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 				const uint32_t Candidate = AdjacentCorners[b];
 				if (Processed[Candidate]) { continue; }
 
-				//Normal / UV°¡ ´Ù¸£¸é ºĞ¸®
+				//Normal / UVê°€ ë‹¤ë¥´ë©´ ë¶„ë¦¬
 				if (!SameTangentAttributes(MeshData, Seed, Candidate)) { continue; }
 
-				//¹Ì¸® Tangent SignÀÌ ´Ù¸£¸é ºĞ¸®
+				//ë¯¸ë¦¬ Tangent Signì´ ë‹¤ë¥´ë©´ ë¶„ë¦¬
 				if (HasSign && CornerData[Candidate].Valid && CornerData[Candidate].TangentSign != GroupSign) { continue; }
 
 				GroupCorners.push_back(Candidate);
@@ -986,31 +1072,31 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 				return false;
 			}
 
-			//4. ±×·ìº° ÃÖÁ¾ Tanget »ı¼º
+			//4. ê·¸ë£¹ë³„ ìµœì¢… Tanget ìƒì„±
 			const NORMAL_VERTEX& N_Vertex = MeshData.Normal_Vertices[Seed];
 			FPVector3 N{ N_Vertex.nx , N_Vertex.ny, N_Vertex.nz };
 
 			N = N.Normalize();
 
-			//´©Àû Tanget¸¦ Notmal¿¡ Á÷±³
+			//ëˆ„ì  Tangetë¥¼ Notmalì— ì§êµ
 			FPVector3 T = TangentSum - (N * Dot(N, TangentSum));
 
 			T = T.Normalize();
 
-			//À¯È¿ÇÏÁö ¾ÊÀº °æ¿ì
+			//ìœ íš¨í•˜ì§€ ì•Šì€ ê²½ìš°
 			if (T.x == 0 && T.y == 0 && T.z == 0)
 			{
 				if (HasValidTangent)
 				{
-					//À¯È¿Çß´ø Ã¹ ¹øÂ° Tangent »ç¿ë
+					//ìœ íš¨í–ˆë˜ ì²« ë²ˆì§¸ Tangent ì‚¬ìš©
 					T = FirstValidTangent - (N * Dot(N, FirstValidTangent));
 					T = T.Normalize();
 				}
 
 				if (!HasValidTangent || ((T.x == 0 && T.y == 0) && T.z == 0))
 				{
-					//¸ğµç Tanget°¡ À¯È¿ÇÏÁö ¾ÊÀº °æ¿ì
-					//Normal ±âÁØ ´ëÃ¼ Tangent »ı¼º
+					//ëª¨ë“  Tangetê°€ ìœ íš¨í•˜ì§€ ì•Šì€ ê²½ìš°
+					//Normal ê¸°ì¤€ ëŒ€ì²´ Tangent ìƒì„±
 					FPVector3 Axis;
 
 					if (std::fabs(N.x) < 0.9f)
@@ -1028,7 +1114,7 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 			}
 
 
-			//5. °°Àº ±×·ìÀÇ ¸ğµç ÄÚ³Ê¿¡ Tanget ±â·Ï
+			//5. ê°™ì€ ê·¸ë£¹ì˜ ëª¨ë“  ì½”ë„ˆì— Tanget ê¸°ë¡
 
 			for (size_t g = 0; g < GroupCorners.size(); ++g)
 			{
@@ -1046,7 +1132,7 @@ bool FPAssetManager::GenerateTangents(FPMeshData& MeshData)
 		}
 	}
 
-	//6. ¸ğµç ÄÚ³Ê°¡ Ã³¸®µÇ¾ú´ÂÁö °Ë»ç
+	//6. ëª¨ë“  ì½”ë„ˆê°€ ì²˜ë¦¬ë˜ì—ˆëŠ”ì§€ ê²€ì‚¬
 	for (size_t i = 0; i < VertexCount; ++i)
 	{
 		if (!Processed[i])
@@ -1078,50 +1164,50 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 	{
 		return Result;
 	}
-	// ¿øº» Á¤Á¡ ÇÏ³ª¸¦ ÂüÁ¶ÇÏ´Â
-	// »ï°¢Çü ÄÚ³Ê ÀÎµ¦½ºµéÀÇ ¸ñ·Ï
+	// ì›ë³¸ ì •ì  í•˜ë‚˜ë¥¼ ì°¸ì¡°í•˜ëŠ”
+	// ì‚¼ê°í˜• ì½”ë„ˆ ì¸ë±ìŠ¤ë“¤ì˜ ëª©ë¡
 	Result.VertexAdjacency.resize(Mesh->num_vertices);
 
 	Result.NodeName = ConvertUfbxString(Node->name);
 
-	// °¢ ¸éÀ» »ï°¢ÇüÈ­ÇÒ ¶§ »ç¿ëÇÒ ÀÓ½Ã ÄÚ³Ê ÀÎµ¦½º ¹è¿­
-	// »ï°¢Çü ÇÏ³ª´ç ÄÚ³Ê ÀÎµ¦½º 3°³°¡ ÇÊ¿ä
+	// ê° ë©´ì„ ì‚¼ê°í˜•í™”í•  ë•Œ ì‚¬ìš©í•  ì„ì‹œ ì½”ë„ˆ ì¸ë±ìŠ¤ ë°°ì—´
+	// ì‚¼ê°í˜• í•˜ë‚˜ë‹¹ ì½”ë„ˆ ì¸ë±ìŠ¤ 3ê°œê°€ í•„ìš”
 	std::vector<uint32_t> TriangleCorners(Mesh->max_face_triangles * 3);
 
-	// »ï°¢ÇüÈ­ ÀÌÈÄ ¿¹»óµÇ´Â Á¤Á¡ °³¼ö
+	// ì‚¼ê°í˜•í™” ì´í›„ ì˜ˆìƒë˜ëŠ” ì •ì  ê°œìˆ˜
 	const size_t VertexCount = Mesh->num_triangles * 3;
 
-	//¸Ş¸ğ¸® ÀçÇÒ´ç °¨¼Ò¸¦ À§ÇØ ´ë·«ÀûÀÎ Á¤Á¡ ¸Ş¸ğ¸®¸¦ ¹Ì¸® ¿¹¾à
+	//ë©”ëª¨ë¦¬ ì¬í• ë‹¹ ê°ì†Œë¥¼ ìœ„í•´ ëŒ€ëµì ì¸ ì •ì  ë©”ëª¨ë¦¬ë¥¼ ë¯¸ë¦¬ ì˜ˆì•½
 	Result.Position_Vertices.reserve(VertexCount);
 	Result.Normal_Vertices.reserve(VertexCount);
 	Result.Color_Vertices.reserve(VertexCount);
 	Result.UV_Vertices.reserve(VertexCount);
 
-	//¸ğµç ¸é ¼øÈ¸
+	//ëª¨ë“  ë©´ ìˆœíšŒ
 	for (const ufbx_face& Face : Mesh->faces)
 	{
-		//¸ğµÎ »ï°¢ÇüÀ¸·Î º¯È¯ÇØ ¸é¿¡¼­ »ı¼ºµÈ »ï°¢Çü °³¼ö ¹İÈ¯
+		//ëª¨ë‘ ì‚¼ê°í˜•ìœ¼ë¡œ ë³€í™˜í•´ ë©´ì—ì„œ ìƒì„±ëœ ì‚¼ê°í˜• ê°œìˆ˜ ë°˜í™˜
 		const uint32_t TriangleCount = ufbx_triangulate_face(TriangleCorners.data(), TriangleCorners.size(), Mesh, Face);
 
-		//ÄÚ³Ê °³¼ö
+		//ì½”ë„ˆ ê°œìˆ˜
 		const size_t CornerCount = static_cast<size_t>(TriangleCount) * 3;
 
 
-		//»ï°¢Çü ÄÚ³Ê ¸¶´Ù Á¤Á¡ »ı¼º
+		//ì‚¼ê°í˜• ì½”ë„ˆ ë§ˆë‹¤ ì •ì  ìƒì„±
 		for (size_t Corner = 0; Corner < CornerCount; ++Corner)
 		{
-			//ufbx¿¡¼­ ÀÌ °ªÀº ´Ü¼ø À§Ä¡ Á¤Á¡ ¹øÈ£°¡ ¾Æ´Ï¶ó, ¸é¿¡¼­ »ç¿ëÇÏ´Â ÄÚ³Ê ÀÎµ¦½º
-			//Position, Normal, UV, Color¸¦ ¸ğµÎ °°Àº CornerIndex·Î Á¶È¸
+			//ufbxì—ì„œ ì´ ê°’ì€ ë‹¨ìˆœ ìœ„ì¹˜ ì •ì  ë²ˆí˜¸ê°€ ì•„ë‹ˆë¼, ë©´ì—ì„œ ì‚¬ìš©í•˜ëŠ” ì½”ë„ˆ ì¸ë±ìŠ¤
+			//Position, Normal, UV, Colorë¥¼ ëª¨ë‘ ê°™ì€ CornerIndexë¡œ ì¡°íšŒ
 
 			const uint32_t CornerIndex = TriangleCorners[Corner];
 
-			// ufbx ¿øº» ³í¸®Àû Á¤Á¡ ÀÎµ¦½º
+			// ufbx ì›ë³¸ ë…¼ë¦¬ì  ì •ì  ì¸ë±ìŠ¤
 			const uint32_t OriginalVertexIndex = Mesh->vertex_indices[CornerIndex];
 
-			// ¿£ÁøÀÇ »ï°¢Çü ÄÚ³Ê ¹è¿­ ÀÎµ¦½º
+			// ì—”ì§„ì˜ ì‚¼ê°í˜• ì½”ë„ˆ ë°°ì—´ ì¸ë±ìŠ¤
 			const uint32_t ExpandedCornerIndex = static_cast<uint32_t>(Result.Position_Vertices.size());
 
-			// ¿øº» Á¤Á¡¿¡ ¿¬°áµÈ ÄÚ³Ê ÀúÀå
+			// ì›ë³¸ ì •ì ì— ì—°ê²°ëœ ì½”ë„ˆ ì €ì¥
 			Result.VertexAdjacency[OriginalVertexIndex].push_back(ExpandedCornerIndex);
 
 
@@ -1181,7 +1267,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 				Color = ufbx_get_vertex_vec4(&Mesh->vertex_color, CornerIndex);
 			}
 
-			//¿£Áø Á¤Á¡À¸·Î º¹»ç
+			//ì—”ì§„ ì •ì ìœ¼ë¡œ ë³µì‚¬
 			POSITION_VERTEX PositionVertex{};
 
 			PositionVertex.x = static_cast<float>(WorldPosition.x);
@@ -1216,7 +1302,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 		}
 	}
 	
-	//Tangent Space »ı¼º
+	//Tangent Space ìƒì„±
 	const size_t TotalVertexCount = Result.Position_Vertices.size();
 	if (TotalVertexCount == 0) { return Result; }
 
@@ -1230,15 +1316,15 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 		}
 	}
 
-	// Index Buffer »ı¼º
-	// ufbx_generate_indices()´Â memcmp()·Î ºñ±³ÇÏ¹Ç·Î
-	// Á¤Á¡ ±¸Á¶Ã¼¿¡ ÆĞµù ¹ÙÀÌÆ®°¡ ¾ø¾î¾ß ÇÔ
+	// Index Buffer ìƒì„±
+	// ufbx_generate_indices()ëŠ” memcmp()ë¡œ ë¹„êµí•˜ë¯€ë¡œ
+	// ì •ì  êµ¬ì¡°ì²´ì— íŒ¨ë”© ë°”ì´íŠ¸ê°€ ì—†ì–´ì•¼ í•¨
 	static_assert(sizeof(POSITION_VERTEX) == 12);
 	static_assert(sizeof(NORMAL_VERTEX) == 12);
 	static_assert(sizeof(COLOR_VERTEX) == 16);
 	static_assert(sizeof(UV_VERTEX) == 8);
 
-	// °¢ ¼Ó¼ºÀ» µ¶¸³µÈ Vertex StreamÀ¸·Î µî·Ï
+	// ê° ì†ì„±ì„ ë…ë¦½ëœ Vertex Streamìœ¼ë¡œ ë“±ë¡
 	ufbx_vertex_stream VertexStreams[] =
 	{
 		{
@@ -1268,12 +1354,12 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 		}
 	};
 
-	// ÀÓ½Ã Index ¹è¿­
+	// ì„ì‹œ Index ë°°ì—´
 	std::vector<uint32_t> Indices(TotalVertexCount);
 
 	ufbx_error Error{};
 
-	// Áßº¹ Á¤Á¡ Á¦°Å
+	// ì¤‘ë³µ ì •ì  ì œê±°
 	const size_t UniqueVertexCount = ufbx_generate_indices(
 		VertexStreams,
 		5,				
@@ -1283,7 +1369,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 		&Error
 	);
 
-	// ½ÇÆĞ Ã³¸®
+	// ì‹¤íŒ¨ ì²˜ë¦¬
 	if (Error.type != UFBX_ERROR_NONE ||
 		UniqueVertexCount == 0)
 	{
@@ -1296,13 +1382,13 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 		return Result;
 	}
 
-	// ±âÁ¸ÀÇ ¿øº» Á¤Á¡ ±â¹İ ÀÎÁ¢ Á¤º¸ ÃÊ±âÈ­
+	// ê¸°ì¡´ì˜ ì›ë³¸ ì •ì  ê¸°ë°˜ ì¸ì ‘ ì •ë³´ ì´ˆê¸°í™”
 	Result.VertexAdjacency.clear();
 
-	// ÃÖÁ¾ Vertex Buffer Á¤Á¡ ¼ö·Î Àç¼³Á¤
+	// ìµœì¢… Vertex Buffer ì •ì  ìˆ˜ë¡œ ì¬ì„¤ì •
 	Result.VertexAdjacency.resize(UniqueVertexCount);
 
-	// ÃÖÁ¾ ÀÎµ¦½º¸¦ ÀÌ¿ëÇÑ ÀÎÁ¢ »ï°¢Çü ±¸Ãà
+	// ìµœì¢… ì¸ë±ìŠ¤ë¥¼ ì´ìš©í•œ ì¸ì ‘ ì‚¼ê°í˜• êµ¬ì¶•
 	for (size_t i = 0; i < Indices.size(); i += 3)
 	{
 		const uint32_t TriangleIndex =
@@ -1313,7 +1399,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 		const uint32_t C = Indices[i + 2];
 
 		Result.VertexAdjacency[A].push_back(TriangleIndex);
-		// ÅğÈ­ »ï°¢ÇüÀ¸·Î ÀÎÇÑ Áßº¹ µî·Ï ¹æÁö
+		// í‡´í™” ì‚¼ê°í˜•ìœ¼ë¡œ ì¸í•œ ì¤‘ë³µ ë“±ë¡ ë°©ì§€
 		if (B != A)
 		{
 			Result.VertexAdjacency[B].push_back(TriangleIndex);
@@ -1326,7 +1412,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 	}
 
 	// --------------------------------------------------------
-	// 3. °íÀ¯ Á¤Á¡ °³¼ö¸¸Å­ Ãà¼Ò
+	// 3. ê³ ìœ  ì •ì  ê°œìˆ˜ë§Œí¼ ì¶•ì†Œ
 	// --------------------------------------------------------
 
 	Result.Position_Vertices.resize(UniqueVertexCount);
@@ -1336,7 +1422,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 	Result.Tangent_Vertices.resize(UniqueVertexCount);
 
 	// ========================================================
-	// 4. INDEX_32BIT ±¸Á¶Ã¼·Î º¯È¯
+	// 4. INDEX_32BIT êµ¬ì¡°ì²´ë¡œ ë³€í™˜
 	// ========================================================
 
 	static_assert(sizeof(unsigned long) == sizeof(uint32_t));
@@ -1357,7 +1443,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 	}
 
 	// --------------------------------------------------------
-	// 5. BoundingBox(AABB) °è»ê
+	// 5. BoundingBox(AABB) ê³„ì‚°
 	// --------------------------------------------------------
 	if (!Result.Position_Vertices.empty())
 	{
@@ -1387,7 +1473,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 //
 // StaticMesh
 //
-FPStaticMesh* FPAssetManager::GetStaticMeshData(std::string StaticMeshName)
+FPStaticMesh* FPAssetManager::GetStaticMeshData(const std::string& StaticMeshName)
 {
 	FPStaticMeshData StaticMeshData = LoadedStaticMeshData[StaticMeshName];
 	FPStaticMesh* StaticMesh = new FPStaticMesh(StaticMeshData.Name, StaticMeshData.NodeName);
@@ -1415,24 +1501,30 @@ FPStaticMesh* FPAssetManager::GetStaticMeshData(std::string StaticMeshName)
 	StaticMesh->SetStencilRefValue(StaticMeshData.StencilRefValue);
 	StaticMesh->SetCustomDepthStencil(StaticMeshData.bCustomDepthStencil);
 
-	//MeshÀÇ BoundingBox(AABB)¸¦ StaticMesh¿¡ ¹İ¿µ
+	//Meshì˜ BoundingBox(AABB)ë¥¼ StaticMeshì— ë°˜ì˜
 	FPMeshData& MeshData = GetMeshData(StaticMeshData.NodeName);
 	StaticMesh->SetBoundingBox(MeshData.BoundingBox);
 
 	return StaticMesh;
 }
 
-FPStaticMeshData& FPAssetManager::GetStaticMeshData_(std::string StaticMeshName)
+FPStaticMeshData& FPAssetManager::GetStaticMeshData_(const std::string& StaticMeshName)
 {
+	auto Iter = LoadedStaticMeshData.find(StaticMeshName);
+	if (Iter != LoadedStaticMeshData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedStaticMeshData[StaticMeshName];
 }
 
-void FPAssetManager::AddStaticMeshData(std::string StaticMeshName, FPStaticMeshData* StaticMeshData)
+void FPAssetManager::AddStaticMeshData(const std::string& StaticMeshName, FPStaticMeshData* StaticMeshData)
 {
 	LoadedStaticMeshData[StaticMeshName] = std::move(*StaticMeshData);
 }
 
-bool FPAssetManager::HasStaticMeshData(std::string StaticMeshName)
+bool FPAssetManager::HasStaticMeshData(const std::string& StaticMeshName)
 {
 	if (LoadedStaticMeshData.count(StaticMeshName) > 0)
 	{
@@ -1447,17 +1539,23 @@ bool FPAssetManager::HasStaticMeshData(std::string StaticMeshName)
 // Texture
 //
 
-FPTextureData& FPAssetManager::GetTextureData(std::string TextureName)
+FPTextureData& FPAssetManager::GetTextureData(const std::string& TextureName)
 {
+	auto Iter = this->TextureData.find(TextureName);
+	if (Iter != this->TextureData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->TextureData[TextureName];
 }
 
-void FPAssetManager::AddTextureData(std::string TextureName, FPTextureData& TextureData)
+void FPAssetManager::AddTextureData(const std::string& TextureName, FPTextureData& TextureData)
 {
 	this->TextureData[TextureName] = TextureData;
 }
 
-bool FPAssetManager::HasTextureData(std::string TextureName)
+bool FPAssetManager::HasTextureData(const std::string& TextureName)
 {
 	if (TextureData.count(TextureName) > 0)
 	{
@@ -1469,7 +1567,7 @@ bool FPAssetManager::HasTextureData(std::string TextureName)
 
 void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 {
-	//ÀÌ ½ÃÁ¡¿¡¼­ Texture¸¦ ¸¸µé¾î¼­ ³Ñ±è
+	//ì´ ì‹œì ì—ì„œ Textureë¥¼ ë§Œë“¤ì–´ì„œ ë„˜ê¹€
 	FPTextureData Data;
 
 	std::string TextureResourcePath = TextureInfo.Path;
@@ -1512,17 +1610,23 @@ void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 	AddTextureData(TextureInfo.Name, Data);
 }
 
-FPTextureArrayData& FPAssetManager::GetTextureArrayData(std::string TextureArrayName)
+FPTextureArrayData& FPAssetManager::GetTextureArrayData(const std::string& TextureArrayName)
 {
+	auto Iter = this->TextureArrayData.find(TextureArrayName);
+	if (Iter != this->TextureArrayData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->TextureArrayData[TextureArrayName];
 }
 
-void FPAssetManager::AddTextureArrayData(std::string TextureArrayName, FPTextureArrayData& TextureArrayData)
+void FPAssetManager::AddTextureArrayData(const std::string& TextureArrayName, FPTextureArrayData& TextureArrayData)
 {
 	this->TextureArrayData[TextureArrayName] = TextureArrayData;
 }
 
-bool FPAssetManager::HasTextureArrayData(std::string TextureArrayName)
+bool FPAssetManager::HasTextureArrayData(const std::string& TextureArrayName)
 {
 	if (TextureArrayData.count(TextureArrayName) > 0)
 	{
@@ -1536,21 +1640,21 @@ void FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
 {
 	FPTextureArrayData Data;
 
-	//1. Texture Array ±âº» ¼Ó¼ºÀÌ ÀûÇÕÇÑÁö ÆÇ´Ü
+	//1. Texture Array ê¸°ë³¸ ì†ì„±ì´ ì í•©í•œì§€ íŒë‹¨
 	if (TextureInfo.ArraySize == 0 || TextureInfo.ArraySize != TextureInfo.SourceTextures.size() || TextureInfo.ArraySize > 2048)
 	{
-		std::cout << "¹è¿­ Å©±â°¡ 0ÀÌ°Å³ª ¹è¿­Å©±â°¡ ÅØ½ºÃ³ ¹è¿­ ÃÖ´ë°³¼ö(2048)¸¦ ÃÊ°úÇß°Å³ª ¹è¿­ Å©±â¿Í ¸®¼Ò½º °³¼ö ºÒÀÏÄ¡!" << "\n";
+		std::cout << "ë°°ì—´ í¬ê¸°ê°€ 0ì´ê±°ë‚˜ ë°°ì—´í¬ê¸°ê°€ í…ìŠ¤ì²˜ ë°°ì—´ ìµœëŒ€ê°œìˆ˜(2048)ë¥¼ ì´ˆê³¼í–ˆê±°ë‚˜ ë°°ì—´ í¬ê¸°ì™€ ë¦¬ì†ŒìŠ¤ ê°œìˆ˜ ë¶ˆì¼ì¹˜!" << "\n";
 		return;
 	}
 
-	//2. ÇØ»óµµ ¹üÀ§ Ã¼Å©
+	//2. í•´ìƒë„ ë²”ìœ„ ì²´í¬
 	if (TextureInfo.Width <= 0 || TextureInfo.Height <= 0 || TextureInfo.Width > 16384 || TextureInfo.Height > 16384)
 	{
-		std::cout << "ÇØ»óµµ ¹üÀ§ ¿À·ù under 0 or over 16384" << "\n";
+		std::cout << "í•´ìƒë„ ë²”ìœ„ ì˜¤ë¥˜ under 0 or over 16384" << "\n";
 		return;
 	}
 
-	//¿øº» ÅØ½ºÃ³ ¹è¿­ º¸°ü
+	//ì›ë³¸ í…ìŠ¤ì²˜ ë°°ì—´ ë³´ê´€
 	std::vector<void*> CheckTexture;
 	std::vector<UINT> TextureMiplevels;
 	std::vector<void*> TextureSources;
@@ -1558,35 +1662,127 @@ void FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
 	void* BaseSRVDesc = nullptr;
 	UINT MinMaplevels;
 
-	//Texture Data¿¡¼­ Resource¸¦ Ã£¾Æ¼­ TextureSources ¹è¿­¿¡ ³ÖÀ½ (°¡´ÉÇÑ °æ¿ìÀÎÁö Ã¼Å© + ÃÖ¼Ò Mip levelÀ» Ã£À½)
-	for (int i = 0; i < TextureInfo.ArraySize; ++i)
+	//Texture Dataì—ì„œ Resourceë¥¼ ì°¾ì•„ì„œ TextureSources ë°°ì—´ì— ë„£ìŒ (ê°€ëŠ¥í•œ ê²½ìš°ì¸ì§€ ì²´í¬ + ìµœì†Œ Mip levelì„ ì°¾ìŒ)
+	for (UINT i = 0; i < TextureInfo.ArraySize; ++i)
 	{
 		CheckTexture.push_back(GetTextureData(TextureInfo.SourceTextures[i]).ShaderResourceView);
 	}
 
 	RenderingDevice::GetRenderingDevice().CheckTextureArrayData(TextureInfo.Width, TextureInfo.Height, &CheckTexture, &TextureMiplevels ,&TextureSources, &MinMaplevels, &BaseDesc, &BaseSRVDesc);
 
-	//Texture2DArray »ı¼º
+	//Texture2DArray ìƒì„±
 	RenderingDevice::GetRenderingDevice().CreateTextureArray2D(TextureInfo.Width, TextureInfo.Height, TextureInfo.ArraySize , &TextureSources, &TextureMiplevels ,BaseDesc, BaseSRVDesc, MinMaplevels,  &Data.TextureArraySRV);
 
 	AddTextureArrayData(TextureInfo.Name, Data);
+}
+
+StructuredBufferDataInfo& FPAssetManager::GetStructuredBufferDataInfo(const std::string& Name)
+{
+	auto Iter = LoadedStructuredBufferDataInfo.find(Name);
+	if (Iter != LoadedStructuredBufferDataInfo.end())
+	{
+		return Iter->second;
+	}
+
+	return LoadedStructuredBufferDataInfo[Name];
+}
+
+void FPAssetManager::AddStructuredBufferDataInfo(const std::string& Name, StructuredBufferDataInfo& Info)
+{
+	this->LoadedStructuredBufferDataInfo[Name] = Info;
+}
+
+bool FPAssetManager::HasStructuredBufferDataInfo(const std::string& Name)
+{
+	if (LoadedStructuredBufferDataInfo.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+FPStructuredBufferData& FPAssetManager::GetStructuredBufferData(const std::string& Name)
+{
+	auto Iter = StructuredBufferData.find(Name);
+	if (Iter != StructuredBufferData.end())
+	{
+		return Iter->second;
+	}
+
+	return StructuredBufferData[Name];
+}
+
+void FPAssetManager::AddStructuredBufferData(const std::string& Name, FPStructuredBufferData& Data)
+{
+	this->StructuredBufferData[Name] = Data;
+}
+
+bool FPAssetManager::HasStructuredBufferData(const std::string& Name)
+{
+	if (StructuredBufferData.count(Name) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
+{
+	//Effect Instance Bufferì²˜ëŸ¼ ê°™ì€ ì´ë¦„ìœ¼ë¡œ ë§¤ Batch/ë§¤ í”„ë ˆì„ ë‹¤ì‹œ ë§Œë“œëŠ” ê²½ìš°, ì´ì „ GPU ìì›ì´ ìƒˆì§€ ì•Šë„ë¡ ë¨¼ì € í•´ì œ
+	if (HasStructuredBufferData(Name))
+	{
+		FPStructuredBufferData& OldData = GetStructuredBufferData(Name);
+		if (OldData.ShaderResourceView != nullptr) static_cast<ID3D11ShaderResourceView*>(OldData.ShaderResourceView)->Release();
+		if (OldData.Buffer != nullptr) static_cast<ID3D11Buffer*>(OldData.Buffer)->Release();
+	}
+
+	FPStructuredBufferData Data;
+
+	RenderingDevice::GetRenderingDevice().CreateStructuredBuffer(BufferData, StructureByteStride, ElementCount, &Data.Buffer);
+	RenderingDevice::GetRenderingDevice().CreateStructuredBufferSRV(Data.Buffer, ElementCount, &Data.ShaderResourceView);
+
+	AddStructuredBufferData(Name, Data);
+
+	StructuredBufferDataInfo Info;
+	Info.StructureByteStride = StructureByteStride;
+	Info.ElementCount = ElementCount;
+	AddStructuredBufferDataInfo(Name, Info);
+}
+
+//ì‚¬ìš©í•˜ëŠ” ìª½ì—ì„œ í˜¸ì¶œ : ì´ë¦„ì— í•´ë‹¹í•˜ëŠ” ë°ì´í„°ê°€ ì—†ìœ¼ë©´ ìƒì„±í•˜ê³ , ìˆìœ¼ë©´ ë§Œë“¤ì–´ ë†“ì€ ë°ì´í„°ë¥¼ ê·¸ëŒ€ë¡œ ì‚¬ìš©
+FPStructuredBufferData& FPAssetManager::GetOrCreateStructuredBufferData(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
+{
+	if (!HasStructuredBufferData(Name))
+	{
+		MakeStructuredBuffer(Name, BufferData, StructureByteStride, ElementCount);
+	}
+
+	return GetStructuredBufferData(Name);
 }
 
 ////////////////////////////
 //
 // Texture Info
 //
-FPTextureInfo& FPAssetManager::GetTextureInfoData(std::string TextureName)
+FPTextureInfo& FPAssetManager::GetTextureInfoData(const std::string& TextureName)
 {
+	auto Iter = this->LoadedTextureData.find(TextureName);
+	if (Iter != this->LoadedTextureData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedTextureData[TextureName];
 }
 
-void FPAssetManager::AddTextureInfoData(std::string TextureName, FPTextureInfo& TextureData)
+void FPAssetManager::AddTextureInfoData(const std::string& TextureName, FPTextureInfo& TextureData)
 {
 	this->LoadedTextureData[TextureName] = TextureData;
 }
 
-bool FPAssetManager::HasTextureInfoData(std::string TextureName)
+bool FPAssetManager::HasTextureInfoData(const std::string& TextureName)
 {
 	if (LoadedTextureData.count(TextureName) > 0)
 	{
@@ -1600,17 +1796,23 @@ bool FPAssetManager::HasTextureInfoData(std::string TextureName)
 //
 // Texture Array Info
 //
-FPTextureArrayInfo& FPAssetManager::GetTextureArrayInfoData(std::string TextureArrayName)
+FPTextureArrayInfo& FPAssetManager::GetTextureArrayInfoData(const std::string& TextureArrayName)
 {
+	auto Iter = this->LoadedTextureArrayData.find(TextureArrayName);
+	if (Iter != this->LoadedTextureArrayData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedTextureArrayData[TextureArrayName];
 }
 
-void FPAssetManager::AddTextureArrayInfoData(std::string TextureArrayName, FPTextureArrayInfo& TextureArrayData)
+void FPAssetManager::AddTextureArrayInfoData(const std::string& TextureArrayName, FPTextureArrayInfo& TextureArrayData)
 {
 	this->LoadedTextureArrayData[TextureArrayName] = TextureArrayData;
 }
 
-bool FPAssetManager::HasTextureArrayInfoData(std::string TextureArrayName)
+bool FPAssetManager::HasTextureArrayInfoData(const std::string& TextureArrayName)
 {
 	if (LoadedTextureArrayData.count(TextureArrayName) > 0)
 	{
@@ -1620,17 +1822,23 @@ bool FPAssetManager::HasTextureArrayInfoData(std::string TextureArrayName)
 	return false;
 }
 
-FPRenderTargetTexture2DInfo& FPAssetManager::GetRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName)
+FPRenderTargetTexture2DInfo& FPAssetManager::GetRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName)
 {
+	auto Iter = LoadedRenderTargetTexture2DData.find(RenderTargetTexture2DName);
+	if (Iter != LoadedRenderTargetTexture2DData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedRenderTargetTexture2DData[RenderTargetTexture2DName];
 }
 
-void FPAssetManager::AddRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData)
+void FPAssetManager::AddRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData)
 {
 	this->LoadedRenderTargetTexture2DData[RenderTargetTexture2DName] = RenderTargetTexture2DData;
 }
 
-bool FPAssetManager::HasRenderTargetTexture2DData(std::string RenderTargetTexture2DName)
+bool FPAssetManager::HasRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName)
 {
 	if (LoadedRenderTargetTexture2DData.count(RenderTargetTexture2DName) > 0)
 	{
@@ -1640,17 +1848,23 @@ bool FPAssetManager::HasRenderTargetTexture2DData(std::string RenderTargetTextur
 	return false;
 }
 
-FPRenderTargetData& FPAssetManager::GetRenderTargetData(std::string RenderTargetName)
+FPRenderTargetData& FPAssetManager::GetRenderTargetData(const std::string& RenderTargetName)
 {
+	auto Iter = RenderTargetData.find(RenderTargetName);
+	if (Iter != RenderTargetData.end())
+	{
+		return Iter->second;
+	}
+
 	return RenderTargetData[RenderTargetName];
 }
 
-void FPAssetManager::AddRenderTargetData(std::string RenderTargetName, FPRenderTargetData& RenderTargetData)
+void FPAssetManager::AddRenderTargetData(const std::string& RenderTargetName, FPRenderTargetData& RenderTargetData)
 {
 	this->RenderTargetData[RenderTargetName] = RenderTargetData;
 }
 
-bool FPAssetManager::HasRenderTargetData(std::string RenderTargetName)
+bool FPAssetManager::HasRenderTargetData(const std::string& RenderTargetName)
 {
 	if (RenderTargetData.count(RenderTargetName) > 0)
 	{
@@ -1660,17 +1874,23 @@ bool FPAssetManager::HasRenderTargetData(std::string RenderTargetName)
 	return false;
 }
 
-FPRenderTargetTexture2DInfo& FPAssetManager::GetBuiltInRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName)
+FPRenderTargetTexture2DInfo& FPAssetManager::GetBuiltInRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName)
 {
+	auto Iter = LoadedBuiltInRenderTargetTexture2DData.find(RenderTargetTexture2DName);
+	if (Iter != LoadedBuiltInRenderTargetTexture2DData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedBuiltInRenderTargetTexture2DData[RenderTargetTexture2DName];
 }
 
-void FPAssetManager::AddBuiltInRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData)
+void FPAssetManager::AddBuiltInRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPRenderTargetTexture2DInfo& RenderTargetTexture2DData)
 {
 	this->LoadedBuiltInRenderTargetTexture2DData[RenderTargetTexture2DName] = RenderTargetTexture2DData;
 }
 
-bool FPAssetManager::HasBuiltInRenderTargetTexture2DData(std::string RenderTargetTexture2DName)
+bool FPAssetManager::HasBuiltInRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName)
 {
 	if (LoadedBuiltInRenderTargetTexture2DData.count(RenderTargetTexture2DName) > 0)
 	{
@@ -1682,7 +1902,7 @@ bool FPAssetManager::HasBuiltInRenderTargetTexture2DData(std::string RenderTarge
 
 void FPAssetManager::MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo)
 {
-	//ÇØ»óµµ Àç»ı¼º ½Ã ±âÁ¸ ÀÚ¿ø ÇØÁ¦
+	//í•´ìƒë„ ì¬ìƒì„± ì‹œ ê¸°ì¡´ ìì› í•´ì œ
 	if (HasRenderTargetData(RenderTargetInfo.Name))
 	{
 		FPRenderTargetData& OldRenderTargetResource = RenderTargetData[RenderTargetInfo.Name];
@@ -1701,31 +1921,37 @@ void FPAssetManager::MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetI
 
 void FPAssetManager::MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo)
 {
-	//ÇØ»óµµ°¡ ¹Ù²ğ ¶§¸¶´Ù Å©±â¸¦ ´Ù½Ã °è»êÇÑ´Ù
+	//í•´ìƒë„ê°€ ë°”ë€” ë•Œë§ˆë‹¤ í¬ê¸°ë¥¼ ë‹¤ì‹œ ê³„ì‚°í•œë‹¤
 	if (HasGameSettingData())
 	{
 		RenderTargetInfo.SizeX = static_cast<unsigned int>(GameSettingData->Width * RenderTargetInfo.ScaleX);
 		RenderTargetInfo.SizeY = static_cast<unsigned int>(GameSettingData->Height * RenderTargetInfo.ScaleY);
 	}
 
-	//MSAA´Â Ç×»ó FPGameProjectSetting°ú µ¿ÀÏÇÏ´Ù (¹Ù²î¾îµµ ´Ù½Ã ¸ÂÃã)
+	//MSAAëŠ” í•­ìƒ FPGameProjectSettingê³¼ ë™ì¼í•˜ë‹¤ (ë°”ë€Œì–´ë„ ë‹¤ì‹œ ë§ì¶¤)
 	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	RenderTargetInfo.MSAA = GameProjectSetting->GetMSAA();
 
 	MakeRenderTarget(RenderTargetInfo);
 }
 
-FPMipChainRenderTargetTexture2DInfo& FPAssetManager::GetMipChainRenderTargetTexture2DInfoData(std::string RenderTargetTexture2DName)
+FPMipChainRenderTargetTexture2DInfo& FPAssetManager::GetMipChainRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName)
 {
+	auto Iter = LoadedMipChainRenderTargetTexture2DData.find(RenderTargetTexture2DName);
+	if (Iter != LoadedMipChainRenderTargetTexture2DData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedMipChainRenderTargetTexture2DData[RenderTargetTexture2DName];
 }
 
-void FPAssetManager::AddMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData)
+void FPAssetManager::AddMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData)
 {
 	this->LoadedMipChainRenderTargetTexture2DData[RenderTargetTexture2DName] = RenderTargetTexture2DData;
 }
 
-bool FPAssetManager::HasMipChainRenderTargetTexture2DData(std::string RenderTargetTexture2DName)
+bool FPAssetManager::HasMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName)
 {
 	if (LoadedMipChainRenderTargetTexture2DData.count(RenderTargetTexture2DName) > 0)
 	{
@@ -1735,17 +1961,23 @@ bool FPAssetManager::HasMipChainRenderTargetTexture2DData(std::string RenderTarg
 	return false;
 }
 
-FPMipChainRenderTargetData& FPAssetManager::GetMipChainRenderTargetData(std::string RenderTargetName)
+FPMipChainRenderTargetData& FPAssetManager::GetMipChainRenderTargetData(const std::string& RenderTargetName)
 {
+	auto Iter = MipChainRenderTargetData.find(RenderTargetName);
+	if (Iter != MipChainRenderTargetData.end())
+	{
+		return Iter->second;
+	}
+
 	return MipChainRenderTargetData[RenderTargetName];
 }
 
-void FPAssetManager::AddMipChainRenderTargetData(std::string RenderTargetName, FPMipChainRenderTargetData& RenderTargetData)
+void FPAssetManager::AddMipChainRenderTargetData(const std::string& RenderTargetName, FPMipChainRenderTargetData& RenderTargetData)
 {
 	this->MipChainRenderTargetData[RenderTargetName] = RenderTargetData;
 }
 
-bool FPAssetManager::HasMipChainRenderTargetData(std::string RenderTargetName)
+bool FPAssetManager::HasMipChainRenderTargetData(const std::string& RenderTargetName)
 {
 	if (MipChainRenderTargetData.count(RenderTargetName) > 0)
 	{
@@ -1763,7 +1995,7 @@ void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInf
 	FPRenderTargetFormat RenderTargetFormat = RenderTargetInfo.RenderTragetFormat;
 	unsigned int MipCount = RenderTargetInfo.MipCount;
 
-	//ÀÌ¸§ÀÌ Áßº¹µÇ¸é ±âÁ¸ ÀÚ¿øÀ» ÇØÁ¦ÇÏ°í »õ·Î »ı¼º (MakeRenderTarget°ú µ¿ÀÏÇÑ Á¤Ã¥)
+	//ì´ë¦„ì´ ì¤‘ë³µë˜ë©´ ê¸°ì¡´ ìì›ì„ í•´ì œí•˜ê³  ìƒˆë¡œ ìƒì„± (MakeRenderTargetê³¼ ë™ì¼í•œ ì •ì±…)
 	if (HasMipChainRenderTargetData(Name))
 	{
 		FPMipChainRenderTargetData& OldData = MipChainRenderTargetData[Name];
@@ -1778,7 +2010,7 @@ void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInf
 	FPMipChainRenderTargetData NewData;
 	RenderingDevice::GetRenderingDevice().CreateMipChainRTTex(SizeX, SizeY, MipCount, RenderTargetFormat, &NewData.Texture);
 
-	//¹Ó ·¹º§¸¶´Ù RTV¸¦ ÇÏ³ª¾¿ ¸¸µé°í, ÀüÃ¼ ¹ÓÀ» º¸´Â SRV´Â ÇÏ³ª¸¸ ¸¸µê
+	//ë°‰ ë ˆë²¨ë§ˆë‹¤ RTVë¥¼ í•˜ë‚˜ì”© ë§Œë“¤ê³ , ì „ì²´ ë°‰ì„ ë³´ëŠ” SRVëŠ” í•˜ë‚˜ë§Œ ë§Œë“¦
 	NewData.MipRenderTargetViews.resize(MipCount);
 	for (unsigned int MipIndex = 0; MipIndex < MipCount; ++MipIndex)
 	{
@@ -1791,7 +2023,7 @@ void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInf
 
 void FPAssetManager::RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName)
 {
-	//ÀÌ¹Ì ±¸¿öÁ® ÀÖÀ¸¸é Àç»ç¿ë (Å¥¿¡ ´Ù½Ã ³ÖÁö ¾ÊÀ½)
+	//ì´ë¯¸ êµ¬ì›Œì ¸ ìˆìœ¼ë©´ ì¬ì‚¬ìš© (íì— ë‹¤ì‹œ ë„£ì§€ ì•ŠìŒ)
 	if (HasRenderTargetData(IrradianceMapName) && HasMipChainRenderTargetData(PrefilteredMapName))
 	{
 		return;
@@ -1811,7 +2043,7 @@ std::vector<FPPendingIBLBakeRequest> FPAssetManager::ConsumePendingIBLBakeReques
 	return Result;
 }
 
-bool FPAssetManager::HasLoadedBRDFLUT(std::string Name)
+bool FPAssetManager::HasLoadedBRDFLUT(const std::string& Name)
 {
 	if (LoadedBRDFLUT.count(Name) > 0)
 	{
@@ -1821,17 +2053,23 @@ bool FPAssetManager::HasLoadedBRDFLUT(std::string Name)
 	return false;
 }
 
-std::string& FPAssetManager::GetLoadedBRDFLUT(std::string Name)
+std::string& FPAssetManager::GetLoadedBRDFLUT(const std::string& Name)
 {
+	auto Iter = LoadedBRDFLUT.find(Name);
+	if (Iter != LoadedBRDFLUT.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedBRDFLUT[Name];
 }
 
-void FPAssetManager::AddLoadedBRDFLUT(std::string Name)
+void FPAssetManager::AddLoadedBRDFLUT(const std::string& Name)
 {
 	this->LoadedBRDFLUT[Name] = Name;
 }
 
-bool FPAssetManager::HasLoadedIrradianceMap(std::string Name)
+bool FPAssetManager::HasLoadedIrradianceMap(const std::string& Name)
 {
 	if (LoadedIrradianceMap.count(Name) > 0)
 	{
@@ -1841,17 +2079,23 @@ bool FPAssetManager::HasLoadedIrradianceMap(std::string Name)
 	return false;
 }
 
-std::string& FPAssetManager::GetLoadedIrradianceMap(std::string Name)
+std::string& FPAssetManager::GetLoadedIrradianceMap(const std::string& Name)
 {
+	auto Iter = LoadedIrradianceMap.find(Name);
+	if (Iter != LoadedIrradianceMap.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedIrradianceMap[Name];
 }
 
-void FPAssetManager::AddLoadedIrradianceMap(std::string Name, std::string SourceSphereMap)
+void FPAssetManager::AddLoadedIrradianceMap(const std::string& Name, const std::string& SourceSphereMap)
 {
 	this->LoadedIrradianceMap[Name] = SourceSphereMap;
 }
 
-bool FPAssetManager::HasLoadedPrefilteredMap(std::string Name)
+bool FPAssetManager::HasLoadedPrefilteredMap(const std::string& Name)
 {
 	if (LoadedPrefilteredMap.count(Name) > 0)
 	{
@@ -1861,27 +2105,39 @@ bool FPAssetManager::HasLoadedPrefilteredMap(std::string Name)
 	return false;
 }
 
-std::string& FPAssetManager::GetLoadedPrefilteredMap(std::string Name)
+std::string& FPAssetManager::GetLoadedPrefilteredMap(const std::string& Name)
 {
+	auto Iter = LoadedPrefilteredMap.find(Name);
+	if (Iter != LoadedPrefilteredMap.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedPrefilteredMap[Name];
 }
 
-void FPAssetManager::AddLoadedPrefilteredMap(std::string Name, std::string SourceSphereMap)
+void FPAssetManager::AddLoadedPrefilteredMap(const std::string& Name, const std::string& SourceSphereMap)
 {
 	this->LoadedPrefilteredMap[Name] = SourceSphereMap;
 }
 
-FPDepthStencilInfo& FPAssetManager::GetDepthStencilInfoData(std::string DepthStencilName)
+FPDepthStencilInfo& FPAssetManager::GetDepthStencilInfoData(const std::string& DepthStencilName)
 {
+	auto Iter = LoadedDepthStencilData.find(DepthStencilName);
+	if (Iter != LoadedDepthStencilData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedDepthStencilData[DepthStencilName];
 }
 
-void FPAssetManager::AddDepthStencilInfoData(std::string DepthStencilName, FPDepthStencilInfo& DepthStencilyData)
+void FPAssetManager::AddDepthStencilInfoData(const std::string& DepthStencilName, FPDepthStencilInfo& DepthStencilyData)
 {
 	this->LoadedDepthStencilData[DepthStencilName] = DepthStencilyData;
 }
 
-bool FPAssetManager::HasDepthStencilInfoData(std::string DepthStencilName)
+bool FPAssetManager::HasDepthStencilInfoData(const std::string& DepthStencilName)
 {
 	if (LoadedDepthStencilData.count(DepthStencilName) > 0)
 	{
@@ -1891,17 +2147,23 @@ bool FPAssetManager::HasDepthStencilInfoData(std::string DepthStencilName)
 	return false;
 }
 
-FPDepthStencilData& FPAssetManager::GetDepthStencilData(std::string DepthStencilName)
+FPDepthStencilData& FPAssetManager::GetDepthStencilData(const std::string& DepthStencilName)
 {
+	auto Iter = DepthStencilData.find(DepthStencilName);
+	if (Iter != DepthStencilData.end())
+	{
+		return Iter->second;
+	}
+
 	return DepthStencilData[DepthStencilName];
 }
 
-void FPAssetManager::AddDepthStencilData(std::string DepthStencilName, FPDepthStencilData& TextureData)
+void FPAssetManager::AddDepthStencilData(const std::string& DepthStencilName, FPDepthStencilData& TextureData)
 {
 	this->DepthStencilData[DepthStencilName] = TextureData;
 }
 
-bool FPAssetManager::HastDepthStencilData(std::string DepthStencilName)
+bool FPAssetManager::HastDepthStencilData(const std::string& DepthStencilName)
 {
 	if (DepthStencilData.count(DepthStencilName) > 0)
 	{
@@ -1911,17 +2173,23 @@ bool FPAssetManager::HastDepthStencilData(std::string DepthStencilName)
 	return false;
 }
 
-FPDepthStencilInfo& FPAssetManager::GetBuiltInDepthStencilInfoData(std::string DepthStencilName)
+FPDepthStencilInfo& FPAssetManager::GetBuiltInDepthStencilInfoData(const std::string& DepthStencilName)
 {
+	auto Iter = LoadedBuiltInDepthStencilData.find(DepthStencilName);
+	if (Iter != LoadedBuiltInDepthStencilData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedBuiltInDepthStencilData[DepthStencilName];
 }
 
-void FPAssetManager::AddBuiltInDepthStencilInfoData(std::string DepthStencilName, FPDepthStencilInfo& DepthStencilyData)
+void FPAssetManager::AddBuiltInDepthStencilInfoData(const std::string& DepthStencilName, FPDepthStencilInfo& DepthStencilyData)
 {
 	this->LoadedBuiltInDepthStencilData[DepthStencilName] = DepthStencilyData;
 }
 
-bool FPAssetManager::HasBuiltInDepthStencilInfoData(std::string DepthStencilName)
+bool FPAssetManager::HasBuiltInDepthStencilInfoData(const std::string& DepthStencilName)
 {
 	if (LoadedBuiltInDepthStencilData.count(DepthStencilName) > 0)
 	{
@@ -1948,7 +2216,7 @@ void FPAssetManager::MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
 
-	//»ı¼º Á÷ÈÄ Info¿¡ ¼³Á¤µÈ ClearDepth/ClearStencil °ªÀ¸·Î ClearÇØ, ¾ÆÁ÷ ÇÑ ¹øµµ ±×·ÁÁöÁö ¾ÊÀº »óÅÂ¿¡¼­µµ ÃÊ±â Depth °ªÀÌ º¸ÀåµÇµµ·Ï ÇÔ
+	//ìƒì„± ì§í›„ Infoì— ì„¤ì •ëœ ClearDepth/ClearStencil ê°’ìœ¼ë¡œ Clearí•´, ì•„ì§ í•œ ë²ˆë„ ê·¸ë ¤ì§€ì§€ ì•Šì€ ìƒíƒœì—ì„œë„ ì´ˆê¸° Depth ê°’ì´ ë³´ì¥ë˜ë„ë¡ í•¨
 	RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilResource.DepthStencilView, DepthStecilInfo.ClearDepth, (UINT8)DepthStecilInfo.ClearStencil);
 
 	DepthStencilData[DepthStecilInfo.Name] = DepthStencilResource;
@@ -1956,14 +2224,14 @@ void FPAssetManager::MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 
 void FPAssetManager::MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 {
-	//ÇØ»óµµ°¡ ¹Ù²ğ ¶§¸¶´Ù Å©±â¸¦ ´Ù½Ã °è»êÇÑ´Ù
+	//í•´ìƒë„ê°€ ë°”ë€” ë•Œë§ˆë‹¤ í¬ê¸°ë¥¼ ë‹¤ì‹œ ê³„ì‚°í•œë‹¤
 	if (HasGameSettingData())
 	{
 		DepthStecilInfo.SizeX = static_cast<unsigned int>(GameSettingData->Width * DepthStecilInfo.ScaleX);
 		DepthStecilInfo.SizeY = static_cast<unsigned int>(GameSettingData->Height * DepthStecilInfo.ScaleY);
 	}
 
-	//MSAA´Â Ç×»ó FPGameProjectSetting°ú µ¿ÀÏÇÏ´Ù (¹Ù²î¾îµµ ´Ù½Ã ¸ÂÃã)
+	//MSAAëŠ” í•­ìƒ FPGameProjectSettingê³¼ ë™ì¼í•˜ë‹¤ (ë°”ë€Œì–´ë„ ë‹¤ì‹œ ë§ì¶¤)
 	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	DepthStecilInfo.MSAA = GameProjectSetting->GetMSAA();
 
@@ -1983,23 +2251,29 @@ void FPAssetManager::ResizeBuiltInRenderTargetAndDepthStencil()
 	}
 }
 
-//»ìÂ¦ ¾Æ½¬¿ò
+//ì‚´ì§ ì•„ì‰¬ì›€
 std::unordered_map<std::string, FPDepthStencilData>& FPAssetManager::GetDepthStencilDataMap()
 {
 	return DepthStencilData;
 }
 
-FPDepthStencilArrayInfo& FPAssetManager::GetDepthStencilArrayInfoData(std::string DepthStencilArrayName)
+FPDepthStencilArrayInfo& FPAssetManager::GetDepthStencilArrayInfoData(const std::string& DepthStencilArrayName)
 {
+	auto Iter = LoadedDepthStencilArrayData.find(DepthStencilArrayName);
+	if (Iter != LoadedDepthStencilArrayData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedDepthStencilArrayData[DepthStencilArrayName];
 }
 
-void FPAssetManager::AddDepthStencilArrayInfoData(std::string DepthStencilArrayName, FPDepthStencilArrayInfo& DepthStencilArrayInfo)
+void FPAssetManager::AddDepthStencilArrayInfoData(const std::string& DepthStencilArrayName, FPDepthStencilArrayInfo& DepthStencilArrayInfo)
 {
 	this->LoadedDepthStencilArrayData[DepthStencilArrayName] = DepthStencilArrayInfo;
 }
 
-bool FPAssetManager::HasDepthStencilArrayInfoData(std::string DepthStencilArrayName)
+bool FPAssetManager::HasDepthStencilArrayInfoData(const std::string& DepthStencilArrayName)
 {
 	if (LoadedDepthStencilArrayData.count(DepthStencilArrayName) > 0)
 	{
@@ -2009,17 +2283,23 @@ bool FPAssetManager::HasDepthStencilArrayInfoData(std::string DepthStencilArrayN
 	return false;
 }
 
-FPDepthStencilArrayData& FPAssetManager::GetDepthStencilArrayData(std::string DepthStencilArrayName)
+FPDepthStencilArrayData& FPAssetManager::GetDepthStencilArrayData(const std::string& DepthStencilArrayName)
 {
+	auto Iter = DepthStencilArrayData.find(DepthStencilArrayName);
+	if (Iter != DepthStencilArrayData.end())
+	{
+		return Iter->second;
+	}
+
 	return DepthStencilArrayData[DepthStencilArrayName];
 }
 
-void FPAssetManager::AddDepthStencilArrayData(std::string DepthStencilArrayName, FPDepthStencilArrayData& DepthStencilArrayData)
+void FPAssetManager::AddDepthStencilArrayData(const std::string& DepthStencilArrayName, FPDepthStencilArrayData& DepthStencilArrayData)
 {
 	this->DepthStencilArrayData[DepthStencilArrayName] = DepthStencilArrayData;
 }
 
-bool FPAssetManager::HasDepthStencilArrayData(std::string DepthStencilArrayName)
+bool FPAssetManager::HasDepthStencilArrayData(const std::string& DepthStencilArrayName)
 {
 	if (DepthStencilArrayData.count(DepthStencilArrayName) > 0)
 	{
@@ -2036,6 +2316,7 @@ void FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencil
 		FPDepthStencilArrayData& OldDepthStencilResource = DepthStencilArrayData[DepthStencilArrayInfo.Name];
 		if (OldDepthStencilResource.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.ShaderResourceView)->Release();
 		if (OldDepthStencilResource.StencilShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.StencilShaderResourceView)->Release();
+		if (OldDepthStencilResource.ArrayDepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.ArrayDepthStencilView)->Release();
 		for (void* DSView : OldDepthStencilResource.DepthStencilView)
 		{
 			if (DSView) static_cast<ID3D11DepthStencilView*>(DSView)->Release();
@@ -2046,14 +2327,12 @@ void FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencil
 	FPDepthStencilArrayData DepthStencilResource;
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayTexture(DepthStencilArrayInfo.SizeX, DepthStencilArrayInfo.SizeY, DepthStencilArrayInfo.ArraySize, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.DepthStencilFormat, &DepthStencilResource.Texture);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayViews(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
+	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ArrayDepthStencilView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArraySRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayStencilSRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
 
-	//»ı¼º Á÷ÈÄ Info¿¡ ¼³Á¤µÈ ClearDepth/ClearStencil °ªÀ¸·Î ClearÇØ, ¾ÆÁ÷ ÇÑ ¹øµµ ±×·ÁÁöÁö ¾ÊÀº »óÅÂ¿¡¼­µµ ÃÊ±â Depth °ªÀÌ º¸ÀåµÇµµ·Ï ÇÔ
-	for (void* DepthStencilView : DepthStencilResource.DepthStencilView)
-	{
-		RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
-	}
+	//ìƒì„± ì§í›„ Infoì— ì„¤ì •ëœ ClearDepth/ClearStencil ê°’ìœ¼ë¡œ Clearí•´, ì•„ì§ í•œ ë²ˆë„ ê·¸ë ¤ì§€ì§€ ì•Šì€ ìƒíƒœì—ì„œë„ ì´ˆê¸° Depth ê°’ì´ ë³´ì¥ë˜ë„ë¡ í•¨ (ì „ì²´ Sliceë¥¼ í¬í•¨í•˜ëŠ” ArrayDepthStencilView 1íšŒ Clearë¡œ Cascadeë³„ DSVê¹Œì§€ ì „ë¶€ ì´ˆê¸°í™”ë¨)
+	RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilResource.ArrayDepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
 
 	DepthStencilArrayData[DepthStencilArrayInfo.Name] = DepthStencilResource;
 }
@@ -2089,30 +2368,36 @@ void FPAssetManager::UpdateCascadeShadowMap(std::string CascadeShadowMapName, un
 {
 	if (!HasDepthStencilArrayInfoData(CascadeShadowMapName))
 	{
-		std::cout << "Á¸ÀçÇÏÁö ¾Ê´Â CascadeShadowMapÀÔ´Ï´Ù: " << CascadeShadowMapName << "\n";
+		std::cout << "ì¡´ì¬í•˜ì§€ ì•ŠëŠ” CascadeShadowMapì…ë‹ˆë‹¤: " << CascadeShadowMapName << "\n";
 		return;
 	}
 
-	//±âÁ¸ Info Á¤º¸ °»½Å
+	//ê¸°ì¡´ Info ì •ë³´ ê°±ì‹ 
 	FPDepthStencilArrayInfo& DepthStencilArrayInfo = GetDepthStencilArrayInfoData(CascadeShadowMapName);
 	DepthStencilArrayInfo.SizeX = ShadowResolution;
 	DepthStencilArrayInfo.SizeY = ShadowResolution;
 	DepthStencilArrayInfo.ArraySize = static_cast<int>(CascadeCount);
 
-	//±âÁ¸ Data´Â MakeDepthStencilArray ³»ºÎ¿¡¼­ Release ÈÄ Àç»ı¼º
+	//ê¸°ì¡´ DataëŠ” MakeDepthStencilArray ë‚´ë¶€ì—ì„œ Release í›„ ì¬ìƒì„±
 	MakeDepthStencilArray(DepthStencilArrayInfo);
 }
-FPDepthStencilStateInfo& FPAssetManager::GetDepthStencilStateInfoData(std::string DepthStencilStateName)
+FPDepthStencilStateInfo& FPAssetManager::GetDepthStencilStateInfoData(const std::string& DepthStencilStateName)
 {
+	auto Iter = LoadedDepthStencilStateData.find(DepthStencilStateName);
+	if (Iter != LoadedDepthStencilStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedDepthStencilStateData[DepthStencilStateName];
 }
 
-void FPAssetManager::AddDepthStencilStateInfoData(std::string DepthStencilStateName, FPDepthStencilStateInfo& DepthStencilStateData)
+void FPAssetManager::AddDepthStencilStateInfoData(const std::string& DepthStencilStateName, FPDepthStencilStateInfo& DepthStencilStateData)
 {
 	this->LoadedDepthStencilStateData[DepthStencilStateName] = DepthStencilStateData;
 }
 
-bool FPAssetManager::HasDepthStencilStateInfoData(std::string DepthStencilStateName)
+bool FPAssetManager::HasDepthStencilStateInfoData(const std::string& DepthStencilStateName)
 {
 	if (LoadedDepthStencilStateData.count(DepthStencilStateName) > 0)
 	{
@@ -2122,17 +2407,23 @@ bool FPAssetManager::HasDepthStencilStateInfoData(std::string DepthStencilStateN
 	return false;
 }
 
-FPDepthStencilStateData& FPAssetManager::GetDepthStencilStateData(std::string DepthStencilStateName)
+FPDepthStencilStateData& FPAssetManager::GetDepthStencilStateData(const std::string& DepthStencilStateName)
 {
+	auto Iter = DepthStencilStateData.find(DepthStencilStateName);
+	if (Iter != DepthStencilStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return DepthStencilStateData[DepthStencilStateName];
 }
 
-void FPAssetManager::AddDepthStencilStateData(std::string DepthStencilStateName, FPDepthStencilStateData& DepthStencilStateData)
+void FPAssetManager::AddDepthStencilStateData(const std::string& DepthStencilStateName, FPDepthStencilStateData& DepthStencilStateData)
 {
 	this->DepthStencilStateData[DepthStencilStateName] = DepthStencilStateData;
 }
 
-bool FPAssetManager::HasDepthStencilStateData(std::string DepthStencilStateName)
+bool FPAssetManager::HasDepthStencilStateData(const std::string& DepthStencilStateName)
 {
 	if (DepthStencilStateData.count(DepthStencilStateName) > 0)
 	{
@@ -2150,17 +2441,23 @@ void FPAssetManager::MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencil
 	DepthStencilStateData[DepthStencilStateInfo.Name] = DSStateData;
 }
 
-FPBlendStateInfo& FPAssetManager::GetBlendStateInfoData(std::string BlendStateName)
+FPBlendStateInfo& FPAssetManager::GetBlendStateInfoData(const std::string& BlendStateName)
 {
+	auto Iter = LoadedBlendStateData.find(BlendStateName);
+	if (Iter != LoadedBlendStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedBlendStateData[BlendStateName];
 }
 
-void FPAssetManager::AddBlendStateInfoData(std::string BlendStateName, FPBlendStateInfo& BlendStateInfoData)
+void FPAssetManager::AddBlendStateInfoData(const std::string& BlendStateName, FPBlendStateInfo& BlendStateInfoData)
 {
 	this->LoadedBlendStateData[BlendStateName] = BlendStateInfoData;
 }
 
-bool FPAssetManager::HasBlendStateInfoData(std::string BlendStateName)
+bool FPAssetManager::HasBlendStateInfoData(const std::string& BlendStateName)
 {
 	if (LoadedBlendStateData.count(BlendStateName) > 0)
 	{
@@ -2170,17 +2467,23 @@ bool FPAssetManager::HasBlendStateInfoData(std::string BlendStateName)
 	return false;
 }
 
-FPBlendStateData& FPAssetManager::GetBlendStateData(std::string BlendStateName)
+FPBlendStateData& FPAssetManager::GetBlendStateData(const std::string& BlendStateName)
 {
+	auto Iter = BlendStateData.find(BlendStateName);
+	if (Iter != BlendStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return BlendStateData[BlendStateName];
 }
 
-void FPAssetManager::AddBlendStateData(std::string BlendStateName, FPBlendStateData& BlendStateData)
+void FPAssetManager::AddBlendStateData(const std::string& BlendStateName, FPBlendStateData& BlendStateData)
 {
 	this->BlendStateData[BlendStateName] = BlendStateData;
 }
 
-bool FPAssetManager::HasBlendStateData(std::string BlendStateName)
+bool FPAssetManager::HasBlendStateData(const std::string& BlendStateName)
 {
 	if (BlendStateData.count(BlendStateName) > 0)
 	{
@@ -2198,17 +2501,23 @@ void FPAssetManager::MakeBlendState(FPBlendStateInfo& BlendStateInfo)
 	BlendStateData[BlendStateInfo.Name] = BSStateData;
 }
 
-FPRasterizerStateInfo& FPAssetManager::GetRasterizerStateInfoData(std::string RasterizerStateName)
+FPRasterizerStateInfo& FPAssetManager::GetRasterizerStateInfoData(const std::string& RasterizerStateName)
 {
+	auto Iter = LoadedRasterizerStateData.find(RasterizerStateName);
+	if (Iter != LoadedRasterizerStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedRasterizerStateData[RasterizerStateName];
 }
 
-void FPAssetManager::AddRasterizerStateInfoData(std::string RasterizerStateName, FPRasterizerStateInfo& RasterizerStateInfoData)
+void FPAssetManager::AddRasterizerStateInfoData(const std::string& RasterizerStateName, FPRasterizerStateInfo& RasterizerStateInfoData)
 {
 	this->LoadedRasterizerStateData[RasterizerStateName] = RasterizerStateInfoData;
 }
 
-bool FPAssetManager::HasRasterizerStateInfoData(std::string RasterizerStateName)
+bool FPAssetManager::HasRasterizerStateInfoData(const std::string& RasterizerStateName)
 {
 	if (LoadedRasterizerStateData.count(RasterizerStateName) > 0)
 	{
@@ -2218,17 +2527,23 @@ bool FPAssetManager::HasRasterizerStateInfoData(std::string RasterizerStateName)
 	return false;
 }
 
-FPRasterizerStateData& FPAssetManager::GetRasterizerStateData(std::string RasterizerStateName)
+FPRasterizerStateData& FPAssetManager::GetRasterizerStateData(const std::string& RasterizerStateName)
 {
+	auto Iter = RasterizerStateData.find(RasterizerStateName);
+	if (Iter != RasterizerStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return RasterizerStateData[RasterizerStateName];
 }
 
-void FPAssetManager::AddRasterizerStateData(std::string RasterizerStateName, FPRasterizerStateData& RasterizerStateData)
+void FPAssetManager::AddRasterizerStateData(const std::string& RasterizerStateName, FPRasterizerStateData& RasterizerStateData)
 {
 	this->RasterizerStateData[RasterizerStateName] = RasterizerStateData;
 }
 
-bool FPAssetManager::HasRasterizerStateData(std::string RasterizerStateName)
+bool FPAssetManager::HasRasterizerStateData(const std::string& RasterizerStateName)
 {
 	if (RasterizerStateData.count(RasterizerStateName) > 0)
 	{
@@ -2246,17 +2561,23 @@ void FPAssetManager::MakeRasterizerState(FPRasterizerStateInfo& RasterizerStateI
 	RasterizerStateData[RasterizerStateInfo.Name] = RSStateData;
 }
 
-FPSamplerStateInfo& FPAssetManager::GetSamplerStateInfoData(std::string SamplerStateName)
+FPSamplerStateInfo& FPAssetManager::GetSamplerStateInfoData(const std::string& SamplerStateName)
 {
+	auto Iter = LoadedSamplerStateData.find(SamplerStateName);
+	if (Iter != LoadedSamplerStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return LoadedSamplerStateData[SamplerStateName];
 }
 
-void FPAssetManager::AddSamplerStateInfoData(std::string SamplerStateName, FPSamplerStateInfo& SamplerStateInfoData)
+void FPAssetManager::AddSamplerStateInfoData(const std::string& SamplerStateName, FPSamplerStateInfo& SamplerStateInfoData)
 {
 	this->LoadedSamplerStateData[SamplerStateName] = SamplerStateInfoData;
 }
 
-bool FPAssetManager::HasSamplerStateInfoData(std::string SamplerStateName)
+bool FPAssetManager::HasSamplerStateInfoData(const std::string& SamplerStateName)
 {
 	if (LoadedSamplerStateData.count(SamplerStateName) > 0)
 	{
@@ -2266,17 +2587,23 @@ bool FPAssetManager::HasSamplerStateInfoData(std::string SamplerStateName)
 	return false;
 }
 
-FPSamplerStateData& FPAssetManager::GetSamplerStateData(std::string SamplerStateName)
+FPSamplerStateData& FPAssetManager::GetSamplerStateData(const std::string& SamplerStateName)
 {
+	auto Iter = SamplerStateData.find(SamplerStateName);
+	if (Iter != SamplerStateData.end())
+	{
+		return Iter->second;
+	}
+
 	return SamplerStateData[SamplerStateName];
 }
 
-void FPAssetManager::AddSamplerStateData(std::string SamplerStateName, FPSamplerStateData& SamplerStateData)
+void FPAssetManager::AddSamplerStateData(const std::string& SamplerStateName, FPSamplerStateData& SamplerStateData)
 {
 	this->SamplerStateData[SamplerStateName] = SamplerStateData;
 }
 
-bool FPAssetManager::HasSamplerStateData(std::string SamplerStateName)
+bool FPAssetManager::HasSamplerStateData(const std::string& SamplerStateName)
 {
 	if (SamplerStateData.count(SamplerStateName) > 0)
 	{
@@ -2296,17 +2623,23 @@ void FPAssetManager::MakeSamplerState(FPSamplerStateInfo& SamplerStateInfo)
 
 
 
-FPMaterialData& FPAssetManager::GetMaterialData(std::string MaterialName)
+FPMaterialData& FPAssetManager::GetMaterialData(const std::string& MaterialName)
 {
+	auto Iter = this->LoadedMaterialData.find(MaterialName);
+	if (Iter != this->LoadedMaterialData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedMaterialData[MaterialName];
 }
 
-void FPAssetManager::AddMaterialData(std::string MaterialName, FPMaterialData& MaterialData)
+void FPAssetManager::AddMaterialData(const std::string& MaterialName, FPMaterialData& MaterialData)
 {
 	this->LoadedMaterialData[MaterialName] = MaterialData;
 }
 
-bool FPAssetManager::HasMaterialData(std::string MaterialName)
+bool FPAssetManager::HasMaterialData(const std::string& MaterialName)
 {
 	if (LoadedMaterialData.count(MaterialName) > 0)
 	{
@@ -2316,17 +2649,23 @@ bool FPAssetManager::HasMaterialData(std::string MaterialName)
 	return false;
 }
 
-FPMaterialData& FPAssetManager::GetBuiltInMaterialData(std::string MaterialName)
+FPMaterialData& FPAssetManager::GetBuiltInMaterialData(const std::string& MaterialName)
 {
+	auto Iter = this->LoadedBuiltinMaterialData.find(MaterialName);
+	if (Iter != this->LoadedBuiltinMaterialData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedBuiltinMaterialData[MaterialName];
 }
 
-void FPAssetManager::AddBuiltInMaterialData(std::string MaterialName, FPMaterialData& MaterialData)
+void FPAssetManager::AddBuiltInMaterialData(const std::string& MaterialName, FPMaterialData& MaterialData)
 {
 	this->LoadedBuiltinMaterialData[MaterialName] = MaterialData;
 }
 
-bool FPAssetManager::HasBuiltInMaterialData(std::string MaterialName)
+bool FPAssetManager::HasBuiltInMaterialData(const std::string& MaterialName)
 {
 	if (LoadedBuiltinMaterialData.count(MaterialName) > 0)
 	{
@@ -2366,7 +2705,7 @@ FPGameSettingData* FPAssetManager::GetGameSettingData()
 //
 // Level
 //
-bool FPAssetManager::HasLevelData(std::string LevelName)
+bool FPAssetManager::HasLevelData(const std::string& LevelName)
 {
 	if (LevelData.count(LevelName) > 0)
 	{
@@ -2376,14 +2715,20 @@ bool FPAssetManager::HasLevelData(std::string LevelName)
 	return false;
 }
 
-void FPAssetManager::AddLevelData(std::string LevelName, FPActorData* ActorData)
+void FPAssetManager::AddLevelData(const std::string& LevelName, FPActorData* ActorData)
 {
 	LevelData[LevelName].push_back(std::move(*ActorData));
 }
 
 
-std::vector<FPActorData>& FPAssetManager::GetLevelData(std::string LevelName)
+std::vector<FPActorData>& FPAssetManager::GetLevelData(const std::string& LevelName)
 {
+	auto Iter = LevelData.find(LevelName);
+	if (Iter != LevelData.end())
+	{
+		return Iter->second;
+	}
+
 	return LevelData[LevelName];
 }
 
@@ -2391,13 +2736,19 @@ std::vector<FPActorData>& FPAssetManager::GetLevelData(std::string LevelName)
 //
 // GameMode
 //
-void FPAssetManager::AddGameModeData(std::string LevelName, std::string GameModeName)
+void FPAssetManager::AddGameModeData(const std::string& LevelName, const std::string& GameModeName)
 {
 	GameModeData[LevelName] = GameModeName;
 }
 
-std::string FPAssetManager::GetGameModeData(std::string LevelName)
+std::string FPAssetManager::GetGameModeData(const std::string& LevelName)
 {
+	auto Iter = GameModeData.find(LevelName);
+	if (Iter != GameModeData.end())
+	{
+		return Iter->second;
+	}
+
 	return GameModeData[LevelName];
 }
 
@@ -2405,7 +2756,7 @@ std::string FPAssetManager::GetGameModeData(std::string LevelName)
 //
 // Material
 //
-FPMaterialInterface* FPAssetManager::MakeMaterial(std::string MaterialName, bool bPostProcess)
+FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialName, bool bPostProcess)
 {
 	std::string ResolvedMaterialName = HasMaterialData(MaterialName) ? MaterialName : "DefaultMaterial";
 	FPMaterialData& MaterialData = GetMaterialData(ResolvedMaterialName);
@@ -2423,23 +2774,23 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(std::string MaterialName, bool
 	const FPVertexShaderData& VS = GetVertexShaderData(MaterialData.VertexShader);
 	const FPPixelShaderData& PS = GetPixelShaderData(MaterialData.PixelShader);
 
-	//Relflection ºĞ¼®À» À§ÇÑ ±¸Á¶Ã¼
+	//Relflection ë¶„ì„ì„ ìœ„í•œ êµ¬ì¡°ì²´
 
 	//input
 	void* VScode = std::get<1>(GetVertexShader(bPostProcess ? MaterialVertexShaderName : VS.Name));
 	void* PScode = std::get<1>(GetPixelShader(PS.Name));
-	std::set<std::pair<FPShaderType, std::string> > ManagedCBs;			//½Ç¼öÇü ÆÄ¶ó¹ÌÅÍÀÇ Á¤º¸¸¦ ´ãÀº ÀÚ·á±¸Á¶
+	std::set<std::pair<FPShaderType, std::string> > ManagedCBs;			//ì‹¤ìˆ˜í˜• íŒŒë¼ë¯¸í„°ì˜ ì •ë³´ë¥¼ ë‹´ì€ ìë£Œêµ¬ì¡°
 	for (const FPFloatParameterData& P : MaterialData.Parameters) ManagedCBs.insert({ P.Type, P.ConstantBufferName });
 
-	//Reflection °á°ú pointer¸¦ È°¿ëÇØ °´Ã¼¿¡ ¹Ù·Î µ¥ÀÌÅÍ¸¦ °»½Å
+	//Reflection ê²°ê³¼ pointerë¥¼ í™œìš©í•´ ê°ì²´ì— ë°”ë¡œ ë°ì´í„°ë¥¼ ê°±ì‹ 
 	FPShaderReflectionData* ReflectionData = Material->GetReflectionData();
 	FPConstantBufferRenderData* VertexConstantBuffer = Material->GetVertexConstantBufferRenderData();
 	FPConstantBufferRenderData* PixelConstantBuffer = Material->GetPixelConstantBufferRenderData();
 
 	HRESULT hr = S_OK;
-	//Reflection ºĞ¼®Àº RenderingDevice°¡ ´ã´ç
+	//Reflection ë¶„ì„ì€ RenderingDeviceê°€ ë‹´ë‹¹
 	hr = RenderingDevice::GetRenderingDevice().ReflectionShader(VScode, PScode, ManagedCBs, ReflectionData, VertexConstantBuffer, PixelConstantBuffer);
-	if (FAILED(hr)) { std::cout << "¸¶Å×¸®¾ó ¼ÎÀÌ´õ ¸®ÇÃ·º¼Ç Fail!" << "\n"; }
+	if (FAILED(hr)) { std::cout << "ë§ˆí…Œë¦¬ì–¼ ì…°ì´ë” ë¦¬í”Œë ‰ì…˜ Fail!" << "\n"; }
 
 	for (const FPFloatParameterData& P : MaterialData.Parameters)
 	{
@@ -2489,17 +2840,23 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(std::string MaterialName, bool
 	return Material;
 }
 
-FPVertexShaderData& FPAssetManager::GetVertexShaderData(std::string VertexShaderName)
+FPVertexShaderData& FPAssetManager::GetVertexShaderData(const std::string& VertexShaderName)
 {
+	auto Iter = this->LoadedVertexShaderData.find(VertexShaderName);
+	if (Iter != this->LoadedVertexShaderData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedVertexShaderData[VertexShaderName];
 }
 
-void FPAssetManager::AddVertexShaderData(std::string VertexShaderName, FPVertexShaderData& VertexShaderData)
+void FPAssetManager::AddVertexShaderData(const std::string& VertexShaderName, FPVertexShaderData& VertexShaderData)
 {
 	this->LoadedVertexShaderData[VertexShaderName] = VertexShaderData;
 }
 
-bool FPAssetManager::HasVertexShaderData(std::string VertexShaderName)
+bool FPAssetManager::HasVertexShaderData(const std::string& VertexShaderName)
 {
 	if (LoadedVertexShaderData.count(VertexShaderName) > 0)
 	{
@@ -2509,17 +2866,23 @@ bool FPAssetManager::HasVertexShaderData(std::string VertexShaderName)
 	return false;
 }
 
-FPVertexShaderData& FPAssetManager::GetBuiltInVertexShaderData(std::string VertexShaderName)
+FPVertexShaderData& FPAssetManager::GetBuiltInVertexShaderData(const std::string& VertexShaderName)
 {
+	auto Iter = this->LoadedBuiltInVertexShaderData.find(VertexShaderName);
+	if (Iter != this->LoadedBuiltInVertexShaderData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedBuiltInVertexShaderData[VertexShaderName];
 }
 
-void FPAssetManager::AddBuiltInVertexShaderData(std::string VertexShaderName, FPVertexShaderData& VertexShaderData)
+void FPAssetManager::AddBuiltInVertexShaderData(const std::string& VertexShaderName, FPVertexShaderData& VertexShaderData)
 {
 	this->LoadedBuiltInVertexShaderData[VertexShaderName] = VertexShaderData;
 }
 
-bool FPAssetManager::HasBuiltInVertexShaderData(std::string VertexShaderName)
+bool FPAssetManager::HasBuiltInVertexShaderData(const std::string& VertexShaderName)
 {
 	if (LoadedBuiltInVertexShaderData.count(VertexShaderName) > 0)
 	{
@@ -2529,17 +2892,23 @@ bool FPAssetManager::HasBuiltInVertexShaderData(std::string VertexShaderName)
 	return false;
 }
 
-FPPixelShaderData& FPAssetManager::GetPixelShaderData(std::string PixelShaderName)
+FPPixelShaderData& FPAssetManager::GetPixelShaderData(const std::string& PixelShaderName)
 {
+	auto Iter = this->LoadedPixelShaderData.find(PixelShaderName);
+	if (Iter != this->LoadedPixelShaderData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedPixelShaderData[PixelShaderName];
 }
 
-void FPAssetManager::AddPixelShaderData(std::string PixelShaderName, FPPixelShaderData& PixelShaderData)
+void FPAssetManager::AddPixelShaderData(const std::string& PixelShaderName, FPPixelShaderData& PixelShaderData)
 {
 	this->LoadedPixelShaderData[PixelShaderName] = PixelShaderData;
 }
 
-bool FPAssetManager::HasPixelShaderData(std::string PixelShaderName)
+bool FPAssetManager::HasPixelShaderData(const std::string& PixelShaderName)
 {
 	if (LoadedPixelShaderData.count(PixelShaderName) > 0)
 	{
@@ -2549,17 +2918,23 @@ bool FPAssetManager::HasPixelShaderData(std::string PixelShaderName)
 	return false;
 }
 
-FPPixelShaderData& FPAssetManager::GetBuiltInPixelShaderData(std::string PixelShaderName)
+FPPixelShaderData& FPAssetManager::GetBuiltInPixelShaderData(const std::string& PixelShaderName)
 {
+	auto Iter = this->LoadedBuiltInPixelShaderData.find(PixelShaderName);
+	if (Iter != this->LoadedBuiltInPixelShaderData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->LoadedBuiltInPixelShaderData[PixelShaderName];
 }
 
-void FPAssetManager::AddBuiltInPixelShaderData(std::string PixelShaderName, FPPixelShaderData& PixelShaderData)
+void FPAssetManager::AddBuiltInPixelShaderData(const std::string& PixelShaderName, FPPixelShaderData& PixelShaderData)
 {
 	this->LoadedBuiltInPixelShaderData[PixelShaderName] = PixelShaderData;
 }
 
-bool FPAssetManager::HasBuiltInPixelShaderData(std::string PixelShaderName)
+bool FPAssetManager::HasBuiltInPixelShaderData(const std::string& PixelShaderName)
 {
 	if (LoadedBuiltInPixelShaderData.count(PixelShaderName) > 0)
 	{
@@ -2573,7 +2948,7 @@ bool FPAssetManager::HasBuiltInPixelShaderData(std::string PixelShaderName)
 //
 // Shader
 //
-bool FPAssetManager::HasVertexShader(std::string ShaderName)
+bool FPAssetManager::HasVertexShader(const std::string& ShaderName)
 {
 	if (VertexShaderData.count(ShaderName) > 0)
 	{
@@ -2582,7 +2957,7 @@ bool FPAssetManager::HasVertexShader(std::string ShaderName)
 	return false;
 }
 
-bool FPAssetManager::HasPixelShader(std::string ShaderName)
+bool FPAssetManager::HasPixelShader(const std::string& ShaderName)
 {
 	if (PixelShaderData.count(ShaderName) > 0)
 	{
@@ -2591,53 +2966,134 @@ bool FPAssetManager::HasPixelShader(std::string ShaderName)
 	return false;
 }
 
-void FPAssetManager::AddVertexShader(std::string ShaderName, void* VertexShader, void* VSCode, void* VBLayout)
+void FPAssetManager::AddVertexShader(const std::string& ShaderName, void* VertexShader, void* VSCode, void* VBLayout)
 {
 	VertexShaderData[ShaderName] = { VertexShader, VSCode, VBLayout };
 }
 
-void FPAssetManager::AddPixelShader(std::string ShaderName, void* PixelShader, void* PSCode)
+void FPAssetManager::AddPixelShader(const std::string& ShaderName, void* PixelShader, void* PSCode)
 {
 	PixelShaderData[ShaderName] = { PixelShader, PSCode };
 }
 
-std::tuple<void*, void*, void*> FPAssetManager::GetVertexShader(std::string ShaderName)
+std::tuple<void*, void*, void*> FPAssetManager::GetVertexShader(const std::string& ShaderName)
 {
-	if (VertexShaderData.count(ShaderName) <= 0)
+	auto Iter = VertexShaderData.find(ShaderName);
+	if (Iter == VertexShaderData.end())
 	{
-		std::cout << ShaderName << "ÀÇ Vertex Shader µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << ShaderName << "ì˜ Vertex Shader ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
 	}
-	return VertexShaderData[ShaderName];
+
+	return Iter->second;
 }
 
-std::pair<void*, void*> FPAssetManager::GetPixelShader(std::string ShaderName)
+std::pair<void*, void*> FPAssetManager::GetPixelShader(const std::string& ShaderName)
 {
-	if (PixelShaderData.count(ShaderName) <= 0)
+	auto Iter = PixelShaderData.find(ShaderName);
+	if (Iter == PixelShaderData.end())
 	{
-		std::cout << ShaderName << "ÀÇ Pixel Shader µ¥ÀÌÅÍ°¡ ¾ø½À´Ï´Ù." << "\n";
+		std::cout << ShaderName << "ì˜ Pixel Shader ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
 
 		return {};
 	}
-	return PixelShaderData[ShaderName];
+
+	return Iter->second;
+}
+
+////////////////////////////
+//
+// Geometry Shader (Cascade Shadow Map Layered Rendering ì „ìš©)
+//
+FPGeometryShaderInfo& FPAssetManager::GetGeometryShaderInfo(const std::string& GeometryShaderName)
+{
+	auto Iter = this->LoadedGeometryShaderInfo.find(GeometryShaderName);
+	if (Iter != this->LoadedGeometryShaderInfo.end())
+	{
+		return Iter->second;
+	}
+
+	return this->LoadedGeometryShaderInfo[GeometryShaderName];
+}
+
+void FPAssetManager::AddGeometryShaderInfo(const std::string& GeometryShaderName, FPGeometryShaderInfo& GeometryShaderInfo)
+{
+	this->LoadedGeometryShaderInfo[GeometryShaderName] = GeometryShaderInfo;
+}
+
+bool FPAssetManager::HasGeometryShaderInfo(const std::string& GeometryShaderName)
+{
+	if (LoadedGeometryShaderInfo.count(GeometryShaderName) > 0)
+	{
+		return true;
+	}
+
+	return false;
+}
+
+bool FPAssetManager::HasGeometryShader(const std::string& ShaderName)
+{
+	if (GeometryShaderData.count(ShaderName) > 0)
+	{
+		return true;
+	}
+	return false;
+}
+
+void FPAssetManager::AddGeometryShader(const std::string& ShaderName, void* GeometryShader, void* GSCode)
+{
+	GeometryShaderData[ShaderName] = { GeometryShader, GSCode };
+}
+
+std::pair<void*, void*> FPAssetManager::GetGeometryShader(const std::string& ShaderName)
+{
+	auto Iter = GeometryShaderData.find(ShaderName);
+	if (Iter == GeometryShaderData.end())
+	{
+		std::cout << ShaderName << "ì˜ Geometry Shader ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤." << "\n";
+
+		return {};
+	}
+
+	return Iter->second;
+}
+
+//Geometry Shader Pipeline Bindingì´ ì•„ë‹Œ, AssetManagerê°€ ë³´ìœ í•œ Shader Asset ìì²´ë¥¼ Release (ShadowResolution ë³€ê²½ ë“±ìœ¼ë¡œ ì¬ìƒì„±ì´ í•„ìš”í•  ë•Œ ì‚¬ìš©)
+void FPAssetManager::ReleaseGeometryShader(const std::string& ShaderName)
+{
+	if (!HasGeometryShader(ShaderName)) return;
+
+	ID3D11GeometryShader* GS = static_cast<ID3D11GeometryShader*>(GeometryShaderData[ShaderName].first);
+	if (GS != nullptr)
+	{
+		GS->Release();
+	}
+
+	GeometryShaderData.erase(ShaderName);
 }
 
 ////////////////////////////
 //
 // Sound Info
 //
-FPSoundInfo& FPAssetManager::GetSoundInfoData(std::string SoundName)
+FPSoundInfo& FPAssetManager::GetSoundInfoData(const std::string& SoundName)
 {
+	auto Iter = this->SoundInfoData.find(SoundName);
+	if (Iter != this->SoundInfoData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->SoundInfoData[SoundName];
 }
 
-void FPAssetManager::AddSoundInfoData(std::string SoundName, FPSoundInfo& SoundInfo)
+void FPAssetManager::AddSoundInfoData(const std::string& SoundName, FPSoundInfo& SoundInfo)
 {
 	this->SoundInfoData[SoundName] = SoundInfo;
 }
 
-bool FPAssetManager::HasSoundInfoData(std::string SoundName)
+bool FPAssetManager::HasSoundInfoData(const std::string& SoundName)
 {
 	if (SoundInfoData.count(SoundName) > 0)
 	{
@@ -2655,7 +3111,7 @@ void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 {
 	if (HasSoundData(SoundInfo.Name))
 	{
-		std::cout << SoundInfo.Name << " : ÀÌ¹Ì »ı¼ºµÈ SoundÀÔ´Ï´Ù." << "\n";
+		std::cout << SoundInfo.Name << " : ì´ë¯¸ ìƒì„±ëœ Soundì…ë‹ˆë‹¤." << "\n";
 		return;
 	}
 
@@ -2663,7 +3119,7 @@ void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 
 	if (AudioSystem == nullptr || !AudioSystem->IsInitialized())
 	{
-		std::cout << SoundInfo.Name << " : FMOD SystemÀÌ ÃÊ±âÈ­µÇ¾î ÀÖÁö ¾Ê¾Ò½À´Ï´Ù." << "\n";
+		std::cout << SoundInfo.Name << " : FMOD Systemì´ ì´ˆê¸°í™”ë˜ì–´ ìˆì§€ ì•Šì•˜ìŠµë‹ˆë‹¤." << "\n";
 		return;
 	}
 
@@ -2686,7 +3142,7 @@ void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 
 	if (Result != FMOD_OK || Sound == nullptr)
 	{
-		std::cout << SoundResourcePath << " : Sound ·ÎµùÀÌ ½ÇÆĞÇß½À´Ï´Ù. (" << FMOD_ErrorString(Result) << ")" << "\n";
+		std::cout << SoundResourcePath << " : Sound ë¡œë”©ì´ ì‹¤íŒ¨í–ˆìŠµë‹ˆë‹¤. (" << FMOD_ErrorString(Result) << ")" << "\n";
 		return;
 	}
 
@@ -2696,12 +3152,18 @@ void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 	this->SoundData[SoundInfo.Name] = Data;
 }
 
-FPSoundData& FPAssetManager::GetSoundData(std::string SoundName)
+FPSoundData& FPAssetManager::GetSoundData(const std::string& SoundName)
 {
+	auto Iter = this->SoundData.find(SoundName);
+	if (Iter != this->SoundData.end())
+	{
+		return Iter->second;
+	}
+
 	return this->SoundData[SoundName];
 }
 
-bool FPAssetManager::HasSoundData(std::string SoundName)
+bool FPAssetManager::HasSoundData(const std::string& SoundName)
 {
 	if (SoundData.count(SoundName) > 0)
 	{
@@ -2718,7 +3180,7 @@ void FPAssetManager::ReleaseSoundData(std::string SoundName)
 	FPAudioSystem* AudioSystem = static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem());
 	if (AudioSystem != nullptr)
 	{
-		//ÇØ´ç Sound¸¦ »ç¿ë ÁßÀÎ ChannelÀ» ¸ğµÎ Á¤ÁöÇÑ ´ÙÀ½ ÇØÁ¦
+		//í•´ë‹¹ Soundë¥¼ ì‚¬ìš© ì¤‘ì¸ Channelì„ ëª¨ë‘ ì •ì§€í•œ ë‹¤ìŒ í•´ì œ
 		AudioSystem->StopChannelsUsingSound(SoundData[SoundName].SoundData);
 	}
 

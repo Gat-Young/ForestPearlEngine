@@ -1,4 +1,4 @@
-#include "FPGizmoGridComponent.h"
+ï»¿#include "FPGizmoGridComponent.h"
 
 FPGizmoGridComponent::FPGizmoGridComponent(FPActor* Owner, std::string GizmoMeshPath) : FPGizmoComponent(Owner, GizmoMeshPath)
 {
@@ -16,23 +16,23 @@ void FPGizmoGridComponent::MakeGrid(FPGIZMO_GRIDINFO* grid)
 {
 	std::vector<FPGIZMO_VERTEX> GizmoDatas;
 
-	//Á¤Àû ¹öÆÛ »ı¼º.
-	int xcnt = (grid->width / (int)grid->scale) + 1;				//°¡·Î/¼¼·Îº° ¶óÀÎ °³¼ö.
+	//ì •ì  ë²„í¼ ìƒì„±.
+	int xcnt = (grid->width / (int)grid->scale) + 1;				//ê°€ë¡œ/ì„¸ë¡œë³„ ë¼ì¸ ê°œìˆ˜.
 	int ycnt = (grid->width / (int)grid->scale) + 1;
-	int vtxcnt = (xcnt + ycnt) * 2;									//Á¤Á¡°³¼ö.
+	int vtxcnt = (xcnt + ycnt) * 2;									//ì •ì ê°œìˆ˜.
 
 	GizmoDatas.resize(sizeof(FPGIZMO_VERTEX) * vtxcnt);
 
-	//±×¸®µå ½ÃÀÛ À§Ä¡. (±âº». ¿øÁ¡(0,0,0))
+	//ê·¸ë¦¬ë“œ ì‹œì‘ ìœ„ì¹˜. (ê¸°ë³¸. ì›ì (0,0,0))
 	float hx = (grid->width * 0.5f);
 	float hy = (grid->height * 0.5f);
 
-	//x Ãà ¶óÀÎ »ı¼º.
+	//x ì¶• ë¼ì¸ ìƒì„±.
 	int k = 0;
 	for (int i = 0; i < xcnt; i++, k += 2)
 	{
 		float sx = -hx;
-		float sz = hy - i * grid->scale;		//À§¿¡¼­ ¾Æ·¡·Î ³»·Á¿É´Ï´Ù.(+Z --> -Z)
+		float sz = hy - i * grid->scale;		//ìœ„ì—ì„œ ì•„ë˜ë¡œ ë‚´ë ¤ì˜µë‹ˆë‹¤.(+Z --> -Z)
 
 		GizmoDatas[k].x = sx;
 		GizmoDatas[k].y = 0.0f;
@@ -53,10 +53,10 @@ void FPGizmoGridComponent::MakeGrid(FPGIZMO_GRIDINFO* grid)
 		GizmoDatas[k + 1].a = (unsigned long)(xcnt / 2 == i) ? 1 : grid->a;
 	}
 
-	//z Ãà ¶óÀÎ »ı¼º
+	//z ì¶• ë¼ì¸ ìƒì„±
 	for (int j = 0; j < ycnt; j++, k += 2)
 	{
-		float sx = -hx + j * grid->scale;		//¿ŞÂÊ¿¡¼­ ¿À¸¥ÂÊÀ¸·Î..(-X --> +X)
+		float sx = -hx + j * grid->scale;		//ì™¼ìª½ì—ì„œ ì˜¤ë¥¸ìª½ìœ¼ë¡œ..(-X --> +X)
 		float sz = hy;
 
 		GizmoDatas[k].x = sx;

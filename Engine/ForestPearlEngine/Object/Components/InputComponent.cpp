@@ -18,7 +18,7 @@ FPInputComponent::~FPInputComponent()
 	ActivatedIA.clear();
 }
 
-void FPInputComponent::AddMappingKey(std::string IANAme, USHORT VKey, FModifyInfo MappingInfo)
+void FPInputComponent::AddMappingKey(const std::string& IANAme, USHORT VKey, FModifyInfo MappingInfo)
 {
 	//std::cout << "AddMappingKey Begin\n";
 	IMC->AddMappingKey(IANAme, VKey, MappingInfo);

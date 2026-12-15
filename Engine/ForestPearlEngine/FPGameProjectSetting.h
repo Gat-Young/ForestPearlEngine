@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <string>
 #include <unordered_map>
 #include <Windows.h>
@@ -10,11 +10,11 @@ class FPGameProjectSetting : public FPGameInstanceSubSystem
 	private:
 		std::wstring WinClassName;
 		std::wstring WinName;
-		int WinWidth = 960;		//±âº» À©µµ¿ì »çÀÌÁî
-		int WinHeight = 600;	//±âº» À©µµ¿ì »çÀÌÁî
+		int WinWidth = 960;		//ê¸°ë³¸ ìœˆë„ìš° ì‚¬ì´ì¦ˆ
+		int WinHeight = 600;	//ê¸°ë³¸ ìœˆë„ìš° ì‚¬ì´ì¦ˆ
 		int DisplayWidth;
 		int DisplayHeight;
-		float DisplayAspect = 960.0f / 600.0f;		//±âº» °¡·Î:¼¼·Î ºñÀ²
+		float DisplayAspect = 960.0f / 600.0f;		//ê¸°ë³¸ ê°€ë¡œ:ì„¸ë¡œ ë¹„ìœ¨
 		int MSAA = 1;
 		int AF = 1;
 		bool FullScreen = false;

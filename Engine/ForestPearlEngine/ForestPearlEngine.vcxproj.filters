@@ -148,6 +148,15 @@
     <Filter Include="Widget">
       <UniqueIdentifier>{a1f6e3f2-1e3a-4b6a-9f1a-7a4f5c6d8e9b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Assets\ShaderResource\Common\Decal">
+      <UniqueIdentifier>{150e1a3a-0e47-49ce-afbe-728206c35988}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\ShaderResource\GS">
+      <UniqueIdentifier>{2232429e-2291-4e3d-ad14-83edfe31402f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Shader\GS">
+      <UniqueIdentifier>{aa0abc77-4009-4e7e-94e6-8998625096bf}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -240,6 +249,9 @@
     <ClInclude Include="Utility\FPSystemTimer.h">
       <Filter>RenderAsset\Utility</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\FPLogSystem.h">
+      <Filter>RenderAsset\Utility</Filter>
+    </ClInclude>
     <ClInclude Include="EngineLoader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -311,6 +323,15 @@
     </ClInclude>
     <ClInclude Include="FPOceanRenderProxyList.h">
       <Filter>Component</Filter>
+    </ClInclude>
+    <ClInclude Include="FPDecalComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
+    <ClInclude Include="FPDecalRenderProxyList.h">
+      <Filter>Component</Filter>
+    </ClInclude>
+    <ClInclude Include="FPADecalActor.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPStaticMeshComponent.h">
       <Filter>Component\Mesh</Filter>
@@ -506,6 +527,9 @@
     <ClCompile Include="Utility\FPSystemTimer.cpp">
       <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
+    <ClCompile Include="Utility\FPLogSystem.cpp">
+      <Filter>RenderAsset\Utility</Filter>
+    </ClCompile>
     <ClCompile Include="FPAssetLoader.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
     </ClCompile>
@@ -565,6 +589,15 @@
     </ClCompile>
     <ClCompile Include="FPOceanRenderProxyList.cpp">
       <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="FPDecalComponent.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="FPDecalRenderProxyList.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="FPADecalActor.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="FPStaticMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
@@ -709,6 +742,9 @@
     <None Include="Assets\Material\DefaultOceanMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
+    <None Include="Assets\Material\DefaultDecalMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
     <None Include="Assets\Material\DefaultUIImageMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
@@ -787,6 +823,12 @@
     <None Include="Assets\Shader\DefaultOceanPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
     </None>
+    <None Include="Assets\Shader\DefaultDecalVertexShader.json">
+      <Filter>Assets\Shader\VS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultDecalPixelShader.json">
+      <Filter>Assets\Shader\PS</Filter>
+    </None>
     <None Include="Assets\Shader\IBLBRDFIntegrationPixelShader.json">
       <Filter>Assets\Shader\PS</Filter>
     </None>
@@ -805,6 +847,42 @@
     <None Include="Assets\ShaderResource\PlanarReflection.hlsli">
       <Filter>Assets\ShaderResource\Common\PlanarReflection</Filter>
     </None>
+    <None Include="Assets\ShaderResource\Decal.hlsli">
+      <Filter>Assets\ShaderResource\Common\Decal</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\ShadowRenderData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Shadow</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\DefaultShadowGeometryShader.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowVertexShader.json">
+      <Filter>Assets\Shader\VS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS1.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS2.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS3.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS4.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS5.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS6.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS7.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
+    <None Include="Assets\Shader\DefaultShadowCascadeGS8.json">
+      <Filter>Assets\Shader\GS</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Assets\ShaderResource\DefaultPixelShader.psh">
@@ -822,6 +900,9 @@
     <FxCompile Include="Assets\ShaderResource\DefaultOceanPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultDecalPixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultPlanarReflectionPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
@@ -834,6 +915,9 @@
     <FxCompile Include="Assets\ShaderResource\DefaultOceanVertexShader.vsh">
       <Filter>Assets\ShaderResource\VS</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultDecalVertexShader.vsh">
+      <Filter>Assets\ShaderResource\VS</Filter>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultVertexShader.vsh">
       <Filter>Assets\ShaderResource\VS</Filter>
     </FxCompile>
@@ -842,6 +926,33 @@
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\NormalDebugVertexShader.vsh">
       <Filter>Assets\ShaderResource\VS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowVertexShader.vsh">
+      <Filter>Assets\ShaderResource\VS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS1.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS2.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS3.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS4.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS5.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS6.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS7.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DefaultShadowCascadeGS8.gsh">
+      <Filter>Assets\ShaderResource\GS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\DefaultGizmoPixelShader.psh">
       <Filter>Assets\ShaderResource\PS</Filter>
@@ -881,6 +992,9 @@
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\FXParticleVertexShader.vsh">
       <Filter>Assets\ShaderResource\Common\FX</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\DecalSceneDepthResolvePixelShader.psh">
+      <Filter>Assets\ShaderResource\PS</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-#include "DXRHI.h"
+ï»¿#include "DXRHI.h"
 #include <d3d9.h>
 #include <wrl/client.h>
 #include <iostream>
@@ -11,17 +11,17 @@ using Comptr = Microsoft::WRL::ComPtr<T>;
 
 
 /////////////////////////
-// Àü¿ª ÇÔ¼ö
-// »ı¼º ÇÔ¼ö
+// ì „ì—­ í•¨ìˆ˜
+// ìƒì„± í•¨ìˆ˜
 FPRHI* CreateRHI(UINT DeviceVersion)
 {
     return new DXRHI(DeviceVersion);
 }
 
 /////////////////////////
-// Àü¿ª ÇÔ¼ö
-// Å¸ÀÔ º¯È¯±â
-//FPRHIDEVTYPE To D3DDEVTYPE Å¸ÀÔ º¯È¯±â
+// ì „ì—­ í•¨ìˆ˜
+// íƒ€ì… ë³€í™˜ê¸°
+//FPRHIDEVTYPE To D3DDEVTYPE íƒ€ì… ë³€í™˜ê¸°
 D3DDEVTYPE ChangeD3DDEVTYPE(FPRHIDEVTYPE DeviceType)
 {
     switch (DeviceType)
@@ -34,7 +34,7 @@ D3DDEVTYPE ChangeD3DDEVTYPE(FPRHIDEVTYPE DeviceType)
     }
 }
 
-//FPRHIFORMAT To D3DFORMAT Å¸ÀÔ º¯È¯±â
+//FPRHIFORMAT To D3DFORMAT íƒ€ì… ë³€í™˜ê¸°
 D3DFORMAT ChangeD3DFORMAT(FPRHIFORMAT FPRHIFormat)
 {
     switch (FPRHIFormat)
@@ -122,7 +122,7 @@ D3DFORMAT ChangeD3DFORMAT(FPRHIFORMAT FPRHIFormat)
     }
 }
 
-//FPRHITRANSFORMSTATETYPE To Å¸ÀÔ º¯È¯±â
+//FPRHITRANSFORMSTATETYPE To íƒ€ì… ë³€í™˜ê¸°
 D3DTRANSFORMSTATETYPE ChangeD3DTRANSFORMSTATETYPE(FPRHITRANSFORMSTATETYPE FPRHITransformStateType){
     switch (FPRHITransformStateType)
     {
@@ -147,7 +147,7 @@ D3DTRANSFORMSTATETYPE ChangeD3DTRANSFORMSTATETYPE(FPRHITRANSFORMSTATETYPE FPRHIT
     }
 }
 
-//FPRHIMULTISAMPLE_TYPE To D3DMULTISAMPLE_TYPE Å¸ÀÔ º¯È¯±â
+//FPRHIMULTISAMPLE_TYPE To D3DMULTISAMPLE_TYPE íƒ€ì… ë³€í™˜ê¸°
 D3DMULTISAMPLE_TYPE ChangeD3DFORMAT(FPRHIMULTISAMPLE_TYPE FPRHIMultisampletype)
 {
     switch (FPRHIMultisampletype)
@@ -174,7 +174,7 @@ D3DMULTISAMPLE_TYPE ChangeD3DFORMAT(FPRHIMULTISAMPLE_TYPE FPRHIMultisampletype)
     }
 }
 
-//FPRHISWAPEFFECT To D3DSWAPEFFECT Å¸ÀÔ º¯È¯±â
+//FPRHISWAPEFFECT To D3DSWAPEFFECT íƒ€ì… ë³€í™˜ê¸°
 D3DSWAPEFFECT ChangeD3DSWAPEFFECT(FPRHISWAPEFFECT FPRHISwapeffect)
 {
     switch (FPRHISwapeffect)
@@ -187,7 +187,7 @@ D3DSWAPEFFECT ChangeD3DSWAPEFFECT(FPRHISWAPEFFECT FPRHISwapeffect)
     }
 }
 
-//FPRHIMULTISAMPLE_TYPE To D3DMULTISAMPLE_TYPE Å¸ÀÔ º¯È¯±â
+//FPRHIMULTISAMPLE_TYPE To D3DMULTISAMPLE_TYPE íƒ€ì… ë³€í™˜ê¸°
 D3DMULTISAMPLE_TYPE ChangeD3DMULTISAMPLE_TYPE(FPRHIMULTISAMPLE_TYPE FPRHIMultiSmapleType)
 {
     switch (FPRHIMultiSmapleType)
@@ -214,7 +214,7 @@ D3DMULTISAMPLE_TYPE ChangeD3DMULTISAMPLE_TYPE(FPRHIMULTISAMPLE_TYPE FPRHIMultiSm
     }
 }
 
-//FPRHIRECT To D3DRECT Å¸ÀÔ º¯È¯±â
+//FPRHIRECT To D3DRECT íƒ€ì… ë³€í™˜ê¸°
 void ChangeD3DRECT(const FPRHIRECT* FPRHIRect, D3DRECT& D3DRect)
 {
     if (FPRHIRect == NULL)
@@ -228,13 +228,13 @@ void ChangeD3DRECT(const FPRHIRECT* FPRHIRect, D3DRECT& D3DRect)
     D3DRect.y2 = FPRHIRect->y2;
 }
 
-//FPRHICOLOR To D3DCOLOR Å¸ÀÔ º¯È¯±â
+//FPRHICOLOR To D3DCOLOR íƒ€ì… ë³€í™˜ê¸°
 void ChangeD3DCOLOR(FPRHICOLOR& FPRHIColor, D3DCOLOR& D3DColor)
 {
     D3DColor = FPRHIColor;
 }
 
-//FPRHIPARAMETERSFLAG To D3DPARAMETERSFLAG Å¸ÀÔ º¯È¯±â
+//FPRHIPARAMETERSFLAG To D3DPARAMETERSFLAG íƒ€ì… ë³€í™˜ê¸°
 DWORD ChangeD3DPARAMETERSFLAG(DWORD FPRHIParameterFlag)
 {
     switch (FPRHIParameterFlag)
@@ -248,7 +248,7 @@ DWORD ChangeD3DPARAMETERSFLAG(DWORD FPRHIParameterFlag)
     }
 }
 
-//FPRHIPRESENT_PARAMETERS To D3DPRESENT_PARAMETERS Å¸ÀÔ º¯È¯±â
+//FPRHIPRESENT_PARAMETERS To D3DPRESENT_PARAMETERS íƒ€ì… ë³€í™˜ê¸°
 void ChangeD3DPRESENT_PARAMETERS(D3DPRESENT_PARAMETERS& D3D, FPRHIPRESENT_PARAMETERS* pPresentationParameters)
 {
     D3D.BackBufferWidth = pPresentationParameters->BackBufferWidth;
@@ -271,11 +271,11 @@ void ChangeD3DPRESENT_PARAMETERS(D3DPRESENT_PARAMETERS& D3D, FPRHIPRESENT_PARAME
 
 }
 
-//FPRHIFVF To D3DFVF Å¸ÀÔ º¯È¯±â
+//FPRHIFVF To D3DFVF íƒ€ì… ë³€í™˜ê¸°
 DWORD ChangeD3DFVF_FORMAT(DWORD FPRHIFvf)
 {
 
-    //À§Ä¡ Å¸ÀÔ¸¸ »Ì¾Æ³»±â
+    //ìœ„ì¹˜ íƒ€ì…ë§Œ ë½‘ì•„ë‚´ê¸°
     DWORD FPRHIPosType = FPRHIFvf & FPRHIFVF_POSITION_MASK;
 
     DWORD D3DPosType;
@@ -293,20 +293,20 @@ DWORD ChangeD3DFVF_FORMAT(DWORD FPRHIFvf)
         default:                  D3DPosType = 0x000; break;
     }
 
-    //¹ı¼± º¤ÅÍ ¿©ºÎ
+    //ë²•ì„  ë²¡í„° ì—¬ë¶€
     DWORD DXNormal = ((FPRHIFvf & FPRHIFVF_NORMAL) == D3DFVF_NORMAL) ? D3DFVF_NORMAL : 0x000;
 
-    // Á¡ ÇÁ¸®¹ÌÆ¼ºê Å©±â ¿©ºÎ
+    // ì  í”„ë¦¬ë¯¸í‹°ë¸Œ í¬ê¸° ì—¬ë¶€
     DWORD DXPsize = ((FPRHIFvf & FPRHIFVF_PSIZE) == D3DFVF_PSIZE) ? D3DFVF_PSIZE : 0x000;
 
-    //Diffuse Color ¿©ºÎ
+    //Diffuse Color ì—¬ë¶€
     DWORD DXDiffuse = ((FPRHIFvf & FPRHIFVF_DIFFUSE) == D3DFVF_DIFFUSE) ? D3DFVF_DIFFUSE : 0x000;
 
-    //Specular Color ¿©ºÎ
+    //Specular Color ì—¬ë¶€
     DWORD DXSpecular = ((FPRHIFvf & FPRHIFVF_SPECULAR) == D3DFVF_SPECULAR) ? D3DFVF_SPECULAR : 0x000;
 
 
-    //ÅØ½ºÃ³ ÁÂÇ¥ °³¼ö »Ì¾Æ³»±â
+    //í…ìŠ¤ì²˜ ì¢Œí‘œ ê°œìˆ˜ ë½‘ì•„ë‚´ê¸°
     DWORD FPRHITextCount = (FPRHIFvf & FPRHIFVF_TEXCOUNT_MASK);
 
     DWORD DXTextCount;
@@ -340,7 +340,7 @@ DWORD ChangeD3DFVF_FORMAT(DWORD FPRHIFvf)
     return (D3DPosType | DXNormal | DXPsize | DXDiffuse | DXSpecular | DXTextCount | DXLastBeta);
 }
 
-//FPRHIRENDERSTATETYPE To D3DRENDERSTATETYPE Å¸ÀÔ º¯È¯±â
+//FPRHIRENDERSTATETYPE To D3DRENDERSTATETYPE íƒ€ì… ë³€í™˜ê¸°
 D3DRENDERSTATETYPE ChangeD3DRENDERSTATETYPE(FPRHIRENDERSTATETYPE FPRHIRenderStateType)
 {
     switch (FPRHIRenderStateType)
@@ -453,7 +453,7 @@ D3DRENDERSTATETYPE ChangeD3DRENDERSTATETYPE(FPRHIRENDERSTATETYPE FPRHIRenderStat
     }
 }
 
-//FPRHICULL To D3DCULL Å¸ÀÔ º¯È¯±â
+//FPRHICULL To D3DCULL íƒ€ì… ë³€í™˜ê¸°
 D3DCULL ChangeD3DCULL(DWORD FPRHICull)
 {
     switch (FPRHICull)
@@ -467,7 +467,7 @@ D3DCULL ChangeD3DCULL(DWORD FPRHICull)
     }
 }
 
-//FPRHIFILLMODE To D3DFILLMODE Å¸ÀÔ º¯È¯±â
+//FPRHIFILLMODE To D3DFILLMODE íƒ€ì… ë³€í™˜ê¸°
 D3DFILLMODE ChangeD3DFILLMODE(DWORD FPRHIFillMode)
 {
     switch (FPRHIFillMode)
@@ -481,7 +481,7 @@ D3DFILLMODE ChangeD3DFILLMODE(DWORD FPRHIFillMode)
     }
 }
 
-//FPRHIUsages To D3DUsage Å¸ÀÔ º¯È¯±â
+//FPRHIUsages To D3DUsage íƒ€ì… ë³€í™˜ê¸°
 long ChangeD3DUsage(long FPRHIUsage)
 {
     switch (FPRHIUsage)
@@ -504,7 +504,7 @@ long ChangeD3DUsage(long FPRHIUsage)
     }
 }
 
-//FPRHIPOOL To D3DPOOL Å¸ÀÔ º¯È¯±â
+//FPRHIPOOL To D3DPOOL íƒ€ì… ë³€í™˜ê¸°
 D3DPOOL ChangeD3DPOOL(FPRHIPOOL FPRHIPool)
 {
     switch (FPRHIPool)
@@ -519,7 +519,7 @@ D3DPOOL ChangeD3DPOOL(FPRHIPOOL FPRHIPool)
     }
 }
 
-//FPRHIPRIMITIVETYPE To D3DPRIMITIVETYPE Å¸ÀÔ º¯È¯±â
+//FPRHIPRIMITIVETYPE To D3DPRIMITIVETYPE íƒ€ì… ë³€í™˜ê¸°
 D3DPRIMITIVETYPE ChangeD3DPRIMITIVETYPE(FPRHIPRIMITIVETYPE FPRHIPrmititiveType)
 {
     switch (FPRHIPrmititiveType)
@@ -538,7 +538,7 @@ D3DPRIMITIVETYPE ChangeD3DPRIMITIVETYPE(FPRHIPRIMITIVETYPE FPRHIPrmititiveType)
 
 ///////////////////////////////////////////////////////
 // 
-// ¾÷µ¥ÀÌÆ®·Î ÀÎÇØ »ç¶óÁø Çà·Ä º¯È¯ ¼öÇĞ ÇÔ¼ö
+// ì—…ë°ì´íŠ¸ë¡œ ì¸í•´ ì‚¬ë¼ì§„ í–‰ë ¬ ë³€í™˜ ìˆ˜í•™ í•¨ìˆ˜
 //
 ///////////////////////////////////////////////////////
 
@@ -567,7 +567,7 @@ void D3DMatrixMultiply(D3DMATRIX* A, D3DMATRIX* B)
     MultiMatrix._43 = A->_41 * B->_13 + A->_42 * B->_23 + A->_43 * B->_33 + A->_44 * B->_43;
     MultiMatrix._44 = A->_41 * B->_14 + A->_42 * B->_24 + A->_43 * B->_34 + A->_44 * B->_44;
 
-    //Çà·Ä °ö ¹İÈ¯
+    //í–‰ë ¬ ê³± ë°˜í™˜
     *A = MultiMatrix;
 }
 
@@ -669,7 +669,7 @@ class DXVertexBufferImpl
         DXVertexBufferImpl();
         ~DXVertexBufferImpl();
 
-        //COM °´Ã¼ ¹İÈ¯
+        //COM ê°ì²´ ë°˜í™˜
         IDirect3DVertexBuffer9** GetVertexBuffer() { return VertexBuffer.GetAddressOf(); };
 
         HRESULT Lock(UINT OffsetToLock, UINT SizeToLock, void** ppbData, DWORD Flags);
@@ -709,7 +709,7 @@ class DXDeviceImpl
     public:
         DXDeviceImpl();
         ~DXDeviceImpl();
-        //COM°´Ã¼ ¹İÈ¯
+        //COMê°ì²´ ë°˜í™˜
         IDirect3DDevice9** GetDevice() { return Device.GetAddressOf(); };
 
         HRESULT BeginScene();
@@ -874,7 +874,7 @@ HRESULT DXDeviceImpl::SetTransform(FPRHITRANSFORMSTATETYPE State, const FPRHITRA
     {
         DirectX::XMMATRIX ModelingMatrix;
 
-        //½ºÄÉÀÏ Ã³¸®.
+        //ìŠ¤ì¼€ì¼ ì²˜ë¦¬.
         //..
         float scale[3] = { pMatrix->scale_x, pMatrix->scale_y, pMatrix->scale_z };
         //D3DMatrixScale(&DMatrix, scale);
@@ -884,7 +884,7 @@ HRESULT DXDeviceImpl::SetTransform(FPRHITRANSFORMSTATETYPE State, const FPRHITRA
         DirectX::XMMATRIX Scale = DirectX::XMLoadFloat4x4(&xmScale);
 
         DirectX::XMMATRIX Rotation;
-        //È¸Àü Ã³¸®.
+        //íšŒì „ ì²˜ë¦¬.
         //
 
         DirectX::XMFLOAT4X4 xmQuaternionRotation;
@@ -893,7 +893,7 @@ HRESULT DXDeviceImpl::SetTransform(FPRHITRANSFORMSTATETYPE State, const FPRHITRA
         Rotation = DirectX::XMLoadFloat4x4(&xmQuaternionRotation);
 
         ModelingMatrix = DirectX::XMMatrixMultiply(Scale, Rotation);
-        //ÀÌµ¿ Ã³¸®.
+        //ì´ë™ ì²˜ë¦¬.
         //
         float position[3] = { pMatrix->position_x, pMatrix->position_y, pMatrix->position_z };
         //D3DMatrixTransform(&DMatrix, position);
@@ -916,10 +916,10 @@ HRESULT DXDeviceImpl::SetTransform(FPRHITRANSFORMSTATETYPE State, const FPRHITRA
 
     }
 
-    //ºäÇà·Ä Ã³¸®
+    //ë·°í–‰ë ¬ ì²˜ë¦¬
     if (TransformStateType == D3DTS_VIEW)
     {
-        //<DX> ¼öÇĞ »ç¿ë
+        //<DX> ìˆ˜í•™ ì‚¬ìš©
         DirectX::XMFLOAT4X4 xm;
         DirectX::XMVECTOR eye, lookat, up;
         eye = DirectX::XMVectorSet(pMatrix->position_x, pMatrix->position_y, pMatrix->position_z, 1);
@@ -936,10 +936,10 @@ HRESULT DXDeviceImpl::SetTransform(FPRHITRANSFORMSTATETYPE State, const FPRHITRA
         };
     }
 
-    //Åõ¿µ Çà·Ä Ã³¸®
+    //íˆ¬ì˜ í–‰ë ¬ ì²˜ë¦¬
     if (TransformStateType == D3DTS_PROJECTION)
     {
-        //¼öÇĞ »ç¿ë. (°úÁ¦ Á¦½Ã, Âü°í¿ë)
+        //ìˆ˜í•™ ì‚¬ìš©. (ê³¼ì œ ì œì‹œ, ì°¸ê³ ìš©)
         DirectX::XMFLOAT4X4 xm;
         DirectX::XMStoreFloat4x4(&xm, DirectX::XMMatrixPerspectiveFovLH(Radian(pMatrix->Fov), pMatrix->Aspect, pMatrix->Zn, pMatrix->Zf));
         DMatrix =
@@ -965,7 +965,7 @@ HRESULT DXDeviceImpl::SetTransform(FPRHITRANSFORMSTATETYPE State, const FPRHITRA
 
 /////////////////////////
 // DXImpl
-// DX pimpl ÆĞÅÏ Àû¿ë
+// DX pimpl íŒ¨í„´ ì ìš©
 class DXImpl
 {
     private:
@@ -975,22 +975,22 @@ class DXImpl
         DXImpl(UINT DeviceVersion);
         ~DXImpl() = default;
         
-        //Com°´Ã¼ ¹İÈ¯
+        //Comê°ì²´ ë°˜í™˜
         IDirect3D9** GetD3D() { return D3D.GetAddressOf(); };
 
-        //Device »ı¼º
+        //Device ìƒì„±
         HRESULT CreateDevice(UINT Adapter, FPRHIDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, FPRHIPRESENT_PARAMETERS* pPresentationParameters, IDirect3DDevice9** ppReturnedDeviceInterface);
 };
 
 DXImpl::DXImpl(UINT DeviceVersion)
 {
-    //DX °´Ã¼ ¸¸µé±â
+    //DX ê°ì²´ ë§Œë“¤ê¸°
     D3D.Attach(Direct3DCreate9(DeviceVersion));
 
-    //»ı¼º µÇ¾ú´ÂÁö Ã¼Å© ÇÊ¿ä
+    //ìƒì„± ë˜ì—ˆëŠ”ì§€ ì²´í¬ í•„ìš”
 }
 
-//DXDevice »ı¼º
+//DXDevice ìƒì„±
 HRESULT DXImpl::CreateDevice(UINT Adapter, FPRHIDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, FPRHIPRESENT_PARAMETERS* pPresentationParameters, IDirect3DDevice9** ppReturnedDeviceInterface)
 {
     D3DDEVTYPE D3DDevice = ChangeD3DDEVTYPE(DeviceType);
@@ -1018,7 +1018,7 @@ DXRHI::DXRHI(UINT DeviceVersion) : DeviceVersion(DeviceVersion), DXimpl(std::mak
 
 DXRHI::~DXRHI() = default;
 
-//DXDevice »ı¼º
+//DXDevice ìƒì„±
 HRESULT DXRHI::CreateDevice(UINT Adapter, FPRHIDEVTYPE DeviceType, HWND hFocusWindow, DWORD BehaviorFlags, FPRHIPRESENT_PARAMETERS* pPresentationParameters, FPRHIDevice** ppReturnedDeviceInterface)
 {
     DXRHIDevice* Device = new DXRHIDevice();

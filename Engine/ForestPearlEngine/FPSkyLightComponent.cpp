@@ -1,4 +1,4 @@
-#include "FPSkyLightComponent.h"
+ï»¿#include "FPSkyLightComponent.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 
@@ -15,7 +15,7 @@ FPSkyLightComponent::~FPSkyLightComponent()
 
 void FPSkyLightComponent::RegistSkyLightRenderList()
 {
-	//SkyLight Render List¿¡ µî·Ï
+	//SkyLight Render Listì— ë“±ë¡
 	FPSkyLightRenderProxyList* SkyLightRenderList = static_cast<FPSkyLightRenderProxyList*>(FPGameInstance::Get().GetSkyLightRenderList());
 	RenderItem = SkyLightRenderList->RegistRenderList();
 
@@ -51,7 +51,7 @@ void FPSkyLightComponent::SetSphereMap(std::string SphereMap)
 	this->IrradianceMap = SphereMap + "_IrradianceMap";
 	this->PrefilteredMap = SphereMap + "_PrefilteredMap";
 
-	//ÀÌ¹Ì ±¸¿öÁ® ÀÖ´Ù¸é(°°Àº ÀÌ¸§) AssetManager°¡ Àç»ç¿ëÇÏ°í, ¾øÀ» ¶§¸¸ ±Á±â Å¥¿¡ ½×ÀÓ
+	//ì´ë¯¸ êµ¬ì›Œì ¸ ìˆë‹¤ë©´(ê°™ì€ ì´ë¦„) AssetManagerê°€ ì¬ì‚¬ìš©í•˜ê³ , ì—†ì„ ë•Œë§Œ êµ½ê¸° íì— ìŒ“ì„
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	AssetManager->RequestIBLBake(this->SphereMap, this->IrradianceMap, this->PrefilteredMap);
 }

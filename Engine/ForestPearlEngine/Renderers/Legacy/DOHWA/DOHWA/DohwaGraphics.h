@@ -1,40 +1,40 @@
-#pragma once
+ï»¿#pragma once
 
 #include <vector>
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// Á¤Á¡ ÆÄÀÌÇÁ¶óÀÎ(VP, Vertex Pipeline) Ãâ·Â ±¸Á¶Ã¼.
+// ì •ì  íŒŒì´í”„ë¼ì¸(VP, Vertex Pipeline) ì¶œë ¥ êµ¬ì¡°ì²´.
 //
 struct VS_OUTPUT
 {
-	DOHWAXVECTOR4 pos;	//À§Ä¡ 
-	COLOR	diff;	//È®»ê±¤ »ö»ó (Diffuse Color)
+	DOHWAXVECTOR4 pos;	//ìœ„ì¹˜ 
+	COLOR	diff;	//í™•ì‚°ê´‘ ìƒ‰ìƒ (Diffuse Color)
 };
 
-//! °¢ VP Ã³¸® °á°ú ÀúÀå ¹è¿­.
+//! ê° VP ì²˜ë¦¬ ê²°ê³¼ ì €ìž¥ ë°°ì—´.
 typedef std::vector<VS_OUTPUT>  VSOUTS;
 
 /////////////////////////////////////////////////////////////////////////////// 
 //
-// Dohwa SWR Engine Core  :  SW ·»´õ¸µ ¿£Áø ±â¹Ý Å¬·¡½º
+// Dohwa SWR Engine Core  :  SW ë Œë”ë§ ì—”ì§„ ê¸°ë°˜ í´ëž˜ìŠ¤
 //
-// Dohwa SWR ¿£Áø ±â¹Ý Å¬·¡½º  
-//  - °øÅë µ¥ÀÌÅÍ ¹× ÀÎÅÍÆäÀÌ½º Á¦°ø
+// Dohwa SWR ì—”ì§„ ê¸°ë°˜ í´ëž˜ìŠ¤  
+//  - ê³µí†µ ë°ì´í„° ë° ì¸í„°íŽ˜ì´ìŠ¤ ì œê³µ
 // 
 // \code 
-// <ÆÄ»ý Å¬·¡½º>
+// <íŒŒìƒ í´ëž˜ìŠ¤>
 //  - DohwaGraphics
-//  - DohwaGraphicsEngine9/10/11/GL/VK    //±×·¡ÇÈ½º ¿£Áø
-//  - DohwaCopyEngine						//º¹»ç ¿£Áø
-//  - DohwaComputeEngine					//°è»ê ¿£Áø
-//  - DohwaCUDAEngine						//Äí´Ù ¿£Áø
-//  - DohwaRTXEngine						//RTX ¿£Áø
-//  - DohwaDLSSEngine						//DLSS ¿£Áø
+//  - DohwaGraphicsEngine9/10/11/GL/VK    //ê·¸ëž˜í”½ìŠ¤ ì—”ì§„
+//  - DohwaCopyEngine						//ë³µì‚¬ ì—”ì§„
+//  - DohwaComputeEngine					//ê³„ì‚° ì—”ì§„
+//  - DohwaCUDAEngine						//ì¿ ë‹¤ ì—”ì§„
+//  - DohwaRTXEngine						//RTX ì—”ì§„
+//  - DohwaDLSSEngine						//DLSS ì—”ì§„
 // \endcode
 // 
-// \b Áö¿ø ¹öÀü
-// - Dohwa SWR v1.5.3 ÀÌ»ó
+// \b ì§€ì› ë²„ì „
+// - Dohwa SWR v1.5.3 ì´ìƒ
 // 
 /////////////////////////////////////////////////////////////////////////////// 
 
@@ -57,25 +57,25 @@ public:
 /////////////////////////////////////////////////////////////////////////////// 
 //
 //	class	DohwaGraphicsEngine9  
-//	bstar	Dohwa ±×·¡ÇÈ½º ¿£Áø Å¬·¡½º
+//	bstar	Dohwa ê·¸ëž˜í”½ìŠ¤ ì—”ì§„ í´ëž˜ìŠ¤
 // 
-//	·»´õ¸µ ÆÄÀÌÇÁ¶óÀÎ ¿î¿ë ¹× ±×·¡ÇÈ½º API ±¸Çö (D3D9 ´ëÀÀ)
+//	ë Œë”ë§ íŒŒì´í”„ë¼ì¸ ìš´ìš© ë° ê·¸ëž˜í”½ìŠ¤ API êµ¬í˜„ (D3D9 ëŒ€ì‘)
 //
-// \par [¸ñÀû]
-//  - ·»´õ¸µ ÀåÄ¡ Device ¿Í ·»´õ¸µ/±×·¡ÇÈ½º Pipeline ±â´É ºÐ¸®.
-//  - ½Å±Ô ·»´õ¸µ ¿£Áø °³·®, ¹èÆ÷ ¹× Àç»ç¿ë¼º Áõ´ë
+// \par [ëª©ì ]
+//  - ë Œë”ë§ ìž¥ì¹˜ Device ì™€ ë Œë”ë§/ê·¸ëž˜í”½ìŠ¤ Pipeline ê¸°ëŠ¥ ë¶„ë¦¬.
+//  - ì‹ ê·œ ë Œë”ë§ ì—”ì§„ ê°œëŸ‰, ë°°í¬ ë° ìž¬ì‚¬ìš©ì„± ì¦ëŒ€
 // 
-// \par [¿î¿ë]
-// ¸ðµç ·»´õ¸µ(¿¡ »ç¿ëµÇ´Â) °´Ã¼ÀÇ »ý¼º°ú ¿î¿ëÀ» ´ã´çÇÕ´Ï´Ù. ÀÏºÎ °´Ã¼´Â ¿ÜºÎ ÂüÁ¶µË´Ï´Ù.
+// \par [ìš´ìš©]
+// ëª¨ë“  ë Œë”ë§(ì— ì‚¬ìš©ë˜ëŠ”) ê°ì²´ì˜ ìƒì„±ê³¼ ìš´ìš©ì„ ë‹´ë‹¹í•©ë‹ˆë‹¤. ì¼ë¶€ ê°ì²´ëŠ” ì™¸ë¶€ ì°¸ì¡°ë©ë‹ˆë‹¤.
 //  - RTs, DS, VBs, IB, CBs, UAVs
 //  - Render States, Pipeline State Objects (PSOs)
 //  - Lights, Materials,Textures, Samplers
 //  - Shaders
 //  - Transform Matrices, Viewports   
-//  °ø±ÞµÈ µ¥ÀÌÅÍ¸¦ ±â¹ÝÀ¸·Î ±×·¡ÇÈ½º ¿¬»ê - ÆÄÀÌÇÁ¶óÀÎÀ»  ÁøÇàÇÏ¸ç ¿¬»ê °á°ú´Â 
-//  (¿ÜºÎ ÁöÁ¤) ·»´õÅ¸°Ù¿¡ Ãâ·ÂµË´Ï´Ù. ´õÇÏ¿© ½ºÅ×ÀÌÁö º° µð¹ö±ë Á¤º¸ »ý»ê ¹× °ü¸®µµ Áö¿øÇÕ´Ï´Ù.
+//  ê³µê¸‰ëœ ë°ì´í„°ë¥¼ ê¸°ë°˜ìœ¼ë¡œ ê·¸ëž˜í”½ìŠ¤ ì—°ì‚° - íŒŒì´í”„ë¼ì¸ì„  ì§„í–‰í•˜ë©° ì—°ì‚° ê²°ê³¼ëŠ” 
+//  (ì™¸ë¶€ ì§€ì •) ë Œë”íƒ€ê²Ÿì— ì¶œë ¥ë©ë‹ˆë‹¤. ë”í•˜ì—¬ ìŠ¤í…Œì´ì§€ ë³„ ë””ë²„ê¹… ì •ë³´ ìƒì‚° ë° ê´€ë¦¬ë„ ì§€ì›í•©ë‹ˆë‹¤.
 // 
-//  ÁÖ¿ä ·»´õ¸µ ÀÛ¾÷Àº Dohwa GraphicsEngine ¿¡¼­ Ã³¸®ÇÕ´Ï´Ù. (v1.5.3 ÀÌ»ó)
+//  ì£¼ìš” ë Œë”ë§ ìž‘ì—…ì€ Dohwa GraphicsEngine ì—ì„œ ì²˜ë¦¬í•©ë‹ˆë‹¤. (v1.5.3 ì´ìƒ)
 //
 /////////////////////////////////////////////////////////////////////////////// 
 //
@@ -87,89 +87,89 @@ class DohwaGraphicsEngine9 : public DohwaCore
 
 public:
 
-	// ÆÄÀÌÇÁ¶óÀÎ ÀÔ·Â Á¤º¸ ¹× °´Ã¼ ¿î¿ë : VB, IB, FVF µî...
+	// íŒŒì´í”„ë¼ì¸ ìž…ë ¥ ì •ë³´ ë° ê°ì²´ ìš´ìš© : VB, IB, FVF ë“±...
 	// 
 	struct INPUT_STREAM
 	{
-		//IDohwaVertexBuffer9* pVB[16];		//< ·»´õ¸µ¿ë µî·ÏµÈ Á¤Á¡ ¹öÆÛ.<DX9>
-		IDohwaVertexBuffer9*	pVB[1];		//< ·»´õ¸µ¿ë µî·ÏµÈ Á¤Á¡ ¹öÆÛ.<Yena>
-		DWORD FVF;							//< ·»´õ¸µ¿ë µî·ÏµÈ Á¤Á¡ ±Ô°Ý
-		UINT  Stride;						//< ·»´õ¸µ¿ë µî·ÏµÈ Á¤Á¡ 1¸¶µðÀÇ Å©±â
+		//IDohwaVertexBuffer9* pVB[16];		//< ë Œë”ë§ìš© ë“±ë¡ëœ ì •ì  ë²„í¼.<DX9>
+		IDohwaVertexBuffer9*	pVB[1];		//< ë Œë”ë§ìš© ë“±ë¡ëœ ì •ì  ë²„í¼.<Yena>
+		DWORD FVF;							//< ë Œë”ë§ìš© ë“±ë¡ëœ ì •ì  ê·œê²©
+		UINT  Stride;						//< ë Œë”ë§ìš© ë“±ë¡ëœ ì •ì  1ë§ˆë””ì˜ í¬ê¸°
 
 
-		//±×¸®±â ¿É¼Ç.(DrawPrimitive È£Ãâ½Ã ÀÔ·ÂµÊ)
-		DOHWAPRIMITIVETYPE PrimitiveType;		//< ÀÌ¹ø¿¡ ±×·ÁÁú ±âÇÏµµÇü Å¸ÀÔ. (µð¹ö±ë¿ë)
-		UINT PrimitiveCount;					//< ÀÌ¹ø¿¡ ±×·ÁÁú ±âÇÏµµÇü °³¼ö. (Line, Face)
-		UINT StartVertex;						//< ÀÌ¹ø¿¡ ±×·ÁÁú (½ÃÀÛ) Á¤Á¡ ¹øÈ£.
-		UINT TopologyVtxSize;					//< ÀÌ¹ø¿¡ ±×·ÁÁú ±âÇÏµµÇü ±¸¼º Á¤Á¡ °³¼ö : Triangle-List = 1 Face, 3 Vertices, Line-List = 1 Line, 2 Vertices
+		//ê·¸ë¦¬ê¸° ì˜µì…˜.(DrawPrimitive í˜¸ì¶œì‹œ ìž…ë ¥ë¨)
+		DOHWAPRIMITIVETYPE PrimitiveType;		//< ì´ë²ˆì— ê·¸ë ¤ì§ˆ ê¸°í•˜ë„í˜• íƒ€ìž…. (ë””ë²„ê¹…ìš©)
+		UINT PrimitiveCount;					//< ì´ë²ˆì— ê·¸ë ¤ì§ˆ ê¸°í•˜ë„í˜• ê°œìˆ˜. (Line, Face)
+		UINT StartVertex;						//< ì´ë²ˆì— ê·¸ë ¤ì§ˆ (ì‹œìž‘) ì •ì  ë²ˆí˜¸.
+		UINT TopologyVtxSize;					//< ì´ë²ˆì— ê·¸ë ¤ì§ˆ ê¸°í•˜ë„í˜• êµ¬ì„± ì •ì  ê°œìˆ˜ : Triangle-List = 1 Face, 3 Vertices, Line-List = 1 Line, 2 Vertices
 	};
 
 
-	//! ·»´õ¸µ - ½ºÆ®¸®¹Ö ½ÇÇàÁß µ¥ÀÌÅÍ (µð¹ö±ë¿ë)
+	//! ë Œë”ë§ - ìŠ¤íŠ¸ë¦¬ë° ì‹¤í–‰ì¤‘ ë°ì´í„° (ë””ë²„ê¹…ìš©)
 	//! 
 	struct STREAM_DBG
 	{
-		UINT  CurrVtxIndex;					//< ÇöÀç ÀÛ¾÷ÁßÀÎ Á¤Á¡ ¹øÈ£. µð¹ö±ë¿ë.
-		//UINT  FaceNum;					//< ÇöÀç ÀÛ¾÷ÁßÀÎ ÆäÀÌ½º ¹øÈ£. µð¹ö±ë¿ë.
-		UINT  CurrPrimIndex;				//< ÇöÀç ÀÛ¾÷ÁßÀÎ ±âÇÏµµÇü ¹øÈ£. µð¹ö±ë¿ë.
-		UINT  CurrPrimDrawCnt;				//< ÇöÀç ÀÛ¾÷ÁßÀÎ ±âÇÏµµÇü °³¼ö. 
+		UINT  CurrVtxIndex;					//< í˜„ìž¬ ìž‘ì—…ì¤‘ì¸ ì •ì  ë²ˆí˜¸. ë””ë²„ê¹…ìš©.
+		//UINT  FaceNum;					//< í˜„ìž¬ ìž‘ì—…ì¤‘ì¸ íŽ˜ì´ìŠ¤ ë²ˆí˜¸. ë””ë²„ê¹…ìš©.
+		UINT  CurrPrimIndex;				//< í˜„ìž¬ ìž‘ì—…ì¤‘ì¸ ê¸°í•˜ë„í˜• ë²ˆí˜¸. ë””ë²„ê¹…ìš©.
+		UINT  CurrPrimDrawCnt;				//< í˜„ìž¬ ìž‘ì—…ì¤‘ì¸ ê¸°í•˜ë„í˜• ê°œìˆ˜. 
 	};
 
-	// º¯È¯¿ë µ¥ÀÌÅÍ ¿î¿ë
+	// ë³€í™˜ìš© ë°ì´í„° ìš´ìš©
 	//
 	struct TRANSFORM
 	{
-		DOHWAXMATRIX mTFM[DOHWATS_MAX_];		//!< º¯È¯ Çà·Äµé, ¹è¿­  ¡Ú
-		//DOHWAXMATRIX mInvProj;				//!< ¿ø±Ù º¸Á¤¿ë Çà·Ä.
+		DOHWAXMATRIX mTFM[DOHWATS_MAX_];		//!< ë³€í™˜ í–‰ë ¬ë“¤, ë°°ì—´  â˜…
+		//DOHWAXMATRIX mInvProj;				//!< ì›ê·¼ ë³´ì •ìš© í–‰ë ¬.
 	};
 
-	// ÆÄÀÌÇÁ¶óÀÎ »óÅÂ °´Ã¼ ¿î¿ë
+	// íŒŒì´í”„ë¼ì¸ ìƒíƒœ ê°ì²´ ìš´ìš©
 	// 
 	struct PIPELINE_STATE
 	{
-		DWORD  RState[DOHWARS_MAX_];			//!< ·»´õ¸µ »óÅÂ °ª 
+		DWORD  RState[DOHWARS_MAX_];			//!< ë Œë”ë§ ìƒíƒœ ê°’ 
 	};
 
 
-	// Ãâ·Â/È¥ÇÕ ´Ü°è Á¤º¸ ¹× °´Ã¼ ¿î¿ë : ·»´õÅ¸°Ù, ºäÆ÷Æ® µî..
+	// ì¶œë ¥/í˜¼í•© ë‹¨ê³„ ì •ë³´ ë° ê°ì²´ ìš´ìš© : ë Œë”íƒ€ê²Ÿ, ë·°í¬íŠ¸ ë“±..
 	//
 	struct OUTPUT_MERGE
 	{
-		HWND hWnd;									//< Ãâ·Â À©µµ ÇÚµé
-		DOHWAPRESENT_PARAMETERS	PresentParam;		//< Ãâ·Â Á¤º¸ (ÇØ»óµµ, Æ÷¸ä µî)
+		HWND hWnd;									//< ì¶œë ¥ ìœˆë„ í•¸ë“¤
+		DOHWAPRESENT_PARAMETERS	PresentParam;		//< ì¶œë ¥ ì •ë³´ (í•´ìƒë„, í¬ë©§ ë“±)
 
-		HBITMAP  hBmpRT;							//< ·»´õÅ¸°Ù(Back-Buffer) ±¸¼º¿ë ÇÚµé.		
-		HDC		 hRT;								//< ·»´õÅ¸°Ù DC ÇÚµé
-		#define hSurfaceRT hRT						//< ·»´õÅ¸°Ù DC ÇÚµé.(±¸ÇüÈ£È¯¼º À¯Áö¿ë)		
+		HBITMAP  hBmpRT;							//< ë Œë”íƒ€ê²Ÿ(Back-Buffer) êµ¬ì„±ìš© í•¸ë“¤.		
+		HDC		 hRT;								//< ë Œë”íƒ€ê²Ÿ DC í•¸ë“¤
+		#define hSurfaceRT hRT						//< ë Œë”íƒ€ê²Ÿ DC í•¸ë“¤.(êµ¬í˜•í˜¸í™˜ì„± ìœ ì§€ìš©)		
 	};
 
 
 
 protected:
 
-	DohwaDevice9* m_pDev;			//< ·»´õ¸µ ÀåÄ¡ (¿ÜºÎ ÂüÁ¶)
+	DohwaDevice9* m_pDev;			//< ë Œë”ë§ ìž¥ì¹˜ (ì™¸ë¶€ ì°¸ì¡°)
 
-	//±×·¡ÇÈ ¿£Áø - ÆÄÀÌÇÁ¶óÀÎ º° ¿î¿ë µ¥ÀÌÅÍ
-	INPUT_STREAM	m_input;		//< ÆÄÀÌÇÁ¶óÀÎ ÀÔ·Â Á¤º¸ ¹× °´Ã¼ ¿î¿ë : VB, IB, FVF µî...
-	STREAM_DBG		m_stm;			//< ·»´õ¸µ - ½ºÆ®¸®¹Ö ½ÇÇàÁß µ¥ÀÌÅÍ (µð¹ö±ë¿ë)
-	TRANSFORM		m_tms;			//< º¯È¯¿ë µ¥ÀÌÅÍ ¿î¿ë
-	PIPELINE_STATE	m_pso;			//< ÆÄÀÌÇÁ¶óÀÎ »óÅÂ °´Ã¼ ¿î¿ë
-	OUTPUT_MERGE	m_om;			//< Ãâ·Â/È¥ÇÕ ´Ü°è Á¤º¸ ¹× °´Ã¼ ¿î¿ë : ·»´õÅ¸°Ù, ºäÆ÷Æ® µî..	
+	//ê·¸ëž˜í”½ ì—”ì§„ - íŒŒì´í”„ë¼ì¸ ë³„ ìš´ìš© ë°ì´í„°
+	INPUT_STREAM	m_input;		//< íŒŒì´í”„ë¼ì¸ ìž…ë ¥ ì •ë³´ ë° ê°ì²´ ìš´ìš© : VB, IB, FVF ë“±...
+	STREAM_DBG		m_stm;			//< ë Œë”ë§ - ìŠ¤íŠ¸ë¦¬ë° ì‹¤í–‰ì¤‘ ë°ì´í„° (ë””ë²„ê¹…ìš©)
+	TRANSFORM		m_tms;			//< ë³€í™˜ìš© ë°ì´í„° ìš´ìš©
+	PIPELINE_STATE	m_pso;			//< íŒŒì´í”„ë¼ì¸ ìƒíƒœ ê°ì²´ ìš´ìš©
+	OUTPUT_MERGE	m_om;			//< ì¶œë ¥/í˜¼í•© ë‹¨ê³„ ì •ë³´ ë° ê°ì²´ ìš´ìš© : ë Œë”íƒ€ê²Ÿ, ë·°í¬íŠ¸ ë“±..	
 
 	//SHADER_STAGE	m_ss;
 
-	//µð¹ö±ë Á¤º¸ : BegineScene ºÎÅÍ EndScene ±îÁö »ç¿ëµÈ Á¤º¸ ´©°è. ÀÌÈÄ ¸®¼ÂµÊ. 
+	//ë””ë²„ê¹… ì •ë³´ : BegineScene ë¶€í„° EndScene ê¹Œì§€ ì‚¬ìš©ëœ ì •ë³´ ëˆ„ê³„. ì´í›„ ë¦¬ì…‹ë¨. 
 	//B3YDBGINFO	m_DbgInfo;
 
 
 protected:
 	//---------------------------
-	// ³»ºÎ ¸Þ¼Òµåµé : '¹ØÁÙ _ 'Á¢µÎ¾î Ç¥½Ã.
+	// ë‚´ë¶€ ë©”ì†Œë“œë“¤ : 'ë°‘ì¤„ _ 'ì ‘ë‘ì–´ í‘œì‹œ.
 	//---------------------------
 	//...
 
 	//---------------------------
-	// ÀÚ¿ø - ¹öÆÛ ¿î¿ë
+	// ìžì› - ë²„í¼ ìš´ìš©
 	//---------------------------
 	int  RenderTargetCreate();
 	void RenderTargetRelease();
@@ -182,7 +182,7 @@ protected:
 
 
 	//---------------------------
-	// Àå¸é °ü¸®
+	// ìž¥ë©´ ê´€ë¦¬
 	//---------------------------
 	virtual int BeginScene();
 	virtual int EndScene();
@@ -192,7 +192,7 @@ protected:
 
 
 	//---------------------------
-	// ÆÄÀÌÇÁ¶óÀÎ ½ºÅ×ÀÌÁö
+	// íŒŒì´í”„ë¼ì¸ ìŠ¤í…Œì´ì§€
 	//---------------------------
 	virtual int VertexStreaming(_out_ DOHWAXVECTOR3 oPos[3], _out_ DOHWAXCOLOR oColor[3]);
 	//virtual int VertexAssembly	();
@@ -212,7 +212,7 @@ protected:
 
 
 	//---------------------------
-	// °íÁ¤ÇÔ¼ö ½ºÅ×ÀÌÁö
+	// ê³ ì •í•¨ìˆ˜ ìŠ¤í…Œì´ì§€
 	//---------------------------
 	//virtual VS_OUTPUT _TnL_VP(_inout_ DOHWAXVECTOR3 oPos[3], _inout_ DOHWAXCOLOR oColor0[3], _inout_ DOHWAXVECTOR3 oNormal[3], _inout_ DOHWAXVECTOR2 oTexCoord[3]);
 	virtual VS_OUTPUT TnL_VP(DOHWAXVECTOR3 pos, DOHWAXCOLOR col);
@@ -221,7 +221,7 @@ protected:
 
 
 	//---------------------------
-	// ¼ÎÀÌ´õ ½ºÅ×ÀÌÁö
+	// ì…°ì´ë” ìŠ¤í…Œì´ì§€
 	//---------------------------
 	//virtual VS_OUTPUT _VS_Main (DOHWAXVECTOR3 pos, DOHWAXCOLOR col);
 	//virtual int		_GS_Main ();
@@ -230,38 +230,38 @@ protected:
 
 
 	//---------------------------
-	// ÆÄÀÌÇÁ¶óÀÎ »óÅÂ Á¶Àý
+	// íŒŒì´í”„ë¼ì¸ ìƒíƒœ ì¡°ì ˆ
 	//---------------------------
 	virtual void InitRenderState();
 	virtual int  SetRenderState(DOHWARENDERSTATETYPE State, DWORD Value);
 	virtual int  GetRenderState(DOHWARENDERSTATETYPE State, DWORD* pValue);
 
 	//--------------------------------
-	// º¯È¯ Çà·Ä ¼³Á¤
+	// ë³€í™˜ í–‰ë ¬ ì„¤ì •
 	//--------------------------------
 	virtual int SetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* mTM);
 	virtual int GetTransform(DOHWATRANSFORMSTATETYPE ts, DOHWAXMATRIX* mTM);
 
 	//---------------------------
-	// ±×·¡ÇÈ½º API
+	// ê·¸ëž˜í”½ìŠ¤ API
 	//---------------------------
-	//±×¸®±â ÇÔ¼ö.: Å¬·¡½º DOHWAXVECTOR Å¸ÀÔÀ¸·Î °»½Å.
+	//ê·¸ë¦¬ê¸° í•¨ìˆ˜.: í´ëž˜ìŠ¤ DOHWAXVECTOR íƒ€ìž…ìœ¼ë¡œ ê°±ì‹ .
 	virtual int	 Line(DOHWAXVECTOR2& v0, DOHWAXVECTOR2& v1, DOHWAXCOLOR& col);
 	virtual int  Line(DOHWAXVECTOR2 v0, DOHWAXVECTOR2 v1, DOHWAXCOLOR sc0, DOHWAXCOLOR ec0);
 	virtual int  Face(DOHWAXVECTOR2 pos[3], DOHWAXCOLOR  col[3]);
 	virtual void HLine(HDC hdc, int x1, int x2, int y, DOHWAXCOLOR c0, DOHWAXCOLOR c1);
 
-	// ´Ü¼ø »ö»ó Ãâ·Â. ´ëºÎºÐÀÇ ±â´ÉÀº Rasterizer ·Î ÀÌÀü.
+	// ë‹¨ìˆœ ìƒ‰ìƒ ì¶œë ¥. ëŒ€ë¶€ë¶„ì˜ ê¸°ëŠ¥ì€ Rasterizer ë¡œ ì´ì „.
 	virtual void SetPixel(int x, int y, DOHWAXCOLOR color);
 
-	//·¹½ºÅÍ ¶óÀÌÀú
-	// Rasterizer : ÇÈ¼¿ È¥ÇÕ ¹× Ãâ·Â °ü·Ã Áß¿ä ½ºÅ×ÀÌÁö.
-	//            : ±âÁ¸ÀÇ _SetPixel ÀÇ ±â´É È®Àå. Rasterizer Stage (DX10/11) ´ëÀÀ. 
+	//ë ˆìŠ¤í„° ë¼ì´ì €
+	// Rasterizer : í”½ì…€ í˜¼í•© ë° ì¶œë ¥ ê´€ë ¨ ì¤‘ìš” ìŠ¤í…Œì´ì§€.
+	//            : ê¸°ì¡´ì˜ _SetPixel ì˜ ê¸°ëŠ¥ í™•ìž¥. Rasterizer Stage (DX10/11) ëŒ€ì‘. 
 	//void _Rasterizer(HDC hDC, int x, int y, DOHWAXCOLOR color0, DOHWAXCOLOR color1, float z, DOHWAXVECTOR2 tex);
 
 
 	//---------------------------
-	// µð¹ö±ë Á¤º¸ È¹µæ
+	// ë””ë²„ê¹… ì •ë³´ íšë“
 	//---------------------------
 	//B3YDBGINFO* _GetDbgInfo();
 
@@ -274,8 +274,8 @@ public:
 	virtual int Draw();
 	virtual int PostDraw();
 
-	virtual int Reset();		//< ·»´õ¸µ ¿£Áø ¸®¼Â.
-	virtual int Release();		//< ·»´õ¸µ ¿£Áø ÀÚ¿ø ÇØÁ¦.
+	virtual int Reset();		//< ë Œë”ë§ ì—”ì§„ ë¦¬ì…‹.
+	virtual int Release();		//< ë Œë”ë§ ì—”ì§„ ìžì› í•´ì œ.
 
 	virtual void SetDev(DohwaDevice9* pDev) { m_pDev = pDev; }
 

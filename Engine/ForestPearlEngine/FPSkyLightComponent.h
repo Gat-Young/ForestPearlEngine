@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include "FPLightComponentBase.h"
 #include "FPSkyLightRenderProxyList.h"
 
@@ -7,11 +7,11 @@ class FPSkyLightComponent : public FPLightComponentBase
 	private:
 		bool isActive = true;
 
-		bool RealTimeCapture = false;		//½Ç½Ã°£ È¯°æ±¤ Ä¸Ã³
+		bool RealTimeCapture = false;		//ì‹¤ì‹œê°„ í™˜ê²½ê´‘ ìº¡ì²˜
 
 		std::string SphereMap = "DefaultSphereMap";
 
-		//SphereMapÀ¸·ÎºÎÅÍ ±¸¿ö³½ IBL¿ë IrradianceMap / PrefilteredMap ÀÌ¸§
+		//SphereMapìœ¼ë¡œë¶€í„° êµ¬ì›Œë‚¸ IBLìš© IrradianceMap / PrefilteredMap ì´ë¦„
 		std::string IrradianceMap;
 		std::string PrefilteredMap;
 

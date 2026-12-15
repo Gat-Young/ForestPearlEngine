@@ -1,4 +1,4 @@
-#pragma once
+Ôªø#pragma once
 #include <d3d11.h>
 #include <dxgi1_6.h>
 #pragma comment(lib, "D3D11")
@@ -22,16 +22,19 @@ class ShaderFactory
 	public:
 		static ShaderFactory& GetShaderFactory();
 
-		//∏Ò¿˚ ∆ƒ¿œ ∑ŒµÂ
+		//Î™©Ï†Å ÌååÏùº Î°úÎìú
 		HRESULT VertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode = NULL, void** ppVBLayout = NULL);
 		HRESULT NormalVertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode = NULL, void** ppVBLayout = NULL);
+		HRESULT ShadowVertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode = NULL, void** ppVBLayout = NULL);
 		HRESULT PixelShaderLoad(const TCHAR* Objectname, void** ppPS, void** ppCode = NULL);
-		
-		//D3D Compiler ªÁøÎ
+		HRESULT GeometryShaderLoad(const TCHAR* Objectname, void** ppGS, void** ppCode = NULL);
+
+		//D3D Compiler ÏÇ¨Ïö©
 		HRESULT VertexShaderLoad(const TCHAR* filename, const CHAR* entry, const CHAR* target, void** ppVS, void** ppCode = NULL, void** ppVBLayout = NULL);
 		HRESULT PixelShaderLoad(const TCHAR* filename, const CHAR* entry, const CHAR* target, void** ppPS, void** ppCode = NULL);
 
 
 		HRESULT CreateInputLayout(void* InVSCode, void** ReturnLayout);
 		HRESULT CreateNormalInputLayout(void* InVSCode, void** ReturnLayout);
+		HRESULT CreateShadowInputLayout(void* InVSCode, void** ReturnLayout);
 };

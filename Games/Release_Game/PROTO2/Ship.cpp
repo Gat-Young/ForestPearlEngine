@@ -1,5 +1,7 @@
 ﻿#include "Ship.h"
 #include "KMCannon/ShipModel.h"
+#include "KMCannon/TargetFire.h"
+#include "KMCannon/ScreenFire.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAController.h"
@@ -13,6 +15,7 @@
 #include "KMCannon/Input_Camera.h"
 #include "KMCannon/Input_KMCannon.h"
 #include "KMCannon/KMGameMode.h"
+#include "KMCannon/KMSound.h"
 #include <iostream>
 #include <algorithm>
 
@@ -190,6 +193,9 @@ void Ship::Initialize()
 	PlayerCamera = new FPCameraComponent(this);
 	PlayerCamera->SetupAttachment(SpringArm);
 
+	Aim.Init(this, RootComponent);	//타겟 구슬 4개 (배 자식, 회전은 안 따라감)
+	Shake.Init(PlayerCamera);	//카메라 흔들림 (쏠 때 · 맞을 때)
+
 	FPAController* Controller = GetWorld()->GetController(0);
 
 	if (Controller == nullptr)
@@ -197,7 +203,7 @@ void Ship::Initialize()
 
 	Controller->GetInputComponent().BindMethod("IA_SetMoveTriangel", this, EKeyState::Pressed, &Ship::Move);
 
-	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (화살표 · 휠 · Tab · F9)
+	Input_Camera::Setup(Controller->GetInputComponent(), this);	//카메라 키 등록 + 연결 (화살표 · 휠 · 오른Shift + T · F9)
 	Input_KMCannon::Setup(Controller->GetInputComponent(), this, &Ship::CannonInput);	//대포 키 등록 + 연결 (Enter + 1 ~ 6)
 	Weapons.Init(GetWorld());
 	Controller->Possess(this);
@@ -231,6 +237,25 @@ void Ship::Tick()
 	UpdateRoll(GetWorld()->GetGameTimer()->DeltaTime());
 	UpdateShipSwitch();
 	UpdateCameraSave();
+	{
+		FPVector3 Cam = PlayerCamera->GetComponentLocation();
+		Aim.Update(GetWorld()->GetGameTimer()->DeltaTime(), Cam, CameraPivot->GetComponentLocation() - Cam);
+	}
+	if (Model != nullptr)	//순차 발사 : 남은 포를 간격마다
+	{
+		int Shot = Volley.Update(*Model, GetLookTarget(), GetWorld()->GetGameTimer()->DeltaTime());
+		if (Shot > 0)
+		{
+			Shake.OnFire();
+			if (KMGameMode* GM = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode())) GM->OnShot(Shot);
+		}
+		if (bVolleySound && !Volley.IsFiring())	//다 쏨 → 소리 줄여서 끔
+		{
+			if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->StopPlayerFireRand();
+			bVolleySound = false;
+		}
+	}
+	Shake.Update(GetWorld()->GetGameTimer()->DeltaTime());
 
 	// 항해 : 배 앞방향으로 (모델 앞 = +Z 기준. 뒤로 가면 부호 바꾸기)
 	//  X : 정지 상태 (W 누르면 Move 에서 풀림)
@@ -246,6 +271,7 @@ void Ship::Tick()
 	}
 
 	Buoyancy.UpdatePose(Model, *RootComponent, ShipRoll, ShipPitch);
+	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 
 	__super::Tick();
 }
@@ -301,6 +327,11 @@ void Ship::Move(FInputValue Value)
 	{
 		return;
 	}
+	// 조준 중(타겟 · 혼합 모드 + 왼Shift)엔 W A S D 가 타겟 이동 (PlayerAim) → 배 안 움직임
+	if (Aim.IsAiming())
+	{
+		return;
+	}
 
 	//std::cout << "Actor Move [ " << GetActorLocation().x << " : " << GetActorLocation().y << " : " << GetActorLocation().z << " ]\n";
 	float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();
@@ -311,7 +342,7 @@ void Ship::Move(FInputValue Value)
 	SetActorRotation(Rot);
 	TurnInput = Value.X;	// 롤 : Tick 의 UpdateRoll
 
-	// S : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
+	// Z : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
 	if (Value.Y < 0.0f)
 	{
 		bRecentering = true;
@@ -375,6 +406,12 @@ void Ship::ToggleMouseLookButton(FInputValue Value)
 void Ship::TurnCamera(float move_x, float move_y)
 {
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
+	// 조준 중엔 카메라 고정 (화살표 · 마우스 모두 여기로 옴)
+	if (Aim.IsAiming())
+	{
+		return;
+	}
+
 	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
@@ -383,7 +420,7 @@ void Ship::TurnCamera(float move_x, float move_y)
 	if (move_x != 0.0f)
 	{
 		StopFollowShipYaw();
-		bRecentering = false;	// S 로 돌아오던 것도 멈춤
+		bRecentering = false;	// Z 로 돌아오던 것도 멈춤
 	}
 
 	AddControllerYawInput(YawDelta);
@@ -439,6 +476,11 @@ void Ship::AdjustPivot(float DeltaTime)
 }
 void Ship::ToggleCameraMode(FInputValue Value)
 {
+	// 오른Shift + T 일 때만 (T 만 누르면 무시)
+	if (!IsKeyHeld(VK_RSHIFT))
+	{
+		return;
+	}
 	// 모드만 바꿈 (화살표 회전 방향 · V + 숫자 위치 표가 바뀜). 카메라 위치는 V + 숫자 로
 	CameraMode = (CameraMode == ECameraMode::ThirdPerson) ? ECameraMode::FirstPerson : ECameraMode::ThirdPerson;
 }
@@ -492,6 +534,11 @@ FPVector3 Ship::GetLookTarget() const
 	return Cam + Forward.Normalize() * 1000.0f;
 }
 
+FPVector3 Ship::GetCameraLocation() const
+{
+	return PlayerCamera->GetComponentLocation();
+}
+
 FCameraPreset Ship::GetCamera() const
 {
 	return { SpringArm->TargetArmLength, CameraPivot->GetRelativeLocation(), SpringArm->GetRelativeTransform().Rotation };
@@ -537,9 +584,55 @@ void Ship::CannonInput(FInputValue Value)
 	}
 
 	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
-	int Count = Input_KMCannon::OnKeyDown(Weapons, GetLookTarget());
+	int Count = 0;
+	bool bScreen = false;	//화면 중심으로 쐈나 (소리가 다름)
+	if (Aim.FiresAtTarget() && IsKeyHeld(VK_SPACE))	//타겟 모드, 또는 혼합 모드 + 왼Shift
+	{
+		Count = (std::max)(0, TargetFire::Fire(*Model, Aim.GetTarget()));
+	}
+	else if (Aim.GetMode() == EFireMode::Mixed && IsKeyHeld(VK_SPACE))	//혼합 : 보는 쪽 포를 순차로. 첫 발만 여기서, 나머지는 Tick
+	{
+		Count = Volley.Start(*Model, GetLookTarget());
+		if (Count > 0)
+		{
+			Shake.OnFire();
+			if (Mode != nullptr) Mode->OnShot(Count);
+			if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+			{
+				Sound->PlayPlayerFireRand();	//순차 동안 계속
+				Sound->PlayPlayerFire();		//시작할 때 한 번만 쾅 (발마다 X)
+			}
+			bVolleySound = true;
+		}
+		return;
+	}
+	else if (Aim.GetMode() == EFireMode::Screen && IsKeyHeld(VK_SPACE))	//화면 중심 : 직선탄 (사거리 밖 = 포트리스 방식) 1 문
+	{
+		bScreen = true;
+		FPVector3 Cam = GetCameraLocation();
+		Count = ScreenFire::Fire(*Model, Cam, (GetLookTarget() - Cam).Normalize());
+	}
+	else
+	{
+		Count = Input_KMCannon::OnKeyDown(Weapons, GetLookTarget());
+	}
 	if (Mode != nullptr)
 	{
 		Mode->OnShot(Count);
 	}
+	if (Count > 0)
+	{
+		Shake.OnFire();	// 쏜 반동 : 카메라가 암 방향으로 뒤로 밀렸다 돌아옴
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+		{
+			if (bScreen) Sound->PlayPlayerFireOne();	//Q + Space : 한 발 소리
+			else Sound->PlayPlayerFire();
+		}
+	}
+}
+
+void Ship::OnHitBy(const FPVector3& FromDir)
+{
+	Shake.OnHit();	// 방향 호는 적이 쏠 때 뜸 (ShipModel::Shoot)
+	if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->PlayPlayerHit();
 }

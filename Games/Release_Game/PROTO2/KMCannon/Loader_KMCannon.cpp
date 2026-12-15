@@ -6,12 +6,14 @@
 #include "CannonBall.h"
 #include "ShipWakeFX.h"
 #include "ShipWakeEffectSystem.h"
+#include "HitIndicator.h"
 #include "ShipModel.h"
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include <filesystem>
 #include <iostream>
 #include "EnemyShip.h"
 #include "KMGameMode.h"
+#include "KMSound.h"
 #include <string>
 #include <set>
 #include <fstream>
@@ -30,11 +32,13 @@ void Loader_KMCannon::RegisterClasses()
 	ClassRegistry->Register<Ship>("Ship");
 	ClassRegistry->Register<EnemyShip>("EnemyShip");	//적 배 몸통 : 모델은 이름 "EnemyShip01_..." 으로 와서 붙음
 
+	ClassRegistry->Register<KMSound>("KMSound");		//소리 : 배경음 (페이즈별)
 	ClassRegistry->Register<KMGameMode>("KMGameMode");	//레벨 JSON "gamemode"
 
 	//Custom EffectSystem : 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
 	ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
 	ClassRegistry->RegisterEffectSystem<ShipWakeEffectSystem>("ShipWakeEffectSystem");	//배 물거품 (ShipWakeFX 가 씀)
+	ClassRegistry->RegisterEffectSystem<HitIndicator>("HitIndicator");	//적 포탄 착탄 예고 (ShipModel 이 씀)
 }
 
 //★ 모듈 에셋은 종류별 폴더 안의 KM 하위 폴더에 있음 (Assets/Texture/KM, Assets/Material/KM ...)
@@ -42,6 +46,15 @@ void Loader_KMCannon::RegisterClasses()
 void Loader_KMCannon::LoadAssets()
 {
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+
+	//소리 : Assets/Sound/KM 의 json 전부 (json 의 Name = 코드에서 찾는 이름, Path = SoundResource 안 파일)
+	{
+		std::filesystem::path Dir = FPPathManager::Get().GetAssetPath("Sound/KM");
+		std::error_code Error;
+		for (const auto& Entry : std::filesystem::directory_iterator(Dir, Error))
+			if (Entry.path().extension() == ".json")
+				AssetLoader->LoadSound("KM/" + Entry.path().filename().string(), AssetOwner::User);
+	}
 
 	//대포 메쉬 (Canon_T2) : FBX 재질 속성용 셰이더
 	{
@@ -57,7 +70,7 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadStaticMesh("KM/Canon_T2/Canon_1_StaticMesh.json", AssetOwner::User);
 	}
 
-	//발사 FX : 연기 + 총구 섬광 (CannonFireEffectSystem) · 빛 (CannonFireFX)
+	//발사 FX : 연기 + 총구 섬광 (CannonFireEffectSystem) (CannonFireFX 가 넘김)
 	{
 		//Vertex / Pixel Shader 는 Engine 공용 FXParticleVertexShader / FXParticlePixelShader 사용 (그리기는 CannonFireEffectSystem)
 		//BlendState : 연기 = 알파, 섬광 = 더하기 (ONE + ONE)
@@ -67,10 +80,14 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadTexture("KM/FX/FX_Smoke_dds.json", AssetOwner::User);
 		AssetLoader->LoadTexture("KM/FX/FX_MuzzleFront_jpg.json", AssetOwner::User);
 		AssetLoader->LoadTexture("KM/FX/FX_MuzzleSide_jpg.json", AssetOwner::User);
+		AssetLoader->LoadTexture("KM/UI/T_CircularProgress03_3_png.json", AssetOwner::User);	//화면 중심 모드 크로스헤어 (UI)
 		//Material : CannonFireEffectSystem 이 종류마다 MakeMaterial 로 하나씩 만들어 공유
 		AssetLoader->LoadMaterial("KM/FX/FX_Smoke_Material.json", AssetOwner::User);
 		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleFront_Material.json", AssetOwner::User);
 		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleSide_Material.json", AssetOwner::User);
+		//포구 빛번짐 : 점광원 대신 빛 색 둥근 판 (텍스처 없음, 깊이 0 = 항상 맨 앞)
+		AssetLoader->LoadPixelShader("KM/FXGlowFrontPixelShader.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleGlow_Material.json", AssetOwner::User);
 	}
 
 	//배 물거품 (ShipWakeFX) : 뱃머리 V자 판 · 고물 거품 조각. 텍스처 원본 = TextureResource/ShipWake
@@ -92,6 +109,16 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadMaterial("KM/Sky/Sky_Trapdoor_Material.json", AssetOwner::User);
 	}
 
+	//타겟 구슬 (PlayerAim) : 조명 없이 한 색 + 깊이 0 으로 항상 맨 앞. 안 불러오면 MakeMaterial 이 DefaultMaterial 로 바꿔치기함
+	{
+		AssetLoader->LoadPixelShader("KM/AimMarkPixelShader.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/AimMarkMaterial.json", AssetOwner::User);
+	}
+
+	//적 포탄 착탄 예고 (HitIndicator) : 수면에 눕힌 빨간 원 (Vertex = 물거품 셰이더, 위에서 불러옴. Pixel = 깊이 쓰는 둥근 원 → 배에 가려짐)
+	AssetLoader->LoadPixelShader("KM/HitMarkPixelShader.json", AssetOwner::User);
+	AssetLoader->LoadMaterial("KM/HitMark_Material.json", AssetOwner::User);
+
 	//배 : Ships.json 의 종류마다 폴더 통째로 (Texture · Material · StaticMesh/KM/<id>/)
 	//  배 추가 = 폴더 넣고 Ships.json 에 한 줄. 코드는 안 고침
 	{
@@ -102,18 +129,18 @@ void Loader_KMCannon::LoadAssets()
 
 		//폴더 안 파일 이름들 (Assets 기준 Dir, 끝이 Suffix 인 것만)
 		auto ListFiles = [](const std::string& Dir, const std::string& Suffix)
-		{
-			std::vector<std::string> Out;
-			std::error_code Err;
-			for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath(Dir), Err))
 			{
-				std::string Name = Entry.path().filename().string();
-				if (Name.size() >= Suffix.size() && Name.compare(Name.size() - Suffix.size(), Suffix.size(), Suffix) == 0)
-					Out.push_back(Name);
-			}
-			if (Err) std::cout << "[Loader_KMCannon] folder not found : " << Dir << std::endl;
-			return Out;
-		};
+				std::vector<std::string> Out;
+				std::error_code Err;
+				for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath(Dir), Err))
+				{
+					std::string Name = Entry.path().filename().string();
+					if (Name.size() >= Suffix.size() && Name.compare(Name.size() - Suffix.size(), Suffix.size(), Suffix) == 0)
+						Out.push_back(Name);
+				}
+				if (Err) std::cout << "[Loader_KMCannon] folder not found : " << Dir << std::endl;
+				return Out;
+			};
 
 		for (const FShipType& T : ShipModel::GetShipTypes())
 		{

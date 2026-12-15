@@ -1,8 +1,6 @@
 ﻿#include "GameController.h"
 #include "ForestPearlEngine/FPGameInstance.h"
-#include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPCameraRenderProxyList.h"
-#include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -26,50 +24,21 @@
 
 #include <iostream>
 
-namespace
-{
-	// PROTO2 uses one active view. Never pick a camera by registration order.
-	FPMaterialInterface* EnsureActivePostProcess()
-	{
-		auto& Game = FPGameInstance::Get();
-		auto* Cameras = static_cast<FPCameraRenderProxyList*>(Game.GetCameraList());
-		if (!Cameras) return nullptr;
-
-		FPMaterialInterface** Slot = nullptr;
-		for (const auto& Camera : Cameras->GetRenderList())
-		{
-			if (!Camera || !Camera->Active || !*Camera->Active || !Camera->PostProcessMaterial) continue;
-			if (Slot) return nullptr;
-			Slot = Camera->PostProcessMaterial;
-		}
-		if (!Slot) return nullptr;
-
-		// The slot belongs to the camera. Keep existing materials and never cache the proxy.
-		if (!*Slot)
-		{
-			auto* Assets = static_cast<FPAssetManager*>(Game.GetAssetManager());
-			if (!Assets || !Assets->HasMaterialData("PostProcessMaterial")) return nullptr;
-			*Slot = Assets->MakeMaterial("PostProcessMaterial", true);
-		}
-		return *Slot;
-	}
-}
-
 void GameController::Initialize()
 {
 	FModifyInfo ModifyInfoA = { ESwizzle::XYZ , ENegative::Negative };
 	FModifyInfo ModifyInfoD = { ESwizzle::XYZ , ENegative::Positive };
 	FModifyInfo ModifyInfoW = { ESwizzle::YZX , ENegative::Positive };
-	FModifyInfo ModifyInfoS = { ESwizzle::YZX , ENegative::Negative };
+	FModifyInfo ModifyInfoZ = { ESwizzle::YZX , ENegative::Negative };
 	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
 
 	// 기획 키 배치 (GameFlow.html 3장)
-	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · S 카메라 정면으로)
-	//  카메라 (화살표 · 마우스 · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
+	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · Z 카메라 정면으로)
+	//  카메라 (화살표 · 마우스 · 휠 · 오른Shift + T · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
 	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'W', ModifyInfoW);
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'A', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'S', ModifyInfoS);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'Z', ModifyInfoZ);	// Z : 카메라를 배 정면으로 (S 에서 바꿈)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'D', ModifyInfoD);
 
 	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
@@ -130,9 +99,8 @@ void GameController::Initialize()
 void GameController::BeginPlay()
 {
 	__super::BeginPlay();
-	EnsureActivePostProcess();
 	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
-	ControllPawnSize = ControllPawn.size();
+	ControllPawnSize = static_cast<int>(ControllPawn.size());
 
 	// 시작 상태 : 현재 쓰이던 BumpWater(AWater)를 보여주고, 새로 추가된 Ocean(AOcean)은 숨김 (F11로 토글)
 	std::vector<FPActor*> WaterActors;
@@ -177,13 +145,22 @@ void GameController::PrevPawn(FInputValue value)
 void GameController::ToggleBloom(FInputValue)
 {
 	if (!(GetAsyncKeyState(VK_RSHIFT) & 0x8000)) return;
-	auto* Material = EnsureActivePostProcess();
-	float Enabled;
-	if (!Material || !Material->GetParameter(FPShaderType::PS, "BloomConstBuffer", "BloomEnabled", Enabled)) return;
+	auto* Cameras = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	if (!Cameras) return;
 
-	const float Next = Enabled >= 0.5f ? 0.0f : 1.0f;
-	if (Material->SetParameter(FPShaderType::PS, "BloomConstBuffer", "BloomEnabled", Next))
-		std::cout << "[Bloom] " << (Next ? "ON" : "OFF") << std::endl;
+	// 하나의 화면을 공유하므로 활성 카메라가 한 대일 때만 전환한다.
+	CameraProxy* ActiveCamera = nullptr;
+	for (const auto& Camera : Cameras->GetRenderList())
+	{
+		if (!Camera || !Camera->Active || !*Camera->Active) continue;
+		if (ActiveCamera) return;
+		ActiveCamera = Camera.get();
+	}
+	if (!ActiveCamera || !ActiveCamera->BloomEnabled) return;
+
+	bool& Enabled = *ActiveCamera->BloomEnabled;
+	Enabled = !Enabled;
+	std::cout << "[Bloom] " << (Enabled ? "ON" : "OFF") << std::endl;
 }
 
 void GameController::SetFillTriangel(FInputValue Value)

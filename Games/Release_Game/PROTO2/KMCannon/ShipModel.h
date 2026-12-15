@@ -4,6 +4,8 @@
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
 #include "CannonBall.h"		//ETeam
+#include "ShipBurn.h"
+#include "ShipRock.h"
 #include "../Ship.h"		//FCameraPreset
 #include <string>
 #include <vector>
@@ -49,12 +51,13 @@ class ShipModel : public FPActor
 public:
 	static const std::vector<FShipType>& GetShipTypes();	//Ships.json + 메쉬 폴더 (처음 한 번 읽음)
 
-protected:
 	struct Muzzle
 	{
 		FPVector3 Pos;			//배 모델 기준 위치 (엔진 축)
 		FPQuaternion Rot;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Y
 	};
+
+protected:
 
 	//종류 하나의 실제 데이터
 	struct Variant
@@ -70,7 +73,11 @@ protected:
 	FPSceneComponent* Root = nullptr;
 	std::vector<Variant> Variants;				//GetShipTypes() 와 같은 순서
 	int Current = 0;							//지금 종류
+	FPBoxSphereBounds HitBox{};					//지금 종류 충돌 상자 (모델 기준) : SelectVariant 에서 GetHullBounds 로 채움 (매 프레임 메쉬를 훑지 않게)
 	bool bShown = true;
+	FPVector3 Velocity = { 0, 0, 0 };			//수평 이동 속도 (m/s) : 프레임마다 위치가 바뀐 양 (Tick)
+	FPVector3 LastPos = { 0, 0, 0 };
+	bool bHasLastPos = false;
 
 	ETeam MyTeam = ETeam::Player;				//붙은 주인으로 정해짐
 	Ship* PlayerOwner = nullptr;				//플레이어 배일 때 주인 (종류 바꾸면 카메라 값 넘김)
@@ -78,17 +85,18 @@ protected:
 	CannonFireFX* FireFX = nullptr;
 	CannonBall* Balls = nullptr;
 
+	ShipBurn Burn;		//맞은 자리에 붙는 불
+	ShipRock Rock;		//근처 착수 파도 흔들림
+
 	const Variant& Cur() const { return Variants[Current]; }
 	static void LoadMuzzles(const std::string& Id, Variant& Out);	//Model/KM/<id>/Cannon_Muzzles.json → Out.Muzzles · Out.FireArc
-	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
-	void Shoot(const FPVector3& Pos, const FPVector3& Dir, bool bLight);	//포구 하나 : 이펙트 + 포탄
-	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
 	void LoadBuoyancyPoints();
 	void SelectVariant(int Index);				//보이는 메쉬 바꾸기 + 플레이어면 카메라 값
 
 public:
 	virtual void Initialize() override;
 	virtual void BeginPlay() override;
+	virtual void Tick() override;				//붙은 불 뿜기
 
 	//배 종류 : 플레이어(LShift + ← →) · 적(전투 데이터) 모두 이걸로
 	bool SetShipType(const std::string& Id);	//없는 id = false (그대로)
@@ -107,14 +115,33 @@ public:
 	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
 
 	bool IsShown() const { return bShown; }
+	const FPVector3& GetVelocity() const { return Velocity; }	//수평 이동 속도 (m/s). 화면 중심 직선탄 예측 · 타겟자동이 씀
+
+	//충돌 상자 : 지금 종류 메쉬를 합친 상자 (모델 기준). 배가 돌고 기울어도 같이 따라감
+	bool HitTest(const FPVector3& WorldPoint, float Radius);	//반지름 Radius 공이 상자에 닿았나 (구로 먼저 거르고 상자로 확인)
+	const FPBoxSphereBounds& GetHitBox() const { return HitBox; }
 	FPBoxSphereBounds GetHullBounds() const;	//지금 종류 메쉬들을 합친 상자 (모델 기준, 모델 크기는 안 곱함). 물거품 크기 · 자리용
 	void SetRoll(float Degrees, float Pitch = 0.0f);	//모델만 앞뒤 축(롤) · 좌우 축(피치)으로 기울임 (주인 · 카메라는 그대로)
 
-
 	//쏜 개수 반환
-	virtual int Fire(API_KMCannon::ESide Side, bool bLight = true);			//해당 뱃전 일제 사격 (bLight = 포구마다 빛)
-	virtual int FireAt(const FPVector3& Target, bool bLight = false);		//Target 쪽을 볼 수 있는 포만 (수평 ±반각 + 경계 겹침). 0 = 그쪽에 포 없음
+	virtual int Fire(API_KMCannon::ESide Side);			//해당 뱃전 일제 사격
+	virtual int FireAt(const FPVector3& Target);		//Target 쪽을 볼 수 있는 포만 (수평 ±반각 + 경계 겹침). 0 = 그쪽에 포 없음
+	bool RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT);	//광선 (Dir 정규화) 이 충돌 상자에 닿나. OutT = From 에서 거리 (m)
+	//포구 : 사격 방식 (TargetFire · ScreenFire) 이 포를 골라 쏠 때 씀
+	const std::vector<Muzzle>& GetMuzzles() const { static const std::vector<Muzzle> Empty; return Variants.empty() ? Empty : Cur().Muzzles; }	//지금 종류 포구 (모델 기준)
+	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
+	void Shoot(const FPVector3& Pos, const FPVector3& Dir);	//포구 하나 : 이펙트 + 포탄
+	void ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipModel* HitShip);	//포구 하나 : 이펙트 + Point 에 바로 맞음 (히트스캔, HitShip 없으면 물)
+	bool NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVector3& OutPos);	//P 에 가장 가까운 포 (RayDir 있으면 P 에서 뻗은 시선에 가장 가까운 포)
+	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
+	void ChargeGlow(const FPVector3& MuzzlePos, float k);	//발포 예고 : 이 포 자리 선체 겉면이 빨개짐 (k = 0 → 1, 매 프레임)
+
 	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
 
+	void OnHit(const FPVector3& WorldPoint);		//포탄에 맞음 : 그 자리에 불 + 맞은 반대쪽으로 롤
+	void OnSplash(const FPVector3& WorldPoint);		//근처 물에 포탄이 떨어짐 : 가까울수록 세게, 떨어진 반대쪽으로 흔들림
+	void ApplyHitRock();							//파도 흔들림을 모델 회전에 덧씌움 (Ship · EnemyShip 이 UpdatePose 바로 뒤에 부름)
+
 	FPVector3 ToLocal(const FPVector3& WorldPoint);	//월드 점 → 모델 기준 (모델 위치 · 회전을 뺌). x < 0 = 왼쪽, +z = 앞
+	FPVector3 HullPoint(const FPVector3& WorldPoint);	//점 → 배 가운데로 수평으로 그은 선이 충돌 상자에 처음 닿는 점 (이미 상자 안이면 그대로)
 };

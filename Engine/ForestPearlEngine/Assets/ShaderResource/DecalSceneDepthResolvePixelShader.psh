@@ -1,0 +1,22 @@
+//Decal 전용 Scene Depth Resolve Pixel Shader
+//MSAA가 켜진 프로젝트에서는 BackBuffer DepthStencil의 Shader Resource View가 Texture2DMS가 되는데,
+//DefaultDecalPixelShader는 항상 Texture2D로 Scene Depth를 읽으므로 이 둘을 그대로 연결하면 Resource Dimension이
+//맞지 않아 Depth를 잘못 읽는다 (Decal이 바닥 Mesh의 삼각형 경계를 따라 잘려 보이거나 카메라에 따라 흔들리는 원인).
+//그래서 Decal을 그리기 직전에, 이 Shader로 MSAA Depth의 Sample 0번 값만 뽑아 평범한 1-Sample Render Target(R32F)에
+//옮겨 담아 두고, Decal은 그 결과만 Texture2D로 읽게 한다. Decal은 Depth 경계의 완벽한 Anti-Aliasing이 필요하지
+//않으므로 Sample 1개만으로도 충분하다.
+
+Texture2DMS<float4> SceneDepthMS : register(t0);
+
+//DefaultQuad2DVertexShader의 출력 중 Pixel Shader가 실제로 쓰는 항목만 가져옴 (Semantic 이름만 일치하면 충분함)
+struct VSOutput
+{
+    float4 pos : SV_POSITION;
+};
+
+float4 PS_Main(VSOutput Input) : SV_TARGET
+{
+    float Depth = SceneDepthMS.Load(int2(Input.pos.xy), 0).r;
+
+    return float4(Depth, 0.0f, 0.0f, 1.0f);
+}

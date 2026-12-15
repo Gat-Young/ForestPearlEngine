@@ -1,4 +1,4 @@
-#include "FPConstantBufferCommon.h"
+ï»¿#include "FPConstantBufferCommon.h"
 
 namespace FPConstantBufferRenderDataUtil
 {
@@ -24,7 +24,7 @@ namespace FPConstantBufferRenderDataUtil
 
         if (ArrayStride == 0)
         {
-            // ÀÏ¹İ Parameter´Â Ã¹ ¹øÂ° ¿ø¼Ò¸¸ Á¢±Ù °¡´É
+            // ì¼ë°˜ ParameterëŠ” ì²« ë²ˆì§¸ ì›ì†Œë§Œ ì ‘ê·¼ ê°€ëŠ¥
             if (ArrayCount != 1 || ArrayIndex != 0)
             {
                 return false;

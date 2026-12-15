@@ -34,6 +34,9 @@ class FPAssetLoader : public FPGameInstanceSubSystem
 		//PixelShader
 		void LoadPixelShader(std::string ShaderPath, AssetOwner EngineAsset);
 
+		//GeometryShader (Cascade Shadow Map Layered Rendering 전용)
+		void LoadGeometryShader(std::string ShaderPath, AssetOwner EngineAsset);
+
 		//StaticMesh Load
 		void LoadStaticMesh(std::string StaticMeshPath, AssetOwner EngineAsset);
 

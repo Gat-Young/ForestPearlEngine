@@ -1,8 +1,8 @@
-#pragma once
+ï»¿#pragma once
 
 ///////////////////////////////////////////////////////////////
 //
-// ½Ã½ºÅÛ / ÇÃ·§Æû Çì´õ
+// ì‹œìŠ¤í…œ / í”Œë«í¼ í—¤ë”
 //
 #include <Windows.h>
 #pragma warning(disable : 4305)
@@ -14,7 +14,7 @@
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// ¸Ş¼Òµå/ÇÔ¼ö ÆÈ¶ó¹ÌÅÍ ¼Ó¼º Ç¥½Ã¿ë (°¡µ¶¼º Çâ»ó)
+// ë©”ì†Œë“œ/í•¨ìˆ˜ íŒ”ë¼ë¯¸í„° ì†ì„± í‘œì‹œìš© (ê°€ë…ì„± í–¥ìƒ)
 //
 #ifndef _in_
 #define _in_            //input
@@ -26,22 +26,22 @@
 #define _in_opt_        //input, option
 #endif
 
-//Æó±â °æ°í : C4996 ¿¡·¯ Àû¿ëµÊ.
+//íê¸° ê²½ê³  : C4996 ì—ëŸ¬ ì ìš©ë¨.
 #ifndef _deprecated_
-#define _not_implemented_	[[deprecated("> ¹Ì±¸Çö - »ç¿ë ÁßÁö")]]
-#define _deprecated_		[[deprecated("> Æó±âµÊ - »ç¿ë ÁßÁö")]]
+#define _not_implemented_	[[deprecated("> ë¯¸êµ¬í˜„ - ì‚¬ìš© ì¤‘ì§€")]]
+#define _deprecated_		[[deprecated("> íê¸°ë¨ - ì‚¬ìš© ì¤‘ì§€")]]
 #define DOHWA_NOT_IMPLEMENTED	_not_implemented_;
-#define DOHWA_¹Ì±¸Çö_¹Ì»ç¿ë		//! \brief \emoji :construction: \emoji :no_entry: ¹Ì±¸Çö, ¹Ì»ç¿ë
-#define DOHWA_Æó±âµÊ_¹Ì»ç¿ë		//! \brief \emoji :construction: \emoji :no_entry: Æó±âµÊ, »ç¿ëÁßÁö
+#define DOHWA_ë¯¸êµ¬í˜„_ë¯¸ì‚¬ìš©		//! \brief \emoji :construction: \emoji :no_entry: ë¯¸êµ¬í˜„, ë¯¸ì‚¬ìš©
+#define DOHWA_íê¸°ë¨_ë¯¸ì‚¬ìš©		//! \brief \emoji :construction: \emoji :no_entry: íê¸°ë¨, ì‚¬ìš©ì¤‘ì§€
 #define DOHWA_DEPRECATED		_deprecated_ 
-#define DOHWA_DEPRECATED_(s)	DOHWA_Æó±âµÊ_¹Ì»ç¿ë##(s)
-#define DohwaDeprecatedMsg(s)	DohwaBuildMsg("Æó±âµÊ - »ç¿ëÁßÁö "s)
+#define DOHWA_DEPRECATED_(s)	DOHWA_íê¸°ë¨_ë¯¸ì‚¬ìš©##(s)
+#define DohwaDeprecatedMsg(s)	DohwaBuildMsg("íê¸°ë¨ - ì‚¬ìš©ì¤‘ì§€ "s)
 #endif
 
 #ifndef _omitted_
 #define _omitted_
-#define _±â´É_»ı·«_		//_omitted_
-#define DOHWA_±â´É_»ı·«_	//_omitted_
+#define _ê¸°ëŠ¥_ìƒëµ_		//_omitted_
+#define DOHWA_ê¸°ëŠ¥_ìƒëµ_	//_omitted_
 #endif
 
 /////////////////////////////////////////////////////////////////////////////
@@ -63,19 +63,19 @@
 #define DOHWA_FAIL		DOHWA_FALSE
 #define DOHWA_NULL		nullptr
 
-//·»´õ¸µ »óÅÂ/¿À·ù
+//ë Œë”ë§ ìƒíƒœ/ì˜¤ë¥˜
 #define DOHWA_CULLED	0x80000010
 #define DOHWA_CLIPPED	0x80000020
 #define DOHWA_CHECK(res, v) (((res) & (v)) == (v))
 
 /////////////////////////////////////////////////////////////////////////////
 //
-#define _LOGFILE_ON_			//·Î±× ÆÄÀÏ »ı¼ºÇÏ±â..
+#define _LOGFILE_ON_			//ë¡œê·¸ íŒŒì¼ ìƒì„±í•˜ê¸°..
 
-// DXUtil.h ÀÇ °ÍÀ» »ç¿ëÇÔ
+// DXUtil.h ì˜ ê²ƒì„ ì‚¬ìš©í•¨
 //
 #ifndef SafeDelete
 #define SafeDelete(pBuff)	if((pBuff)){ delete (pBuff);	 (pBuff) = NULL; }
 #define SafeDelArry(pBuff)	if((pBuff)){ delete [] (pBuff);  (pBuff) = NULL; }
-#define SafeRelease(pBuff)	if((pBuff)){ (pBuff)->Release(); (pBuff) = NULL; } //¡Ú
+#define SafeRelease(pBuff)	if((pBuff)){ (pBuff)->Release(); (pBuff) = NULL; } //â˜…
 #endif

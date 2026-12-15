@@ -26,7 +26,7 @@ void Input_Camera::Setup(FPInputComponent& Input, Ship* Pawn)
 	Input.AddMappingKey("IA_ZoomCamera", static_cast<USHORT>(CUSTOM_MOUSE_INPUT::MOUSE_WHEEL), ModifyInfoA);
 
 	//모드 · 리셋
-	Input.AddMappingKey("IA_ToggleCameraMode", VK_TAB, Trigger);
+	Input.AddMappingKey("IA_ToggleCameraMode", 'T', Trigger);	//오른Shift + T (Shift 는 Ship::ToggleCameraMode 에서 확인). Tab = 발사 모드 순환 (PlayerAim)
 	Input.AddMappingKey("IA_ResetView", VK_F9, Trigger);
 
 	// 2) Ship 함수 연결

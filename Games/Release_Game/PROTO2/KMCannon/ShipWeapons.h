@@ -16,8 +16,8 @@ class ShipWeapons
 {
 public:
 	void Init(FPWorld* InWorld) { World = InWorld; }
-	int Fire(API_KMCannon::ESide Side, bool bLight);		//배 전체 / 한쪽 뱃전 일제 사격, 쏜 개수
-	int FireToward(const FPVector3& Target, bool bLight);	//Target 쪽을 볼 수 있는 포만, 쏜 개수
+	int Fire(API_KMCannon::ESide Side);		//배 전체 / 한쪽 뱃전 일제 사격, 쏜 개수
+	int FireToward(const FPVector3& Target);	//Target 쪽을 볼 수 있는 포만, 쏜 개수
 
 private:
 	FPWorld* World = nullptr;

@@ -1,4 +1,4 @@
-#include "FPDirectionalLightComponent.h"
+Ôªø#include "FPDirectionalLightComponent.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include "FPCascadeShadowRenderProxyList.h"
@@ -30,11 +30,11 @@ FPDirectionalLightComponent::FPDirectionalLightComponent(FPActor* Owner) : FPLig
 
 void FPDirectionalLightComponent::RegistCascadeShadowRenderList()
 {
-	//Cascade Shadow Render Listø° µÓ∑œ
+	//Cascade Shadow Render ListÏóê Îì±Î°ù
 	FPCascadeShadowRenderProxyList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderProxyList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
 	CascadeShadowRenderItem = CascadeShadowRenderList->RegistRenderList();
 
-	if (CascadeShadowRenderItem == nullptr) { std::cout << "[DirectionalLightComponent] : µÓ∑œ πﬁ¿∫ Cascade Shadow ∑ª¥ı æ∆¿Ã≈€¿Ã æ¯Ω¿¥œ¥Ÿ." << "\n"; return; }
+	if (CascadeShadowRenderItem == nullptr) { std::cout << "[DirectionalLightComponent] : Îì±Î°ù Î∞õÏùÄ Cascade Shadow Î†åÎçî ÏïÑÏù¥ÌÖúÏù¥ ÏóÜÏäµÎãàÎã§." << "\n"; return; }
 
 	CascadeShadowRenderItem->CastShadow = &(this->CastShadow);
 	CascadeShadowRenderItem->Direction = &(this->LightConstantBuffer.Direction);
@@ -52,7 +52,7 @@ void FPDirectionalLightComponent::RegistCascadeShadowRenderList()
 
 void FPDirectionalLightComponent::SetCascadeCount(unsigned int InCascadeCount)
 {
-	//Cascade Shadow Map(Texture2DArray)¿« √÷¥Î ΩΩ∂Û¿ÃΩ∫ ∞≥ºˆ(MAX_CASCADE, CascadeShadow.hlsli)ø° ∏¬√Á Clamp
+	//Cascade Shadow Map(Texture2DArray)Ïùò ÏµúÎåÄ Ïä¨ÎùºÏù¥Ïä§ Í∞úÏàò(MAX_CASCADE, CascadeShadow.hlsli)Ïóê ÎßûÏ∂∞ Clamp
 	if (InCascadeCount > 8) InCascadeCount = 8;
 
 	CascadeCount = InCascadeCount;

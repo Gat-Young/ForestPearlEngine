@@ -1,16 +1,11 @@
 #include "BloomCommon.hlsli"
 
-cbuffer BloomStep : register(b0)
-{
-    float2 StepUV;
-};
-
 // Extract each source sample before reducing to half resolution.
 float3 Highlight(float2 uv)
 {
     float3 color = Source.SampleLevel(LinearClamp, uv, 0).rgb;
     float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
-    return color * smoothstep(clamp(BloomThreshold, 0.0, 0.9999), 1.0, luma);
+    return color * smoothstep(clamp(Threshold, 0.0, 0.9999), 1.0, luma);
 }
 
 // Match the first four outputs of DefaultQuad2DVertexShader.

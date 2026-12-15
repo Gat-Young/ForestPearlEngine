@@ -30,7 +30,7 @@ const float ENEMY_FIRE_RADIUS = 30.0f;
 const float ENEMY_FIRE_FALLOFF = 400.0f;
 const float ENEMY_FIRE_TIME = 1.5f;	//적 발사음 재생 길이 (초) : 지나면 멈춤. 0 = 끝까지
 const float ENEMY_FIRE_FADE = 0.5f;	//적 발사음 끝의 줄어드는 시간 (초) : ENEMY_FIRE_TIME 안에 포함
-const float WHOOSH_VOLUME = 0.7f;	//적 포탄 날아가는 소리
+const float WHOOSH_VOLUME = 1.0f;	//적 포탄 날아가는 소리
 const float WHOOSH_RADIUS = 5.0f;
 const float WHOOSH_FALLOFF = 120.0f;
 const float SPLASH_VOLUME = 1.0f;	//물 퐁당

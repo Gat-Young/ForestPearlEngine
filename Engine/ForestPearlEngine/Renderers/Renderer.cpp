@@ -235,12 +235,11 @@ void Renderer::CreateCamList()
 
 		if (CamItem.BloomEnabled && *CamItem.BloomEnabled)
 		{
-			const unsigned int Iterations = *CamItem.BloomBlurIterations;
 			BloomList.push_back({
 				*CamItem.BloomThreshold,
 				*CamItem.BloomIntensity,
 				*CamItem.BloomBlurScale,
-				Iterations > 32u ? 32u : Iterations
+				*CamItem.BloomBlurIterations
 			});
 		}
 	}

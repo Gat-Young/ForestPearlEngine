@@ -67,13 +67,14 @@ private:
 	FPSceneComponent* ShieldPivot;
 	FPSceneComponent* CameraPivot;		// 카메라 회전 중심 (배 기준). SpringArm 이 상대 위치 0 으로 붙음
 	FPSpringArmComponent* SpringArm;
-	FPCameraComponent* PlayerCamera;
+	FPCameraComponent* PlayerCamera = nullptr;
 
 	float angle = 0;
 
 	float AngleSpeed = 0.25f;
 
 public:
+	FPCameraComponent* GetPlayerCamera() const { return PlayerCamera; }
 	void ResetView(FInputValue Value);		// F9 → ResetToStart
 	void ResetToStart();					// 배 · 카메라 처음 상태
 	void ClearCameraTurn();					// 화살표 로 돌린 회전 취소

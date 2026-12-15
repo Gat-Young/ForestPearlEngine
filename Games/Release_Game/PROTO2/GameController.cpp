@@ -1,6 +1,7 @@
 ﻿#include "GameController.h"
 #include "ForestPearlEngine/FPGameInstance.h"
-#include "ForestPearlEngine/FPCameraRenderProxyList.h"
+#include "ForestPearlEngine/FPCameraComponent.h"
+#include "Ship.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -156,11 +157,14 @@ void GameController::ToggleBloom(FInputValue)
 		if (ActiveCamera) return;
 		ActiveCamera = Camera.get();
 	}
-	if (!ActiveCamera || !ActiveCamera->BloomEnabled) return;
+	if (!ActiveCamera) return;
 
-	bool& Enabled = *ActiveCamera->BloomEnabled;
-	Enabled = !Enabled;
-	std::cout << "[Bloom] " << (Enabled ? "ON" : "OFF") << std::endl;
+	auto* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+	auto* Camera = Player ? Player->GetPlayerCamera() : nullptr;
+	if (!Camera || Camera->CamItem != ActiveCamera) return;
+
+	Camera->SetBloomEnabled(!Camera->IsBloomEnabled());
+	std::cout << "[Bloom] " << (Camera->IsBloomEnabled() ? "ON" : "OFF") << std::endl;
 }
 
 void GameController::SetFillTriangel(FInputValue Value)

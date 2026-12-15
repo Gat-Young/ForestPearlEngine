@@ -1011,11 +1011,11 @@ struct CameraProxy
 	float* OrthoWidth = nullptr;
 
 	// 블룸
-	bool* BloomEnabled = nullptr;
-	float* BloomThreshold = nullptr;
-	float* BloomIntensity = nullptr;
-	float* BloomBlurScale = nullptr;
-	unsigned int* BloomBlurIterations = nullptr;
+	const bool* BloomEnabled = nullptr;
+	const float* BloomThreshold = nullptr;
+	const float* BloomIntensity = nullptr;
+	const float* BloomBlurScale = nullptr;
+	const unsigned int* BloomBlurIterations = nullptr;
 };
 
 //SceneCapture Component

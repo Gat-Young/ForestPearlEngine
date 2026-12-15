@@ -1303,14 +1303,16 @@ flowchart TD
 
 ### Bloom (Camera 단위)
 
-활성 카메라가 한 대일 때 `FPCameraComponent::BloomEnabled`를 켜면 월드 위젯을 그리기 전에 블룸이 적용됩니다. PROTO2에서는 **오른쪽 Shift + B**로 전환합니다. 기본값은 꺼짐이며 PostProcess Material 없이도 사용할 수 있습니다.
+활성 카메라가 한 대일 때 카메라에서 `SetBloomEnabled(true)`를 호출하면 월드 위젯을 그리기 전에 블룸이 적용됩니다. PROTO2에서는 **오른쪽 Shift + B**로 전환합니다. 기본값은 꺼짐이며 PostProcess Material 없이도 사용할 수 있습니다.
 
-| 카메라 속성 | 기본값 | 용도 |
+실수 설정에 NaN이나 무한대를 전달하면 기존 값을 유지합니다.
+
+| 카메라 설정 함수 | 기본값 | 용도 |
 |---|---:|---|
-| `BloomThreshold` | 0.9 | 밝은 영역 추출 기준 |
-| `BloomIntensity` | 0.8 | 원본 장면에 더할 블룸 강도 |
-| `BloomBlurScale` | 1.0 | 블룸 텍스처의 샘플 간격 |
-| `BloomBlurIterations` | 2 | 가로·세로 블러 반복 횟수. 최대 32회이며 0이면 추출 결과를 바로 합성 |
+| `SetBloomThreshold` | 0.9 | 밝은 영역 추출 기준 (0~1) |
+| `SetBloomIntensity` | 0.8 | 원본 장면에 더할 블룸 강도 (0 이상) |
+| `SetBloomBlurScale` | 1.0 | 블룸 텍스처의 샘플 간격 (0 이상) |
+| `SetBloomBlurIterations` | 2 | 가로·세로 블러 반복 횟수 (0~32). 0이면 추출 결과를 바로 합성 |
 
 각 단계는 `ResolveTexture`에서 읽어 `Texture`에 쓴 뒤 입력과 출력을 해제하고 `ResolveRenderTarget`을 호출합니다. 1배 샘플링에서도 두 텍스처가 분리되어 있어 복사가 필요합니다.
 

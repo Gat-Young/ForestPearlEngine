@@ -72,6 +72,7 @@ void LoadAssets()
 	AssetLoader->LoadPixelShader("BumpWaterPixelShader.json", AssetOwner::User);
 	AssetLoader->LoadTexture("OceanBump.json", AssetOwner::User);
 	AssetLoader->LoadMaterial("BumpWaterMaterial.json", AssetOwner::User);
+	AssetLoader->LoadMaterial("PostProcessMaterial.json", AssetOwner::User);
 
 	Loader_KMCannon::LoadAssets();	//대포 모듈 : 대포 메쉬 + 발사 FX + 배 (Ships.json 의 종류들, PBR)
 

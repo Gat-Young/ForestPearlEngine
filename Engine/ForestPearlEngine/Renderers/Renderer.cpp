@@ -3602,6 +3602,18 @@ void Renderer::PostProcessRenderPass()
 		FPMaterialInterface* Material = PostProcessItem.Material;
 		if (Material == nullptr) continue;
 
+		float Enabled = 0.f;
+		const bool bBloom = Material->GetParameter(FPShaderType::PS, "BloomConstBuffer", "BloomEnabled", Enabled);
+		int Iterations = 0;
+		if (bBloom)
+		{
+			float Count;
+			if (Enabled < 0.5f || !Material->GetParameter(FPShaderType::PS, "BloomConstBuffer", "BlurIterations", Count))
+				continue;
+			if (!(Count >= 0.f && Count <= 32.f)) continue;
+			Iterations = static_cast<int>(Count);
+		}
+
 		//출력 : PostProcess RT만 사용 (깊이 버퍼 없음)
 		Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
 
@@ -3685,7 +3697,69 @@ void Renderer::PostProcessRenderPass()
 		Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
 		Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
 
+		if (bBloom)
+		{
+			// MeshRenderPass resolved the scene before world widgets wrote to the mesh RTV.
+			auto& Half = AssetManager->GetBuiltInRenderTargetTexture2DInfoData("BloomA-RT-BuiltIn");
+			const auto& A = AssetManager->GetRenderTargetData("BloomA-RT-BuiltIn");
+			const auto& B = AssetManager->GetRenderTargetData("BloomB-RT-BuiltIn");
+			void* Extract = AssetManager->GetPixelShader("BloomExtractPixelShader").first;
+			void* Blur = AssetManager->GetPixelShader("GaussianBlurPixelShader").first;
+
+			// Keep the quad, sampler and reflected material buffer (b1) bound.
+			auto DrawHalf = [&](void* Shader, const FPRenderTargetData& Output, float X, float Y)
+			{
+				const float Step[4] = { X, Y, 0, 0 };
+				Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(Step), 0, sizeof(Step));
+				Device.OMSetRenderTargets(1, Output.RenderTargetView, nullptr);
+				Device.PSSetShader(Shader);
+				Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+				Device.PSSetShaderResources(0, 1, nullptr);
+				Device.ResolveRenderTarget(Half.RenderTragetFormat, Output.Texture, Output.ResolveTexture);
+			};
+
+			Device.PSSetShaderResources(1, 1, nullptr);
+			Device.SetViewPort(0, 0, float(Half.SizeX), float(Half.SizeY), 0, 1);
+			DrawHalf(Extract, A, 1.f / RTInfo.SizeX, 1.f / RTInfo.SizeY);
+			for (int i = 0; i < Iterations; ++i)
+			{
+				Device.PSSetShaderResources(0, 1, A.ShaderResourceView);
+				DrawHalf(Blur, B, 1.f / Half.SizeX, 0);
+				Device.PSSetShaderResources(0, 1, B.ShaderResourceView);
+				DrawHalf(Blur, A, 0, 1.f / Half.SizeY);
+			}
+
+			Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
+			Device.SetViewPort(0, 0, float(RTInfo.SizeX), float(RTInfo.SizeY), 0, 1);
+			Device.PSSetShader(PixelShaderData.first);
+			Device.PSSetShaderResources(0, 1, AssetManager->GetRenderTargetData(SceneRenderTarget).ShaderResourceView);
+			Device.PSSetShaderResources(1, 1, A.ShaderResourceView);
+		}
+
 		Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+
+		if (bBloom)
+		{
+			// Only redraw the prepared quads on the new target. Keep the scene depth
+			// and the same viewport as WorldSpaceWidgetRenderPass (LESS_EQUAL).
+			auto* Widgets = static_cast<FPWidgetComponentRenderProxyList*>(FPGameInstance::Get().GetWidgetComponentRenderList());
+			const auto& Components = Widgets->GetRenderList();
+			if (!Components.empty())
+			{
+				float X, Y, Width, Height;
+				CalculateViewPortSize(float(RTInfo.SizeX), float(RTInfo.SizeY), X, Y, Width, Height);
+				Device.SetViewPort(X, Y, Width, Height, 0, 1);
+				Device.OMSetRenderTargets(1, RTData.RenderTargetView, AssetManager->GetDepthStencilData("BackBufferDepthStencil").DepthStencilView);
+				for (const auto& Camera : CameraList)
+				{
+					for (auto* Component : Components)
+					{
+						if (Component && Component->GetActive() && Component->GetWidget())
+							DrawWidgetComponentItem(Component, Camera, AssetManager);
+					}
+				}
+			}
+		}
 
 		//MSAA RT -> Resolve Texture (Quad2DRenderPass / Material은 Resolve Texture를 읽음)
 		Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);

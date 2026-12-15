@@ -1,0 +1,12 @@
+#include "BloomCommon.hlsli"
+
+Texture2D Bloom : register(t1);
+
+// Match the first four outputs of DefaultQuad2DVertexShader.
+float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0,
+               float4 posv : TEXCOORD1, float2 uv : TEXCOORD0) : SV_TARGET
+{
+    float4 scene = Source.SampleLevel(LinearClamp, uv, 0);
+    scene.rgb += Bloom.SampleLevel(LinearClamp, uv, 0).rgb * BloomIntensity;
+    return scene;
+}

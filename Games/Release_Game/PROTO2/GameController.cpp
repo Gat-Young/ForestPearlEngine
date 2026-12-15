@@ -1,4 +1,8 @@
 ﻿#include "GameController.h"
+#include "ForestPearlEngine/FPGameInstance.h"
+#include "ForestPearlEngine/FPAssetManager.h"
+#include "ForestPearlEngine/FPCameraRenderProxyList.h"
+#include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -21,6 +25,35 @@
 //KM
 
 #include <iostream>
+
+namespace
+{
+	// PROTO2 uses one active view. Never pick a camera by registration order.
+	FPMaterialInterface* EnsureActivePostProcess()
+	{
+		auto& Game = FPGameInstance::Get();
+		auto* Cameras = static_cast<FPCameraRenderProxyList*>(Game.GetCameraList());
+		if (!Cameras) return nullptr;
+
+		FPMaterialInterface** Slot = nullptr;
+		for (const auto& Camera : Cameras->GetRenderList())
+		{
+			if (!Camera || !Camera->Active || !*Camera->Active || !Camera->PostProcessMaterial) continue;
+			if (Slot) return nullptr;
+			Slot = Camera->PostProcessMaterial;
+		}
+		if (!Slot) return nullptr;
+
+		// The slot belongs to the camera. Keep existing materials and never cache the proxy.
+		if (!*Slot)
+		{
+			auto* Assets = static_cast<FPAssetManager*>(Game.GetAssetManager());
+			if (!Assets || !Assets->HasMaterialData("PostProcessMaterial")) return nullptr;
+			*Slot = Assets->MakeMaterial("PostProcessMaterial", true);
+		}
+		return *Slot;
+	}
+}
 
 void GameController::Initialize()
 {
@@ -53,6 +86,9 @@ void GameController::Initialize()
 	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10/F11은 Ocean/BumpWater 토글·평평화용으로 써서 F12 로 옮김
 #endif
+
+	GetInputComponent().AddMappingKey("IA_ToggleBloom", 'B', ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_ToggleBloom", this, EKeyState::Down, &GameController::ToggleBloom);
 
 	GetInputComponent().AddMappingKey("IA_CycleWaveMode", 'U', ModifyInfoTriger);
 	GetInputComponent().BindMethod("IA_CycleWaveMode", this, EKeyState::Down, &GameController::CycleWaveMode);
@@ -94,6 +130,7 @@ void GameController::Initialize()
 void GameController::BeginPlay()
 {
 	__super::BeginPlay();
+	EnsureActivePostProcess();
 	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
 	ControllPawnSize = ControllPawn.size();
 
@@ -135,6 +172,18 @@ void GameController::PrevPawn(FInputValue value)
 		ControllPawnIndex = ControllPawnSize - 1;
 	}
 	Possess(ControllPawn[ControllPawnIndex]);
+}
+
+void GameController::ToggleBloom(FInputValue)
+{
+	if (!(GetAsyncKeyState(VK_RSHIFT) & 0x8000)) return;
+	auto* Material = EnsureActivePostProcess();
+	float Enabled;
+	if (!Material || !Material->GetParameter(FPShaderType::PS, "BloomConstBuffer", "BloomEnabled", Enabled)) return;
+
+	const float Next = Enabled >= 0.5f ? 0.0f : 1.0f;
+	if (Material->SetParameter(FPShaderType::PS, "BloomConstBuffer", "BloomEnabled", Next))
+		std::cout << "[Bloom] " << (Next ? "ON" : "OFF") << std::endl;
 }
 
 void GameController::SetFillTriangel(FInputValue Value)

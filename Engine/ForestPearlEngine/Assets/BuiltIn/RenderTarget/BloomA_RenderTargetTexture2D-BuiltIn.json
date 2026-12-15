@@ -1,0 +1,14 @@
+{
+  "Name": "BloomA-RT-BuiltIn",
+  "Type": "Texture2D",
+  "ScaleX": 0.5,
+  "ScaleY": 0.5,
+  "RenderTargetFormat": "RGBA8",
+  "ClearColor": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "MipMap": false
+}

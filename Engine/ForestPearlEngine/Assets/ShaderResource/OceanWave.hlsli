@@ -64,13 +64,14 @@ struct OceanNoiseSample
     float Height;
     float SlopeX;
     float SlopeZ;
+    float Noise;
 };
 
 OceanNoiseSample SampleOceanNoise(float x, float z, float seconds, float dx, float dz,
     float amplitude, float wavelength, float steepness, float phase)
 {
     OceanNoiseSample result;
-    result.Height = result.SlopeX = result.SlopeZ = 0.0f;
+    result.Height = result.SlopeX = result.SlopeZ = result.Noise = 0.0f;
     float lengthSquared = dx * dx + dz * dz;
     if (lengthSquared == 0.0f || amplitude == 0.0f)
         return result;
@@ -97,6 +98,7 @@ OceanNoiseSample SampleOceanNoise(float x, float z, float seconds, float dx, flo
     float lower = a + su * (b - a);
     float upper = c + su * (d - c);
     float n = lower + sv * (upper - lower);
+    result.Noise = n;
 
     // Shape crests while keeping the height within the amplitude envelope.
     float shape = steepness < 0.0f ? 0.0f : (steepness > 1.0f ? 1.0f : steepness);

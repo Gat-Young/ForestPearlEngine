@@ -5,6 +5,8 @@
 #include <tchar.h>
 #include <vector>
 #include <set>
+#include <map>
+#include <string>
 
 #include <d3d11.h>
 #include <dxgi1_6.h>
@@ -61,6 +63,12 @@ class RenderingDevice
 
 		//Frame당 DrawCall 횟수 : Draw/DrawIndexed/DrawInstanced가 호출될 때마다 1씩 증가, RenderTargetPresent에서 Log 후 0으로 초기화
 		unsigned int DrawCallCount = 0;
+
+		//DrawCall 호출 직전 Renderer가 SetCurrentRenderPass로 지정해 둔, 지금 DrawCall을 호출한 RenderPass 이름
+		std::string CurrentRenderPassName = "Unknown";
+
+		//Frame당 RenderPass별 DrawCall 횟수 : CurrentRenderPassName 기준으로 누적, RenderTargetPresent에서 Log 후 비움
+		std::map<std::string, unsigned int> DrawCallCountByRenderPass;
 
 		//D3D Feature Level 확인
 		D3D_FEATURE_LEVEL FeatureLevels[2] = {
@@ -187,6 +195,9 @@ class RenderingDevice
 		void RenderTargetPresent();
 
 		HRESULT DeviceFinalize();
+
+		//지금부터 호출되는 DrawCall이 어느 RenderPass에서 발생했는지 기록 (각 RenderPass 함수 진입 시 호출)
+		void SetCurrentRenderPass(const std::string& InRenderPassName);
 
 		//Draw 함수
 		HRESULT Draw(UINT VertexCount, UINT StartVertexLocation);

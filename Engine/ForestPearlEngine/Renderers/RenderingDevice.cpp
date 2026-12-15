@@ -1089,6 +1089,14 @@ void RenderingDevice::RenderTargetPresent()
 
 	//이번 Frame의 DrawCall 횟수를 Log로 남기고 다음 Frame을 위해 0으로 초기화
 	std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
+
+	//RenderPass별 DrawCall 횟수도 함께 Log로 남기고 다음 Frame을 위해 비움
+	for (const std::pair<const std::string, unsigned int>& Pair : DrawCallCountByRenderPass)
+	{
+		std::cout << "[RenderingDevice]   - " << Pair.first << " = " << Pair.second << "\n";
+	}
+	DrawCallCountByRenderPass.clear();
+
 	DrawCallCount = 0;
 }
 
@@ -1975,10 +1983,16 @@ HRESULT RenderingDevice::DeviceFinalize()
 	return S_OK;
 }
 
+void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)
+{
+	CurrentRenderPassName = InRenderPassName;
+}
+
 HRESULT RenderingDevice::Draw(UINT VertexCount, UINT StartVertexLocation)
 {
 	DeviceContext->Draw(VertexCount, StartVertexLocation);
 	++DrawCallCount;
+	++DrawCallCountByRenderPass[CurrentRenderPassName];
 	return S_OK;
 }
 
@@ -1986,6 +2000,7 @@ HRESULT RenderingDevice::DrawIndexed(UINT IndexCount, UINT StartIndexLocation, I
 {
 	DeviceContext->DrawIndexed(IndexCount, StartIndexLocation, BaseVertexLocation);
 	++DrawCallCount;
+	++DrawCallCountByRenderPass[CurrentRenderPassName];
 	return S_OK;
 }
 
@@ -2380,6 +2395,7 @@ HRESULT RenderingDevice::DrawInstanced(UINT VertexCountPerInstance, UINT Instanc
 {
 	DeviceContext->DrawInstanced(VertexCountPerInstance, InstanceCount, StartVertexLocation, StartInstanceLocation);
 	++DrawCallCount;
+	++DrawCallCountByRenderPass[CurrentRenderPassName];
 	return S_OK;
 }
 
@@ -2387,6 +2403,7 @@ HRESULT RenderingDevice::DrawIndexedInstanced(UINT IndexCountPerInstance, UINT I
 {
 	DeviceContext->DrawIndexedInstanced(IndexCountPerInstance, InstanceCount, StartIndexLocation, BaseVertexLocation, StartInstanceLocation);
 	++DrawCallCount;
+	++DrawCallCountByRenderPass[CurrentRenderPassName];
 	return S_OK;
 }
 

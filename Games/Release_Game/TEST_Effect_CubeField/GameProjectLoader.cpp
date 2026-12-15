@@ -7,6 +7,7 @@
 #include "AFreeCam.h"
 #include "ACube.h"
 #include "ACubeFieldMesh.h"
+#include "AReflectionFloor.h"
 #include "CannonFireFX.h"
 #include "CannonFireEffectSystem.h"
 
@@ -34,6 +35,7 @@ void LoadClassRegist()
 	ClassRegistry->Register<AFreeCam>("AFreeCam");
 	ClassRegistry->Register<ACube>("ACube");
 	ClassRegistry->Register<ACubeFieldMesh>("ACubeFieldMesh");
+	ClassRegistry->Register<AReflectionFloor>("AReflectionFloor");
 
 	//PROTO2 발사 이펙트 (ported) : 레벨에 한 개 놓는 CannonFireFX(위임용) + Custom EffectSystem(연기 · 총구 섬광)
 	ClassRegistry->Register<CannonFireFX>("CannonFireFX");
@@ -48,6 +50,11 @@ void LoadAssets()
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
 	AssetLoader->LoadMaterial("CubeField_Red_Material.json", AssetOwner::User);
 	AssetLoader->LoadStaticMesh("CubeField169_StaticMesh.json", AssetOwner::User);
+
+	//PlanarReflection 바닥 (F3 On/Off) : RenderTarget / DepthStencil / Material
+	AssetLoader->LoadRenderTargetTexture2D("ReflectionFloor_RenderTarget.json", AssetOwner::User);
+	AssetLoader->LoadDepthStencil("ReflectionFloor_DepthStencil.json", AssetOwner::User);
+	AssetLoader->LoadMaterial("ReflectionFloor_Material.json", AssetOwner::User);
 
 	//PROTO2 발사 이펙트 (연기 + 총구 섬광) : Vertex/Pixel Shader는 Engine 공용 FXParticleVertexShader/PixelShader 사용
 	AssetLoader->LoadBlendState("KM/BS_FX_ALPHA.json", AssetOwner::User);

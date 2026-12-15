@@ -87,6 +87,8 @@ void Renderer::SetRasterizerState(FPAssetManager* AssetManager, bool bFillSolid,
 
 void Renderer::Quad2DRenderPass(std::string& InRenderTarget)
 {
+	Device.SetCurrentRenderPass("Quad2DRenderPass");
+
 	//상수 버퍼 14개씩 Set
 	for (int i = 0; i < 14; ++i)
 	{
@@ -970,6 +972,8 @@ void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRe
 //일단 Opaque/Masked/Translucent 구분 없이 bCastShadow인 Mesh 전부 Depth만 기록 (PixelShader 비활성화)
 void Renderer::CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& ShadowCamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("CascadeShadowMapMeshRenderPass");
+
 	for (const std::vector<RenderingData::MeshRenderItem>* RenderList : { &OpaqueRenderList, &MaskedRenderList, &TranslucentRenderList })
 	{
 		//Shadow : 광원 기준 가시성(bCastShadow) 및 렌더링 상태
@@ -1329,6 +1333,7 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		ClipCB.ClipPlaneEnabled = 1;
 		Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
+		Device.SetCurrentRenderPass("PlanarReflectionRenderPass");
 		for (const RenderingData::MeshRenderItem& RenderItem : SkyBoxRenderList)
 		{
 			if (std::find(PlanarReflectionItem.HiddenActors.begin(), PlanarReflectionItem.HiddenActors.end(), RenderItem.ActorName) != PlanarReflectionItem.HiddenActors.end()) continue;
@@ -1365,6 +1370,7 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		DecalRenderPass(ReflectedCamera, AssetManager, RTData, DSData, 0.0f, 0.0f, (float)RTInfo.SizeX, (float)RTInfo.SizeY, true, ShadowList[0], 0, &(PlanarReflectionItem.HiddenActors));
 
 		//Translucent : Shadow List 개수만큼 Pass를 반복 수행, Decal이 합성된 이후에 그려짐
+		Device.SetCurrentRenderPass("PlanarReflectionRenderPass");
 		for (size_t ShadowIndex = 0; ShadowIndex < ShadowList.size(); ++ShadowIndex)
 		{
 			const RenderingData::CascadeShadowConstBuffer& ShadowItem = ShadowList[ShadowIndex];
@@ -1699,6 +1705,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		Device.SetViewPort(0.0f, 0.0f, (float)CaptureRTInfo.SizeX, (float)CaptureRTInfo.SizeY, 0.0f, 1.0f);
 
+		Device.SetCurrentRenderPass("SceneCaptureRenderPass");
 		for (const RenderingData::MeshRenderItem& RenderItem : SkyBoxRenderList)
 		{
 			DrawSceneCaptureMeshItem(RenderItem, CaptureItem, AssetManager, FPDefaultAssetName::DepthStencilState_DepthWriteOff);
@@ -1706,6 +1713,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		PlanarReflectionOpaqueSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
 		//SceneCapture Opaque : Front to Back
+		Device.SetCurrentRenderPass("SceneCaptureRenderPass");
 		{
 			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(OpaqueRenderList, CaptureCamItem, true);
 			for (size_t Index : SortedIndex)
@@ -1716,6 +1724,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		PlanarReflectionMaskedSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
 		//SceneCapture Masked : Front to Back
+		Device.SetCurrentRenderPass("SceneCaptureRenderPass");
 		{
 			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, CaptureCamItem, true);
 			for (size_t Index : SortedIndex)
@@ -1726,6 +1735,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		PlanarReflectionmTranslucentSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
 		//SceneCapture Translucent : Back to Front
+		Device.SetCurrentRenderPass("SceneCaptureRenderPass");
 		{
 			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, CaptureCamItem, false);
 			for (size_t Index : SortedIndex)
@@ -2186,6 +2196,8 @@ void Renderer::DrawIndexedInstancedMeshRenderItem(const RenderingData::MeshRende
 //View 기준(Back to Front)으로 정렬한 뒤, 같은 Mesh/Material(EffectBatchingKey)이 연속으로 나오는 구간을 Instance Batching한다.
 void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("EffectRenderPass");
+
 	FPEffectRenderList* EffectRenderList = static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList());
 	const std::vector<FPEffectRenderData>& EffectList = EffectRenderList->GetRenderList();
 
@@ -2382,6 +2394,8 @@ void Renderer::PreDepthStencilRenderPass()
 
 void Renderer::PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("PreDepthStencilPass");
+
 	FPDepthStencilData& CustomDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
 	Device.OMSetRenderTargets(0, nullptr, CustomDepthStencilData.DepthStencilView);
 
@@ -2403,6 +2417,8 @@ void Renderer::PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPA
 
 void Renderer::CustomDepthStencilPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("CustomDepthStencilPass");
+
 	FPDepthStencilData& CustomDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_Custom);
 	Device.OMSetRenderTargets(0, nullptr, CustomDepthStencilData.DepthStencilView);
 
@@ -2423,6 +2439,8 @@ void Renderer::CustomDepthStencilPass(const RenderingData::CameraItem& CamItem, 
 
 void Renderer::SkyBoxRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("SkyBoxRenderPass");
+
 	for (const RenderingData::MeshRenderItem& RenderItem : SkyBoxRenderList)
 	{
 		DrawMeshRenderItem(RenderItem, CamItem, AssetManager, FPDefaultAssetName::DepthStencilState_DepthWriteOff);
@@ -2431,6 +2449,8 @@ void Renderer::SkyBoxRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("OpaqueRenderPass");
+
 	//Opaque : Front to Back
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(OpaqueRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
@@ -2450,6 +2470,8 @@ void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("MaskedRenderPass");
+
 	//Masked : Front to Back
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
@@ -2460,6 +2482,8 @@ void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("TranslucentRenderPass");
+
 	//Translucent : Back to Front
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, CamItem, false);
 	for (size_t Index : SortedIndex)
@@ -2474,6 +2498,8 @@ void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, F
 //옮겨 담아 두고 Decal은 그 결과만 읽게 한다. RenderTarget은 최초 1회만 생성하고 이후에는 재사용한다.
 void Renderer::ResolveDecalSceneDepth()
 {
+	Device.SetCurrentRenderPass("ResolveDecalSceneDepth");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 
@@ -2741,6 +2767,8 @@ void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 	//유효한 Decal이 없으면 Resource Binding 및 Draw Call을 전혀 수행하지 않음
 	if (DecalRenderList.empty()) { return; }
 
+	Device.SetCurrentRenderPass("DecalRenderPass");
+
 	//1. 기존 Scene Color RTV를 유지한 채 DSV만 해제 (Scene Depth를 SRV로 읽어야 하므로 DSV로 동시에 바인딩할 수 없음)
 	Device.OMSetRenderTargets(1, SceneColor.RenderTargetView, nullptr);
 	Device.SetViewPort(ViewportX, ViewportY, ViewportWidth, ViewportHeight, 0.0f, 1.0f);
@@ -2795,6 +2823,8 @@ FPMatrix Renderer::ComputePlanarReflectionViewProj(const std::vector<FPReflectio
 
 void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("PlanarReflectionOpaqueRenderPass");
+
 	//PlanarReflection Opaque : Front to Back
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
@@ -2817,6 +2847,8 @@ void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem&
 
 void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("PlanarReflectionMaskedRenderPass");
+
 	//PlanarReflection Masked : Front to Back
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
@@ -2831,6 +2863,8 @@ void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem&
 
 void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("PlanarReflectionmTranslucentRenderPass");
+
 	//PlanarReflection Translucent : Back to Front
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, CamItem, false);
 	for (size_t Index : SortedIndex)
@@ -2845,6 +2879,8 @@ void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::Camer
 
 void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("PlanarReflectionOpaqueSceneCaptureRenderPass");
+
 	//PlanarReflection Opaque(SceneCapture) : Front to Back
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
@@ -2859,6 +2895,8 @@ void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData:
 
 void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("PlanarReflectionMaskedSceneCaptureRenderPass");
+
 	//PlanarReflection Masked(SceneCapture) : Front to Back
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, CamItem, true);
 	for (size_t Index : SortedIndex)
@@ -2873,6 +2911,8 @@ void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData:
 
 void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	Device.SetCurrentRenderPass("PlanarReflectionmTranslucentSceneCaptureRenderPass");
+
 	//PlanarReflection Translucent(SceneCapture) : Back to Front
 	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, CamItem, false);
 	for (size_t Index : SortedIndex)
@@ -3012,6 +3052,8 @@ void Renderer::MeshRenderPass()
 
 void Renderer::GizmoRenderPass()
 {
+	Device.SetCurrentRenderPass("GizmoRenderPass");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	std::string RenderPassRT = SceneRenderTarget;		//Mesh RT, PostProcess가 적용됐다면 PostProcess RT
 
@@ -3327,6 +3369,8 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 //PlanarReflectionRenderPass(Capture RT)에서는 호출하지 않음
 void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	Device.SetCurrentRenderPass("OceanRenderPass");
+
 	for (const RenderingData::OceanRenderItem& RenderItem : OceanRenderList)
 	{
 		DrawOceanRenderItem(RenderItem, CamItem, AssetManager, ShadowItem, ShadowIndex);
@@ -3336,6 +3380,8 @@ void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 void Renderer::NormalRenderPass()
 {
 	if (!bNormal) return;
+
+	Device.SetCurrentRenderPass("NormalRenderPass");
 
 	//BackBuffer RenderTarget / DepthStencil Default Set
 	FPDepthStencilData& BackBufferDepthStencilData = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
@@ -3794,6 +3840,8 @@ void Renderer::DrawWidgetComponentItem(FPWidgetComponent* Component, const Rende
 
 void Renderer::ScreenSpaceCanvasRenderPass()
 {
+	Device.SetCurrentRenderPass("ScreenSpaceCanvasRenderPass");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	FPCanvasRenderProxyList* CanvasRenderList = static_cast<FPCanvasRenderProxyList*>(FPGameInstance::Get().GetCanvasRenderList());
 	std::vector<FPCanvasPanel*>& CanvasList = CanvasRenderList->GetRenderList();
@@ -3826,6 +3874,8 @@ void Renderer::ScreenSpaceCanvasRenderPass()
 
 void Renderer::WorldSpaceWidgetRenderPass()
 {
+	Device.SetCurrentRenderPass("WorldSpaceWidgetRenderPass");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	FPWidgetComponentRenderProxyList* WidgetComponentRenderList = static_cast<FPWidgetComponentRenderProxyList*>(FPGameInstance::Get().GetWidgetComponentRenderList());
 	std::vector<FPWidgetComponent*>& WidgetComponentList = WidgetComponentRenderList->GetRenderList();
@@ -4071,6 +4121,8 @@ void Renderer::CreatePostProcessList()
 
 void Renderer::BakeBRDFLUT()
 {
+	Device.SetCurrentRenderPass("BakeBRDFLUT");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	//512x512 RG16F 1장 : SkyLight와 무관하게 엔진이 공유하는 고정 이름의 RenderTarget
@@ -4141,6 +4193,8 @@ void Renderer::BakeBRDFLUT()
 
 void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName)
 {
+	Device.SetCurrentRenderPass("BakeIrradianceMap");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	if (!AssetManager->HasTextureData(SourceSphereMap))
@@ -4222,6 +4276,8 @@ void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::
 
 void Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName)
 {
+	Device.SetCurrentRenderPass("BakePrefilteredMap");
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	if (!AssetManager->HasTextureData(SourceSphereMap))
@@ -4329,6 +4385,8 @@ void Renderer::IBLBakeRenderPass()
 void Renderer::PostProcessRenderPass()
 {
 	if (PostProcessList.empty()) return;
+
+	Device.SetCurrentRenderPass("PostProcessRenderPass");
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	const std::string PostProcessRT = "PostProcessRenderPass-RT-BuiltIn";

@@ -5,6 +5,7 @@
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ACube.h"
 #include "ACubeFieldMesh.h"
+#include "AReflectionFloor.h"
 #include "CannonFireFX.h"
 #include <vector>
 
@@ -41,6 +42,10 @@ void GameController::Initialize()
 	// F2 : 초당 1번 자동 발사 토글
 	GetInputComponent().AddMappingKey("IA_ToggleAutoFire", VK_F2, ModifyInfoTrigger);
 	GetInputComponent().BindMethod("IA_ToggleAutoFire", this, EKeyState::Down, &GameController::ToggleAutoFire);
+
+	// F3 : 바닥 PlanarReflection On/Off 토글
+	GetInputComponent().AddMappingKey("IA_ToggleReflection", VK_F3, ModifyInfoTrigger);
+	GetInputComponent().BindMethod("IA_ToggleReflection", this, EKeyState::Down, &GameController::ToggleReflection);
 
 	__super::Initialize();
 }
@@ -90,6 +95,15 @@ void GameController::ToggleAutoFire(FInputValue Value)
 {
 	bAutoFire = !bAutoFire;
 	AutoFireTimer = 0.0f;
+}
+
+void GameController::ToggleReflection(FInputValue Value)
+{
+	bReflectionOn = !bReflectionOn;
+
+	std::vector<FPActor*> ReflectionFloors;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AReflectionFloor", ReflectionFloors);
+	for (FPActor* Actor : ReflectionFloors) static_cast<AReflectionFloor*>(Actor)->SetReflectionActive(bReflectionOn);
 }
 
 void GameController::FireEffectOnAllCubes()

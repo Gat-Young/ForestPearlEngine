@@ -201,6 +201,7 @@
     <ClInclude Include="FPTextBlock.h" />
     <ClInclude Include="FPWidgetComponent.h" />
     <ClInclude Include="FPWidgetComponentRenderProxyList.h" />
+    <ClInclude Include="FPBuoyancyComponent.h" />
     <ClInclude Include="FPOceanComponent.h" />
     <ClInclude Include="FPOceanRenderProxyList.h" />
     <ClInclude Include="FPDecalComponent.h" />
@@ -293,6 +294,7 @@
     <ClCompile Include="FPWidgetComponent.cpp" />
     <ClCompile Include="FPWidgetComponentRenderProxyList.cpp" />
     <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
+    <ClCompile Include="FPBuoyancyComponent.cpp" />
     <ClCompile Include="FPOceanComponent.cpp" />
     <ClCompile Include="FPOceanRenderProxyList.cpp" />
     <ClCompile Include="FPDecalComponent.cpp" />
@@ -337,6 +339,7 @@
     <None Include="Assets\ShaderResource\IBL.hlsli" />
     <None Include="Assets\ShaderResource\LambertLight.hlsli" />
     <None Include="Assets\ShaderResource\LightData.hlsli" />
+    <None Include="Assets\BuiltIn\ShaderResource\BloomCommon.hlsli" />
     <None Include="Assets\ShaderResource\PBR.hlsli" />
     <None Include="Assets\ShaderResource\PBRMaterialData.hlsli" />
     <None Include="Assets\ShaderResource\PixelLight.hlsli" />
@@ -382,6 +385,24 @@
     <None Include="Assets\Texture\Default_Texture512.json" />
   </ItemGroup>
   <ItemGroup>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomExtractPixelShader.psh">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>PS_Main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\GaussianBlurPixelShader.psh">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>PS_Main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomCompositePixelShader.psh">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>PS_Main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Assets\BuiltIn\ShaderResource\DefaultQuad2DPixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
@@ -995,8 +1016,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\TEST_Effect_CubeField\TEST_Effect_CubeField.vcxproj">
-      <Project>{06001c3d-3d55-4ada-9b1b-e9a0e0cbf377}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\PROTO2\PROTO2.vcxproj">
+      <Project>{d2134238-0863-4405-a4e2-381bb49ed619}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

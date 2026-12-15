@@ -1,4 +1,7 @@
 ﻿#include "GameController.h"
+#include "ForestPearlEngine/FPGameInstance.h"
+#include "ForestPearlEngine/FPCameraComponent.h"
+#include "Ship.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -53,6 +56,12 @@ void GameController::Initialize()
 	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10/F11은 Ocean/BumpWater 토글·평평화용으로 써서 F12 로 옮김
 #endif
+
+	GetInputComponent().AddMappingKey("IA_ToggleBloom", 'B', ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_ToggleBloom", this, EKeyState::Down, &GameController::ToggleBloom);
+
+	GetInputComponent().AddMappingKey("IA_CycleWaveMode", 'U', ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_CycleWaveMode", this, EKeyState::Down, &GameController::CycleWaveMode);
 
 	// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글 (전시 중에도 쓰는 기능이라 Debug 전용이 아님)
 	GetInputComponent().AddMappingKey("IA_ToggleWaterOcean", VK_F11, ModifyInfoTriger);
@@ -132,6 +141,30 @@ void GameController::PrevPawn(FInputValue value)
 		ControllPawnIndex = ControllPawnSize - 1;
 	}
 	Possess(ControllPawn[ControllPawnIndex]);
+}
+
+void GameController::ToggleBloom(FInputValue)
+{
+	if (!(GetAsyncKeyState(VK_RSHIFT) & 0x8000)) return;
+	auto* Cameras = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	if (!Cameras) return;
+
+	// 하나의 화면을 공유하므로 활성 카메라가 한 대일 때만 전환한다.
+	CameraProxy* ActiveCamera = nullptr;
+	for (const auto& Camera : Cameras->GetRenderList())
+	{
+		if (!Camera || !Camera->Active || !*Camera->Active) continue;
+		if (ActiveCamera) return;
+		ActiveCamera = Camera.get();
+	}
+	if (!ActiveCamera) return;
+
+	auto* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+	auto* Camera = Player ? Player->GetPlayerCamera() : nullptr;
+	if (!Camera || Camera->CamItem != ActiveCamera) return;
+
+	Camera->SetBloomEnabled(!Camera->IsBloomEnabled());
+	std::cout << "[Bloom] " << (Camera->IsBloomEnabled() ? "ON" : "OFF") << std::endl;
 }
 
 void GameController::SetFillTriangel(FInputValue Value)
@@ -260,6 +293,31 @@ void GameController::ToggleWaterOcean(FInputValue Value)
 		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
 	}
 	OceanActors.clear();
+}
+
+void GameController::CycleWaveMode(FInputValue Value)
+{
+	if ((GetAsyncKeyState(VK_RSHIFT) & 0x8000) == 0) return;
+
+	if (!bShowOcean)
+		ToggleWaterOcean(Value);
+	else
+	{
+		switch (WaveMode)
+		{
+		case EOceanWaveMode::Rough: WaveMode = EOceanWaveMode::Medium; break;
+		case EOceanWaveMode::Medium: WaveMode = EOceanWaveMode::Calm; break;
+		case EOceanWaveMode::Calm: WaveMode = EOceanWaveMode::Rough; break;
+		}
+	}
+	bOceanFlat = false;
+	std::vector<FPActor*> Oceans;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", Oceans);
+	for (FPActor* Actor : Oceans)
+		static_cast<AOcean*>(Actor)->SetWaveMode(WaveMode);
+	const char* Name = WaveMode == EOceanWaveMode::Rough ? "Rough" :
+		WaveMode == EOceanWaveMode::Medium ? "Medium" : "Calm";
+	std::cout << "[Ocean] Wave mode: " << Name << std::endl;
 }
 
 void GameController::ToggleOceanFlat(FInputValue Value)

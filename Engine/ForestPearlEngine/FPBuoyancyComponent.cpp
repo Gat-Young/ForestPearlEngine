@@ -3,26 +3,18 @@
 
 namespace
 {
-    // Same displacement as SampleGerstnerWave in OceanWave.hlsli.
-    FPVector3 Displacement(const FPOceanComponent& Ocean, float X, float Z, float Seconds)
+    #include "Assets/ShaderResource/OceanWave.hlsli"
+
+    float SurfaceHeight(const FPOceanComponent& Ocean, float X, float Z, float Seconds)
     {
-        FPVector3 Sum;
+        float Height = 0;
         for (uint32_t i = 0; i < (std::min)(Ocean.GetWaveCount(), MaxOceanWaves); ++i)
         {
             const auto& Wave = Ocean.GetWave(i);
-            const float Length = std::hypot(Wave.dx, Wave.dz);
-
-            if (Length == 0 || Wave.Amplitude == 0) 
-                continue;
-            
-            const float Dx = Wave.dx / Length, Dz = Wave.dz / Length;
-            const float K = 2 * PI / (std::max)(Wave.Wavelength, 0.001f);
-            const float Phase = K * (Dx * X + Dz * Z) - std::sqrt(9.81f * K) * Seconds + Wave.Phase;
-            const float Horizontal = Wave.Steepness * Wave.Amplitude * std::cos(Phase);
-            
-            Sum = Sum + FPVector3{Dx * Horizontal, Wave.Amplitude * std::sin(Phase), Dz * Horizontal};
+            Height += SampleOceanNoise(X, Z, Seconds, Wave.dx, Wave.dz, Wave.Amplitude,
+                Wave.Wavelength, Wave.Steepness, Wave.Phase).Height;
         }
-        return Sum;
+        return Height;
     }
 
     constexpr float Gravity = 9.81f;
@@ -42,13 +34,14 @@ namespace
             const FPVector3 Delta = Target - Water.Location;
             FPVector3 Shift;
             float X = 0, Z = 0;
-            // Invert horizontal Gerstner displacement in ocean-local coordinates.
+            // Local height can shift world XZ when the ocean is tilted.
             for (int i = 0; i <= 3; ++i)
             {
                 const FPVector3 D = Delta - Shift;
                 X = (D.x * V.z - D.z * V.x) / Det;
                 Z = (U.x * D.z - U.z * D.x) / Det;
-                Shift = Rotate(Water.QuaternionRotation, Displacement(Ocean, X, Z, Seconds) * Water.Scale);
+                Shift = Rotate(Water.QuaternionRotation, FPVector3{0, SurfaceHeight(Ocean, X, Z, Seconds) * Water.Scale.y, 0});
+                if (Shift.x == 0 && Shift.z == 0) break;
             }
             return Water.Location.y + U.y * X + V.y * Z + Shift.y;
         }

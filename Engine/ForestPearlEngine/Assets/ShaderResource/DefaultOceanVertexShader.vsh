@@ -1,8 +1,8 @@
 //Ocean 전용 VertexShader 소스
-//Gerstner Wave로 정점을 변위시키는 Vertex Shader (참고 : TextureLesson.hlsl의 VSGerstner, GerstnerWave.hlsli)
+// Animated noise heights and analytical surface slopes.
 //FPOceanComponent가 MakeOceanGrid로 만든 격자 Mesh(Position만 사용)에 대응
 
-//Ocean Wave 상수 버퍼(b4) + Gerstner Wave 연산
+// Animated noise heights and analytical surface slopes.
 #include "OceanWave.hlsli"
 
 //상수 버퍼 (DefaultVertexShader.vsh와 동일한 구성, Engine Shader 정책을 그대로 따름)
@@ -53,6 +53,7 @@ struct VSOutput
     float4 T    : TEXCOORD2;
     float4 N    : TEXCOORD3;
     float4 ReflectionClip : TEXCOORD4;
+    float2 Distortion : TEXCOORD5;
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -60,7 +61,7 @@ struct VSOutput
 //! Vertex Shader Main : Ocean 정점 셰이더 메인 함수.
 //  로컬 공간 격자 정점(pos.xz)을 baseXZ로 사용해 OceanConstructBuffer에 등록된 Wave들을 누적 변위시킨 뒤,
 //  변위된 표면의 접선(TangentU/TangentZ)으로부터 Normal/Tangent를 분석적으로 계산한다.
-//  (BumpTexture 없이, Gerstner Wave의 분석적 접선만으로 PBR이 쓸 Normal을 만든다)
+// Animated noise heights and analytical surface slopes.
 //
 //////////////////////////////////////////////////////////////////////////////
 
@@ -68,30 +69,39 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
 {
     float2 BaseXZ = pos.xz;
 
-    float3 TotalDisplacement = float3(0.0f, 0.0f, 0.0f);
+    //float3 TotalDisplacement = float3(0.0f, 0.0f, 0.0f);
 
     //변위되지 않은 평면의 접선(+X, +Z)에서 시작해서, 각 Wave의 편미분을 더해 실제 표면의 접선을 구한다
     float3 TangentU = float3(1.0f, 0.0f, 0.0f);
     float3 TangentZ = float3(0.0f, 0.0f, 1.0f);
 
+    float2 NoiseSum = float2(0.0f, 0.0f);
     uint WaveLoopCount = min(WaveCount, (uint) OCEAN_MAX_WAVES);
 
+    float TotalHeight = 0.0f;
+    
     for (uint i = 0; i < WaveLoopCount; ++i)
     {
         WaveParameter Wave = Waves[i];
 
-        float2 Direction = normalize(float2(Wave.dx, Wave.dz));
-
-        FPGerstnerWaveResult WaveResult = SampleGerstnerWave(BaseXZ, ElapsedTime, Direction, Wave.Amplitude, Wave.Wavelength, Wave.Steepness, Wave.Phase);
-
-        TotalDisplacement += WaveResult.Displacement;
-        TangentU += WaveResult.DerivativeX;
-        TangentZ += WaveResult.DerivativeZ;
+        OceanNoiseSample sampleValue = SampleOceanNoise(BaseXZ.x, BaseXZ.y, ElapsedTime,
+            Wave.dx, Wave.dz, Wave.Amplitude, Wave.Wavelength, Wave.Steepness, Wave.Phase);
+        //TotalDisplacement.y += sampleValue.Height;
+        TangentU.y += sampleValue.SlopeX;
+        TangentZ.y += sampleValue.SlopeZ;
+        TotalHeight += sampleValue.Height;
+        
+        if ((i & 1u) == 0u)
+            NoiseSum.x += sampleValue.Noise;
+        else
+            NoiseSum.y += sampleValue.Noise;
     }
 
     //변위된 로컬 공간 위치
-    float4 DisplacedPos = float4(pos.xyz + TotalDisplacement, 1.0f);
-
+    //float4 DisplacedPos = float4(pos.xyz + TotalDisplacement, 1.0f);
+    float4 DisplacedPos = float4(pos.xyz, 1.0f);
+    DisplacedPos.y += TotalHeight;
+    
     //평면이 변위되지 않았을 때 위(+Y)를 향하도록 Cross 순서를 맞춘 분석적 Normal (로컬 공간)
     float3 LocalNormal = normalize(cross(TangentZ, TangentU));
 
@@ -101,26 +111,20 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     //View 공간으로 변환 (DefaultVertexShader.vsh와 동일한 변환 방식)
     float4 N = float4(LocalNormal, 0.0f);
     N = mul(mInverseTranseposeWV, N);
+    
     float4 VSN = float4(normalize(N.xyz), 0.0f);
 
+    
     float4 TangentVector = float4(TangentU, 0.0f);
-    float3 Tangent = mul(mWV, TangentVector);
+    float3 Tangent = mul(mWV, TangentVector).xyz;
     Tangent = normalize(Tangent);
 
     //Gram-Schmidt 직교화
     Tangent = Tangent - VSN.xyz * dot(VSN.xyz, Tangent);
     Tangent = normalize(Tangent);
-
-    float TangentSign = 1.0f;
-
-    //음수 행렬식에 따른 방향 반전 보정 (Mirror 대응)
-    if (determinant((float3x3) mWV) < 0.0f)
-    {
-        TangentSign = -TangentSign;
-    }
-
-    float4 VST = float4(Tangent, TangentSign);
-
+    
+    float4 VST = float4(Tangent, -1.0f);
+    
     //Vertex Color가 없으므로 흰색을 그대로 둬서 Material.BaseColor가 색을 전부 결정하게 한다
     float4 VScol = float4(1.0f, 1.0f, 1.0f, 1.0f);
 
@@ -132,6 +136,9 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     o.col = VScol;
     o.posv = VSposv;
     o.uv = VSuv;
+    // Average even and odd slots separately, including flat and single-wave modes.
+    float2 GroupSize = float2((WaveLoopCount + 1u) / 2u, WaveLoopCount / 2u);
+    o.Distortion = NoiseSum / max(GroupSize, 1.0f);
     o.T = VST;
     o.N = VSN;
 

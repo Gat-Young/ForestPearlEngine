@@ -15,6 +15,9 @@ void LoadEngineAssets()
 	//BuiltIn Vertex/Pixel Shader Load
 	AssetLoader->LoadBuiltInVertexShader("DefaultQuad2DVertexShader.json");
 	AssetLoader->LoadBuiltInPixelShader("DefaultQuad2DPixelShader.json");
+	AssetLoader->LoadBuiltInPixelShader("BloomExtractPixelShader.json");
+	AssetLoader->LoadBuiltInPixelShader("GaussianBlurPixelShader.json");
+	AssetLoader->LoadBuiltInPixelShader("BloomCompositePixelShader.json");
 
 	//BackBuffer DepthStencil BuiltIn Load
 	AssetLoader->LoadBuiltInDepthStencil("BackBufferDepthStencil.json");
@@ -30,6 +33,7 @@ void LoadEngineAssets()
 
 	//BuiltIn RenderTarget Load
 	AssetLoader->LoadBuiltInRenderTargetTexture2D("MeshRenderPass_RenderTargetTexture2D-BuiltIn.json");
+	AssetLoader->LoadBuiltInRenderTargetTexture2D("BloomRenderPass_RenderTargetTexture2D-BuiltIn.json");
 	AssetLoader->LoadBuiltInRenderTargetTexture2D("GizmoRenderPass_RenderTargetTexture2D-BuiltIn.json");
 	AssetLoader->LoadBuiltInRenderTargetTexture2D("PostProcessRenderPass_RenderTargetTexture2D-BuiltIn.json");
 	AssetLoader->LoadBuiltInRenderTargetTexture2D("DefaultPlanarReflectionRenderTarget.json");

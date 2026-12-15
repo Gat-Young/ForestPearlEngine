@@ -172,7 +172,12 @@ void Renderer::Quad2DRenderPass(std::string& InRenderTarget)
 	//텍스처 샘플러는 Clamp를 씀
 	Device.PSSetSamplers(0, 1, AssetManager->GetSamplerStateData(FPDefaultAssetName::SamplerState_TriLinearClamp).SamplerStateData);
 
-	//Quad Mesh Setting
+	Device.DrawIndexed(BindQuad2DMesh(AssetManager), 0, 0);
+	Device.PSSetShaderResources(0, 1, nullptr);
+}
+
+unsigned int Renderer::BindQuad2DMesh(FPAssetManager* AssetManager)
+{
 	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
 	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
 	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
@@ -187,7 +192,7 @@ void Renderer::Quad2DRenderPass(std::string& InRenderTarget)
 	Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
 	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
 
-	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+	return IndexB.Index_Cnt;
 }
 
 Renderer::Renderer(RenderingDevice& Device) : Device(Device)
@@ -198,6 +203,7 @@ void Renderer::CreateCamList()
 {
 	//List에 값이 있다면 우선 비운
 	CameraList.clear();
+	BloomList.clear();
 
 	//Camera List
 	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
@@ -226,6 +232,16 @@ void Renderer::CreateCamList()
 		RenderCamItem.OrthoWidth = *(CamItem.OrthoWidth);
 
 		this->CameraList.push_back(RenderCamItem);
+
+		if (CamItem.BloomEnabled && *CamItem.BloomEnabled)
+		{
+			BloomList.push_back({
+				*CamItem.BloomThreshold,
+				*CamItem.BloomIntensity,
+				*CamItem.BloomBlurScale,
+				*CamItem.BloomBlurIterations
+			});
+		}
 	}
 
 
@@ -3960,6 +3976,8 @@ void Renderer::WorldSpaceWidgetRenderPass()
 	if (WidgetComponentList.empty()) return;
 	if (CameraList.empty()) return;
 
+	bool bDrawn = false;
+
 	for (FPWidgetComponent* Component : WidgetComponentList)
 	{
 		if (Component == nullptr || !Component->GetActive()) continue;
@@ -4000,7 +4018,16 @@ void Renderer::WorldSpaceWidgetRenderPass()
 			if (Component->GetWidget() == nullptr) continue;
 
 			DrawWidgetComponentItem(Component, CamItem, AssetManager);
+			bDrawn = true;
 		}
+	}
+
+	// 위젯은 블룸 합성 후 그려지므로 후처리 입력과 화면에도 갱신된 결과를 전달한다.
+	if (bDrawn)
+	{
+		Device.OMResetRenderTargets();
+		Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
+		if (PostProcessList.empty()) Quad2DRenderPass(SceneRenderTarget);
 	}
 }
 
@@ -4456,6 +4483,129 @@ void Renderer::IBLBakeRenderPass()
 		BakeIrradianceMap(Request.SourceSphereMap, Request.IrradianceMapName);
 		BakePrefilteredMap(Request.SourceSphereMap, Request.PrefilteredMapName);
 	}
+}
+
+// 한 프레임의 블룸 패스들이 공유하는 자원. 렌더 타겟 재생성에 대비해 프레임마다 조회한다.
+struct Renderer::BloomPassData
+{
+	const RenderingData::BloomItem& Item;
+	FPRenderTargetTexture2DInfo& SceneInfo;
+	FPRenderTargetTexture2DInfo& BloomInfo;
+	const FPRenderTargetData& Scene;
+	const FPRenderTargetData& Bloom;
+	void* ExtractShader;
+	void* BlurShader;
+	void* CompositeShader;
+	unsigned int IndexCount;
+};
+
+void Renderer::BloomRenderPass()
+{
+	// 활성 카메라들이 같은 장면을 공유하므로 한 대일 때만 적용한다.
+	if (BloomList.empty() || CameraList.size() != 1) return;
+
+	auto* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	const std::string& BloomRT = FPDefaultAssetName::RenderTarget_BloomRenderPass;
+	if (!AssetManager->HasRenderTargetData(SceneRenderTarget) || !AssetManager->HasRenderTargetData(BloomRT)) return;
+
+	BloomPassData Data{
+		BloomList.front(),
+		AssetManager->GetBuiltInRenderTargetTexture2DInfoData(SceneRenderTarget),
+		AssetManager->GetBuiltInRenderTargetTexture2DInfoData(BloomRT),
+		AssetManager->GetRenderTargetData(SceneRenderTarget),
+		AssetManager->GetRenderTargetData(BloomRT),
+		AssetManager->GetPixelShader(FPDefaultAssetName::PixelShader_BloomExtract).first,
+		AssetManager->GetPixelShader(FPDefaultAssetName::PixelShader_GaussianBlur).first,
+		AssetManager->GetPixelShader(FPDefaultAssetName::PixelShader_BloomComposite).first,
+		0
+	};
+
+	auto ValidTarget = [](const FPRenderTargetData& Target)
+	{
+		return Target.RenderTargetView && Target.ShaderResourceView && Target.Texture && Target.ResolveTexture
+			&& Target.Texture != Target.ResolveTexture;
+	};
+	if (!ValidTarget(Data.Scene) || !ValidTarget(Data.Bloom)) return;
+	if (!Data.SceneInfo.SizeX || !Data.SceneInfo.SizeY || !Data.BloomInfo.SizeX || !Data.BloomInfo.SizeY) return;
+	if (!Data.ExtractShader || !Data.BlurShader || !Data.CompositeShader) return;
+
+	// 블룸 전용 쿼드 상태를 한 번 설정하고 각 단계에서 출력과 입력, 픽셀 셰이더만 교체한다.
+	auto VS = AssetManager->GetVertexShader(FPDefaultAssetName::VertexShader_DefaultQuad2D);
+	if (!std::get<0>(VS) || !std::get<2>(VS)) return;
+	Device.IASetInputLayout(std::get<2>(VS));
+	Device.VSSetShader(std::get<0>(VS));
+	Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+	SetRasterizerState(AssetManager, true, false);
+	Device.OMSetBlendState(AssetManager->GetBlendStateData(FPDefaultAssetName::BlendState_Default).BlendStateData);
+	Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOff).DepthStencilData);
+	Device.PSSetSamplers(0, 1, AssetManager->GetSamplerStateData(FPDefaultAssetName::SamplerState_TriLinearClamp).SamplerStateData);
+
+	RenderingData::MVPConstBuffer MVP;
+	MakeQuad2DMVP(MVP, float(Data.SceneInfo.SizeX), float(Data.SceneInfo.SizeY));
+	RenderingData::ClipPlanarReflectionConstBuffer Clip;
+	Device.VSSetConstantBuffers(0, 1);
+	Device.VSSetConstantBuffers(13, 1);
+	Device.PSSetConstantBuffers(1, 1);
+	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVP), 0, sizeof(MVP));
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&Clip), 0, sizeof(Clip));
+	Data.IndexCount = BindQuad2DMesh(AssetManager);
+
+	BloomExtractRenderPass(Data);
+	for (unsigned int i = 0; i < Data.Item.BlurIterations; ++i)
+	{
+		BloomHorizontalBlurRenderPass(Data);
+		BloomVerticalBlurRenderPass(Data);
+	}
+	BloomCompositeRenderPass(Data);
+	Quad2DRenderPass(SceneRenderTarget);
+}
+
+void Renderer::BloomExtractRenderPass(const BloomPassData& Data)
+{
+	Device.SetCurrentRenderPass(FPRenderPassName::BloomExtractRenderPass);
+	DrawBloomQuad(Data, Data.ExtractShader, Data.Scene.ShaderResourceView, nullptr,
+		1.0f / Data.SceneInfo.SizeX, 1.0f / Data.SceneInfo.SizeY);
+}
+
+void Renderer::BloomHorizontalBlurRenderPass(const BloomPassData& Data)
+{
+	Device.SetCurrentRenderPass(FPRenderPassName::BloomHorizontalBlurRenderPass);
+	DrawBloomQuad(Data, Data.BlurShader, Data.Bloom.ShaderResourceView, nullptr,
+		Data.Item.BlurScale / Data.BloomInfo.SizeX, 0.0f);
+}
+
+void Renderer::BloomVerticalBlurRenderPass(const BloomPassData& Data)
+{
+	Device.SetCurrentRenderPass(FPRenderPassName::BloomVerticalBlurRenderPass);
+	DrawBloomQuad(Data, Data.BlurShader, Data.Bloom.ShaderResourceView, nullptr,
+		0.0f, Data.Item.BlurScale / Data.BloomInfo.SizeY);
+}
+
+void Renderer::BloomCompositeRenderPass(const BloomPassData& Data)
+{
+	Device.SetCurrentRenderPass(FPRenderPassName::BloomCompositeRenderPass);
+	DrawBloomQuad(Data, Data.CompositeShader, Data.Scene.ShaderResourceView, Data.Bloom.ShaderResourceView, 0.0f, 0.0f);
+}
+
+void Renderer::DrawBloomQuad(const BloomPassData& Data, void* Shader, void* Source, void* Bloom, float StepX, float StepY)
+{
+	// 두 번째 입력을 사용하는 합성 단계에서만 원본 장면에 쓴다.
+	auto& Info = Bloom ? Data.SceneInfo : Data.BloomInfo;
+	const auto& Output = Bloom ? Data.Scene : Data.Bloom;
+	const RenderingData::BloomConstBuffer CB{ StepX, StepY, Data.Item.Threshold, Data.Item.Intensity };
+	Device.UpdatePixelShaderSubresource(1, reinterpret_cast<const uint8_t*>(&CB), 0, sizeof(CB));
+	Device.SetViewPort(0, 0, float(Info.SizeX), float(Info.SizeY), 0, 1);
+	Device.OMSetRenderTargets(1, Output.RenderTargetView, nullptr);
+	Device.PSSetShader(Shader);
+	Device.PSSetShaderResources(0, 1, Source);
+	Device.PSSetShaderResources(1, 1, Bloom);
+	Device.DrawIndexed(Data.IndexCount, 0, 0);
+
+	// 같은 타겟의 ResolveTexture를 읽고 Texture에 쓴다. 복사 전에 입력을 해제한다.
+	Device.PSSetShaderResources(0, 1, nullptr);
+	Device.PSSetShaderResources(1, 1, nullptr);
+	Device.OMResetRenderTargets();
+	Device.ResolveRenderTarget(Info.RenderTragetFormat, Output.Texture, Output.ResolveTexture);
 }
 
 //PostProcess : Mesh RT -> (PostProcess Material의 PS, DefaultQuad2DVertexShader) -> PostProcess RT -> Quad2DRenderPass -> BackBuffer

@@ -610,6 +610,7 @@ void ForestPearlEngine::GameLoop()
         Render->PreDepthStencilRenderPass();  // Opaque 메시만 깊이 선기록(PS 없음) + CustomDepthStencil — SceneCapture보다 먼저
         Render->SceneCaptureRenderPass();  // Mesh Pass보다 반드시 먼저: 거울 등의 RenderTarget을 이번 프레임 안에 채워 둠
         Render->MeshRenderPass();          // Built-In RT에 그린 뒤 Quad2DRenderPass로 백버퍼에 합성
+        Render->BloomRenderPass();         // 밝은 영역 추출 → 가로·세로 블러 → Mesh RT에 합성
         Render->WorldSpaceWidgetRenderPass();  // FPWidgetComponent의 Canvas를 RT에 그린 뒤 카메라마다 World Space Quad로 SceneRenderTarget에 합성 (없으면 return)
         Render->PostProcessRenderPass();   // Mesh RT -> PostProcess Material -> PostProcess RT -> Quad2D로 백버퍼 합성 (없으면 즉시 return)
         Render->GizmoRenderPass();         // Mesh RT 또는 PostProcess RT(SceneRenderTarget)에 기즈모를 이어 그리고 다시 Quad2D 합성
@@ -638,7 +639,8 @@ flowchart TD
     IBL --> PD["PreDepthStencilRenderPass<br/>Opaque 메시 깊이 선기록 + CustomDepthStencil"]
     PD --> SC["SceneCaptureRenderPass<br/>RenderTarget에 씬을 미리 그려 둠(거울 등)"]
     SC --> D["MeshRenderPass<br/>카메라마다 CSM 갱신 → Mesh RT에 그림 → Quad2D로 백버퍼 합성"]
-    D --> W["WorldSpaceWidgetRenderPass<br/>FPWidgetComponent Quad를 SceneRenderTarget에 합성"]
+    D --> BL["BloomRenderPass<br/>활성 카메라 한 대에서 블룸을 켠 경우에만 합성"]
+    BL --> W["WorldSpaceWidgetRenderPass<br/>FPWidgetComponent Quad를 SceneRenderTarget에 합성"]
     W --> PP["PostProcessRenderPass<br/>PostProcess Material이 있으면 Mesh RT → PostProcess RT → Quad2D 합성"]
     PP --> G["GizmoRenderPass<br/>SceneRenderTarget(Mesh RT 또는 PostProcess RT)에 이어 그림 → Quad2D 합성"]
     G --> N["NormalRenderPass"]
@@ -780,7 +782,8 @@ flowchart LR
     IBL --> PD["PreDepthStencilRenderPass"]
     PD --> SC["SceneCaptureRenderPass"]
     SC --> P1["MeshRenderPass"]
-    P1 --> WW["WorldSpaceWidgetRenderPass"]
+    P1 --> BL["BloomRenderPass"]
+    BL --> WW["WorldSpaceWidgetRenderPass"]
     WW --> PP["PostProcessRenderPass"]
     PP --> P2["GizmoRenderPass"]
     P2 --> PN["NormalRenderPass"]
@@ -800,7 +803,8 @@ flowchart LR
 | `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`EffectBatchingKey`)이 연속으로 나오는 구간을 모아 `DrawIndexedInstancedMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 한 번에 그림 (GPU Instancing) | Instance별 `MVPConstBuffer` 배열(`t0`)과 `FXInstanceItem`(`Axis`/`Size`/`Color`) 배열(`t10`)을 StructuredBuffer로 VS · PS에 바인딩 (Batch당 최대 100개) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
 | `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (반사 카메라 기준 거리 정렬 — Opaque · Masked 앞→뒤, Translucent 뒤→앞). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
 | `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → Cascade → 메시 (`CascadeShadowMap_N`의 Cascade 슬라이스 DSV에, 컬러 RT 없이 · PS 해제 · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²) | Object(`View = LightVP`, `Projection = 단위 행렬`) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움 캐스터는 Light 위치 기준 앞→뒤로 정렬해 그림 |
-| `WorldSpaceWidgetRenderPass` *(신규)* | `WidgetComponentRenderList` (활성 `FPWidgetComponent`) × `CameraList` | `TRIANGLESTRIP` | ① 컴포넌트마다 `SetCanvasSize(DrawSize)` → `ArrangeChildren` → `CreateRenderData` → 자기 Canvas RT에 그림 ② 카메라마다 컴포넌트 Quad 1장 | Object(월드 행렬 · 카메라 View/Proj) · Material(`TexDiff` = Canvas RT) | **`SceneRenderTarget` + 백버퍼 DepthStencil**에 `DS_DEPTH_ON` · Cull 끔 · Letterbox 뷰포트로 그림(Quad2D 합성 없음 — 뒤이은 Pass의 Quad2D 합성에 실림). 목록이나 카메라가 비면 즉시 return |
+| `BloomRenderPass` | `BloomList` | `TRIANGLESTRIP` | 추출 → 가로·세로 블러 반복 → 합성 | `BloomConstBuffer` (PS b1) | 가로·세로 절반 크기의 Bloom RT 하나를 재사용하고 Mesh RT에 합성한 뒤 백버퍼에 출력 |
+| `WorldSpaceWidgetRenderPass` *(신규)* | `WidgetComponentRenderList` (활성 `FPWidgetComponent`) × `CameraList` | `TRIANGLESTRIP` | ① 컴포넌트마다 `SetCanvasSize(DrawSize)` → `ArrangeChildren` → `CreateRenderData` → 자기 Canvas RT에 그림 ② 카메라마다 컴포넌트 Quad 1장 | Object(월드 행렬 · 카메라 View/Proj) · Material(`TexDiff` = Canvas RT) | **`SceneRenderTarget` + 백버퍼 DepthStencil**에 `DS_DEPTH_ON` · Cull 끔 · Letterbox 뷰포트로 그린 뒤 Resolve. 후처리가 없으면 Quad2D로 바로 출력. 목록이나 카메라가 비면 즉시 return |
 | `PostProcessRenderPass` | `PostProcessList` (PostProcess Material이 걸린 활성 카메라) | `TRIANGLESTRIP` | PostProcess 항목 → Quad 1개(Material의 PS로 Mesh RT를 다시 그림) | Object(Quad2D MVP, VS · PS `b0`) · Material의 VS/PS 상수 버퍼 | 없음. 목록이 비어 있으면 **즉시 return**(Quad2D 호출도 안 함). 끝에서 `Quad2DRenderPass` 호출 — 자세한 내용은 [PostProcess](#postprocess-camera-단위) |
 | `GizmoRenderPass` | `GizmoRenderList` | `LINELIST` | 카메라 → 기즈모 → 서브 메시 (`SceneRenderTarget`에 Clear 없이) | Object · Material | `Priority` 오름차순. 끝에서 `Quad2DRenderPass` 호출 |
 | `NormalRenderPass` | `NormalRenderList` | `LINELIST` (`DrawInstanced`) | 카메라 → 메시 → 서브 메시 (**백버퍼에 직접**, Letterbox 뷰포트) | Object · **Normal Matrix** | 없음 (`bNormal`이 `true`일 때만 실행) |
@@ -1297,9 +1301,24 @@ flowchart TD
 | `WM_SIZE` 시 모든 ViewPort 재계산 | `Renderer::ResizeRenderTarget`이 스왑체인 · Built-In RenderTarget/DepthStencil을 다시 만듦 ([리사이즈](#리사이즈-rendererresizerendertarget)) |
 | VS `b1`(ViewPort 상수 `VertexConst{AniOn, BlendOn}`) | 엔진이 더 이상 채우지 않음. Material cbuffer로 쓰지 않는 편이 안전하지만 `b1` 자체는 비어 있음 |
 
+### Bloom (Camera 단위)
+
+활성 카메라가 한 대일 때 카메라에서 `SetBloomEnabled(true)`를 호출하면 월드 위젯을 그리기 전에 블룸이 적용됩니다. PROTO2에서는 **오른쪽 Shift + B**로 전환합니다. 기본값은 꺼짐이며 PostProcess Material 없이도 사용할 수 있습니다.
+
+실수 설정에 NaN이나 무한대를 전달하면 기존 값을 유지합니다.
+
+| 카메라 설정 함수 | 기본값 | 용도 |
+|---|---:|---|
+| `SetBloomThreshold` | 0.9 | 밝은 영역 추출 기준 (0~1) |
+| `SetBloomIntensity` | 0.8 | 원본 장면에 더할 블룸 강도 (0 이상) |
+| `SetBloomBlurScale` | 1.0 | 블룸 텍스처의 샘플 간격 (0 이상) |
+| `SetBloomBlurIterations` | 2 | 가로·세로 블러 반복 횟수 (0~32). 0이면 추출 결과를 바로 합성 |
+
+각 단계는 `ResolveTexture`에서 읽어 `Texture`에 쓴 뒤 입력과 출력을 해제하고 `ResolveRenderTarget`을 호출합니다. 1배 샘플링에서도 두 텍스처가 분리되어 있어 복사가 필요합니다.
+
 ### PostProcess (Camera 단위)
 
-`Renderer::PostProcessRenderPass()`가 `MeshRenderPass` **바로 뒤**, `GizmoRenderPass` **앞**에 호출됩니다. 카메라에 PostProcess Material을 걸어 두면, `MeshRenderPass`가 그린 결과(Mesh RT)를 그 Material의 Pixel Shader로 다시 한 번 그려 별도의 PostProcess RT에 담고, `Quad2DRenderPass`로 백버퍼에 합성합니다. 걸어 둔 카메라가 하나도 없으면 `PostProcessList`가 비어 있어 **함수가 즉시 return**하므로 기존 파이프라인과 동일하게 동작합니다.
+`Renderer::PostProcessRenderPass()`가 `WorldSpaceWidgetRenderPass` **뒤**, `GizmoRenderPass` **앞**에 호출됩니다. 카메라에 PostProcess Material을 걸어 두면, `MeshRenderPass`가 그린 결과(Mesh RT)를 그 Material의 Pixel Shader로 다시 한 번 그려 별도의 PostProcess RT에 담고, `Quad2DRenderPass`로 백버퍼에 합성합니다. 걸어 둔 카메라가 하나도 없으면 `PostProcessList`가 비어 있어 **함수가 즉시 return**하므로 기존 파이프라인과 동일하게 동작합니다.
 
 ```mermaid
 flowchart TD

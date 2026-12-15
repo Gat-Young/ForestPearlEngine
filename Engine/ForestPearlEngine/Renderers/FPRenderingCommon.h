@@ -1009,6 +1009,13 @@ struct CameraProxy
 	float* Zf = nullptr;
 	FPProjectionMode* ProjectionMode = nullptr;
 	float* OrthoWidth = nullptr;
+
+	// 블룸
+	const bool* BloomEnabled = nullptr;
+	const float* BloomThreshold = nullptr;
+	const float* BloomIntensity = nullptr;
+	const float* BloomBlurScale = nullptr;
+	const unsigned int* BloomBlurIterations = nullptr;
 };
 
 //SceneCapture Component
@@ -1219,6 +1226,22 @@ namespace RenderingData
 		float Zf;
 		FPProjectionMode ProjectionMode;
 		float OrthoWidth;
+	};
+
+	struct BloomItem
+	{
+		float Threshold;
+		float Intensity;
+		float BlurScale;
+		unsigned int BlurIterations;
+	};
+
+	struct alignas(16) BloomConstBuffer
+	{
+		float StepX;
+		float StepY;
+		float Threshold;
+		float Intensity;
 	};
 
 	//PostProcess 목록 항목 (PostProcess Material을 가진 Camera)
@@ -1752,6 +1775,7 @@ namespace FPDefaultAssetName
 	//RenderTarget
 	const static std::string RenderTarget_BRDFLUT = "BRDF_LUT";
 	const static std::string RenderTarget_MeshRenderPass = "MeshRenderPass-RT-BuiltIn";
+	const static std::string RenderTarget_BloomRenderPass = "BloomRenderPass-RT-BuiltIn";
 	const static std::string RenderTarget_PostProcessRenderPass = "PostProcessRenderPass-RT-BuiltIn";
 
 	//Decal이 Scene Depth를 안전하게(MSAA 영향 없이) 읽을 수 있도록 미리 1-Sample로 Resolve해 두는 전용 RenderTarget
@@ -1778,6 +1802,9 @@ namespace FPDefaultAssetName
 
 	//PixelShader
 	const static std::string PixelShader_DefaultQuad2D = "DefaultQuad2DPixelShader";
+	const static std::string PixelShader_BloomExtract = "BloomExtractPixelShader";
+	const static std::string PixelShader_GaussianBlur = "GaussianBlurPixelShader";
+	const static std::string PixelShader_BloomComposite = "BloomCompositePixelShader";
 	const static std::string PixelShader_IBLBRDFIntegration = "IBLBRDFIntegrationPixelShader";
 	const static std::string PixelShader_IBLIrradianceConvolution = "IBLIrradianceConvolutionPixelShader";
 	const static std::string PixelShader_IBLPrefilterConvolution = "IBLPrefilterConvolutionPixelShader";
@@ -1814,5 +1841,9 @@ namespace FPRenderPassName
 	const static std::string BakeBRDFLUT = "BakeBRDFLUT";
 	const static std::string BakeIrradianceMap = "BakeIrradianceMap";
 	const static std::string BakePrefilteredMap = "BakePrefilteredMap";
+	const static std::string BloomExtractRenderPass = "BloomExtractRenderPass";
+	const static std::string BloomHorizontalBlurRenderPass = "BloomHorizontalBlurRenderPass";
+	const static std::string BloomVerticalBlurRenderPass = "BloomVerticalBlurRenderPass";
+	const static std::string BloomCompositeRenderPass = "BloomCompositeRenderPass";
 	const static std::string PostProcessRenderPass = "PostProcessRenderPass";
 }

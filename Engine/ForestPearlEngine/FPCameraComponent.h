@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <cstdint>
 #include "FPSceneComponent.h"
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPCameraRenderProxyList.h"
@@ -40,6 +41,18 @@ class FPCameraComponent : public FPSceneComponent
 		//Set projection mode and immediately recalculate the Projection matrix
 		void SetProjectionMode(FPProjectionMode Mode);
 
+		void SetBloomEnabled(bool Enabled) { BloomEnabled = Enabled; }
+		void SetBloomThreshold(float Threshold);
+		void SetBloomIntensity(float Intensity);
+		void SetBloomBlurScale(float Scale);
+		void SetBloomBlurIterations(std::int64_t Iterations);
+
+		bool IsBloomEnabled() const { return BloomEnabled; }
+		float GetBloomThreshold() const { return BloomThreshold; }
+		float GetBloomIntensity() const { return BloomIntensity; }
+		float GetBloomBlurScale() const { return BloomBlurScale; }
+		unsigned int GetBloomBlurIterations() const { return BloomBlurIterations; }
+
 		//PostProcess (MeshRenderPass 이후 호출되는 PostProcessRenderPass가 이 Material을 사용)
 		//Material 이름으로 PostProcess Material을 생성해 설정 (기존 Material은 해제, 빈 문자열이나 없는 이름이면 해제만 함)
 		void SetPostProcessMaterial(std::string MaterialName);
@@ -48,5 +61,11 @@ class FPCameraComponent : public FPSceneComponent
 		FPMaterialInterface* GetPostProcessMaterial() const;
 
 	private:
+		bool BloomEnabled = false;
+		float BloomThreshold = 0.9f;
+		float BloomIntensity = 0.8f;
+		float BloomBlurScale = 1.0f;
+		unsigned int BloomBlurIterations = 2;
+
 		void RecalculateProjectionMatrix();
 };

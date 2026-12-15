@@ -342,7 +342,7 @@ void Ship::Move(FInputValue Value)
 	SetActorRotation(Rot);
 	TurnInput = Value.X;	// 롤 : Tick 의 UpdateRoll
 
-	// S : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
+	// Z : 카메라를 빠르게 배 정면으로 (Tick 의 RecenterCamera). 배는 뒤로 안 감
 	if (Value.Y < 0.0f)
 	{
 		bRecentering = true;
@@ -420,7 +420,7 @@ void Ship::TurnCamera(float move_x, float move_y)
 	if (move_x != 0.0f)
 	{
 		StopFollowShipYaw();
-		bRecentering = false;	// S 로 돌아오던 것도 멈춤
+		bRecentering = false;	// Z 로 돌아오던 것도 멈춤
 	}
 
 	AddControllerYawInput(YawDelta);

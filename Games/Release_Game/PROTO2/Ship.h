@@ -50,7 +50,7 @@ private:
 	float CameraFollowYaw = 0.0f;	// 카메라가 지금 따라와 있는 배 요 (도)
 	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
 	void StopFollowShipYaw();		// ← → 회전 : 남은 따라가기를 화살표 회전량으로 넘기고 멈춤 (화면은 그대로)
-	bool bRecentering = false;		// S 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (← → 로 취소)
+	bool bRecentering = false;		// Z 로 시작 : 카메라 요가 배 정면에 닿을 때까지 빠르게 (← → 로 취소)
 	void RecenterCamera(float DeltaTime);
 
 	// ← → 누르는 동안 모델 롤 (놓으면 서서히 0)
@@ -92,9 +92,9 @@ public:
 	void UpdateCameraSave();				// 오른Shift + C : 지금 카메라를 마지막 V+숫자 자리에 덮어쓰고 Camera.json 저장
 
 	// ← → 배 회전
-	float ShipTurnSpeed = 45.0f;			// 배 요 회전 속도 (도/초)
+	float ShipTurnSpeed = 15.0f;			// 배 요 회전 속도 (도/초)
 	float CameraFollowRate = 2.0f;			// 카메라가 배 정면으로 따라오는 빠르기 (클수록 빨리. 1/초)
-	float CameraRecenterRate = 10.0f;		// S : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
+	float CameraRecenterRate = 10.0f;		// Z : 배 정면으로 돌아오는 빠르기 (1/초). 10 = 약 0.3초
 	float ShipRollMax = 8.0f;				// ← → 누르는 동안 기우는 각도 (도). 반대로 기울면 부호 바꾸기
 	float ShipRollRate = 2.0f;				// 기울고 · 원복하는 빠르기 (1/초). 작을수록 묵직
 	float ShipPitchMax = 1.0f;				// W 누르는 동안 앞머리 드는 각도 (도).

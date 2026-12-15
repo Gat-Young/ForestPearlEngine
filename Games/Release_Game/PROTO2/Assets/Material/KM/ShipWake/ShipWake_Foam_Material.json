@@ -8,21 +8,6 @@
         "DepthStencilState": "DS_DEPTH_WRITE_OFF",
         "Details": "Translucent",
         "Parameters": [
-            {
-                "Type": "VS",
-                "ConstantBuffer": "FXVertexCB",
-                "Values": {
-                    "Axis": [ 0.0, 0.0, 1.0, 0.0 ],
-                    "Size": [ 1.0, 1.0, 0.0, 0.0 ]
-                }
-            },
-            {
-                "Type": "PS",
-                "ConstantBuffer": "FXPixelCB",
-                "Values": {
-                    "Color": [ 1.0, 1.0, 1.0, 1.0 ]
-                }
-            }
         ],
         "Textures": [
             {

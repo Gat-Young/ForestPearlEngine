@@ -70,10 +70,17 @@ class ForestPearlEngine
 	private:
 		ForestPearlEngine() = default;
 
-		HWND CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height);
+		//bFullScreen이 true이면 테두리 없는 창(WS_POPUP)으로 주 모니터 전체를 덮음 (width/height는 무시되고 모니터 해상도를 사용)
+		HWND CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height, const bool bFullScreen = false);
 		static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 		int MessagePump();
+
+		//Device 소실 복구 (Device 계층과 Asset 계층을 구분해서 순서대로 해제/재생성)
+		// 해제 : Pipeline Binding -> Asset -> Device
+		// 재생성 : Device -> Asset -> BRDF LUT
+		// 성공하면 true, 도중에 실패하면 false (Device 소실 상태가 유지되므로 다음 Frame에 처음부터 다시 시도)
+		bool RecoverDevice();
 
 	private:
 		////////////////////////////////

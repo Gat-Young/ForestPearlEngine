@@ -1,0 +1,14 @@
+{
+    "Name": "SM_2F_Outside_Outside_StaticMesh",
+    "NodeName": "TurtleShip_SM_2F_Outside_Outside",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_2F_Outside_Outside_SM_2F_Outside_Outside_StaticMesh_MaterialInstance"
+    }
+}

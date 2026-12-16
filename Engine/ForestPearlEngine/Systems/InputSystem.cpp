@@ -1,5 +1,7 @@
 ﻿#include "InputSystem.h"
 #include "../MCLOG.h"
+#include "../FPGameInstance.h"
+#include "../FPGameProjectSetting.h"
 #include "../Object/Components/InputMappingContext.h"
 
 void FPInputSystem::HandleRawInput(LPARAM LParam)
@@ -187,13 +189,20 @@ void FPInputSystem::HandleMouseInput(RAWINPUT* RawInput)
         return;
     }
 
+    // 클릭 좌표를 현재 클라이언트 영역(해상도) 기준 -1 ~ 1 범위로 정규화한다. (중앙이 0, Y는 위쪽이 +)
+    FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+    HWND hwnd = GameProjectSetting->GetHWND();
+
     POINT pt;
-    HWND hwnd = GetActiveWindow();
     GetCursorPos(&pt);
     ScreenToClient(hwnd, &pt);
 
-    float ValueX = (pt.x -400) / 400.0f;
-    float ValueY = (pt.y - 300) / 300.0f;
+    // 창 크기 변경(WM_SIZE) 때마다 갱신되는 현재 클라이언트 크기를 사용한다.
+    const float HalfWidth = GameProjectSetting->GetDisplayWidth() * 0.5f;
+    const float HalfHeight = GameProjectSetting->GetDeisplayHeight() * 0.5f;
+
+    float ValueX = (HalfWidth > 0.0f) ? (pt.x - HalfWidth) / HalfWidth : 0.0f;
+    float ValueY = (HalfHeight > 0.0f) ? (pt.y - HalfHeight) / HalfHeight : 0.0f;
     ValueY *= -1;
 
     FInputValue InputValue = { ValueX, ValueY, 0.0f, true, 0.0f };

@@ -1496,26 +1496,37 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 
 HRESULT Renderer::InitializeRenderer(HWND hwnd)
 {
+	HRESULT hr = CreateDeviceResources(hwnd);
+	assert(SUCCEEDED(hr) && "Failed To Initialize Device Resources\n");
+
+	return hr;
+}
+
+//Device 의존 객체 생성 : 최초 초기화(InitializeRenderer)와 Device 복구(RecreateDeviceResources)가 같은 순서를 공유
+//단계가 하나라도 실패하면 즉시 돌려줘서, Device 복구 중에는 호출한 쪽이 다음 프레임에 재시도할 수 있게 함
+HRESULT Renderer::CreateDeviceResources(HWND hwnd)
+{
 	HRESULT hr = S_OK;
 
 	hr = Device.SetDisplayMode(hwnd);
-	assert(SUCCEEDED(hr) && "Failed To SetDisplayMode\n");
+	if (FAILED(hr)) { std::cout << "Failed To SetDisplayMode\n"; return hr; }
 
 	hr = Device.CreateFactory();
-	assert(SUCCEEDED(hr) && "Failed To Create DXGI Factory\n");
+	if (FAILED(hr)) { std::cout << "Failed To Create DXGI Factory\n"; return hr; }
 
 	hr = Device.CreateHighSpecDevice();
-	assert(SUCCEEDED(hr) && "Failed To Create DXDevice\n");
-
+	if (FAILED(hr)) { std::cout << "Failed To Create DXDevice\n"; return hr; }
 
 	hr = Device.CreateSwapChain(hwnd);
-	assert(SUCCEEDED(hr) && "스왑체인 생성 실패\n");
+	if (FAILED(hr)) { std::cout << "스왑체인 생성 실패\n"; return hr; }
 
 	hr = Device.CreateBackBufferRenderTarget();
-	assert(SUCCEEDED(hr) && "백버퍼 - 렌더타겟 설정 실패\n");
+	if (FAILED(hr)) { std::cout << "백버퍼 - 렌더타겟 설정 실패\n"; return hr; }
 
 	Device.GetDeviceInfo();
 
+	//Device 복구로 재호출되어도 이전 Font가 누수되지 않도록 먼저 해제
+	FontRelease();
 	FontBatch = Device.CreateSpriteBatch();
 	Font = Device.CreateSpriteFont();
 
@@ -1528,6 +1539,25 @@ HRESULT Renderer::InitializeRenderer(HWND hwnd)
 
 	//Cascade Shadow Map Layered Rendering 전용 Geometry Shader ConstBuffer 생성 (FPShadowCascadeConstBuffer : 528B)
 	Device.CreateGeometryShaderConstBuffer(9232);
+
+	return hr;
+}
+
+//Device 소유 객체 해제 (Font는 Device의 Context를 붙잡고 있으므로 Device보다 먼저 해제)
+//Asset은 해제하지 않음 : FPAssetManager::ReleaseAllAssetData가 별도로 담당
+void Renderer::ReleaseDeviceResources()
+{
+	FontRelease();
+	Device.ReleaseDeviceResources();
+}
+
+//Device 소유 객체 재생성 : 성공하면 Device 소실 상태를 해제
+HRESULT Renderer::RecreateDeviceResources(HWND hwnd)
+{
+	HRESULT hr = CreateDeviceResources(hwnd);
+	if (FAILED(hr)) return hr;
+
+	Device.ClearDeviceLost();
 
 	return hr;
 }

@@ -1,0 +1,14 @@
+{
+    "Name": "2F_Floor_Frame_EXT_Cube_Wood_StaticMesh",
+    "NodeName": "Panokseon_2F_Floor_Frame_EXT_Cube_Wood",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_2F_Floor_Frame_EXT_Cube_Wood_2F_Floor_Frame_EXT_Cube_Wood_StaticMesh_MaterialInstance"
+    }
+}

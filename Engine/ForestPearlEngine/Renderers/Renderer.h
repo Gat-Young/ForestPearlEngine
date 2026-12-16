@@ -55,6 +55,9 @@ class Renderer
 		//폰트 해제
 		void FontRelease();
 
+		//Device 의존 객체 생성 (Factory, Device, SwapChain, BackBuffer RTV, Font, 상수 버퍼) : 최초 초기화와 Device 복구가 공유
+		HRESULT CreateDeviceResources(HWND hwnd);
+
 		////////////////////////////////////
 		// 
 		//RenderList
@@ -274,6 +277,11 @@ class Renderer
 		void RenderTargetPresent();
 
 		HRESULT InitializeRenderer(HWND hwnd);
+
+		//Device 소실 대응 : Device가 소유한 객체(Font, Factory, Device, SwapChain, BackBuffer RTV, 상수 버퍼)의 해제/재생성
+		//Asset(GPU 리소스)은 FPAssetManager가 담당하며, 두 계층의 복구 순서는 ForestPearlEngine::RecoverDevice가 관리한다.
+		void ReleaseDeviceResources();
+		HRESULT RecreateDeviceResources(HWND hwnd);
 
 		void PreDepthStencilRenderPass();
 

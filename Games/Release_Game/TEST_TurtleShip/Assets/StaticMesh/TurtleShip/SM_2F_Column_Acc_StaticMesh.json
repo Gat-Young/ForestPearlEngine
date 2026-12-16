@@ -1,0 +1,14 @@
+{
+    "Name": "SM_2F_Column_Acc_StaticMesh",
+    "NodeName": "TurtleShip_SM_2F_Column_Acc",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_2F_Column_Acc_SM_2F_Column_Acc_StaticMesh_MaterialInstance"
+    }
+}

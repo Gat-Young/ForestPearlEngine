@@ -1,0 +1,14 @@
+{
+    "Name": "3F_EXT_Frame_03_StaticMesh",
+    "NodeName": "Panokseon_3F_EXT_Frame_03",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_EXT_Frame_03_3F_EXT_Frame_03_StaticMesh_MaterialInstance"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "Name": "SM_Prop_Paddle7_StaticMesh",
+    "NodeName": "TurtleShip_SM_Prop_Paddle7",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_Prop_Paddle_SM_Prop_Paddle7_StaticMesh_MaterialInstance"
+    }
+}

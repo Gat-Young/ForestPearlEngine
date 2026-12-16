@@ -1,0 +1,14 @@
+{
+    "Name": "Prop_Anchor_Body_StaticMesh",
+    "NodeName": "Panokseon_Prop_Anchor_Body",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_Prop_Anchor_Body_Prop_Anchor_Body_StaticMesh_MaterialInstance"
+    }
+}

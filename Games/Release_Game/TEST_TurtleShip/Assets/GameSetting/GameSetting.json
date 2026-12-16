@@ -1,0 +1,19 @@
+{
+  "GameSetting": {
+    "GameName": "TEST_TurtleShip",
+    "Graphics": {
+      "MSAA": 4,
+      "AnisotropicFiltering": 16,
+      "VSync": false,
+      "Hz": 60,
+      "Resolution": {
+        "Width": 1920,
+        "Height": 1080
+      },
+      "FullScreen": true
+    },
+    "Input": {
+      "ShowCursor": false
+    }
+  }
+}

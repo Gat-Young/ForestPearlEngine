@@ -1,0 +1,2455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{c4f6e6f2-1111-4a9c-9a1a-111111111113}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{c4f6e6f2-2222-4a9c-9a1a-222222222224}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{c4f6e6f2-3333-4a9c-9a1a-333333333335}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{c4f6e6f2-4444-4a9c-9a1a-444444444446}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ASkyLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ASkySphere.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ATurtleShip.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="AFreeCam.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ADirectionalLight.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="AReflectionFloor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GameController.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GameMode.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="ASkyLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ASkySphere.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ATurtleShip.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AFreeCam.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ADirectionalLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AReflectionFloor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameController.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameMode.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProjectLoader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\GameSetting\GameSetting.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Level\TestTurtleShip.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\DepthStencil\ReflectionFloor_DepthStencil.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\ReflectionFloor_Material.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_Floor_SM_1F_Floor_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_LeftWall_01_SM_1F_LeftWall_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_LeftWall_02_SM_1F_LeftWall_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_PoleCap_01_SM_1F_PoleCap_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_PoleCap_02_SM_1F_PoleCap_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_Pole_SM_1F_Pole_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_RightWall_01_SM_1F_RightWall_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_1F_RightWall_02_SM_1F_RightWall_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Column_Acc_SM_2F_Column_Acc_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_DownPallet_01_SM_2F_Floor_DownPallet_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_DownPallet_02_SM_2F_Floor_DownPallet_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_DownPallet_03_SM_2F_Floor_DownPallet_03_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_DownPallet_04_SM_2F_Floor_DownPallet_04_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_Frame_SM_2F_Floor_Frame_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_Hole_SM_2F_Floor_Hole_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_Nail_SM_2F_Floor_Nail_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_01_SM_2F_Floor_UpPallet_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_02_SM_2F_Floor_UpPallet_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_03_SM_2F_Floor_UpPallet_03_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_04_SM_2F_Floor_UpPallet_04_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_05_SM_2F_Floor_UpPallet_05_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_06_SM_2F_Floor_UpPallet_06_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Floor_UpPallet_07_SM_2F_Floor_UpPallet_07_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Interior_Column_01_SM_2F_Interior_Column_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Interior_Column_02_SM_2F_Interior_Column_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Interior_Pole_SM_2F_Interior_Pole_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Interior_Shelves_SM_2F_Interior_Shelves_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Outside_Outside_SM_2F_Outside_Outside_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Acc_01_SM_2F_Wall_Acc_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Acc_02_SM_2F_Wall_Acc_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Back_01_SM_2F_Wall_Back_01_Door_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Back_01_SM_2F_Wall_Back_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Back_02_SM_2F_Wall_Back_02_Door_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Back_02_SM_2F_Wall_Back_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Column_SM_2F_Wall_Column_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Front_SM_2F_Wall_Front_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_01_SM_2F_Wall_Side_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_02_SM_2F_Wall_Side_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_03_SM_2F_Wall_Side_03_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_04_SM_2F_Wall_Side_04_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_04_SM_2F_Wall_Side_04_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_04_SM_2F_Wall_Side_04_03_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_04_SM_2F_Wall_Side_04_04_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_05_SM_2F_Wall_Side_05_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_05_SM_2F_Wall_Side_05_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_05_SM_2F_Wall_Side_05_03_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_05_SM_2F_Wall_Side_05_04_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_06_SM_2F_Wall_Side_06_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_07_SM_2F_Wall_Side_07_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_08_SM_2F_Wall_Side_08_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_09_SM_2F_Wall_Side_09_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_10_SM_2F_Wall_Side_10_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_11_SM_2F_Wall_Side_11_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_2F_Wall_Side_12_SM_2F_Wall_Side_12_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Nail_01_SM_Cap_Nail_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Nail_02_SM_Cap_Nail_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Pin_01_SM_Cap_Pin_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Pin_02_SM_Cap_Pin_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Road_01_SM_Cap_Road_01_Door01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Road_01_SM_Cap_Road_01_Door02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Road_01_SM_Cap_Road_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Road_02_SM_Cap_Road_02_Door01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Road_02_SM_Cap_Road_02_Door02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Road_02_SM_Cap_Road_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_SteelShell_01_SM_Cap_SteelShell_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_SteelShell_02_SM_Cap_SteelShell_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_WireFrame_01_SM_Cap_WireFrame_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_WireFrame_02_SM_Cap_WireFrame_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_Wire_SM_Cap_Wire_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_WoodShell_01_SM_Cap_WoodShell_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Cap_WoodShell_02_SM_Cap_WoodShell_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Flag_Baked_SKM_Flag_Subflag.001_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Flag_Column_SM_Flag_Column_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Flag_MainFlag_SM_Flag_MainFlag_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Flag_Pole_SM_Flag_Pole_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Flag_Rope_02_SM_Flag_Rope_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Flag_Rope_02_SM_Flag_Rope_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box10_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box11_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box12_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box13_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box14_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box15_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box16_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box2_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box3_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box4_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box5_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box6_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box7_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box8_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box9_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Box_SM_Prop_Cannon_Box_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon10_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon11_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon12_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon13_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon14_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon15_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon16_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon2_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon3_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon4_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon5_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon6_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon7_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon8_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon9_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder10_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder11_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder12_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder13_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder14_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder15_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder16_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder2_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder3_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder4_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder5_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder6_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder7_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder8_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder9_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Cylinder_SM_Prop_Cannon_Cylinder_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope10_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope11_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope12_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope13_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope14_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope15_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope16_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope2_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope3_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope4_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope5_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope6_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope7_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope8_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope9_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_1F_Column_SM_Prop_Head_1F_Column_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_1F_Face_SM_Prop_Head_1F_Face_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_2F_SM_Prop_Head_2F_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_Cannon_SM_Prop_Head_Cannon_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_Pallet_SM_Prop_Head_Pallet_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_Wall_SM_Prop_Head_Wall_01_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_Wall_SM_Prop_Head_Wall_02_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Head_Wheel_SM_Prop_Head_Wheel_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle10_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle11_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle12_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle13_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle14_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle15_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle16_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle2_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle3_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle4_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle5_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle6_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle7_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle8_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle9_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Material\TurtleShip\MI_Prop_Paddle_SM_Prop_Paddle_StaticMesh_MaterialInstance.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Model\TurtleShip\TurtleShip.fbx">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\RenderTarget\ReflectionFloor_RenderTarget.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Shader\TurtleShipPBRPixelShader.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\bin\TurtleShipPBRPixelShader.pso">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SKM_Flag_Subflag.001_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_Floor_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_LeftWall_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_LeftWall_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_PoleCap_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_PoleCap_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_Pole_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_RightWall_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_1F_RightWall_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Column_Acc_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_DownPallet_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_DownPallet_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_DownPallet_03_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_DownPallet_04_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_Frame_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_Hole_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_Nail_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_03_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_04_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_05_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_06_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Floor_UpPallet_07_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Interior_Column_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Interior_Column_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Interior_Pole_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Interior_Shelves_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Outside_Outside_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Acc_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Acc_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Back_01_Door_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Back_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Back_02_Door_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Back_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Column_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Front_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_03_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_04_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_04_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_04_03_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_04_04_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_05_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_05_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_05_03_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_05_04_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_06_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_07_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_08_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_09_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_10_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_11_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_2F_Wall_Side_12_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Nail_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Nail_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Pin_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Pin_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Road_01_Door01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Road_01_Door02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Road_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Road_02_Door01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Road_02_Door02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Road_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_SteelShell_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_SteelShell_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_WireFrame_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_WireFrame_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_Wire_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_WoodShell_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Cap_WoodShell_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Flag_Column_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Flag_MainFlag_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Flag_Pole_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Flag_Rope_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Flag_Rope_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box10_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box11_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box12_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box13_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box14_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box15_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box16_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box2_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box3_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box4_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box5_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box6_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box7_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box8_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box9_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Box_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon10_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon11_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon12_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon13_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon14_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon15_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon16_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon2_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon3_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon4_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon5_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon6_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon7_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon8_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon9_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cannon_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder10_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder11_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder12_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder13_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder14_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder15_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder16_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder2_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder3_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder4_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder5_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder6_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder7_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder8_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder9_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Cylinder_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope10_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope11_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope12_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope13_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope14_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope15_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope16_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope2_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope3_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope4_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope5_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope6_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope7_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope8_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope9_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Cannon_Rope_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_1F_Column_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_1F_Face_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_2F_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_Cannon_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_Pallet_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_Wall_01_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_Wall_02_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Head_Wheel_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle10_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle11_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle12_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle13_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle14_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle15_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle16_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle2_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle3_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle4_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle5_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle6_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle7_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle8_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle9_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\StaticMesh\TurtleShip\SM_Prop_Paddle_StaticMesh.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\DefaultTexture_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_Floor_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_Floor_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_Floor_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_LeftWall_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_LeftWall_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_LeftWall_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_LeftWall_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_LeftWall_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_LeftWall_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_PoleCap_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_PoleCap_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_PoleCap_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_PoleCap_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_PoleCap_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_PoleCap_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_Pole_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_Pole_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_Pole_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_RightWall_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_RightWall_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_RightWall_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_RightWall_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_RightWall_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_1F_RightWall_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Column_Acc_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Column_Acc_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Column_Acc_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_03_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_03_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_03_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_04_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_04_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_DownPallet_04_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Frame_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Frame_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Frame_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Hole_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Hole_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Hole_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Nail_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Nail_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_Nail_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_03_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_03_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_03_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_04_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_04_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_04_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_05_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_05_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_05_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_06_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_06_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_06_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_07_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_07_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Floor_UpPallet_07_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Column_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Column_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Column_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Column_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Column_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Column_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Pole_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Pole_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Pole_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Shelves_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Interior_Shelves_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Outside_Outside_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Outside_Outside_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Outside_Outside_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Acc_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Acc_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Acc_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Acc_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Acc_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Acc_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Back_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Back_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Back_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Back_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Back_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Back_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Column_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Column_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Column_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Front_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Front_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Front_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_03_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_03_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_03_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_04_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_04_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_04_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_05_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_05_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_05_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_06_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_06_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_06_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_07_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_07_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_07_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_08_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_08_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_08_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_09_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_09_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_09_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_10_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_10_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_10_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_11_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_11_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_11_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_12_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_12_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_2F_Wall_Side_12_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Nail_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Nail_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Nail_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Nail_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Nail_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Nail_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Pin_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Pin_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Pin_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Pin_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Pin_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Pin_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Road_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Road_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Road_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Road_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Road_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Road_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_SteelShell_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_SteelShell_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_SteelShell_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_SteelShell_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_SteelShell_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_SteelShell_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WireFrame_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WireFrame_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WireFrame_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WireFrame_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WireFrame_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WireFrame_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Wire_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Wire_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_Wire_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WoodShell_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WoodShell_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WoodShell_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WoodShell_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WoodShell_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Cap_WoodShell_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Column_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Column_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Column_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_MainFlag_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_MainFlag_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_MainFlag_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Pole_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Pole_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Pole_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Rope_02_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Rope_02_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_Rope_02_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_SubFlag_Baked_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Flag_SubFlag_Baked_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Box_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Box_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Box_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Cannon_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Cannon_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Cannon_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Cylinder_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Cylinder_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Cylinder_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Rope_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Rope_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Cannon_Rope_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_1F_Column_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_1F_Column_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_1F_Column_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_1F_Face_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_1F_Face_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_1F_Face_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_2F_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_2F_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_2F_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Cannon_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Cannon_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Cannon_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Pallet_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Pallet_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Pallet_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Wall_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Wall_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Wall_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Wheel_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Wheel_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Head_Wheel_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Paddle_01_BaseColor.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Paddle_01_Normal.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\TurtleShip\T_Prop_Paddle_01_OcclusionRoughnessMetallic_Linear.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\DefaultTexture_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_Floor_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_Floor_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_Floor_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_LeftWall_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_LeftWall_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_LeftWall_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_LeftWall_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_LeftWall_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_LeftWall_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_PoleCap_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_PoleCap_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_PoleCap_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_PoleCap_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_PoleCap_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_PoleCap_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_Pole_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_Pole_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_Pole_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_RightWall_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_RightWall_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_RightWall_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_RightWall_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_RightWall_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_1F_RightWall_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Column_Acc_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Column_Acc_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Column_Acc_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_03_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_03_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_03_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_04_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_04_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_DownPallet_04_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Frame_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Frame_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Frame_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Hole_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Hole_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Hole_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Nail_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Nail_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_Nail_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_03_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_03_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_03_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_04_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_04_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_04_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_05_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_05_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_05_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_06_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_06_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_06_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_07_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_07_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Floor_UpPallet_07_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Column_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Column_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Column_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Column_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Column_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Column_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Pole_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Pole_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Pole_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Shelves_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Interior_Shelves_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Outside_Outside_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Outside_Outside_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Outside_Outside_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Acc_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Acc_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Acc_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Acc_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Acc_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Acc_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Back_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Back_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Back_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Back_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Back_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Back_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Column_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Column_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Column_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Front_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Front_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Front_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_03_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_03_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_03_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_04_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_04_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_04_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_05_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_05_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_05_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_06_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_06_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_06_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_07_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_07_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_07_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_08_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_08_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_08_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_09_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_09_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_09_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_10_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_10_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_10_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_11_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_11_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_11_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_12_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_12_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_2F_Wall_Side_12_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Nail_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Nail_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Nail_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Nail_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Nail_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Nail_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Pin_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Pin_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Pin_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Pin_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Pin_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Pin_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Road_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Road_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Road_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Road_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Road_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Road_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_SteelShell_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_SteelShell_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_SteelShell_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_SteelShell_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_SteelShell_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_SteelShell_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WireFrame_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WireFrame_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WireFrame_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WireFrame_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WireFrame_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WireFrame_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Wire_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Wire_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_Wire_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WoodShell_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WoodShell_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WoodShell_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WoodShell_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WoodShell_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Cap_WoodShell_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Column_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Column_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Column_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_MainFlag_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_MainFlag_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_MainFlag_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Pole_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Pole_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Pole_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Rope_02_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Rope_02_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_Rope_02_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_SubFlag_Baked_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Flag_SubFlag_Baked_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Box_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Box_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Box_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Cannon_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Cannon_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Cannon_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Cylinder_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Cylinder_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Cylinder_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Rope_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Rope_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Cannon_Rope_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_1F_Column_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_1F_Column_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_1F_Column_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_1F_Face_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_1F_Face_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_1F_Face_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_2F_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_2F_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_2F_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Cannon_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Cannon_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Cannon_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Pallet_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Pallet_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Pallet_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Wall_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Wall_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Wall_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Wheel_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Wheel_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Head_Wheel_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Paddle_01_BaseColor.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Paddle_01_Normal.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\TurtleShip\T_Prop_Paddle_01_OcclusionRoughnessMetallic_Linear.dds">
+      <Filter>Assets</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Assets\ShaderResource\TurtleShipPBRPixelShader.psh">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+  </ItemGroup>
+</Project>

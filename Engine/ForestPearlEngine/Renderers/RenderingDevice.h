@@ -61,6 +61,12 @@ class RenderingDevice
 		DWORD dwAF = 8;				//Anisotropic Filter 배수. ( 최대 16 )
 		BOOL IsMipMap = TRUE;
 
+		//Device 소실 여부 : Present 결과가 DEVICE_REMOVED / DEVICE_RESET 이거나 GetDeviceRemovedReason이 실패를 돌려주면 true (복구 성공 시 false로 되돌림)
+		bool bDeviceLost = false;
+
+		//Device 소실 사유 (ID3D11Device::GetDeviceRemovedReason 결과)
+		HRESULT DeviceLostReason = S_OK;
+
 		//Frame당 DrawCall 횟수 : Draw/DrawIndexed/DrawInstanced가 호출될 때마다 1씩 증가, RenderTargetPresent에서 Log 후 0으로 초기화
 		unsigned int DrawCallCount = 0;
 
@@ -198,6 +204,26 @@ class RenderingDevice
 		void RenderTargetPresent();
 
 		HRESULT DeviceFinalize();
+
+		//////////////////////////////////////////
+		// Device 소실(Device Lost) 대응
+		// Device가 소유한 객체(Factory/Device/Context/SwapChain/BackBuffer RTV/상수 버퍼)만 다룬다.
+		// Asset(GPU 리소스)의 해제/재생성은 FPAssetManager가 담당한다.
+
+		//Device 소실 여부 (RenderTargetPresent에서 감지)
+		bool IsDeviceLost() const { return bDeviceLost; }
+
+		//Device 소실 사유
+		HRESULT GetDeviceLostReason() const { return DeviceLostReason; }
+
+		//Pipeline Binding을 모두 해제 (Asset 해제 전에 호출해서 Pipeline이 해제될 리소스를 붙잡고 있지 않도록 함)
+		void ClearDeviceState();
+
+		//Device 소유 객체를 모두 해제 (여러 번 호출해도 안전)
+		void ReleaseDeviceResources();
+
+		//Device 소실 상태 해제 (Device/SwapChain/상수 버퍼 재생성이 모두 끝난 뒤 호출)
+		void ClearDeviceLost();
 
 		//지금부터 호출되는 DrawCall이 어느 RenderPass에서 발생했는지 기록 (각 RenderPass 함수 진입 시 호출)
 		void SetCurrentRenderPass(const std::string& InRenderPassName);

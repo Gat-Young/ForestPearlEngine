@@ -1,0 +1,14 @@
+{
+    "Name": "3F_INT_Pavilion_Roof_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Pavilion_Roof",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_INT_Pavilion_Roof_3F_INT_Pavilion_Roof_StaticMesh_MaterialInstance"
+    }
+}

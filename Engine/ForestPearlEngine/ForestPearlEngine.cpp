@@ -53,10 +53,18 @@ bool ForestPearlEngine::PreInitialize()
                 GameProjectSetting->GetWinClassName().c_str(), 
                 GameProjectSetting->GetWinName().c_str(), 
                 GameProjectSetting->GetWinWidth(),
-                GameProjectSetting->GetWinHeight()
+                GameProjectSetting->GetWinHeight(),
+                GameProjectSetting->GetFullScreen()
                 );
     GameProjectSetting->SetHWND(Hwnd);
     GameProjectSetting->CalculateDisplaySize();
+
+    //테두리 없는 전체화면은 JSON의 해상도가 아니라 모니터 해상도로 창이 만들어지므로,
+    //SwapChain/BuiltIn RenderTarget의 기준이 되는 GameSettingData의 해상도를 실제 화면 크기로 맞춤
+    if (GameProjectSetting->GetFullScreen())
+    {
+        GameProjectSetting->SyncGameSettingData();
+    }
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] CreateFPEWindow : ", profileID4);
 
@@ -279,12 +287,13 @@ void ForestPearlEngine::Finalize()
 
 
 //윈도우 생성 함수
-HWND ForestPearlEngine::CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height)
+HWND ForestPearlEngine::CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height, const bool bFullScreen)
 {
     WNDCLASSEX wc = {};
     wc.cbSize = sizeof(WNDCLASSEX);
     wc.lpszClassName = className;
     wc.lpfnWndProc = WndProc; // 윈도우 프로시저(함수)의 포인터 등록
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW); // 기본 커서 지정 (표시 여부는 WM_SETCURSOR에서 GameSetting 값으로 결정)
 
 
     ATOM classId = 0;
@@ -295,11 +304,39 @@ HWND ForestPearlEngine::CreateFPEWindow(const wchar_t* className, const wchar_t*
         if (0 == classId) return NULL;
     }
 
+    //기본은 일반 창 : 클라이언트 영역이 width x height가 되도록 창 크기를 보정
+    DWORD WindowStyle = WS_OVERLAPPEDWINDOW;
+    int WindowX = CW_USEDEFAULT;
+    int WindowY = CW_USEDEFAULT;
+
     RECT rc = { 0, 0, width, height };
+    bool bBorderless = false;
 
-    AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, false);
+    if (bFullScreen)
+    {
+        //테두리 없는 전체화면 : 주 모니터 전체를 덮는 WS_POPUP 창 (독점 전체화면이 아니므로 SwapChain은 창 모드를 그대로 사용)
+        //WS_SYSMENU는 화면에 보이지 않지만 Alt+F4 등 시스템 명령이 동작하려면 필요
+        MONITORINFO MonitorInfo = {};
+        MonitorInfo.cbSize = sizeof(MONITORINFO);
 
-    HWND hWnd = CreateWindowEx(NULL, MAKEINTATOM(classId), L"", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+        HMONITOR Monitor = MonitorFromPoint(POINT{ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
+
+        if (GetMonitorInfo(Monitor, &MonitorInfo))
+        {
+            bBorderless = true;
+            WindowStyle = WS_POPUP | WS_SYSMENU;
+            WindowX = MonitorInfo.rcMonitor.left;
+            WindowY = MonitorInfo.rcMonitor.top;
+            rc = MonitorInfo.rcMonitor;
+        }
+    }
+
+    if (!bBorderless)
+    {
+        AdjustWindowRect(&rc, WindowStyle, false);
+    }
+
+    HWND hWnd = CreateWindowEx(NULL, MAKEINTATOM(classId), L"", WindowStyle, WindowX, WindowY,
         rc.right - rc.left, rc.bottom - rc.top, HWND(), HMENU(), HINSTANCE(), this);
 
     if (NULL == hWnd) return (HWND)(NULL);
@@ -349,6 +386,19 @@ LRESULT CALLBACK ForestPearlEngine::WndProc(HWND hWnd, UINT message, WPARAM wPar
         
         static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem())->HandleRawInput(lParam);
         break;
+
+    case WM_SETCURSOR:
+    {
+        // 클라이언트 영역 위에서만 GameSetting의 ShowCursor 값으로 커서 표시 여부를 결정한다. (창 테두리/타이틀바는 기본 처리)
+        if (LOWORD(lParam) == HTCLIENT)
+        {
+            FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+            const bool bShowCursor = (GameProjectSetting == nullptr) || GameProjectSetting->GetShowCursor();
+            SetCursor(bShowCursor ? LoadCursor(nullptr, IDC_ARROW) : nullptr);
+            return TRUE;
+        }
+        return DefWindowProc(hWnd, message, wParam, lParam);
+    }
 
     case WM_ACTIVATE:
         static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem())->ResetKeyStates();

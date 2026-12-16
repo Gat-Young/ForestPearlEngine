@@ -11,6 +11,9 @@
         "Height": 1080
       },
       "FullScreen": true
+    },
+    "Input": {
+      "ShowCursor": false
     }
   }
 }

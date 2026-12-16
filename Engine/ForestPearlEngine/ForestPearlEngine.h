@@ -70,7 +70,8 @@ class ForestPearlEngine
 	private:
 		ForestPearlEngine() = default;
 
-		HWND CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height);
+		//bFullScreen이 true이면 테두리 없는 창(WS_POPUP)으로 주 모니터 전체를 덮음 (width/height는 무시되고 모니터 해상도를 사용)
+		HWND CreateFPEWindow(const wchar_t* className, const wchar_t* windowName, const int width, const int height, const bool bFullScreen = false);
 		static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 
 		int MessagePump();

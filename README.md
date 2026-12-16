@@ -3607,10 +3607,11 @@ Assets/
 | `Graphics.VSync` *(신규)* | `RenderingDevice::SetVSync()`에 전달 → `SwapChain->Present(IsVSync ? 1 : 0, 0)`의 SyncInterval |
 | `Graphics.Hz` *(신규)* | `RenderingDevice::SetHz()`. 현재는 값만 보관하며 SwapChain 생성 시 refresh rate로 직접 쓰이진 않음 |
 | `Graphics.Resolution.Width` / `Height` | 창 크기(`WinWidth` / `WinHeight`), `DisplayAspect` 계산에도 사용 |
-| `Graphics.FullScreen` | 전체화면 여부 (`FPGameProjectSetting::FullScreen`) |
+| `Graphics.FullScreen` | 전체화면 여부 (`FPGameProjectSetting::FullScreen`). `true`이면 주 모니터를 덮는 **테두리 없는 창**으로 실행되며 `Resolution`은 무시되고 모니터 해상도를 사용 |
+| `Input.ShowCursor` *(선택)* | 창 클라이언트 영역 위에서 마우스 커서를 보여줄지 여부 (`FPGameProjectSetting::bShowCursor`). **항목이 없으면 `true`**. `WndProc`의 `WM_SETCURSOR`가 이 값으로 커서를 표시/숨김 처리하며, 런타임에는 `FPGameProjectSetting::SetShowCursor(bool)`로 바꿀 수 있음 |
 
 > [!NOTE]
-> `FPGameProjectSetting::SyncGameSettingData()`가 `DisplayWidth/Height · MSAA · AF · FullScreen · VSync · Hz`의 현재 값을 다시 `FPGameSettingData`로 되돌려 씁니다. `Renderer::ResizeRenderTarget()`이 리사이즈 뒤 이 함수를 호출해, 창 크기 변경이 메모리 상의 설정 데이터에도 반영되도록 합니다(파일에 다시 저장하지는 않음).
+> `FPGameProjectSetting::SyncGameSettingData()`가 `DisplayWidth/Height · MSAA · AF · FullScreen · VSync · Hz · ShowCursor`의 현재 값을 다시 `FPGameSettingData`로 되돌려 씁니다. `Renderer::ResizeRenderTarget()`이 리사이즈 뒤 이 함수를 호출해, 창 크기 변경이 메모리 상의 설정 데이터에도 반영되도록 합니다(파일에 다시 저장하지는 않음).
 
 ```mermaid
 flowchart LR
@@ -3787,6 +3788,7 @@ void LoadAssets()
 | `Graphics.AnisotropicFiltering` | ✔ | 정수. **짝수이고 16 이하**(`2`, `4`, `8`, `16`). 아니면 `1`로 대체. **현재는 읽기만 하고 샘플러에 반영되지 않음**(이방성은 SamplerState JSON의 `MaxAnisotropy`) |
 | `Graphics.Resolution.Width` / `Height` | ✔ | 정수 (창 클라이언트 크기) |
 | `Graphics.FullScreen` | ✔ | `true` / `false` |
+| `Input.ShowCursor` | — | `true` / `false`. 생략하면 `true`(커서 표시). `"Input": { "ShowCursor": false }` 형태 |
 
 ```json
 {
@@ -3802,7 +3804,7 @@ void LoadAssets()
 }
 ```
 
-모든 키가 `at`으로 읽히므로 하나라도 빠지면 읽기가 중단되고 `GameSetting JSON 읽기 실패` 메시지가 출력됩니다.
+`Input.ShowCursor`를 제외한 모든 키가 `at`으로 읽히므로 하나라도 빠지면 읽기가 중단되고 `GameSetting JSON 읽기 실패` 메시지가 출력됩니다. (`Input`은 선택 항목이라 기존 GameSetting.json은 수정 없이 그대로 동작합니다.)
 
 ---
 

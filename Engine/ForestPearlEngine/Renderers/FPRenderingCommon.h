@@ -27,6 +27,10 @@ struct FPGameSettingData
 	// Display
 	bool VSync = true;
 	int Hz = 60;
+
+	// Input
+	// 창 클라이언트 영역 위에서 마우스 커서를 보여줄지 여부 (JSON에 항목이 없으면 true)
+	bool bShowCursor = true;
 };
 
 enum AssetOwner

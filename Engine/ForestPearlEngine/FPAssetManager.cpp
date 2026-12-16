@@ -17,6 +17,20 @@
 #include "../ForestPearlEngine/Utility/FPSystemTimer.h"
 
 
+namespace
+{
+	//void*로 보관 중인 D3D COM 객체(Buffer / View / Texture / State / Shader / Blob)를 해제하고 nullptr로 만듦
+	//AssetManager는 GPU 객체를 모두 void*로 보관하는데, 전부 IUnknown 단일 상속 체인이라 IUnknown*로 Release 할 수 있음
+	void ReleaseVoidCOM(void*& Object)
+	{
+		if (Object != nullptr)
+		{
+			static_cast<IUnknown*>(Object)->Release();
+			Object = nullptr;
+		}
+	}
+}
+
 ////////////////////////////
 //
 // Buffer Maker
@@ -313,6 +327,12 @@ void FPAssetManager::AllAssetDataCreate()
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeMeshBuffer() : ", profileID16);
 
+	//Ocean Mesh Buffer 생성 (Ocean Mesh는 FPOceanComponent가 실행 중에 만들어 LoadedOceanMeshData에만 CPU 데이터가 남으므로 Device 소실 복구 때 여기서 다시 만든다)
+	for (auto& [AssetName, Asset] : LoadedOceanMeshData)
+	{
+		MakeMeshBuffer(Asset);
+	}
+
 	unsigned int profileID17 = FPSystemTimer::Get().StartProfileTimer();
 
 	//Vertex Buffer 생성
@@ -354,6 +374,219 @@ void FPAssetManager::AllAssetDataCreate()
 	}
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeSound() : ", profileID19);
+}
+
+////////////////////////////
+//
+// 자원 소실(Device Lost) 대응 : GPU 객체 종류별 해제
+//
+// Resource List의 GPU 객체를 Release하고 Resource List를 비운다. 설명 데이터(Loaded*)는 유지한다.
+// 소실된 Device의 객체도 Release는 안전하며, 해제하지 않으면 자식 객체가 이전 Device를 붙잡아 Device가 해제되지 않는다.
+//
+void FPAssetManager::ReleaseMeshBufferData()
+{
+	for (auto& Pair : MeshPositionVertexBuffer) ReleaseVoidCOM(Pair.second.VertexBuffer);
+	for (auto& Pair : MeshNormalVertexBuffer) ReleaseVoidCOM(Pair.second.VertexBuffer);
+	for (auto& Pair : MeshUVVertexBuffer) ReleaseVoidCOM(Pair.second.VertexBuffer);
+	for (auto& Pair : MeshColorVertexBuffer) ReleaseVoidCOM(Pair.second.VertexBuffer);
+	for (auto& Pair : MeshTangentVertexBuffer) ReleaseVoidCOM(Pair.second.VertexBuffer);
+	for (auto& Pair : MeshIndexBuffer) ReleaseVoidCOM(Pair.second.IndexBuffer);
+
+	MeshPositionVertexBuffer.clear();
+	MeshNormalVertexBuffer.clear();
+	MeshUVVertexBuffer.clear();
+	MeshColorVertexBuffer.clear();
+	MeshTangentVertexBuffer.clear();
+	MeshIndexBuffer.clear();
+}
+
+void FPAssetManager::ReleaseTextureData()
+{
+	for (auto& Pair : TextureData)
+	{
+		ReleaseVoidCOM(Pair.second.ShaderResourceView);
+
+		//TextureDESC는 GetTextureDesc가 new로 만든 D3D11_TEXTURE2D_DESC
+		if (Pair.second.TextureDESC != nullptr)
+		{
+			delete static_cast<D3D11_TEXTURE2D_DESC*>(Pair.second.TextureDESC);
+			Pair.second.TextureDESC = nullptr;
+		}
+	}
+
+	TextureData.clear();
+}
+
+void FPAssetManager::ReleaseTextureArrayData()
+{
+	for (auto& Pair : TextureArrayData) ReleaseVoidCOM(Pair.second.TextureArraySRV);
+
+	TextureArrayData.clear();
+}
+
+void FPAssetManager::ReleaseShaderData()
+{
+	//Vertex Shader : { Shader, Shader Code(ID3DBlob), Input Layout }
+	for (auto& Pair : VertexShaderData)
+	{
+		ReleaseVoidCOM(std::get<0>(Pair.second));
+		ReleaseVoidCOM(std::get<1>(Pair.second));
+		ReleaseVoidCOM(std::get<2>(Pair.second));
+	}
+
+	//Pixel Shader : { Shader, Shader Code(ID3DBlob) }
+	for (auto& Pair : PixelShaderData)
+	{
+		ReleaseVoidCOM(Pair.second.first);
+		ReleaseVoidCOM(Pair.second.second);
+	}
+
+	//Geometry Shader : { Shader, Shader Code(ID3DBlob) }
+	for (auto& Pair : GeometryShaderData)
+	{
+		ReleaseVoidCOM(Pair.second.first);
+		ReleaseVoidCOM(Pair.second.second);
+	}
+
+	VertexShaderData.clear();
+	PixelShaderData.clear();
+	GeometryShaderData.clear();
+}
+
+void FPAssetManager::ReleaseRenderTargetData()
+{
+	for (auto& Pair : RenderTargetData)
+	{
+		ReleaseVoidCOM(Pair.second.ShaderResourceView);
+		ReleaseVoidCOM(Pair.second.RenderTargetView);
+		ReleaseVoidCOM(Pair.second.ResolveTexture);
+		ReleaseVoidCOM(Pair.second.Texture);
+	}
+
+	RenderTargetData.clear();
+}
+
+void FPAssetManager::ReleaseMipChainRenderTargetData()
+{
+	for (auto& Pair : MipChainRenderTargetData)
+	{
+		ReleaseVoidCOM(Pair.second.ShaderResourceView);
+		for (void*& MipRenderTargetView : Pair.second.MipRenderTargetViews) ReleaseVoidCOM(MipRenderTargetView);
+		ReleaseVoidCOM(Pair.second.Texture);
+	}
+
+	MipChainRenderTargetData.clear();
+}
+
+void FPAssetManager::ReleaseDepthStencilData()
+{
+	for (auto& Pair : DepthStencilData)
+	{
+		ReleaseVoidCOM(Pair.second.ShaderResourceView);
+		ReleaseVoidCOM(Pair.second.StencilShaderResourceView);
+		ReleaseVoidCOM(Pair.second.DepthStencilView);
+		ReleaseVoidCOM(Pair.second.Texture);
+	}
+
+	DepthStencilData.clear();
+}
+
+void FPAssetManager::ReleaseDepthStencilArrayData()
+{
+	for (auto& Pair : DepthStencilArrayData)
+	{
+		ReleaseVoidCOM(Pair.second.ShaderResourceView);
+		ReleaseVoidCOM(Pair.second.StencilShaderResourceView);
+		ReleaseVoidCOM(Pair.second.ArrayDepthStencilView);
+		for (void*& DSView : Pair.second.DepthStencilView) ReleaseVoidCOM(DSView);
+		ReleaseVoidCOM(Pair.second.Texture);
+	}
+
+	DepthStencilArrayData.clear();
+}
+
+void FPAssetManager::ReleaseDepthStencilStateData()
+{
+	for (auto& Pair : DepthStencilStateData) ReleaseVoidCOM(Pair.second.DepthStencilData);
+
+	DepthStencilStateData.clear();
+}
+
+void FPAssetManager::ReleaseBlendStateData()
+{
+	for (auto& Pair : BlendStateData) ReleaseVoidCOM(Pair.second.BlendStateData);
+
+	BlendStateData.clear();
+}
+
+void FPAssetManager::ReleaseRasterizerStateData()
+{
+	for (auto& Pair : RasterizerStateData) ReleaseVoidCOM(Pair.second.RasterizerStateData);
+
+	RasterizerStateData.clear();
+}
+
+void FPAssetManager::ReleaseSamplerStateData()
+{
+	for (auto& Pair : SamplerStateData) ReleaseVoidCOM(Pair.second.SamplerStateData);
+
+	SamplerStateData.clear();
+}
+
+void FPAssetManager::ReleaseStructuredBufferData()
+{
+	for (auto& Pair : StructuredBufferData)
+	{
+		ReleaseVoidCOM(Pair.second.ShaderResourceView);
+		ReleaseVoidCOM(Pair.second.Buffer);
+	}
+
+	StructuredBufferData.clear();
+}
+
+//모든 GPU 객체를 일괄 해제 (소유 관계가 View -> Resource 순서가 되도록 정리)
+void FPAssetManager::ReleaseAllAssetData()
+{
+	ReleaseStructuredBufferData();
+	ReleaseMipChainRenderTargetData();
+	ReleaseRenderTargetData();
+	ReleaseDepthStencilArrayData();
+	ReleaseDepthStencilData();
+
+	ReleaseDepthStencilStateData();
+	ReleaseBlendStateData();
+	ReleaseRasterizerStateData();
+	ReleaseSamplerStateData();
+
+	//Texture Array는 원본 Texture로 만든 별도 Resource라 순서와 무관하지만, 생성 순서의 역순으로 해제
+	ReleaseTextureArrayData();
+	ReleaseTextureData();
+
+	ReleaseShaderData();
+	ReleaseMeshBufferData();
+}
+
+//모든 GPU 객체를 일괄 재생성 (Device가 먼저 재생성되어 있어야 함)
+void FPAssetManager::RecreateAllAssetData()
+{
+	//1. 설명 데이터(Loaded*)로 GPU 객체를 모두 다시 생성 (Ocean Mesh 포함)
+	//   BuiltIn RenderTarget/DepthStencil은 현재 해상도/MSAA로 다시 계산되어 만들어짐
+	AllAssetDataCreate();
+
+	//2. 소실 전에 구워져 있던 IBL을 다시 굽기 큐에 요청 (Irradiance와 Prefiltered는 같은 SphereMap으로 짝을 맞춤)
+	//   RenderTarget/MipChain 데이터는 위에서 해제되었으므로 RequestIBLBake가 "이미 구워짐"으로 건너뛰지 않고 큐에 쌓는다
+	for (const auto& IrradiancePair : LoadedIrradianceMap)
+	{
+		const std::string& SourceSphereMap = IrradiancePair.second;
+
+		for (const auto& PrefilteredPair : LoadedPrefilteredMap)
+		{
+			if (PrefilteredPair.second != SourceSphereMap) continue;
+
+			RequestIBLBake(SourceSphereMap, IrradiancePair.first, PrefilteredPair.first);
+			break;
+		}
+	}
 }
 
 ////////////////////////////
@@ -2028,6 +2261,15 @@ void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInf
 
 void FPAssetManager::RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName)
 {
+	//이미 같은 요청이 큐에 쌓여 있으면 중복으로 굽지 않음 (Device 복구 중 재요청과 일반 요청이 겹칠 수 있음)
+	for (const FPPendingIBLBakeRequest& Pending : PendingIBLBakeRequests)
+	{
+		if (Pending.IrradianceMapName == IrradianceMapName && Pending.PrefilteredMapName == PrefilteredMapName)
+		{
+			return;
+		}
+	}
+
 	//이미 구워져 있으면 재사용 (큐에 다시 넣지 않음)
 	if (HasRenderTargetData(IrradianceMapName) && HasMipChainRenderTargetData(PrefilteredMapName))
 	{

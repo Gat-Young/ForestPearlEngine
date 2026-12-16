@@ -136,6 +136,47 @@ bool ForestPearlEngine::PreInitialize()
     return true;
 }
 
+//Device 소실 복구
+//Device(Renderer/RenderingDevice)와 Asset(FPAssetManager)을 구분해서 처리한다.
+// 해제 : Pipeline Binding -> Asset -> Device (Asset을 먼저 해제해야 Device의 자식 객체가 남지 않음)
+// 재생성 : Device -> Asset -> BRDF LUT (Asset 생성에 Device가 필요하고, BRDF LUT는 Asset(Mesh/Shader/State)이 필요)
+//모든 해제 단계는 여러 번 호출해도 안전하므로, 도중에 실패해도 다음 Frame에 처음부터 다시 호출할 수 있다.
+bool ForestPearlEngine::RecoverDevice()
+{
+    unsigned int profileID = FPSystemTimer::Get().StartProfileTimer();
+
+    std::cout << "[ForestPearlEngine] Device 복구 시작 (Reason = 0x" << std::hex << static_cast<unsigned long>(RenderDevice->GetDeviceLostReason()) << std::dec << ")" << "\n";
+
+    FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+    //1. Pipeline Binding 해제 (Asset 해제 전에 수행)
+    RenderDevice->ClearDeviceState();
+
+    //2. Asset 일괄 해제
+    AssetManager->ReleaseAllAssetData();
+
+    //3. Device 일괄 해제 (Font, 상수 버퍼, BackBuffer RTV, SwapChain, Context, Device, Factory)
+    Render->ReleaseDeviceResources();
+
+    //4. Device 재생성 (실패하면 Device가 아직 준비되지 않은 것이므로 다음 Frame에 다시 시도)
+    HRESULT hr = Render->RecreateDeviceResources(Hwnd);
+    if (FAILED(hr))
+    {
+        std::cout << "[ForestPearlEngine] Device 재생성 실패, 다시 시도합니다. (HRESULT = 0x" << std::hex << static_cast<unsigned long>(hr) << std::dec << ")" << "\n";
+        return false;
+    }
+
+    //5. Asset 일괄 재생성 (IBL은 굽기 큐에 다시 요청되어 다음 Frame의 IBLBakeRenderPass에서 구워짐)
+    AssetManager->RecreateAllAssetData();
+
+    //6. BRDF LUT 재생성 (SkyLight와 무관한 엔진 전역 자원)
+    Render->BakeBRDFLUT();
+
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RecoverDevice() : ", profileID);
+
+    return true;
+}
+
 //BaseWorld 생성 및 Begin Play 수행
 bool ForestPearlEngine::Initialize()
 {
@@ -157,6 +198,17 @@ void ForestPearlEngine::GameLoop()
         if (!MessagePump())
         {
             break;
+        }
+
+        //Device 소실 복구 : 이전 Frame의 Present에서 감지된 소실을 Frame 사이에서 복구
+        //복구에 실패하면 Device가 없는 상태이므로 이번 Frame은 Game 로직과 렌더링을 모두 건너뛰고 잠시 뒤 다시 시도
+        if (RenderDevice->IsDeviceLost())
+        {
+            if (!RecoverDevice())
+            {
+                Sleep(100);
+                continue;
+            }
         }
 
         FPGameInstance::Get().Tick();

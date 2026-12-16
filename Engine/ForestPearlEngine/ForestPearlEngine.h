@@ -75,6 +75,12 @@ class ForestPearlEngine
 
 		int MessagePump();
 
+		//Device 소실 복구 (Device 계층과 Asset 계층을 구분해서 순서대로 해제/재생성)
+		// 해제 : Pipeline Binding -> Asset -> Device
+		// 재생성 : Device -> Asset -> BRDF LUT
+		// 성공하면 true, 도중에 실패하면 false (Device 소실 상태가 유지되므로 다음 Frame에 처음부터 다시 시도)
+		bool RecoverDevice();
+
 	private:
 		////////////////////////////////
 		// Engine Property

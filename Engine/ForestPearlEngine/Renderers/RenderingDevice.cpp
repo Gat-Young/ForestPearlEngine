@@ -431,12 +431,15 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 	HRESULT hr = S_OK;
 
 	//현재 사용중인 Adapter(GPU)를 찾고 D3D11을 지원하는 지 확인
-	IDXGIAdapter1* Adapter = nullptr;
-	IDXGIAdapter1* SelectedAdapter = nullptr;
+	//ComPtr로 보관해서 선택되지 않은 Adapter가 누수되지 않도록 함 (Device 복구 시 반복 호출되므로)
+	ComPtr<IDXGIAdapter1> SelectedAdapter;
 	SIZE_T MaxDedicatedMemory = 0;
 
-	for (UINT i = 0; Factory->EnumAdapters1(i, &Adapter) != DXGI_ERROR_NOT_FOUND; ++i)
+	for (UINT i = 0; ; ++i)
 	{
+		ComPtr<IDXGIAdapter1> Adapter;
+		if (FAILED(Factory->EnumAdapters1(i, Adapter.GetAddressOf()))) break;
+
 		DXGI_ADAPTER_DESC1 Desc;
 		Adapter->GetDesc1(&Desc);
 
@@ -445,7 +448,7 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 
 		//Adapter가 DX11을 지원하는지 확인
 		if (SUCCEEDED(D3D11CreateDevice(
-			Adapter,
+			Adapter.Get(),
 			D3D_DRIVER_TYPE_UNKNOWN,
 			nullptr,
 			0,
@@ -467,13 +470,16 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 
 	assert(SelectedAdapter != nullptr && "No Compatible DX11 Adapter Found");
 
+	//Device 복구 중에는 Adapter가 아직 준비되지 않았을 수 있으므로 실패를 돌려줘서 다음 프레임에 재시도할 수 있게 함
+	if (SelectedAdapter == nullptr) return DXGI_ERROR_NOT_FOUND;
+
 	//색상 Format 설정
 	UINT DeviceFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 #if defined(_DEBUG) || !defined(NDEBUG)
 	DeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
 
-	hr = CreateDevice(SelectedAdapter, DeviceFlags);
+	hr = CreateDevice(SelectedAdapter.Get(), DeviceFlags);
 
 	return hr;
 }
@@ -491,11 +497,14 @@ HRESULT RenderingDevice::CreateDevice(IDXGIAdapter1* Adapter, UINT DeviceFlags)
 		FeatureLevels,				//(생성할) 디바이스 기능 레벨(Feature Level) 배열
 		_countof(FeatureLevels),	//(생성할) 디바이스 기능 레벨(Feature Level) 배열 크기
 		D3D11_SDK_VERSION,			//DX SDK 버전.
-		Device.GetAddressOf(),		//[출력] 디바이스 인터페이스 얻기
+		Device.ReleaseAndGetAddressOf(),	//[출력] 디바이스 인터페이스 얻기 (Device 복구로 재호출되어도 이전 Device가 누수되지 않도록 ReleaseAndGetAddressOf 사용)
 		&ActualLevel,				//[출력] (생성된) 디바이스 기능 레벨. 필요없다면 NULL 설정.
 		nullptr						//[출력] 디바이스 컨텍스트 얻기. 필요없다면 NULL 설정.
 	);
 	assert(Device != nullptr && "Failed To Create DX11 Device");
+
+	//Device 복구 중 생성 실패 시 nullptr 접근을 막고 호출한 쪽이 재시도할 수 있게 함
+	if (FAILED(hr) || Device == nullptr) return FAILED(hr) ? hr : E_FAIL;
 
 	Device->GetImmediateContext(&DeviceContext);	//현재 디바이스 컨텐스트 얻기
 
@@ -539,7 +548,7 @@ HRESULT RenderingDevice::CreateSwapChain(HWND hwnd)
 		&SwapChainDesc,
 		&FsDesc,
 		nullptr,
-		SwapChain.GetAddressOf());
+		SwapChain.ReleaseAndGetAddressOf());
 
 	assert(SUCCEEDED(hr) && "스왑체인 생성 실패\n");
 
@@ -1025,9 +1034,10 @@ HRESULT RenderingDevice::CreateBackBufferRenderTarget()
 	ID3D11Texture2D* BackBuffer = nullptr;
 	hr = SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&BackBuffer);
 	assert(SUCCEEDED(hr) && "백버퍼 가져오기 실패\n");
+	if (FAILED(hr)) return hr;
 
 	//획득한 백버퍼에 렌더타겟 뷰 생성(렌더타겟 "형"으로 설정함)
-	hr = Device->CreateRenderTargetView(BackBuffer, NULL, BackBufferRenderTargetView.GetAddressOf());
+	hr = Device->CreateRenderTargetView(BackBuffer, NULL, BackBufferRenderTargetView.ReleaseAndGetAddressOf());
 	assert(SUCCEEDED(hr) && "백버퍼 - 렌더타겟뷰 생성 실패\n");
 
 	BackBuffer->Release();
@@ -1119,7 +1129,23 @@ void RenderingDevice::ClearDepthStencilView(void* InDepthStencilView, float Clea
 void RenderingDevice::RenderTargetPresent()
 {
 	//Present시 첫번째 인자 SyncInterval이 VSync 여부 ( 0 : 끔 , 1 : 켬(모니터 주사율에 맞춤) , 2 : 수직동기마다 출력)
-	SwapChain->Present(IsVSync ? 1 : 0, 0);
+	HRESULT PresentResult = SwapChain->Present(IsVSync ? 1 : 0, 0);
+
+	//Device 소실 감지 : Present가 REMOVED/RESET을 돌려주거나, Device가 제거 사유를 가지고 있으면 소실로 판단
+	//(실제 복구는 엔진이 이번 Frame이 끝난 뒤에 수행)
+	if (!bDeviceLost)
+	{
+		HRESULT RemovedReason = (Device != nullptr) ? Device->GetDeviceRemovedReason() : S_OK;
+
+		if (PresentResult == DXGI_ERROR_DEVICE_REMOVED || PresentResult == DXGI_ERROR_DEVICE_RESET || FAILED(RemovedReason))
+		{
+			bDeviceLost = true;
+			DeviceLostReason = FAILED(RemovedReason) ? RemovedReason : PresentResult;
+
+			std::cout << "[RenderingDevice] Device 소실 감지 (Present = 0x" << std::hex << static_cast<unsigned long>(PresentResult)
+				<< ", Reason = 0x" << static_cast<unsigned long>(DeviceLostReason) << std::dec << ")" << "\n";
+		}
+	}
 
 	//이번 Frame의 DrawCall 횟수를 Log로 남기고 다음 Frame을 위해 0으로 초기화
 	std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
@@ -1280,6 +1306,9 @@ HRESULT RenderingDevice::CreateVertexShaderConstBuffer(UINT Size)
 	HRESULT hr = S_OK;
 	for (ID3D11Buffer*& ConstBuffer : VertexShaderConstBuffer)
 	{
+		//Device 복구로 재호출될 때 이전 상수 버퍼가 누수되지 않도록 먼저 해제
+		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+
 		hr = CreateConstBuffer(Size, &ConstBuffer);
 	}
 
@@ -1291,6 +1320,8 @@ HRESULT RenderingDevice::CreatePixelShaderConstBuffer(UINT Size)
 	HRESULT hr = S_OK;
 	for (ID3D11Buffer*& ConstBuffer : PixelShaderConstBuffer)
 	{
+		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+
 		hr = CreateConstBuffer(Size, &ConstBuffer);
 	}
 
@@ -1302,6 +1333,8 @@ HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
 	HRESULT hr = S_OK;
 	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
 	{
+		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+
 		hr = CreateConstBuffer(Size, &ConstBuffer);
 	}
 
@@ -1913,9 +1946,10 @@ void RenderingDevice::GetFeatureLevel()
 
 HRESULT RenderingDevice::GetAdapterInfo()
 {
-	IDXGIAdapter1* Adapter;
+	IDXGIAdapter1* Adapter = nullptr;
 
-	UINT i = 0;
+	//Device 복구로 재호출되어도 Adapter 정보가 중복으로 쌓이지 않도록 비움
+	DevInfo.clear();
 
 	for (UINT i = 0; Factory->EnumAdapters1(i, &Adapter) != DXGI_ERROR_NOT_FOUND; ++i)
 	{
@@ -2081,15 +2115,64 @@ void RenderingDevice::IASetPrimitiveTopology(Topology topo)
 //장치 제거
 HRESULT RenderingDevice::DeviceFinalize()
 {
-	//장치 상태 리셋 : 제거 전에 초기화 필수 (메모리 누수 방지)
-	if (DeviceContext) DeviceContext->ClearState();
-
-	BackBufferRenderTargetView->Release();
-	SwapChain->Release();
-	DeviceContext->Release();
-	Device->Release();
+	//Device 소유 객체 해제 (ComPtr은 Reset으로 해제해서 싱글톤 소멸 시 이중 해제가 일어나지 않도록 함)
+	ReleaseDeviceResources();
 
 	return S_OK;
+}
+
+//Pipeline Binding 해제 : Asset 해제 전에 호출해서 Pipeline이 해제될 리소스를 붙잡고 있지 않도록 함
+void RenderingDevice::ClearDeviceState()
+{
+	if (DeviceContext)
+	{
+		DeviceContext->ClearState();
+		DeviceContext->Flush();
+	}
+}
+
+//Device 소유 객체 해제 (Asset은 해제하지 않음, 여러 번 호출해도 안전)
+void RenderingDevice::ReleaseDeviceResources()
+{
+	//장치 상태 리셋 : 제거 전에 초기화 필수 (메모리 누수 방지)
+	ClearDeviceState();
+
+	//상수 버퍼 해제
+	for (ID3D11Buffer*& ConstBuffer : VertexShaderConstBuffer)
+	{
+		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+	}
+	for (ID3D11Buffer*& ConstBuffer : PixelShaderConstBuffer)
+	{
+		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+	}
+	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
+	{
+		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+	}
+
+	BackBufferRenderTargetView.Reset();
+
+	//전체화면 상태에서 SwapChain을 해제하면 안 되므로 먼저 창 모드로 전환
+	if (SwapChain)
+	{
+		SwapChain->SetFullscreenState(FALSE, nullptr);
+	}
+	SwapChain.Reset();
+
+	DeviceContext.Reset();
+	Device.Reset();
+	Factory.Reset();
+
+	//Adapter 정보는 새 Device 생성 시 GetDeviceInfo가 다시 채움
+	DevInfo.clear();
+}
+
+//Device 소실 상태 해제 (Device/SwapChain/상수 버퍼 재생성 완료 후 호출)
+void RenderingDevice::ClearDeviceLost()
+{
+	bDeviceLost = false;
+	DeviceLostReason = S_OK;
 }
 
 void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)

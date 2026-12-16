@@ -1352,6 +1352,17 @@ HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
 	return hr;
 }
 
+HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
+{
+	HRESULT hr = S_OK;
+	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
+	{
+		hr = CreateConstBuffer(Size, &ConstBuffer);
+	}
+
+	return hr;
+}
+
 int RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer)
 {
 	HRESULT hr = S_OK;
@@ -2184,6 +2195,11 @@ void RenderingDevice::ClearDeviceLost()
 {
 	bDeviceLost = false;
 	DeviceLostReason = S_OK;
+}
+
+void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)
+{
+	CurrentRenderPassName = InRenderPassName;
 }
 
 void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)

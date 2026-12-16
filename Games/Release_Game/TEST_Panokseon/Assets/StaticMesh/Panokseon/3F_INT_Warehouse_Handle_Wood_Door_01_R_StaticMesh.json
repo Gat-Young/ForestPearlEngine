@@ -1,0 +1,14 @@
+{
+    "Name": "3F_INT_Warehouse_Handle_Wood_Door_01_R_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Warehouse_Handle_Wood_Door_01_R",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_INT_Handle_Wood_3F_INT_Warehouse_Handle_Wood_Door_01_R_StaticMesh_MaterialInstance"
+    }
+}

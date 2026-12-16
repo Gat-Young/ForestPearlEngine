@@ -20,6 +20,7 @@ class FPGameProjectSetting : public FPGameInstanceSubSystem
 		bool FullScreen = false;
 		bool VSync = true;
 		int Hz = 60;
+		bool bShowCursor = true;	//창 클라이언트 영역 위에서 마우스 커서 표시 여부
 
 		HWND hwnd;
 
@@ -41,6 +42,8 @@ class FPGameProjectSetting : public FPGameInstanceSubSystem
 		void SetFullScreen(bool FullScreen);
 		void SetVSync(bool VSync);
 		void SetHz(int Hz);
+		//커서 표시 여부를 바꾸고, 커서가 창 클라이언트 영역 안에 있으면 즉시 반영한다.
+		void SetShowCursor(bool bShowCursor);
 		void ProjectSetting();
 		void SyncGameSettingData();
 
@@ -56,6 +59,8 @@ class FPGameProjectSetting : public FPGameInstanceSubSystem
 		bool GetFullScreen();
 		bool GetVSync();
 		int GetHz();
+		bool GetShowCursor();
+		HWND GetHWND();
 
 		void CalculateDisplaySize();
 };

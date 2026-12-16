@@ -1,0 +1,14 @@
+{
+    "Name": "2F_INT_Frame_Window_F_StaticMesh",
+    "NodeName": "Panokseon_2F_INT_Frame_Window_F",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "T_2F_INT_Frame_Window_F_2F_INT_Frame_Window_F_StaticMesh_MaterialInstance"
+    }
+}

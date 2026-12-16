@@ -1,0 +1,70 @@
+{
+    "Material": {
+        "Name": "M_3F_EXT_Wall_F_B_3F_EXT_Wall_F_B_StaticMesh_MaterialInstance",
+        "VertexShader": "DefaultVertexShader",
+        "PixelShader": "PanokseonPBRPixelShader",
+        "TwoSided": false,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        0.800000011920929,
+                        0.800000011920929,
+                        0.800000011920929,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.5,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 1.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.25
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "DiffuseColor",
+                "Asset": "T_3F_EXT_Wall_F_B_BaseColor",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "NormalMap",
+                "Asset": "T_3F_EXT_Wall_F_B_Normal",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "TransparencyFactor",
+                "Asset": "T_3F_EXT_Wall_F_B_BaseColor",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "OcclusionRoughnessMetallic",
+                "Asset": "T_3F_EXT_Wall_F_B_OcclusionRoughnessMetallic_Linear",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "Smpler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
+            }
+        ]
+    }
+}

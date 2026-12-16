@@ -76,6 +76,12 @@ void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 		OutSetting.VSync = Graphics.at("VSync").get<bool>();
 		OutSetting.Hz = Graphics.at("Hz").get<int>();
 
+		// 마우스 커서 표시 여부. 기존 GameSetting.json과의 호환을 위해 "Input" 항목이 없으면 기본값(true)을 사용한다.
+		if (GameSetting.contains("Input") && GameSetting.at("Input").is_object())
+		{
+			OutSetting.bShowCursor = GameSetting.at("Input").value("ShowCursor", true);
+		}
+
 		AssetManager->UpdateGameSettingData(OutSetting);
 	}
 	catch (const json::exception& e)

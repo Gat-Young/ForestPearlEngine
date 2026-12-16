@@ -1,0 +1,14 @@
+{
+    "Name": "3F_INT_Warehouse_Column_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Warehouse_Column",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_INT_Warehouse_Column_3F_INT_Warehouse_Column_StaticMesh_MaterialInstance"
+    }
+}

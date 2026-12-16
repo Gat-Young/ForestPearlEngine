@@ -1,0 +1,14 @@
+{
+    "Name": "SM_Cap_WoodShell_01_StaticMesh",
+    "NodeName": "TurtleShip_SM_Cap_WoodShell_01",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_Cap_WoodShell_01_SM_Cap_WoodShell_01_StaticMesh_MaterialInstance"
+    }
+}

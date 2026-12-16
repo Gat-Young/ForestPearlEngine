@@ -1,0 +1,14 @@
+{
+    "Name": "2F_Floor_Panel_Hole_StaticMesh",
+    "NodeName": "Panokseon_2F_Floor_Panel_Hole",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_2F_Floor_Panel_Hole_2F_Floor_Panel_Hole_StaticMesh_MaterialInstance"
+    }
+}

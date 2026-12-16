@@ -1,0 +1,14 @@
+{
+    "Name": "SM_2F_Floor_UpPallet_07_StaticMesh",
+    "NodeName": "TurtleShip_SM_2F_Floor_UpPallet_07",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_2F_Floor_UpPallet_07_SM_2F_Floor_UpPallet_07_StaticMesh_MaterialInstance"
+    }
+}

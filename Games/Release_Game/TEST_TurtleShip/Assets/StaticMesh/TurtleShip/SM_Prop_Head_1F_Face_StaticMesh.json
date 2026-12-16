@@ -1,0 +1,14 @@
+{
+    "Name": "SM_Prop_Head_1F_Face_StaticMesh",
+    "NodeName": "TurtleShip_SM_Prop_Head_1F_Face",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_Prop_Head_1F_Face_SM_Prop_Head_1F_Face_StaticMesh_MaterialInstance"
+    }
+}

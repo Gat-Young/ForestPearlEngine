@@ -1,0 +1,14 @@
+{
+    "Name": "geo_ship_pinnace_details_StaticMesh_dxt2",
+    "NodeName": "shipPinnacePBR_geo_ship_pinnace_details",
+    "MeshData": [
+        {
+            "Path": "shipPinnacePBR/shipPinnacePBR.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "ship_pinnace_details_geo_ship_pinnace_details_StaticMesh_MaterialInstance_dxt2"
+    }
+}

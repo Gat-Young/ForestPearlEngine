@@ -6,6 +6,10 @@
 #include "Renderers/FPRenderingCommon.h"
 #include "SoundCommon.h"
 #include "Libraries/Ufbx/ufbx.h"
+#include "FPAssetLoadingCommon.h"
+#include <atomic>
+#include <array>
+#include <unordered_set>
 
 class FPStaticMesh;
 class FPMaterialInterface;
@@ -117,25 +121,78 @@ private:
 	std::unordered_map<std::string, FPSamplerStateInfo> LoadedSamplerStateData;
 	std::unordered_map<std::string, FPSamplerStateData> SamplerStateData;
 
-	bool CalculateTriangleTangent(const POSITION_VERTEX& P0, const POSITION_VERTEX& P1, const POSITION_VERTEX& P2,
+	//FBX -> CPU Mesh 데이터 변환 함수들 : 멤버 상태를 읽거나 쓰지 않으므로 static (Worker Thread 에서 동시에 호출해도 안전)
+	static bool CalculateTriangleTangent(const POSITION_VERTEX& P0, const POSITION_VERTEX& P1, const POSITION_VERTEX& P2,
 									const UV_VERTEX& UV0, const UV_VERTEX& UV1, const UV_VERTEX& UV2,
 										FPVector3& OutTangent, FPVector3& OutBinormal);
 
-	bool SameTangentAttributes(const FPMeshData& Mesh, uint32_t A, uint32_t B);
+	static bool SameTangentAttributes(const FPMeshData& Mesh, uint32_t A, uint32_t B);
 	
-	float CalculateCornerAngle(const FPMeshData& Mesh, size_t Base, size_t LocalCorner);
+	static float CalculateCornerAngle(const FPMeshData& Mesh, size_t Base, size_t LocalCorner);
 
-	bool GenerateTangents(FPMeshData& MeshData);
+	static bool GenerateTangents(FPMeshData& MeshData);
 
-	std::string ConvertUfbxString(ufbx_string String);
-	struct FPMeshData ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_node* Node);
+	static std::string ConvertUfbxString(ufbx_string String);
+	static struct FPMeshData ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_node* Node);
+
+	//GPU Resource 생성 작업 (FPAssetCreateJob) 의 실행 기록
+	//  CreatedAssetKeys : ExecuteAssetCreateJob 이 GPU Resource 를 만든 Asset ("<Kind>:<Name>")
+	//  비동기 Loading 중 Device 소실 복구가 "이미 만들어진 Asset 만" 다시 만들고, 아직 만들지 않은 Asset 은 Loading Queue 에 맡기기 위해 사용
+	std::unordered_set<std::string> CreatedAssetKeys;
+	bool bAsyncLoadingActive = false;
+
+	//종류별 GPU Resource 생성 누적 시간 / 개수 (성능 비교용)
+	std::array<double, static_cast<size_t>(FPAssetCreateKind::FPAssetCreateKind_MAX_)> CreateKindMs{};
+	std::array<unsigned int, static_cast<size_t>(FPAssetCreateKind::FPAssetCreateKind_MAX_)> CreateKindCount{};
+
+	//동기 방식 LoadFbxData 가 이미 읽은 FBX 파일 (Owner + 정규화한 경로). NodeName 이 FBX 의 실제 노드와 맞지 않는 StaticMesh 가 많아도 같은 FBX 를 반복해서 읽지 않음
+	std::unordered_set<std::string> LoadedFbxFileKeys;
+
+	//새로 등록된 StaticMesh 이름 (FPAssetLoadingSystem 이 FBX Task 를 만들 때 가져가며 비움)
+	std::vector<std::string> PendingStaticMeshNames;
+
+	static std::string MakeAssetCreateKey(FPAssetCreateKind Kind, const std::string& Name);
 
 public:
 	FPAssetManager() = default;
 	~FPAssetManager() = default;
 
-	//모든 Asset Data를 객체 생성
+	//Asset 설명 데이터로 GPU Resource 를 생성할 작업 목록을 만듦 (등록된 Loaded* 를 AllAssetDataCreate 의 기존 생성 순서대로 순회)
+	//  Filter : All = 전부, NotCreated = 아직 만들지 않은 것만 (PreLoad 에서 이미 만든 Asset 중복 생성 방지), CreatedOnly = 이미 만든 것만 (비동기 Loading 중 Device 복구)
+	//  bIncludeStaticMeshFbx : FBX 를 동기로 읽는 작업 포함 / bIncludeMeshBuffers : 읽어 둔 Mesh(LoadedMeshData · Ocean) 의 Buffer 작업 포함
+	enum class FPAssetCreateJobFilter { All, NotCreated, CreatedOnly };
+	void CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers) const;
+
+	//작업 하나를 실행해 GPU Resource 를 만들고 생성 기록(CreatedAssetKeys) 에 남김. 설명 데이터가 없으면 false
+	bool ExecuteAssetCreateJob(const FPAssetCreateJob& Job);
+
+	//Asset Create 작업 한 건의 이름을 Loading Screen 에 표시하기 위한 문자열
+	static const char* GetAssetCreateKindName(FPAssetCreateKind Kind);
+
+	//PreLoad 로 등록된 Asset 의 GPU Resource 를 동기 방식으로 모두 생성 (Loading Screen 출력 전 필요)
+	void CreatePreLoadAssets();
+
+	//모든 Asset Data를 객체 생성 (동기 방식 전체 생성 : 동기 Loading 모드 · Device 소실 복구가 사용. 비동기 Loading 에서는 일반 초기화에 호출하지 않음)
 	void AllAssetDataCreate();
+
+	//비동기 Loading 이 진행 중인 동안 true : Device 소실 복구가 만들어 둔 Asset 만 다시 생성함
+	void SetAsyncLoadingActive(bool bActive) { bAsyncLoadingActive = bActive; }
+	bool IsAsyncLoadingActive() const { return bAsyncLoadingActive; }
+
+	//GPU Resource 생성 시간 통계 문자열 (종류별 누적 ms / 개수) 과 초기화
+	std::string MakeAssetCreateStatsText() const;
+	void ResetAssetCreateStats();
+
+	//새로 등록된 StaticMesh 이름을 가져가며 비움
+	std::vector<std::string> ConsumePendingStaticMeshNames();
+
+	//FBX 파일 경로 (Owner 에 따라 Game / Engine Asset Root)
+	static std::string MakeFbxFilePath(const FPStaticMeshData& StaticMeshData);
+
+	//FBX 파일 하나를 읽어 CPU Mesh 데이터로 변환 (AssetManager 의 공유 데이터를 건드리지 않음 : Worker Thread 에서 호출 가능)
+	// FbxFileStem : NodeName 접두어 ("<FbxFileStem>_<FBX 노드 이름>")
+	// pCancel 이 true 가 되면 가능한 지점에서 중단하고 false 반환 (OutError = "Cancelled")
+	static bool LoadFbxCPUData(const std::string& FilePath, const std::string& FbxFileStem, std::vector<FPMeshData>& OutMeshes, std::string& OutError, const std::atomic<bool>* pCancel = nullptr);
 
 	////////////////////////////
 	//
@@ -238,6 +295,7 @@ public:
 
 	//Mesh
 	void AddMeshData(const std::string& ModelNodeName, FPMeshData& MeshData);
+	void AddMeshData(const std::string& ModelNodeName, FPMeshData&& MeshData);	//복사 없이 이동 (Worker Thread 가 만든 CPU 데이터 등록)
 	FPMeshData& GetMeshData(const std::string& FbxPath);
 	bool HasMeshData(const std::string& ModelNodeName);
 

@@ -133,6 +133,8 @@
   <ItemGroup>
     <ClInclude Include="EngineLoader.h" />
     <ClInclude Include="FPAssetLoader.h" />
+    <ClInclude Include="FPAssetLoadingCommon.h" />
+    <ClInclude Include="FPAssetLoadingSystem.h" />
     <ClInclude Include="FPAssetManager.h" />
     <ClInclude Include="FPAudioComponent.h" />
     <ClInclude Include="FPAudioSystem.h" />
@@ -237,6 +239,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FPAssetLoader.cpp" />
+    <ClCompile Include="FPAssetLoadingSystem.cpp" />
     <ClCompile Include="FPAssetManager.cpp" />
     <ClCompile Include="FPAudioComponent.cpp" />
     <ClCompile Include="FPAudioSystem.cpp" />

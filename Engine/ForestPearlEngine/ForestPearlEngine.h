@@ -15,6 +15,11 @@ class ForestPearlEngine
 	public:
 		static ForestPearlEngine& GetGameEngine();
 		bool PreInitialize();
+
+		//PreLoad 이후 Asset 을 비동기로 Loading 하는 동안 Loading Screen 을 출력 (PreInitialize 성공 뒤, Initialize 전에 호출)
+		//실패하거나 취소되면 false : Initialize / GameLoop 를 실행하지 않음
+		bool AssetLoadingLoop();
+
 		bool Initialize();
 		void GameLoop();
 		void Finalize();
@@ -82,10 +87,16 @@ class ForestPearlEngine
 		// 성공하면 true, 도중에 실패하면 false (Device 소실 상태가 유지되므로 다음 Frame에 처음부터 다시 시도)
 		bool RecoverDevice();
 
+		//PreLoad : Loading Screen 에 필요한 최소 Asset 을 동기 방식으로 등록하고 GPU Resource 까지 생성
+		bool PreLoad();
+
 	private:
 		////////////////////////////////
 		// Engine Property
 		bool bEngineLoop = true;
+
+		//AssetLoadingLoop 가 정상 완료되어 모든 Asset 과 BRDF LUT 가 만들어졌나 (Device 복구가 BRDF LUT 를 다시 굽는 조건)
+		bool bAssetLoadingFinished = false;
 
 		////////////////////////////////
 		// Game Property

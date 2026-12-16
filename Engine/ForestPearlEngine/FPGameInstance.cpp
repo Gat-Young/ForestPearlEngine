@@ -24,6 +24,7 @@
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
 #include "FPAudioSystem.h"
+#include "FPAssetLoadingSystem.h"
 #include "FPBloomRenderProxyList.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
@@ -55,6 +56,7 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectRenderList)] = new FPEffectRenderList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AudioSystem)] = new FPAudioSystem();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::BloomRenderList)] = new FPBloomRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AssetLoadingSystem)] = new FPAssetLoadingSystem();
 
 }
 
@@ -207,6 +209,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetEffectRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetAudioSystem()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::AudioSystem);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetAssetLoadingSystem()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::AssetLoadingSystem);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetGameProjectSetting()

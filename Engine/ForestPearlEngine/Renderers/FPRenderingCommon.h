@@ -1813,6 +1813,10 @@ namespace FPDefaultAssetName
 	const static std::string Mesh_DecalCube = "DecalCube";
 	const static std::string StaticMesh_Plane = "Plane_StaticMesh";
 
+	//Loading Screen (PreLoad 로 미리 만들어 두는 엔진 기본 Material)
+	const static std::string Material_DefaultLoadingScreen = "DefaultLoadingScreenMaterial";
+	const static std::string Material_DefaultLoadingBar = "DefaultLoadingBarMaterial";
+
 	//VertexShader
 	const static std::string VertexShader_DefaultQuad2D = "DefaultQuad2DVertexShader";
 	const static std::string VertexShader_DefaultShadow = "DefaultShadowVertexShader";
@@ -1835,6 +1839,7 @@ namespace FPDefaultAssetName
 namespace FPRenderPassName
 {
 	const static std::string Quad2DRenderPass = "Quad2DRenderPass";
+	const static std::string LoadingScreenRenderPass = "LoadingScreenRenderPass";
 	const static std::string CascadeShadowMapMeshRenderPass = "CascadeShadowMapMeshRenderPass";
 	const static std::string PlanarReflectionRenderPass = "PlanarReflectionRenderPass";
 	const static std::string SceneCaptureRenderPass = "SceneCaptureRenderPass";

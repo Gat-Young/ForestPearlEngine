@@ -1750,7 +1750,8 @@ void FPAssetLoader::ReportLoadError(const std::string& ManifestPath, const char*
 }
 
 //Manifest 의 PreLoad / Load 그룹 하나 : { "<Asset Type>": [ "<Asset JSON 상대 경로>", ... ], ... }
-bool FPAssetLoader::LoadManifestGroup(const std::string& ManifestPath, const char* GroupName, const json& Group, AssetOwner Owner)
+//형식을 검사하고 정규화한 경로를 (Asset Type 순서 · 목록 순서대로) OutEntries 에 보관 (등록은 RegisterManifestEntry)
+bool FPAssetLoader::ParseManifestGroup(const std::string& ManifestPath, const char* GroupName, const json& Group, AssetOwner Owner, std::vector<FPManifestEntry>& OutEntries)
 {
 	bool bSuccess = true;
 
@@ -1777,11 +1778,12 @@ bool FPAssetLoader::LoadManifestGroup(const std::string& ManifestPath, const cha
 	}
 
 	std::string NormalizedPath;
-	std::string RequestKey;
 
 	//코드에 정한 순서대로 Type 처리
-	for (const FAssetKindInfo& Info : AssetKinds)
+	for (int KindIndex = 0; KindIndex < static_cast<int>(sizeof(AssetKinds) / sizeof(AssetKinds[0])); ++KindIndex)
 	{
+		const FAssetKindInfo& Info = AssetKinds[KindIndex];
+
 		json::const_iterator Found = Group.find(Info.Key);
 		if (Found == Group.end()) continue;
 
@@ -1818,39 +1820,92 @@ bool FPAssetLoader::LoadManifestGroup(const std::string& ManifestPath, const cha
 				continue;
 			}
 
-			//같은 Owner · Type · 경로 요청은 한 번만 처리 (PreLoad 가 먼저라 Load 에서는 건너뜀)
-			RequestKey.clear();
-			RequestKey.push_back(static_cast<char>('0' + static_cast<int>(Owner)));
-			RequestKey.push_back(static_cast<char>('A' + static_cast<int>(Info.Kind)));
-			RequestKey.append(NormalizedPath);
-
-			if (!RequestedAssetKeys.insert(RequestKey).second) continue;
-
-			try
-			{
-				if (!DispatchLoad(*this, Info.Kind, NormalizedPath, Owner))
-				{
-					ReportLoadError(ManifestPath, Info.Key, NormalizedPath, Owner, "Asset 등록 실패 (파일 없음 · JSON 파싱 실패 · 이름 충돌 : 위 Log 참고)");
-					bSuccess = false;
-				}
-			}
-			catch (const json::exception& Error)
-			{
-				ReportLoadError(ManifestPath, Info.Key, NormalizedPath, Owner, Error.what());
-				bSuccess = false;
-			}
-			catch (const std::exception& Error)
-			{
-				ReportLoadError(ManifestPath, Info.Key, NormalizedPath, Owner, Error.what());
-				bSuccess = false;
-			}
+			FPManifestEntry Entry;
+			Entry.KindIndex = KindIndex;
+			Entry.Path = NormalizedPath;
+			OutEntries.push_back(std::move(Entry));
 		}
 	}
 
 	return bSuccess;
 }
 
+//보관한 Asset 한 건을 Asset Type 에 맞는 Load 함수로 등록
+//같은 Owner · Type · 경로 요청은 한 번만 처리 (PreLoad 가 먼저 등록되므로 Load 에 중복 적혀 있어도 건너뜀)
+bool FPAssetLoader::RegisterManifestEntry(const FPStoredManifest& Manifest, const char* GroupName, const FPManifestEntry& Entry)
+{
+	(void)GroupName;
+
+	const FAssetKindInfo& Info = AssetKinds[Entry.KindIndex];
+
+	std::string RequestKey;
+	RequestKey.push_back(static_cast<char>('0' + static_cast<int>(Manifest.Owner)));
+	RequestKey.push_back(static_cast<char>('A' + static_cast<int>(Info.Kind)));
+	RequestKey.append(Entry.Path);
+
+	//등록을 이미 요청했고 실패하지 않은 Asset 은 다시 처리하지 않음
+	if (!RequestedAssetKeys.insert(RequestKey).second) return true;
+
+	CurrentRegisteringAsset = Entry.Path;
+
+	const char* FailReason = nullptr;
+	std::string ExceptionText;
+
+	try
+	{
+		if (!DispatchLoad(*this, Info.Kind, Entry.Path, Manifest.Owner))
+		{
+			FailReason = "Asset 등록 실패 (파일 없음 · JSON 파싱 실패 · 이름 충돌 : 위 Log 참고)";
+		}
+	}
+	catch (const json::exception& Error)
+	{
+		ExceptionText = Error.what();
+		FailReason = ExceptionText.c_str();
+	}
+	catch (const std::exception& Error)
+	{
+		ExceptionText = Error.what();
+		FailReason = ExceptionText.c_str();
+	}
+
+	if (FailReason != nullptr)
+	{
+		ReportLoadError(Manifest.ManifestPath, Info.Key, Entry.Path, Manifest.Owner, FailReason);
+
+		//요청 상태에서 빼서 나중에 다시 시도할 수 있게 하고, 실패 상태로 따로 기록
+		RequestedAssetKeys.erase(RequestKey);
+		FailedAssetKeys.insert(RequestKey);
+		return false;
+	}
+
+	FailedAssetKeys.erase(RequestKey);
+	return true;
+}
+
+bool FPAssetLoader::RegisterLevelEntry(const FPStoredManifest& Manifest, const FPManifestLevelEntry& Entry)
+{
+	CurrentRegisteringAsset = Entry.Path;
+
+	try
+	{
+		if (!LoadLevelData(Entry.Name, Entry.Path, Manifest.Owner))
+		{
+			ReportLoadError(Manifest.ManifestPath, "Level", Entry.Path, Manifest.Owner, "Level 등록 실패 (파일 없음 · JSON 파싱 실패 · 이름 충돌 : 위 Log 참고)");
+			return false;
+		}
+	}
+	catch (const std::exception& Error)
+	{
+		ReportLoadError(Manifest.ManifestPath, "Level", Entry.Path, Manifest.Owner, Error.what());
+		return false;
+	}
+
+	return true;
+}
+
 //EngineAssets.json / GameAssets.json : { "Levels": [ { "Name", "Path" } ], "PreLoad": { ... }, "Load": { ... } }  (Levels 는 선택)
+//Manifest 를 한 번만 읽고 Parsing 해서 FPStoredManifest 로 보관 (문자열을 복사해 두므로 이 함수가 끝나 JSON 이 해제돼도 안전). Asset 등록은 하지 않음
 bool FPAssetLoader::LoadAssetManifest(const std::string& ManifestPath, AssetOwner Owner)
 {
 	const std::string FilePath = (Owner == AssetOwner::Engine)
@@ -1882,19 +1937,23 @@ bool FPAssetLoader::LoadAssetManifest(const std::string& ManifestPath, AssetOwne
 		return false;
 	}
 
+	FPStoredManifest Stored;
+	Stored.ManifestPath = ManifestPath;
+	Stored.Owner = Owner;
+
 	bool bSuccess = true;
-	const size_t RequestedBefore = RequestedAssetKeys.size();
 
-	//PreLoad 를 먼저, 그다음 Load (비어 있거나 없으면 건너뜀)
-	for (const char* GroupName : { "PreLoad", "Load" })
+	//PreLoad / Load 그룹 (비어 있거나 없으면 건너뜀)
+	json::const_iterator PreLoadGroup = Manifest.find("PreLoad");
+	if (PreLoadGroup != Manifest.end() && !ParseManifestGroup(ManifestPath, "PreLoad", *PreLoadGroup, Owner, Stored.PreLoad))
 	{
-		json::const_iterator Group = Manifest.find(GroupName);
-		if (Group == Manifest.end()) continue;
+		bSuccess = false;
+	}
 
-		if (!LoadManifestGroup(ManifestPath, GroupName, *Group, Owner))
-		{
-			bSuccess = false;
-		}
+	json::const_iterator LoadGroup = Manifest.find("Load");
+	if (LoadGroup != Manifest.end() && !ParseManifestGroup(ManifestPath, "Load", *LoadGroup, Owner, Stored.Load))
+	{
+		bSuccess = false;
 	}
 
 	//Levels : [ { "Name", "Path" } ] (없으면 건너뜀)
@@ -1906,16 +1965,137 @@ bool FPAssetLoader::LoadAssetManifest(const std::string& ManifestPath, AssetOwne
 			ReportLoadError(ManifestPath, "Levels", "", Owner, "\"Levels\" 가 JSON 배열이 아닙니다");
 			bSuccess = false;
 		}
-		else if (!LoadLevelList(ManifestPath, *Levels, Owner))
+		else
 		{
-			bSuccess = false;
+			std::string NormalizedPath;
+
+			for (const json& Entry : *Levels)
+			{
+				json::const_iterator Name = Entry.is_object() ? Entry.find("Name") : Entry.end();
+				json::const_iterator Path = Entry.is_object() ? Entry.find("Path") : Entry.end();
+
+				if (Name == Entry.end() || Path == Entry.end() || !Name->is_string() || !Path->is_string())
+				{
+					ReportLoadError(ManifestPath, "Level", "", Owner, "Level 항목에 문자열 Name / Path 가 없습니다");
+					bSuccess = false;
+					continue;
+				}
+
+				const std::string& LevelPath = Path->get_ref<const std::string&>();
+				if (!NormalizeAssetPath(LevelPath, NormalizedPath))
+				{
+					ReportLoadError(ManifestPath, "Level", LevelPath, Owner, "Level 경로가 비었거나 Asset Root 를 벗어납니다");
+					bSuccess = false;
+					continue;
+				}
+
+				FPManifestLevelEntry LevelEntry;
+				LevelEntry.Name = Name->get_ref<const std::string&>();
+				LevelEntry.Path = NormalizedPath;
+				Stored.Levels.push_back(std::move(LevelEntry));
+			}
 		}
 	}
 
-	std::cout << "[FPAssetLoader] Manifest 로드 : " << ManifestPath << " (" << OwnerName(Owner) << ") Asset "
-		<< (RequestedAssetKeys.size() - RequestedBefore) << "개 등록 요청" << (bSuccess ? "" : " / 오류 있음") << "\n";
+	std::cout << "[FPAssetLoader] Manifest 읽기 : " << ManifestPath << " (" << OwnerName(Owner) << ") PreLoad " << Stored.PreLoad.size()
+		<< "개 / Load " << Stored.Load.size() << "개 / Level " << Stored.Levels.size() << "개" << (bSuccess ? "" : " / 오류 있음") << "\n";
+
+	StoredManifests.push_back(std::move(Stored));
+	return bSuccess;
+}
+
+//모든 Manifest 의 PreLoad 그룹 등록 (Engine 먼저, Game 다음 : 호출된 순서)
+bool FPAssetLoader::RegisterPreLoadAssets()
+{
+	bool bSuccess = true;
+
+	for (FPStoredManifest& Manifest : StoredManifests)
+	{
+		while (Manifest.PreLoadIndex < Manifest.PreLoad.size())
+		{
+			if (!RegisterManifestEntry(Manifest, "PreLoad", Manifest.PreLoad[Manifest.PreLoadIndex]))
+			{
+				bSuccess = false;
+			}
+
+			++Manifest.PreLoadIndex;
+		}
+	}
 
 	return bSuccess;
+}
+
+//모든 Manifest 의 Load 그룹 + Levels 를 MaxCount 개 · Deadline 까지 등록. Asset 한 건을 등록한 사이사이에서만 제한을 검사함
+bool FPAssetLoader::RegisterLoadAssets(unsigned int MaxCount, std::chrono::steady_clock::time_point Deadline, unsigned int* OutRegisteredCount)
+{
+	unsigned int Registered = 0;
+	bool bAllRegistered = true;
+
+	for (FPStoredManifest& Manifest : StoredManifests)
+	{
+		while (Manifest.LoadIndex < Manifest.Load.size() || Manifest.LevelIndex < Manifest.Levels.size())
+		{
+			//한 건 이상은 반드시 처리 (제한이 아주 작아도 Loading 이 멈추지 않도록)
+			if (Registered > 0 && (Registered >= MaxCount || std::chrono::steady_clock::now() >= Deadline))
+			{
+				bAllRegistered = false;
+				break;
+			}
+
+			if (Manifest.LoadIndex < Manifest.Load.size())
+			{
+				RegisterManifestEntry(Manifest, "Load", Manifest.Load[Manifest.LoadIndex]);
+				++Manifest.LoadIndex;
+			}
+			else
+			{
+				RegisterLevelEntry(Manifest, Manifest.Levels[Manifest.LevelIndex]);
+				++Manifest.LevelIndex;
+			}
+
+			++Registered;
+		}
+
+		if (!bAllRegistered) break;
+	}
+
+	if (OutRegisteredCount != nullptr) *OutRegisteredCount = Registered;
+	return bAllRegistered;
+}
+
+bool FPAssetLoader::RegisterAllLoadAssets()
+{
+	const bool bPrevError = bLoadError;
+	bLoadError = false;
+
+	unsigned int Registered = 0;
+	RegisterLoadAssets(0xFFFFFFFFu, (std::chrono::steady_clock::time_point::max)(), &Registered);
+
+	const bool bSuccess = !bLoadError;
+	bLoadError = bLoadError || bPrevError;
+
+	std::cout << "[FPAssetLoader] Load 그룹 등록 : " << Registered << "개" << (bSuccess ? "" : " / 오류 있음") << "\n";
+	return bSuccess;
+}
+
+unsigned int FPAssetLoader::GetTotalLoadEntryCount() const
+{
+	size_t Total = 0;
+	for (const FPStoredManifest& Manifest : StoredManifests)
+	{
+		Total += Manifest.Load.size() + Manifest.Levels.size();
+	}
+	return static_cast<unsigned int>(Total);
+}
+
+unsigned int FPAssetLoader::GetRegisteredLoadEntryCount() const
+{
+	size_t Done = 0;
+	for (const FPStoredManifest& Manifest : StoredManifests)
+	{
+		Done += Manifest.LoadIndex + Manifest.LevelIndex;
+	}
+	return static_cast<unsigned int>(Done);
 }
 
 //GameLevels.json : { "Levels": [ { "Name": "<LevelName>", "Path": "<Level 폴더 기준 상대 경로>" } ] }
@@ -2000,7 +2180,34 @@ bool FPAssetLoader::LoadLevelList(const std::string& ManifestPath, const json& L
 	return bSuccess;
 }
 
-//GameProject.json : { "ProjectName": "<이름>", "StartLevel": "<Level 이름>", "GameSetting": { ... } }
+namespace
+{
+	//GameProject.json "Loading" 항목의 색 [r, g, b, a] 읽기 (4개 숫자가 아니면 json::exception)
+	void ReadColor4(const json& Array, float (&Out)[4])
+	{
+		if (!Array.is_array() || Array.size() != 4) throw json::type_error::create(302, "색은 숫자 4개의 배열이어야 합니다", &Array);
+		for (int i = 0; i < 4; ++i) Out[i] = Array[i].get<float>();
+	}
+
+	//"Loading" 객체 -> FPAssetLoadingSettings : 모든 키가 선택 (없으면 기본값 유지)
+	void ParseLoadingSettings(const json& Loading, FPAssetLoadingSettings& Out)
+	{
+		if (Loading.contains("Async")) Out.bAsync = Loading.at("Async").get<bool>();
+		if (Loading.contains("WorkerThreadCount")) Out.WorkerThreadCount = Loading.at("WorkerThreadCount").get<unsigned int>();
+		if (Loading.contains("FrameBudgetMs")) Out.FrameBudgetMs = Loading.at("FrameBudgetMs").get<float>();
+		if (Loading.contains("MaxRegisterPerTick")) Out.MaxRegisterPerTick = Loading.at("MaxRegisterPerTick").get<unsigned int>();
+		if (Loading.contains("MaxCompletedCount")) Out.MaxCompletedCount = Loading.at("MaxCompletedCount").get<unsigned int>();
+		if (Loading.contains("MaxCompletedMegabytes")) Out.MaxCompletedBytes = static_cast<size_t>(Loading.at("MaxCompletedMegabytes").get<unsigned int>()) * 1024 * 1024;
+		if (Loading.contains("StrictAssetCheck")) Out.bStrictAssetCheck = Loading.at("StrictAssetCheck").get<bool>();
+		if (Loading.contains("LoadingMaterial")) Out.LoadingMaterial = Loading.at("LoadingMaterial").get<std::string>();
+		if (Loading.contains("ShowProgressBar")) Out.bShowProgressBar = Loading.at("ShowProgressBar").get<bool>();
+		if (Loading.contains("BarColor")) ReadColor4(Loading.at("BarColor"), Out.BarColor);
+		if (Loading.contains("BarBackColor")) ReadColor4(Loading.at("BarBackColor"), Out.BarBackColor);
+		if (Loading.contains("BackgroundColor")) ReadColor4(Loading.at("BackgroundColor"), Out.BackgroundColor);
+	}
+}
+
+//GameProject.json : { "ProjectName": "<이름>", "StartLevel": "<Level 이름>", "GameSetting": { ... }, "Loading": { ... } (선택) }
 //  GameSetting 은 GameSetting.json 의 "GameSetting" 값과 같은 형식
 //  Level 목록은 여기가 아니라 GameAssets.json 의 "Levels" 에 있음 (LoadAssetManifest 가 등록) : StartLevel 이 등록되었는지는 Asset 을 모두 읽은 뒤 엔진이 확인
 //  이 파일을 찾으려면 Asset Root 가 먼저 정해져야 하므로, FPPathManager::Initialize 는 이 함수보다 먼저 (Project 이름을 코드에 적어) 호출해야 함
@@ -2082,6 +2289,29 @@ bool FPAssetLoader::LoadGameProject(const std::string& ProjectPath)
 		{
 			ReportLoadError(ProjectPath, "GameSetting", "", Owner, Error.what());
 			bSuccess = false;
+		}
+	}
+
+	//Loading (선택) : 비동기 Asset Loading · Loading Screen 설정
+	json::const_iterator LoadingFound = Project.find("Loading");
+	if (LoadingFound != Project.end())
+	{
+		if (!LoadingFound->is_object())
+		{
+			ReportLoadError(ProjectPath, "Loading", "", Owner, "\"Loading\" 가 JSON 객체가 아닙니다");
+			bSuccess = false;
+		}
+		else
+		{
+			try
+			{
+				ParseLoadingSettings(*LoadingFound, LoadingSettings);
+			}
+			catch (const json::exception& Error)
+			{
+				ReportLoadError(ProjectPath, "Loading", "", Owner, Error.what());
+				bSuccess = false;
+			}
 		}
 	}
 

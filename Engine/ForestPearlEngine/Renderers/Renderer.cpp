@@ -10,6 +10,7 @@
 #include "../FPAssetManager.h"
 #include "../FPMaterialInterface.h"
 #include "../FPGameProjectSetting.h"
+#include "../FPAssetLoadingSystem.h"
 
 #include "FPRenderingCommon.h"
 #include "../FPTextRenderProxyList.h"
@@ -194,6 +195,245 @@ void Renderer::Quad2DRenderPass(std::string& InRenderTarget)
 
 Renderer::Renderer(RenderingDevice& Device) : Device(Device)
 {
+}
+
+////////////////////////////
+//
+// Loading Screen
+//
+// Asset Loading 중 World 가 만들어지기 전에 쓰이므로 Camera · World · Actor · RenderProxyList 를 쓰지 않음
+// PreLoad 로 만들어 둔 Quad2D Mesh · DefaultQuad2D Vertex Shader · State · Material 만 사용
+//
+void Renderer::CreateLoadingScreenMaterials()
+{
+	if (LoadingScreenMaterial != nullptr && LoadingBarMaterial != nullptr) return;
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+
+	//프로젝트가 지정한 Material (GameProject.json 의 Loading.LoadingMaterial) 이 없으면 엔진 기본 Material
+	const std::string& CustomMaterial = LoadingSystem->GetSettings().LoadingMaterial;
+	const std::string ScreenMaterialName = (!CustomMaterial.empty() && AssetManager->HasMaterialData(CustomMaterial)) ? CustomMaterial : FPDefaultAssetName::Material_DefaultLoadingScreen;
+
+	if (!CustomMaterial.empty() && ScreenMaterialName != CustomMaterial)
+	{
+		std::cout << "[Renderer] Loading Material 이 PreLoad 에 등록되어 있지 않아 기본 Material 을 사용합니다 : " << CustomMaterial << "\n";
+	}
+
+	//Loading Screen 은 Vertex Shader 를 DefaultQuad2DVertexShader 로 고정해서 만듦 (PostProcess Material 과 동일)
+	if (LoadingScreenMaterial == nullptr) LoadingScreenMaterial = AssetManager->MakeMaterial(ScreenMaterialName, true);
+	if (LoadingBarMaterial == nullptr) LoadingBarMaterial = AssetManager->MakeMaterial(FPDefaultAssetName::Material_DefaultLoadingBar, true);
+
+	if ((LoadingScreenMaterial == nullptr || LoadingBarMaterial == nullptr) && !bLoadingScreenMaterialMissing)
+	{
+		bLoadingScreenMaterialMissing = true;
+		std::cout << "[Renderer] Loading Screen Material 을 만들지 못했습니다 : Clear 색만 출력합니다" << "\n";
+	}
+}
+
+void Renderer::DrawLoadingQuad(FPMaterialInterface* Material, float X, float Y, float W, float H)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+
+	const float DisplayWidth = static_cast<float>(GameProjectSetting->GetDisplayWidth());
+	const float DisplayHeight = static_cast<float>(GameProjectSetting->GetDeisplayHeight());
+
+	//Material 이 Quad 가 아닌 영역에 그리도록 Viewport 만 바꿈 (Quad 는 항상 Viewport 전체를 채움)
+	Device.SetViewPort(X, Y, W, H, 0.0f, 1.0f);
+
+	//Blend : Material 에 지정된 BlendState
+	Device.OMSetBlendState(AssetManager->GetBlendStateData(*(Material->GetBlendState())).BlendStateData);
+
+	//Pixel Shader : Material 의 Pixel Shader (Vertex Shader 는 DefaultQuad2DVertexShader 로 고정)
+	std::pair<void*, void*> PixelShaderData = AssetManager->GetPixelShader(*(Material->GetPixelShader()));
+	Device.PSSetShader(std::get<0>(PixelShaderData));
+
+	//Object 상수 버퍼 (슬롯 0) : Quad2DRenderPass 와 동일
+	RenderingData::MVPConstBuffer MVPCB;
+	MakeQuad2DMVP(MVPCB, DisplayWidth, DisplayHeight);
+	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+	RenderingData::ClipPlanarReflectionConstBuffer ClipCB;
+	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
+	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
+
+	//Material 상수 버퍼
+	FPConstantBufferRenderData* VertexConstBuffer = Material->GetVertexConstantBufferRenderData();
+	for (FPConstantBufferInfo ConstantBufferInfo : VertexConstBuffer->ConstantBuffers)
+	{
+		Device.UpdateVertexShaderSubresource(ConstantBufferInfo.Slot, VertexConstBuffer->Buffer.data(), static_cast<UINT>(ConstantBufferInfo.Offset), static_cast<UINT>(ConstantBufferInfo.Size));
+	}
+
+	FPConstantBufferRenderData* PixelConstBuffer = Material->GetPixelConstantBufferRenderData();
+	for (FPConstantBufferInfo ConstantBufferInfo : PixelConstBuffer->ConstantBuffers)
+	{
+		Device.UpdatePixelShaderSubresource(ConstantBufferInfo.Slot, PixelConstBuffer->Buffer.data(), static_cast<UINT>(ConstantBufferInfo.Offset), static_cast<UINT>(ConstantBufferInfo.Size));
+	}
+
+	//Material JSON 에 지정된 텍스처 / 샘플러 (PreLoad 된 Texture 만 사용)
+	const std::vector<FPReflectionResourceInfo>& Resources = Material->GetReflectionData()->Resources;
+	for (const FPReflectionResourceInfo& TextureItem : Resources)
+	{
+		void* TextureData = nullptr;
+		if (TextureItem.TextureType == Texture2D && AssetManager->HasTextureData(TextureItem.AssetName)) { TextureData = AssetManager->GetTextureData(TextureItem.AssetName).ShaderResourceView; }
+
+		Device.PSSetShaderResources(TextureItem.Slot, 1, TextureData);
+	}
+
+	const std::vector<FPReflectionSamplerInfo>& Samplers = Material->GetReflectionData()->Samplers;
+	for (const FPReflectionSamplerInfo& SamplerItem : Samplers)
+	{
+		Device.PSSetSamplers(SamplerItem.Slot, 1, AssetManager->GetSamplerStateData(SamplerItem.SamplerType).SamplerStateData);
+	}
+
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);
+
+	//텍스처 바인딩 해제 (다른 RenderPass 에 영향을 주지 않도록)
+	for (const FPReflectionResourceInfo& TextureItem : Resources)
+	{
+		Device.PSSetShaderResources(TextureItem.Slot, 1, nullptr);
+	}
+}
+
+void Renderer::DrawLoadingText(float Width, float Height)
+{
+	if (Font == nullptr || FontBatch == nullptr) return;
+
+	FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+
+	//Font 에 없는 글자(한글 등)는 SpriteFont 가 예외를 던지므로 ASCII 만 출력
+	auto ToAscii = [](const std::string& Text)
+	{
+		std::basic_string<TCHAR> Out;
+		for (unsigned char C : Text) Out.push_back((C >= 32 && C < 127) ? static_cast<TCHAR>(C) : static_cast<TCHAR>('?'));
+		return Out;
+	};
+
+	const int Percent = static_cast<int>(LoadingSystem->GetLoadingProgress() * 100.0f + 0.5f);
+	std::basic_string<TCHAR> Line1 = ToAscii("Loading " + std::to_string(Percent) + "%  " + LoadingSystem->GetStageName());
+	std::basic_string<TCHAR> Line2 = ToAscii(LoadingSystem->GetCurrentLoadingAsset());
+
+	if (Line2.size() > 90) Line2 = Line2.substr(Line2.size() - 90);
+
+	const float BarTop = Height * 0.85f;
+
+	try
+	{
+		FontBatch->Begin();
+
+		XMFLOAT4 White = { 1.0f, 1.0f, 1.0f, 1.0f };
+		XMFLOAT4 Gray = { 0.7f, 0.7f, 0.75f, 1.0f };
+		XMFLOAT2 Pos1 = { Width * 0.2f, BarTop - 42.0f };
+		XMFLOAT2 Pos2 = { Width * 0.2f, BarTop + Height * 0.012f + 10.0f };
+
+		Font->DrawString(FontBatch, Line1.c_str(), Pos1, XMLoadFloat4(&White));
+		Font->DrawString(FontBatch, Line2.c_str(), Pos2, XMLoadFloat4(&Gray));
+
+		FontBatch->End();
+	}
+	catch (...)
+	{
+		//글자 출력 실패는 Loading 을 막지 않음
+	}
+}
+
+void Renderer::LoadingScreenRenderPass()
+{
+	Device.SetCurrentRenderPass(FPRenderPassName::LoadingScreenRenderPass);
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+
+	const FPAssetLoadingSettings& Settings = LoadingSystem->GetSettings();
+
+	const float DisplayWidth = static_cast<float>(GameProjectSetting->GetDisplayWidth());
+	const float DisplayHeight = static_cast<float>(GameProjectSetting->GetDeisplayHeight());
+
+	CreateLoadingScreenMaterials();
+
+	//BackBuffer RenderTarget / DepthStencil
+	FPDepthStencilData& BackBufferDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
+	Device.OMSetBackBufferRenderTargets(1, BackBufferDepthStencilData.DepthStencilView);
+
+	//상수 버퍼 14개 슬롯 바인딩
+	for (int i = 0; i < 14; ++i)
+	{
+		Device.VSSetConstantBuffers(i, 1);
+		Device.PSSetConstantBuffers(i, 1);
+	}
+
+	//Render State 를 직접 설정 : 컬링 없음, Solid, 깊이 없음, Triangle Strip
+	SetRasterizerState(AssetManager, true, false);
+	Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOff).DepthStencilData);
+	Device.IASetPrimitiveTopology(Topology::TRIANGLESTRIP);
+
+	//Loading Screen 에서는 Geometry Shader 를 쓰지 않으므로 이전 RenderPass 의 GS 를 반드시 해제
+	Device.ResetGeometryShader();
+
+	//Vertex Shader / InputLayout : DefaultQuad2DVertexShader
+	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader(FPDefaultAssetName::VertexShader_DefaultQuad2D);
+	Device.IASetInputLayout(std::get<2>(VertexShaderData));
+	Device.VSSetShader(std::get<0>(VertexShaderData));
+
+	//Quad2D Mesh
+	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+	FPVertexBufferData NormalVB = AssetManager->GetNormalVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+	FPVertexBufferData ColorVB = AssetManager->GetColorVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+	FPVertexBufferData TangentVB = AssetManager->GetTangentVertexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+
+	Device.IASetVertexBuffers(0, 1, PositionVB.VertexBuffer, &(PositionVB.Stride), &(PositionVB.Offset));
+	Device.IASetVertexBuffers(1, 1, NormalVB.VertexBuffer, &(NormalVB.Stride), &(NormalVB.Offset));
+	Device.IASetVertexBuffers(2, 1, ColorVB.VertexBuffer, &(ColorVB.Stride), &(ColorVB.Offset));
+	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
+	Device.IASetVertexBuffers(4, 1, TangentVB.VertexBuffer, &(TangentVB.Stride), &(TangentVB.Offset));
+	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
+
+	if (LoadingScreenMaterial != nullptr && LoadingBarMaterial != nullptr)
+	{
+		//엔진 기본 배경 Material 은 설정의 BackgroundColor 를 Tint 로 사용 (프로젝트 지정 Material 은 그대로 둠)
+		if (Settings.LoadingMaterial.empty() || !AssetManager->HasMaterialData(Settings.LoadingMaterial))
+		{
+			LoadingScreenMaterial->SetParameter(FPShaderType::PS, "UIConstantBuffer", "TintColor", FPVector4(Settings.BackgroundColor[0], Settings.BackgroundColor[1], Settings.BackgroundColor[2], 1.0f));
+		}
+
+		//배경 : 화면 전체
+		DrawLoadingQuad(LoadingScreenMaterial, 0.0f, 0.0f, DisplayWidth, DisplayHeight);
+
+		//진행률 Bar : 화면 가로 60%, 세로 1.2%, 아래에서 15% 위치
+		if (Settings.bShowProgressBar)
+		{
+			const float BarWidth = DisplayWidth * 0.6f;
+			const float BarHeight = (std::max)(DisplayHeight * 0.012f, 4.0f);
+			const float BarX = (DisplayWidth - BarWidth) * 0.5f;
+			const float BarY = DisplayHeight * 0.85f;
+
+			//Bar 가 화면 가로 20% ~ 80% 이므로 문구는 20% 위치에 맞춤
+			float Progress = LoadingSystem->GetLoadingProgress();
+			Progress = (std::min)((std::max)(Progress, 0.0f), 1.0f);
+
+			LoadingBarMaterial->SetParameter(FPShaderType::PS, "UIConstantBuffer", "TintColor", FPVector4(Settings.BarBackColor[0], Settings.BarBackColor[1], Settings.BarBackColor[2], 1.0f));
+			DrawLoadingQuad(LoadingBarMaterial, BarX, BarY, BarWidth, BarHeight);
+
+			const float FillWidth = BarWidth * Progress;
+			if (FillWidth >= 1.0f)
+			{
+				LoadingBarMaterial->SetParameter(FPShaderType::PS, "UIConstantBuffer", "TintColor", FPVector4(Settings.BarColor[0], Settings.BarColor[1], Settings.BarColor[2], 1.0f));
+				DrawLoadingQuad(LoadingBarMaterial, BarX, BarY, FillWidth, BarHeight);
+			}
+		}
+
+		//다음 RenderPass 가 쓸 수 있도록 Viewport 를 전체 화면으로 되돌림
+		Device.SetViewPort(0.0f, 0.0f, DisplayWidth, DisplayHeight, 0.0f, 1.0f);
+	}
+
+	if (Settings.bShowProgressBar)
+	{
+		DrawLoadingText(DisplayWidth, DisplayHeight);
+	}
 }
 
 void Renderer::CreateCamList()

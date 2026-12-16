@@ -2,6 +2,9 @@
 #include <iostream>
 #include <filesystem>
 #include <set>
+#include <chrono>
+#include <algorithm>
+#include <cctype>
 #include "Utility/FPPathManager.h"
 #include "FPGameInstance.h"
 #include "FPGameProjectSetting.h"
@@ -159,221 +162,229 @@ void FPAssetManager::MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo
 	AssetManager->AddGeometryShader(GeometryShaderInfo.Name, GeometryShader, GSCode);
 }
 
-//모든 Asset Data 객체를 생성
+////////////////////////////
+//
+// Asset Create 작업 (GPU Resource 생성)
+//
+// AllAssetDataCreate 가 한 번에 하던 생성을 "작업 목록 만들기 + 작업 하나 실행" 으로 나눈 것.
+// 비동기 Loading 은 작업을 프레임마다 제한된 시간만큼 실행하고, 동기 방식은 전부 실행함.
+//
+std::string FPAssetManager::MakeAssetCreateKey(FPAssetCreateKind Kind, const std::string& Name)
+{
+	std::string Key = std::to_string(static_cast<int>(Kind));
+	Key.push_back(':');
+	Key.append(Name);
+	return Key;
+}
+
+const char* FPAssetManager::GetAssetCreateKindName(FPAssetCreateKind Kind)
+{
+	switch (Kind)
+	{
+	case FPAssetCreateKind::BuiltInMesh:			return "BuiltInMesh";
+	case FPAssetCreateKind::BuiltInVertexShader:	return "BuiltInVertexShader";
+	case FPAssetCreateKind::BuiltInPixelShader:		return "BuiltInPixelShader";
+	case FPAssetCreateKind::BuiltInRenderTarget:	return "BuiltInRenderTarget";
+	case FPAssetCreateKind::BuiltInDepthStencil:	return "BuiltInDepthStencil";
+	case FPAssetCreateKind::Texture:				return "Texture";
+	case FPAssetCreateKind::TextureArray:			return "TextureArray";
+	case FPAssetCreateKind::RenderTarget:			return "RenderTarget";
+	case FPAssetCreateKind::DepthStencil:			return "DepthStencil";
+	case FPAssetCreateKind::DepthStencilArray:		return "DepthStencilArray";
+	case FPAssetCreateKind::DepthStencilState:		return "DepthStencilState";
+	case FPAssetCreateKind::BlendState:				return "BlendState";
+	case FPAssetCreateKind::RasterizerState:		return "RasterizerState";
+	case FPAssetCreateKind::SamplerState:			return "SamplerState";
+	case FPAssetCreateKind::StaticMeshFbx:			return "StaticMeshFbx";
+	case FPAssetCreateKind::MeshBuffer:				return "MeshBuffer";
+	case FPAssetCreateKind::OceanMeshBuffer:		return "OceanMeshBuffer";
+	case FPAssetCreateKind::VertexShader:			return "VertexShader";
+	case FPAssetCreateKind::PixelShader:			return "PixelShader";
+	case FPAssetCreateKind::GeometryShader:			return "GeometryShader";
+	case FPAssetCreateKind::Sound:					return "Sound";
+	default:										return "Unknown";
+	}
+}
+
+void FPAssetManager::CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers) const
+{
+	//Filter 에 따라 작업을 목록에 넣을지 결정 (이미 만든 Asset 인지는 CreatedAssetKeys 로 판단)
+	auto Add = [&](FPAssetCreateKind Kind, const std::string& Name)
+	{
+		if (Filter != FPAssetCreateJobFilter::All)
+		{
+			const bool bCreated = CreatedAssetKeys.count(MakeAssetCreateKey(Kind, Name)) > 0;
+			if (Filter == FPAssetCreateJobFilter::NotCreated && bCreated) return;
+			if (Filter == FPAssetCreateJobFilter::CreatedOnly && !bCreated) return;
+		}
+
+		FPAssetCreateJob Job;
+		Job.Kind = Kind;
+		Job.Name = Name;
+		OutJobs.push_back(std::move(Job));
+	};
+
+	//AllAssetDataCreate 의 기존 생성 순서 (FPAssetCreateKind 값 순서와 같음)
+	for (const auto& Pair : LoadedBuiltInMesh)						Add(FPAssetCreateKind::BuiltInMesh, Pair.first);
+	for (const auto& Pair : LoadedBuiltInVertexShaderData)			Add(FPAssetCreateKind::BuiltInVertexShader, Pair.first);
+	for (const auto& Pair : LoadedBuiltInPixelShaderData)			Add(FPAssetCreateKind::BuiltInPixelShader, Pair.first);
+	for (const auto& Pair : LoadedBuiltInRenderTargetTexture2DData)	Add(FPAssetCreateKind::BuiltInRenderTarget, Pair.first);
+	for (const auto& Pair : LoadedBuiltInDepthStencilData)			Add(FPAssetCreateKind::BuiltInDepthStencil, Pair.first);
+	for (const auto& Pair : LoadedTextureData)						Add(FPAssetCreateKind::Texture, Pair.first);
+	for (const auto& Pair : LoadedTextureArrayData)					Add(FPAssetCreateKind::TextureArray, Pair.first);
+	for (const auto& Pair : LoadedRenderTargetTexture2DData)		Add(FPAssetCreateKind::RenderTarget, Pair.first);
+	for (const auto& Pair : LoadedDepthStencilData)					Add(FPAssetCreateKind::DepthStencil, Pair.first);
+	for (const auto& Pair : LoadedDepthStencilArrayData)			Add(FPAssetCreateKind::DepthStencilArray, Pair.first);
+	for (const auto& Pair : LoadedDepthStencilStateData)			Add(FPAssetCreateKind::DepthStencilState, Pair.first);
+	for (const auto& Pair : LoadedBlendStateData)					Add(FPAssetCreateKind::BlendState, Pair.first);
+	for (const auto& Pair : LoadedRasterizerStateData)				Add(FPAssetCreateKind::RasterizerState, Pair.first);
+	for (const auto& Pair : LoadedSamplerStateData)					Add(FPAssetCreateKind::SamplerState, Pair.first);
+
+	if (bIncludeStaticMeshFbx)
+	{
+		for (const auto& Pair : LoadedStaticMeshData)				Add(FPAssetCreateKind::StaticMeshFbx, Pair.first);
+	}
+
+	if (bIncludeMeshBuffers)
+	{
+		for (const auto& Pair : LoadedMeshData)						Add(FPAssetCreateKind::MeshBuffer, Pair.first);
+
+		//Ocean Mesh 는 FPOceanComponent 가 실행 중에 만들어 LoadedOceanMeshData 에만 CPU 데이터가 남으므로 Device 소실 복구 때 여기서 다시 만든다
+		for (const auto& Pair : LoadedOceanMeshData)				Add(FPAssetCreateKind::OceanMeshBuffer, Pair.first);
+	}
+
+	for (const auto& Pair : LoadedVertexShaderData)					Add(FPAssetCreateKind::VertexShader, Pair.first);
+	for (const auto& Pair : LoadedPixelShaderData)					Add(FPAssetCreateKind::PixelShader, Pair.first);
+	for (const auto& Pair : LoadedGeometryShaderInfo)				Add(FPAssetCreateKind::GeometryShader, Pair.first);
+	for (const auto& Pair : SoundInfoData)							Add(FPAssetCreateKind::Sound, Pair.first);
+}
+
+bool FPAssetManager::ExecuteAssetCreateJob(const FPAssetCreateJob& Job)
+{
+	const std::chrono::steady_clock::time_point StartTime = std::chrono::steady_clock::now();
+
+	//Name 으로 설명 데이터를 찾아 해당 Make 함수를 호출 (없으면 실패)
+	auto Run = [&](auto& Map, auto&& MakeFunc) -> bool
+	{
+		auto Iter = Map.find(Job.Name);
+		if (Iter == Map.end()) return false;
+
+		MakeFunc(Iter->second);
+		return true;
+	};
+
+	bool bFound = false;
+
+	switch (Job.Kind)
+	{
+	case FPAssetCreateKind::BuiltInMesh:			bFound = Run(LoadedBuiltInMesh, [&](FPMeshData& Asset) { MakeMeshBuffer(Asset); }); break;
+	case FPAssetCreateKind::BuiltInVertexShader:	bFound = Run(LoadedBuiltInVertexShaderData, [&](FPVertexShaderData& Asset) { MakeVertexShader(Asset); }); break;
+	case FPAssetCreateKind::BuiltInPixelShader:		bFound = Run(LoadedBuiltInPixelShaderData, [&](FPPixelShaderData& Asset) { MakePixelShader(Asset); }); break;
+	case FPAssetCreateKind::BuiltInRenderTarget:	bFound = Run(LoadedBuiltInRenderTargetTexture2DData, [&](FPRenderTargetTexture2DInfo& Asset) { MakeBuiltInRenderTarget(Asset); }); break;
+	case FPAssetCreateKind::BuiltInDepthStencil:	bFound = Run(LoadedBuiltInDepthStencilData, [&](FPDepthStencilInfo& Asset) { MakeBuiltInDepthStencil(Asset); }); break;
+	case FPAssetCreateKind::Texture:				bFound = Run(LoadedTextureData, [&](FPTextureInfo& Asset) { MakeTexture(Asset); }); break;
+	case FPAssetCreateKind::TextureArray:			bFound = Run(LoadedTextureArrayData, [&](FPTextureArrayInfo& Asset) { MakeTextureArray(Asset); }); break;
+	case FPAssetCreateKind::RenderTarget:			bFound = Run(LoadedRenderTargetTexture2DData, [&](FPRenderTargetTexture2DInfo& Asset) { MakeRenderTarget(Asset); }); break;
+	case FPAssetCreateKind::DepthStencil:			bFound = Run(LoadedDepthStencilData, [&](FPDepthStencilInfo& Asset) { MakeDepthStencil(Asset); }); break;
+	case FPAssetCreateKind::DepthStencilArray:		bFound = Run(LoadedDepthStencilArrayData, [&](FPDepthStencilArrayInfo& Asset) { MakeDepthStencilArray(Asset); }); break;
+	case FPAssetCreateKind::DepthStencilState:		bFound = Run(LoadedDepthStencilStateData, [&](FPDepthStencilStateInfo& Asset) { MakeDepthStencilState(Asset); }); break;
+	case FPAssetCreateKind::BlendState:				bFound = Run(LoadedBlendStateData, [&](FPBlendStateInfo& Asset) { MakeBlendState(Asset); }); break;
+	case FPAssetCreateKind::RasterizerState:		bFound = Run(LoadedRasterizerStateData, [&](FPRasterizerStateInfo& Asset) { MakeRasterizerState(Asset); }); break;
+	case FPAssetCreateKind::SamplerState:			bFound = Run(LoadedSamplerStateData, [&](FPSamplerStateInfo& Asset) { MakeSamplerState(Asset); }); break;
+	case FPAssetCreateKind::StaticMeshFbx:			bFound = Run(LoadedStaticMeshData, [&](FPStaticMeshData& Asset) { LoadFbxData(Asset); }); break;
+	case FPAssetCreateKind::MeshBuffer:				bFound = Run(LoadedMeshData, [&](FPMeshData& Asset) { MakeMeshBuffer(Asset); }); break;
+	case FPAssetCreateKind::OceanMeshBuffer:		bFound = Run(LoadedOceanMeshData, [&](FPMeshData& Asset) { MakeMeshBuffer(Asset); }); break;
+	case FPAssetCreateKind::VertexShader:			bFound = Run(LoadedVertexShaderData, [&](FPVertexShaderData& Asset) { MakeVertexShader(Asset); }); break;
+	case FPAssetCreateKind::PixelShader:			bFound = Run(LoadedPixelShaderData, [&](FPPixelShaderData& Asset) { MakePixelShader(Asset); }); break;
+	case FPAssetCreateKind::GeometryShader:			bFound = Run(LoadedGeometryShaderInfo, [&](FPGeometryShaderInfo& Asset) { MakeGeometryShader(Asset); }); break;
+	case FPAssetCreateKind::Sound:					bFound = Run(SoundInfoData, [&](FPSoundInfo& Asset) { MakeSound(Asset); }); break;
+	default: break;
+	}
+
+	if (!bFound) return false;
+
+	const size_t KindIndex = static_cast<size_t>(Job.Kind);
+	CreateKindMs[KindIndex] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - StartTime).count();
+	CreateKindCount[KindIndex]++;
+
+	CreatedAssetKeys.insert(MakeAssetCreateKey(Job.Kind, Job.Name));
+	return true;
+}
+
+std::string FPAssetManager::MakeAssetCreateStatsText() const
+{
+	std::string Text;
+	double TotalMs = 0.0;
+
+	for (size_t i = 0; i < CreateKindMs.size(); ++i)
+	{
+		if (CreateKindCount[i] == 0) continue;
+
+		TotalMs += CreateKindMs[i];
+		Text += "\n    " + std::string(GetAssetCreateKindName(static_cast<FPAssetCreateKind>(i))) + " x" + std::to_string(CreateKindCount[i]) + " : " + std::to_string(CreateKindMs[i]) + "ms";
+	}
+
+	return "GPU Resource 생성 합계 " + std::to_string(TotalMs) + "ms" + Text;
+}
+
+void FPAssetManager::ResetAssetCreateStats()
+{
+	CreateKindMs.fill(0.0);
+	CreateKindCount.fill(0);
+}
+
+//PreLoad 로 등록된 Asset 을 동기 방식으로 모두 만듦. 이후 일반 Load 과정은 CreatedAssetKeys 로 이 Asset 들을 건너뜀
+void FPAssetManager::CreatePreLoadAssets()
+{
+	unsigned int ProfileID = FPSystemTimer::Get().StartProfileTimer();
+
+	std::vector<FPAssetCreateJob> Jobs;
+	CollectAssetCreateJobs(Jobs, FPAssetCreateJobFilter::NotCreated, true, true);
+
+	for (const FPAssetCreateJob& Job : Jobs)
+	{
+		ExecuteAssetCreateJob(Job);
+	}
+
+	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] CreatePreLoadAssets() " + std::to_string(Jobs.size()) + "개 : ", ProfileID);
+}
+
+//모든 Asset Data 객체를 생성 (동기 방식)
+//  비동기 Loading 중 (bAsyncLoadingActive) 의 Device 소실 복구에서는 이미 만들어 둔 Asset 만 다시 만들고,
+//  아직 만들지 않은 Asset 은 FPAssetLoadingSystem 의 작업 Queue 가 이후에 만듦
 void FPAssetManager::AllAssetDataCreate()
 {
-	unsigned int profileID1 = FPSystemTimer::Get().StartProfileTimer();
+	unsigned int ProfileID = FPSystemTimer::Get().StartProfileTimer();
 
-	//BuiltIn Mesh Buffer 생성
-	for (auto& [AssetName, Asset] : LoadedBuiltInMesh)
+	std::vector<FPAssetCreateJob> Jobs;
+
+	if (bAsyncLoadingActive)
 	{
-		MakeMeshBuffer(Asset);
+		CollectAssetCreateJobs(Jobs, FPAssetCreateJobFilter::CreatedOnly, true, true);
+	}
+	else
+	{
+		CollectAssetCreateJobs(Jobs, FPAssetCreateJobFilter::All, true, true);
 	}
 
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeMeshBuffer() : ", profileID1);
+	//다시 만드는 것이므로 생성 기록은 새로 쌓음
+	CreatedAssetKeys.clear();
+	ResetAssetCreateStats();
 
-	unsigned int profileID2 = FPSystemTimer::Get().StartProfileTimer();
-
-	//BuiltIn Vertex Shader 생성
-	for (auto& [AssetName, Asset] : LoadedBuiltInVertexShaderData)
+	for (const FPAssetCreateJob& Job : Jobs)
 	{
-		MakeVertexShader(Asset);
+		ExecuteAssetCreateJob(Job);
 	}
 
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeVertexShader() : ", profileID2);
+	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] AllAssetDataCreate() " + std::to_string(Jobs.size()) + "개 : ", ProfileID);
+	std::cout << "[FPAssetManager] " << MakeAssetCreateStatsText() << std::endl;
+}
 
-	unsigned int profileID3 = FPSystemTimer::Get().StartProfileTimer();
-
-	//BuiltIn Pixel Shader 생성
-	for (auto& [AssetName, Asset] : LoadedBuiltInPixelShaderData)
-	{
-		MakePixelShader(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakePixelShader() : ", profileID3);
-
-	unsigned int profileID4 = FPSystemTimer::Get().StartProfileTimer();
-
-	//BuiltIn Render Target 생성
-	for (auto& [AssetName, Asset] : LoadedBuiltInRenderTargetTexture2DData)
-	{
-		MakeBuiltInRenderTarget(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeBuiltInRenderTarget() : ", profileID4);
-
-	unsigned int profileID5 = FPSystemTimer::Get().StartProfileTimer();
-
-	//BuiltIn DepthStencil 생성
-	for (auto& [AssetName, Asset] : LoadedBuiltInDepthStencilData)
-	{
-		MakeBuiltInDepthStencil(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeBuiltInDepthStencil() : ", profileID5);
-
-
-	unsigned int profileID6 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Texture 생성
-	for (auto& [AssetName, Asset] : LoadedTextureData)
-	{
-		MakeTexture(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeTexture() : ", profileID6);
-
-	unsigned int profileID7 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Texture Array 생성
-	for (auto& [AssetName, Asset] : LoadedTextureArrayData)
-	{
-		MakeTextureArray(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeTextureArray() : ", profileID7);
-
-	unsigned int profileID8 = FPSystemTimer::Get().StartProfileTimer();
-
-	//RenderTarget 생성
-	for (auto& [AssetName, Asset] : LoadedRenderTargetTexture2DData)
-	{
-		MakeRenderTarget(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeRenderTarget() : ", profileID8);
-
-	unsigned int profileID9 = FPSystemTimer::Get().StartProfileTimer();
-
-	//DepthStencil 생성
-	for (auto& [AssetName, Asset] : LoadedDepthStencilData)
-	{
-		MakeDepthStencil(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeDepthStencil() : ", profileID9);
-
-	unsigned int profileID10 = FPSystemTimer::Get().StartProfileTimer();
-
-	//DepthStencil Array 생성
-	for (auto& [AssetName, Asset] : LoadedDepthStencilArrayData)
-	{
-		MakeDepthStencilArray(Asset);
-	}
-
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeDepthStencilArray() : ", profileID10);
-
-	unsigned int profileID11 = FPSystemTimer::Get().StartProfileTimer();
-
-	//DepthStencilState 생성
-	for (auto& [AssetName, Asset] : LoadedDepthStencilStateData)
-	{
-		MakeDepthStencilState(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeDepthStencilState() : ", profileID11);
-
-	unsigned int profileID12 = FPSystemTimer::Get().StartProfileTimer();
-
-	//BlendState 생성
-	for (auto& [AssetName, Asset] : LoadedBlendStateData)
-	{
-		MakeBlendState(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeBlendState() : ", profileID12);
-
-	unsigned int profileID13 = FPSystemTimer::Get().StartProfileTimer();
-
-	for (auto& [AssetName, Asset] : LoadedRasterizerStateData)
-	{
-		MakeRasterizerState(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeRasterizerState() : ", profileID13);
-
-	unsigned int profileID14 = FPSystemTimer::Get().StartProfileTimer();
-
-	for (auto& [AssetName, Asset] : LoadedSamplerStateData)
-	{
-		MakeSamplerState(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeSamplerState() : ", profileID14);
-
-	unsigned int profileID15 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Fbx Load
-	for (auto& [AssetName, Asset] : LoadedStaticMeshData)
-	{
-		unsigned int profileID15_1 = FPSystemTimer::Get().StartProfileTimer();
-
-		LoadFbxData(Asset);
-
-		FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] LoadFbxData() {" + std::to_string(profileID15_1) + "} : ", profileID15_1);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] LoadFbxData() : ", profileID15);
-
-	unsigned int profileID16 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Mesh Buffer 생성
-	for (auto& [AssetName, Asset] : LoadedMeshData)
-	{
-		MakeMeshBuffer(Asset);
-	}
-
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeMeshBuffer() : ", profileID16);
-
-	//Ocean Mesh Buffer 생성 (Ocean Mesh는 FPOceanComponent가 실행 중에 만들어 LoadedOceanMeshData에만 CPU 데이터가 남으므로 Device 소실 복구 때 여기서 다시 만든다)
-	for (auto& [AssetName, Asset] : LoadedOceanMeshData)
-	{
-		MakeMeshBuffer(Asset);
-	}
-
-	unsigned int profileID17 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Vertex Buffer 생성
-	for (auto& [AssetName, Asset] : LoadedVertexShaderData)
-	{
-		MakeVertexShader(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeVertexShader() : ", profileID17);
-
-
-	unsigned int profileID18 = FPSystemTimer::Get().StartProfileTimer();
-
-
-	//Pixel Buffer 생성
-	for (auto& [AssetName, Asset] : LoadedPixelShaderData)
-	{
-		MakePixelShader(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakePixelShader() : ", profileID18);
-
-	unsigned int profileID18_1 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Geometry Shader 생성 (Cascade Shadow Map Layered Rendering 전용)
-	for (auto& [AssetName, Asset] : LoadedGeometryShaderInfo)
-	{
-		MakeGeometryShader(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeGeometryShader() : ", profileID18_1);
-
-	unsigned int profileID19 = FPSystemTimer::Get().StartProfileTimer();
-
-	//Sound 생성
-	for (auto& [AssetName, Asset] : SoundInfoData)
-	{
-		MakeSound(Asset);
-	}
-
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] MakeSound() : ", profileID19);
+std::vector<std::string> FPAssetManager::ConsumePendingStaticMeshNames()
+{
+	std::vector<std::string> Names;
+	Names.swap(PendingStaticMeshNames);
+	return Names;
 }
 
 ////////////////////////////
@@ -630,6 +641,11 @@ void FPAssetManager::MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, con
 void FPAssetManager::AddMeshData(const std::string& ModelNodeName, FPMeshData& MeshData)
 {
 	LoadedMeshData[ModelNodeName] = MeshData;
+}
+
+void FPAssetManager::AddMeshData(const std::string& ModelNodeName, FPMeshData&& MeshData)
+{
+	LoadedMeshData[ModelNodeName] = std::move(MeshData);
 }
 
 FPMeshData& FPAssetManager::GetMeshData(const std::string& FbxPath)
@@ -994,64 +1010,117 @@ FPVertexBufferData FPAssetManager::GetTangentVertexBuffer(const std::string& Mes
 //
 // FBX Load
 //
-void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
+std::string FPAssetManager::MakeFbxFilePath(const FPStaticMeshData& StaticMeshData)
 {
-	unsigned int Profileid = FPSystemTimer::Get().StartProfileTimer();
+	if (StaticMeshData.Owner == AssetOwner::Engine) return FPPathManager::Get().GetEngineAssetPath("Model/" + StaticMeshData.MeshPath);
+	return FPPathManager::Get().GetAssetPath("Model/" + StaticMeshData.MeshPath);
+}
 
-	bool hasMesh = HasMeshData(StaticMeshData.NodeName);
-	
-	//NodeName 기준으로 이미 Load 된 적 있으면 넘어감
-	if (hasMesh)
+namespace
+{
+	//ufbx 읽기 도중 취소 확인 (ufbx_load_opts.progress_cb)
+	ufbx_progress_result FbxProgressCallback(void* User, const ufbx_progress* Progress)
 	{
-		return;
+		(void)Progress;
+
+		const std::atomic<bool>* pCancel = static_cast<const std::atomic<bool>*>(User);
+		return (pCancel != nullptr && pCancel->load()) ? UFBX_PROGRESS_CANCEL : UFBX_PROGRESS_CONTINUE;
 	}
+}
 
-	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] HasMeshData() " + std::to_string(hasMesh) + " : ", Profileid);
-
+//FBX 파일 하나 -> FPMeshData 목록 (CPU 데이터만 만듦. AssetManager 의 공유 데이터에 접근하지 않으므로 Worker Thread 에서 호출 가능)
+//ufbx_scene 은 이 함수 안에서만 쓰고 해제하며, FPMeshData 는 scene 의 메모리를 참조하지 않고 직접 소유함
+bool FPAssetManager::LoadFbxCPUData(const std::string& FilePath, const std::string& FbxFileStem, std::vector<FPMeshData>& OutMeshes, std::string& OutError, const std::atomic<bool>* pCancel)
+{
 	//fbx Load 옵션 설정
 	ufbx_load_opts Opts = {};
 	Opts.target_axes = ufbx_axes_left_handed_y_up;
 	Opts.target_unit_meters = 1.0f;
 
+	if (pCancel != nullptr)
+	{
+		Opts.progress_cb.fn = FbxProgressCallback;
+		Opts.progress_cb.user = const_cast<std::atomic<bool>*>(pCancel);
+	}
+
 	ufbx_error Error;
-
-	std::string FilePath = (FPPathManager::Get().GetAssetPath("Model/" + StaticMeshData.MeshPath));
-	if (StaticMeshData.Owner == AssetOwner::Engine) FilePath = (FPPathManager::Get().GetEngineAssetPath("Model/" + StaticMeshData.MeshPath));
-
-	//Tool(FBXToStaticMeshJsonTranslator)이 NodeName을 "<FbxFileStem>_<FBX 노드 이름>" 형태로 만들므로, 여기서도 동일한 Stem을 붙여야 Json의 NodeName과 일치함
-	const std::string FbxFileStem = std::filesystem::path(StaticMeshData.MeshPath).stem().string();
-
 	ufbx_scene* Scene = ufbx_load_file(FilePath.c_str(), &Opts, &Error);
 	if (!Scene)
 	{
-		fprintf(stderr, "Failed to load Scene : %s\n", Error.description.data);
-		return;
+		if (Error.type == UFBX_ERROR_CANCELLED) OutError = "Cancelled";
+		else OutError = std::string("FBX 읽기 실패 (") + FilePath + ") : " + std::string(Error.description.data, Error.description.length);
+		return false;
 	}
 
 	for (ufbx_node* Node : Scene->nodes)
 	{
+		if (pCancel != nullptr && pCancel->load())
+		{
+			ufbx_free_scene(Scene);
+			OutError = "Cancelled";
+			return false;
+		}
+
 		if (!Node) { continue; }
-
-		const std::string NodeName = FbxFileStem + "_" + ConvertUfbxString(Node->name);
-
-		//std::cout << NodeName << "\n";
 
 		// 본, 카메라, 라이트, 빈 노드 등 메시가 없는 요소는 건너 뜀
 		if (!Node->mesh) { continue; }
 
-		const ufbx_mesh* Mesh = Node->mesh;
+		//Tool(FBXToStaticMeshJsonTranslator)이 NodeName을 "<FbxFileStem>_<FBX 노드 이름>" 형태로 만들므로, 여기서도 동일한 Stem을 붙여야 Json의 NodeName과 일치함
+		const std::string NodeName = FbxFileStem + "_" + ConvertUfbxString(Node->name);
 
 		//메시 정점 추출
-		FPMeshData MeshData = ConvertUfbxMesh(Mesh, Node);
+		FPMeshData MeshData = ConvertUfbxMesh(Node->mesh, Node);
 		MeshData.Name = NodeName;
-
 
 		//ConvertUfbxMesh가 Result.NodeName을 원본(raw) 노드 이름으로 채워두므로, MakeMeshBuffer가 쓰는 합성 NodeName으로 덮어씀
 		MeshData.NodeName = NodeName;
 
-		AddMeshData(NodeName, MeshData);
+		//원본 정점 인접 정보는 Tangent 계산에만 쓰이고 이후 아무도 읽지 않으므로 해제 (정점마다 vector 라 수 GB 가 되어 CPU 메모리에 남음)
+		std::vector<std::vector<uint32_t>>().swap(MeshData.VertexAdjacency);
+
+		OutMeshes.push_back(std::move(MeshData));
 	}
+
 	ufbx_free_scene(Scene);
+	return true;
+}
+
+//동기 방식 : FBX 를 읽어 바로 AssetManager 에 등록 (비동기 Loading 은 Worker Thread 가 LoadFbxCPUData 를 호출하고 Main Thread 가 AddMeshData)
+void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
+{
+	//NodeName 기준으로 이미 Load 된 적 있으면 넘어감
+	if (HasMeshData(StaticMeshData.NodeName))
+	{
+		return;
+	}
+
+	//같은 FBX 파일은 한 번만 읽음 (비동기 Loading 의 FBX Task 와 같은 기준 : Owner + 정규화한 경로)
+	const std::string FbxFilePath = MakeFbxFilePath(StaticMeshData);
+	std::string FileKey = std::string(StaticMeshData.Owner == AssetOwner::Engine ? "E:" : "U:") + std::filesystem::path(FbxFilePath).lexically_normal().generic_string();
+	std::transform(FileKey.begin(), FileKey.end(), FileKey.begin(), [](unsigned char C) { return static_cast<char>(std::tolower(C)); });
+
+	if (!LoadedFbxFileKeys.insert(FileKey).second)
+	{
+		return;
+	}
+
+	const std::string FbxFileStem = std::filesystem::path(StaticMeshData.MeshPath).stem().string();
+
+	std::vector<FPMeshData> Meshes;
+	std::string Error;
+
+	if (!LoadFbxCPUData(FbxFilePath, FbxFileStem, Meshes, Error))
+	{
+		fprintf(stderr, "Failed to load Scene : %s\n", Error.c_str());
+		return;
+	}
+
+	for (FPMeshData& MeshData : Meshes)
+	{
+		const std::string NodeName = MeshData.NodeName;
+		AddMeshData(NodeName, std::move(MeshData));
+	}
 }
 
 bool FPAssetManager::CalculateTriangleTangent(const POSITION_VERTEX& P0, const POSITION_VERTEX& P1, const POSITION_VERTEX& P2, const UV_VERTEX& UV0, const UV_VERTEX& UV1, const UV_VERTEX& UV2, FPVector3& OutTangent, FPVector3& OutBinormal)
@@ -1754,7 +1823,13 @@ FPStaticMeshData& FPAssetManager::GetStaticMeshData(const std::string& StaticMes
 
 void FPAssetManager::AddStaticMeshData(const std::string& StaticMeshName, FPStaticMeshData* StaticMeshData)
 {
-	LoadedStaticMeshData[StaticMeshName] = std::move(*StaticMeshData);
+	//StaticMeshName 이 StaticMeshData->Name 을 참조해 올 수 있으므로, 데이터를 이동하기 전에 이름을 복사해 둠
+	const std::string NewName = StaticMeshName;
+
+	LoadedStaticMeshData[NewName] = std::move(*StaticMeshData);
+
+	//비동기 Loading 이 FBX Task 를 만들 수 있도록 새 StaticMesh 이름을 기록
+	PendingStaticMeshNames.push_back(NewName);
 }
 
 bool FPAssetManager::HasStaticMeshData(const std::string& StaticMeshName)

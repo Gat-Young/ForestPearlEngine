@@ -1,12 +1,41 @@
 {
-    "PreLoad": {},
-    "Load": {
+    "PreLoad": {
         "BuiltInStaticMesh": [
-            "Quad2D_Mesh.json",
-            "DecalCube_Mesh.json"
+            "Quad2D_Mesh.json"
         ],
         "BuiltInVertexShader": [
             "DefaultQuad2DVertexShader.json"
+        ],
+        "BuiltInDepthStencil": [
+            "BackBufferDepthStencil.json"
+        ],
+        "PixelShader": [
+            "DefaultUIImagePixelShader.json"
+        ],
+        "DepthStencilState": [
+            "DS_DEPTH_OFF.json"
+        ],
+        "BlendState": [
+            "BS_DEFAULT.json",
+            "BS_PREMULT_ALPHA.json"
+        ],
+        "RasterizerState": [
+            "RS_SOLID.json"
+        ],
+        "SamplerState": [
+            "Filter_Tri_Linear_Sampler_CLAMP.json"
+        ],
+        "Texture": [
+            "LoadingWhite_Texture.json"
+        ],
+        "Material": [
+            "DefaultLoadingScreen_Material.json",
+            "DefaultLoadingBar_Material.json"
+        ]
+    },
+    "Load": {
+        "BuiltInStaticMesh": [
+            "DecalCube_Mesh.json"
         ],
         "BuiltInPixelShader": [
             "DefaultQuad2DPixelShader.json",
@@ -22,7 +51,6 @@
             "DefaultPlanarReflectionRenderTarget.json"
         ],
         "BuiltInDepthStencil": [
-            "BackBufferDepthStencil.json",
             "CustomDepthStencil.json",
             "DefaultPlanarReflectionDepthStencil.json"
         ],
@@ -51,7 +79,6 @@
             "IBLBRDFIntegrationPixelShader.json",
             "IBLIrradianceConvolutionPixelShader.json",
             "IBLPrefilterConvolutionPixelShader.json",
-            "DefaultUIImagePixelShader.json",
             "DefaultUICanvasPixelShader.json"
         ],
         "GeometryShader": [
@@ -69,7 +96,6 @@
         ],
         "DepthStencilState": [
             "DS_DEPTH_ON.json",
-            "DS_DEPTH_OFF.json",
             "DS_DEPTH_WRITE_OFF.json",
             "DS_DEPTH_ON_STENCIL_ON.json",
             "DS_DEPTH_OFF_STENCIL_ON.json",
@@ -79,14 +105,11 @@
             "DS_DEPTH_ON_STENCIL_NOTEQUAL_KEEP.json"
         ],
         "BlendState": [
-            "BS_DEFAULT.json",
             "BS_ADD.json",
             "BS_FX_ALPHA.json",
-            "BS_PREMULT_ALPHA.json",
             "BS_DECAL_ALPHA.json"
         ],
         "RasterizerState": [
-            "RS_SOLID.json",
             "RS_WIREFRM.json",
             "RS_CULLBACK.json",
             "RS_CULLFRONT.json",
@@ -120,7 +143,6 @@
             "Filter_Bi_Linear_Sampler_BorderColor_BLUE.json",
             "Filter_Bi_Linear_Sampler_BorderColor_GREEN.json",
             "Filter_Bi_Linear_Sampler_BorderColor_MAGENTA.json",
-            "Filter_Tri_Linear_Sampler_CLAMP.json",
             "Filter_Tri_Linear_Sampler_SphereMap.json",
             "Filter_Tri_Linear_Sampler_Wrap.json",
             "Filter_Tri_Linear_Sampler_Mirror.json",

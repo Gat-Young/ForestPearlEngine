@@ -12,6 +12,8 @@
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
 #include "FPAudioSystem.h"
+#include "FPAssetLoadingSystem.h"
+#include <chrono>
 #include <iostream>
 #include "MCLOG.h"
 #include "../ForestPearlEngine/Utility/FPSystemTimer.h"
@@ -144,29 +146,158 @@ bool ForestPearlEngine::PreInitialize()
         return false;
     }
 
-    //시작 Level (GameProject.json 의 StartLevel) 이 GameAssets.json 의 Levels 에 등록되어 있어야 함
-    FPAssetManager* LevelCheckManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-    if (!LevelCheckManager->HasLevelData(LevelCheckManager->GetStartLevelName()))
-    {
-        std::cout << "[ForestPearlEngine] 시작 Level 이 등록되어 있지 않습니다 : " << LevelCheckManager->GetStartLevelName() << " (GameProject.json 의 StartLevel · GameAssets.json 의 Levels 확인)" << "\n";
-        system("pause");
-        return false;
-    }
-
     unsigned int profileID12 = FPSystemTimer::Get().StartProfileTimer();
 
     //Sound Asset 생성 전에 FMOD System을 먼저 생성 및 초기화
     static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->Initialize();
 
-    //등록된 모든 Asset Data 객체 만들기
+    //Asset Loading 시스템 초기화 (GameProject.json 의 Loading 설정). Worker Thread 는 AssetLoadingLoop 에서 시작
+    static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem())->Initialize();
+
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] AudioSystem / AssetLoadingSystem 초기화 : ", profileID12);
+
+    unsigned int profileID13 = FPSystemTimer::Get().StartProfileTimer();
+
+    //PreLoad : Loading Screen 에 필요한 최소 Asset 을 동기 방식으로 등록하고 GPU Resource 까지 만듦
+    if (!PreLoad())
+    {
+        std::cout << "[ForestPearlEngine] PreLoad 실패로 초기화를 중단합니다." << "\n";
+        system("pause");
+        return false;
+    }
+
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] PreLoad() : ", profileID13);
+
+    return true;
+}
+
+//PreLoad : Engine PreLoad 를 먼저, Game PreLoad 를 다음에 등록하고 (FPAssetLoader::RegisterPreLoadAssets), 등록된 Asset 의 GPU Resource 를 모두 만듦
+//이 함수가 끝나기 전에는 LoadingScreenRenderPass 를 호출하지 않음
+bool ForestPearlEngine::PreLoad()
+{
+    FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
     FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-    AssetManager->AllAssetDataCreate();
+    AssetLoader->RegisterPreLoadAssets();
+    if (AssetLoader->HasLoadError())
+    {
+        std::cout << "[ForestPearlEngine] PreLoad Asset 등록 오류 (EngineAssets.json / GameAssets.json 의 PreLoad 확인)" << "\n";
+        return false;
+    }
 
+    AssetManager->CreatePreLoadAssets();
+
+    //Loading Screen 이 의존하는 필수 Resource 가 PreLoad 로 만들어졌는지 확인
+    const bool bQuad2DReady = AssetManager->HasPositionBuffer(FPDefaultAssetName::Mesh_Quad2D) && AssetManager->HasIndexBuffer(FPDefaultAssetName::Mesh_Quad2D);
+    const bool bShaderReady = AssetManager->HasVertexShader(FPDefaultAssetName::VertexShader_DefaultQuad2D);
+    const bool bDepthReady = AssetManager->HastDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
+    const bool bStateReady = AssetManager->HasDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOff) && AssetManager->HasBlendStateData(FPDefaultAssetName::BlendState_Default);
+
+    if (!bQuad2DReady || !bShaderReady || !bDepthReady || !bStateReady)
+    {
+        std::cout << "[ForestPearlEngine] Loading Screen 에 필요한 PreLoad Resource 가 없습니다 (Quad2D Mesh / Shader / BackBufferDepthStencil / State)" << "\n";
+        return false;
+    }
+
+    return true;
+}
+
+//Asset 비동기 Loading : PreLoad 이후 나머지 Asset 을 등록 · Worker Thread 로 FBX CPU 데이터 생성 · GPU Resource 생성하는 동안 Loading Screen 을 반복 출력
+//일반 GameLoop 와 독립적으로 실행하며 FPGameInstance::Tick (World · EffectSystem · AudioSystem) 은 호출하지 않음 (World 는 Loading 완료 뒤 Initialize 에서 만듦)
+bool ForestPearlEngine::AssetLoadingLoop()
+{
+    FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+
+    const std::chrono::steady_clock::time_point LoopStart = std::chrono::steady_clock::now();
+
+    if (!LoadingSystem->StartLoading())
+    {
+        std::cout << "[ForestPearlEngine] Asset Loading 을 시작하지 못했습니다 : " << LoadingSystem->GetFirstError() << "\n";
+        LoadingSystem->Finalize();
+        system("pause");
+        return false;
+    }
+
+    //Loading Screen 응답성 측정 (Frame Time)
+    unsigned int FrameCount = 0;
+    double TotalFrameMs = 0.0;
+    double MaxFrameMs = 0.0;
+    double FirstScreenMs = -1.0;
+
+    std::chrono::steady_clock::time_point Prev = std::chrono::steady_clock::now();
+
+    while (!LoadingSystem->IsLoadingComplete())
+    {
+        //Loading 실패 (등록 오류 · FBX 오류 · GPU 생성 오류) 는 Worker Thread 를 종료하고 중단
+        if (LoadingSystem->HasLoadingError() || LoadingSystem->GetStage() == FPAssetLoadingStage::Failed)
+        {
+            LoadingSystem->RequestCancel();
+            LoadingSystem->Finalize();
+            std::cout << "[ForestPearlEngine] Asset Loading 오류로 초기화를 중단합니다 : " << LoadingSystem->GetFirstError() << "\n";
+            system("pause");
+            return false;
+        }
+
+        //Loading 중에도 Window 메시지를 처리 : 종료(WM_QUIT) 하면 Loading 을 취소하고 Worker Thread 를 모두 정리
+        if (!MessagePump() || !bEngineLoop)
+        {
+            LoadingSystem->RequestCancel();
+            LoadingSystem->Finalize();
+            std::cout << "[ForestPearlEngine] Asset Loading 중 종료 요청으로 Loading 을 취소했습니다." << "\n";
+            return false;
+        }
+
+        //Device 소실 복구 : Main Thread 에서 수행. 복구가 끝나면 이어서 Loading (이미 만든 Asset 만 다시 만들고 나머지는 작업 Queue 가 이어서 만듦)
+        if (RenderDevice->IsDeviceLost())
+        {
+            if (!RecoverDevice())
+            {
+                Sleep(100);
+                continue;
+            }
+        }
+
+        const std::chrono::steady_clock::time_point Now = std::chrono::steady_clock::now();
+        const float DeltaTime = std::chrono::duration<float>(Now - Prev).count();
+        Prev = Now;
+
+        //완료된 FBX 수신 · Asset 등록 · GPU Resource 생성 (프레임당 제한된 시간)
+        LoadingSystem->Tick(DeltaTime);
+
+        if (LoadingSystem->IsLoadingComplete() || LoadingSystem->HasLoadingError() || LoadingSystem->GetStage() == FPAssetLoadingStage::Failed)
+        {
+            continue;
+        }
+
+        Render->LoadingScreenRenderPass();
+        Render->RenderTargetPresent();
+
+        const double FrameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - Now).count();
+
+        //VSync 가 꺼져 있으면 Loading Screen 이 수천 FPS 로 돌며 Worker Thread 와 CPU 를 다투므로 너무 짧은 Frame 은 잠깐 양보
+        if (FrameMs < 4.0) Sleep(1);
+
+        if (FirstScreenMs < 0.0) FirstScreenMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - LoopStart).count();
+
+        ++FrameCount;
+        TotalFrameMs += FrameMs;
+        if (FrameMs > MaxFrameMs) MaxFrameMs = FrameMs;
+    }
+
+    //Loading 이 끝났으므로 필수 엔진 공용 Resource (BRDF LUT) 를 만든다 : Quad2D · Shader · RenderTarget 이 모두 만들어진 뒤여야 함
     //IBL 굽기용 BRDF LUT는 SkyLight와 무관하게 딱 한 번만 미리 구움
+    unsigned int ProfileID = FPSystemTimer::Get().StartProfileTimer();
     Render->BakeBRDFLUT();
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] BakeBRDFLUT() : ", ProfileID);
 
-    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] AllAssetDataCreate() : ", profileID12);
+    bAssetLoadingFinished = true;
+
+    const double LoopMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - LoopStart).count();
+
+    std::cout << "[ForestPearlEngine] AssetLoadingLoop 완료 : " << LoopMs << "ms / Loading Screen Frame " << FrameCount << "개"
+        << " / 첫 출력까지 " << (FirstScreenMs < 0.0 ? 0.0 : FirstScreenMs) << "ms"
+        << " / 평균 Frame " << (FrameCount > 0 ? TotalFrameMs / FrameCount : 0.0) << "ms"
+        << " / 최대 Frame " << MaxFrameMs << "ms" << "\n";
 
     return true;
 }
@@ -205,7 +336,11 @@ bool ForestPearlEngine::RecoverDevice()
     AssetManager->RecreateAllAssetData();
 
     //6. BRDF LUT 재생성 (SkyLight와 무관한 엔진 전역 자원)
-    Render->BakeBRDFLUT();
+    //   Asset Loading 중에는 BRDF LUT 가 의존하는 Shader · State 가 아직 모두 만들어지지 않았을 수 있으므로 Loading 이 끝난 뒤에 처음 굽는다
+    if (bAssetLoadingFinished)
+    {
+        Render->BakeBRDFLUT();
+    }
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RecoverDevice() : ", profileID);
 
@@ -307,6 +442,9 @@ void ForestPearlEngine::StopEngine()
 //엔진 종료 및 메모리 해제
 void ForestPearlEngine::Finalize()
 {
+    //Asset Loading Worker Thread 가 남아 있으면 종료 (정상 Loading 이 끝났으면 이미 종료된 상태)
+    static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem())->Finalize();
+
     FPGameInstance::Get().Finalize();
 
     //World Finalize로 Audio Channel이 모두 정지된 이후 Sound Asset 해제 및 FMOD System 해제

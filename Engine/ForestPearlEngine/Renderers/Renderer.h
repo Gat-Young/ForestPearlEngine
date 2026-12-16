@@ -123,6 +123,20 @@ class Renderer
 		//Quad Mesh에 지정된 InRenderTarget을 BackBuffer로 Draw 
 		void Quad2DRenderPass(std::string& InRenderTarget);
 
+		//Loading Screen (World · Camera · Actor · 일반 Mesh RenderProxyList 에 의존하지 않음 : PreLoad 로 만들어 둔 Quad2D · Shader · State · Material 만 사용)
+		FPMaterialInterface* LoadingScreenMaterial = nullptr;	//배경 Material (프로젝트 지정 또는 엔진 기본)
+		FPMaterialInterface* LoadingBarMaterial = nullptr;		//진행률 Bar Material (엔진 기본)
+		bool bLoadingScreenMaterialMissing = false;				//Material 을 만들지 못했을 때 (한 번만 Log)
+
+		//Loading Screen Material 을 처음 쓸 때 만듦 (실패하면 Material 없이 Clear 색만 출력)
+		void CreateLoadingScreenMaterials();
+
+		//Material 의 Pixel Shader · 상수 버퍼 · 텍스처 · 샘플러 · BlendState 를 바인딩하고 Quad 를 Viewport(X, Y, W, H) 영역에 그림
+		void DrawLoadingQuad(FPMaterialInterface* Material, float X, float Y, float W, float H);
+
+		//Loading 문구 (진행률 · 단계 · 현재 Asset) 출력 : FontBatch 사용
+		void DrawLoadingText(float Width, float Height);
+
 		//Canvas RenderTarget에 그려둔 UI(WidgetDrawItem)를 BackBuffer에 Alpha Blend로 합성 (Quad2DRenderPass는 Opaque 합성이라 재사용하지 않음)
 		void CompositeCanvasToBackBuffer(const std::string& InRenderTarget);
 
@@ -267,6 +281,10 @@ class Renderer
 		void ClearDepthStencil();
 
 		void RenderTargetPresent();
+
+		//Asset Loading 중 매 Frame 호출 : FPAssetLoadingSystem 의 진행률로 Loading Screen 을 BackBuffer 에 그림 (Present 는 호출한 쪽이 수행)
+		//PreLoad 가 끝나기 전에는 호출하지 않음
+		void LoadingScreenRenderPass();
 
 		HRESULT InitializeRenderer(HWND hwnd);
 

@@ -1,0 +1,42 @@
+{
+    "Material": {
+        "Name": "DefaultLoadingBarMaterial",
+        "VertexShader": "DefaultQuad2DVertexShader",
+        "PixelShader": "DefaultUIImagePixelShader",
+        "TwoSided": true,
+        "BlendState": "BS_DEFAULT",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "UIConstantBuffer",
+                "Values": {
+                    "TintColor": [
+                        0.35,
+                        0.75,
+                        1.0,
+                        1.0
+                    ],
+                    "Opacity": 1.0
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "TexDiff",
+                "Asset": "LoadingWhite",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "Smpler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
+            }
+        ]
+    }
+}

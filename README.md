@@ -535,9 +535,10 @@ void Runner::Run()
 {
     ForestPearlEngine& FPEngine = ForestPearlEngine::GetGameEngine();
 
-    if (!FPEngine.PreInitialize()) return;   // 부팅
-    if (!FPEngine.Initialize())    return;   // 레벨 시작
-    FPEngine.GameLoop();                     // 메인 루프
+    if (!FPEngine.PreInitialize())    return;   // 부팅 (PreLoad 까지)
+    if (!FPEngine.AssetLoadingLoop()) return;   // 비동기 Asset Loading + Loading Screen
+    if (!FPEngine.Initialize())       return;   // 레벨 시작
+    FPEngine.GameLoop();                        // 메인 루프
     FPEngine.Finalize();                     // 종료
 }
 ```
@@ -557,15 +558,19 @@ sequenceDiagram
 
     Run->>Eng: PreInitialize()
     Eng->>GI: Get() - SubSystem 23개 생성
-    Eng->>GI: FPAudioSystem::Initialize() - FMOD 초기화 (에셋 생성보다 먼저)
     Eng->>Game: RegistProjectName() - Project 이름 하드코딩(FPPathManager) + GameProject.json 로드 (GameSetting · StartLevel)
     Note over Eng: CreateFPEWindow()<br/>Raw Input 등록
     Eng->>Ren: InitializeRenderer(hwnd)
     Note over Eng: LoadEngineAssets() - Default Shader / Texture / Material(SkyBox · PBR · Ocean 포함) / DepthStencilState / BlendState / RasterizerState / SamplerState(38종) / Built-In(Quad2D · RenderTarget · BackBufferDepthStencil)
     Eng->>Game: LoadClassRegist()
-    Eng->>Game: LoadAssets()
-    Note over Eng: AssetManager->AllAssetDataCreate()<br/>Texture·FBX·Mesh Buffer·Shader를 GPU 리소스로 일괄 생성
-    Eng->>Ren: BakeBRDFLUT() - IBL용 BRDF LUT를 한 번만 구움
+    Eng->>Game: LoadAssets() - GameAssets.json 은 읽어서 보관만 함 (Asset 등록 X)
+    Eng->>GI: FPAudioSystem::Initialize() - FMOD 초기화 (Sound Asset 생성보다 먼저)
+    Eng->>GI: FPAssetLoadingSystem::Initialize() - GameProject.json 의 Loading 설정
+    Note over Eng: PreLoad() - Engine · Game PreLoad 그룹 등록 + GPU Resource 동기 생성<br/>(Loading Screen 에 필요한 Quad2D · Shader · State · Material)
+
+    Run->>Eng: AssetLoadingLoop()
+    Note over Eng: Main : MessagePump · Tick(Manifest 등록 · FBX 수신 · GPU 생성, 프레임당 제한 시간) · LoadingScreenRenderPass · Present<br/>Worker : FBX 읽기 · 삼각형화 · Tangent · 중복 정점 제거 · BoundingBox
+    Eng->>Ren: BakeBRDFLUT() - Loading 완료 뒤 IBL용 BRDF LUT를 한 번만 구움
 
     Run->>Eng: Initialize()
     Eng->>GI: OpenLevel(StartLevel) - GameProject.json 의 StartLevel - GameMode / Actor 생성
@@ -579,6 +584,7 @@ sequenceDiagram
 | 단계 | 함수 | 내용 |
 |:-:|---|---|
 | 1 | `PreInitialize()` | GameInstance 생성 → `RegistProjectName()`(`FPPathManager::Initialize("<이름>")` + `LoadGameProject("GameProject.json")` — GameSetting · StartLevel) → `GameProjectSetting->ProjectSetting()`(창 크기/MSAA/AF/전체화면 반영) → 윈도우 생성 → Raw Input 등록 → `RenderDevice->SetMSAA/SetAF()` → Renderer 초기화(스왑체인·깊이버퍼가 이 MSAA 값으로 생성) → 엔진 에셋 로드(`BlendState` JSON 포함 — Blend State 객체는 `AllAssetDataCreate()`가 만듦) → `LoadClassRegist()` → `LoadAssets()` → `AssetManager->AllAssetDataCreate()` → `Render->BakeBRDFLUT()`([IBL](#ibl-image-based-lighting)) |
+| 1.5 | `AssetLoadingLoop()` | PreLoad 이후 나머지 Asset 을 비동기로 Loading 하는 동안 Loading Screen 을 반복 출력. 완료되면 `BakeBRDFLUT()`. 실패 · 취소(창 닫기) 시 `false` 를 돌려 `Initialize()` / `GameLoop()` 를 실행하지 않음 ([비동기 Asset Loading](#비동기-asset-loading)) |
 | 2 | `Initialize()` | `OpenLevel(FPAssetManager::GetStartLevelName())`(`GameProject.json`의 `StartLevel`) → `World::Initialize()` → `World::BeginPlay()` |
 | 3 | `GameLoop()` | 아래 프레임 루프 |
 | 4 | `Finalize()` | `World::Finalize()`(Actor 삭제) → `Renderer::Finalize()` |
@@ -4935,11 +4941,76 @@ void LoadAssets()
 
 - **AssetOwner는 JSON에 적지 않습니다.** 어떤 Hook이 어떤 Manifest를 읽느냐로 정해집니다. `BuiltIn*` Type은 Engine Manifest에서만 쓸 수 있습니다 (게임 Manifest에 쓰면 오류).
 - **지원 Type 21종**: `BuiltInStaticMesh` · `BuiltInMaterial` · `BuiltInVertexShader` · `BuiltInPixelShader` · `BuiltInRenderTargetTexture2D` · `BuiltInDepthStencil` · `VertexShader` · `PixelShader` · `GeometryShader` · `RenderTargetTexture2D` · `DepthStencil` · `DepthStencilArray` · `DepthStencilState` · `BlendState` · `RasterizerState` · `SamplerState` · `Texture` · `Texture2DArray` · `StaticMesh` · `Material` · `Sound`. 쓰지 않는 Type은 생략합니다. 각 항목은 해당 `Assets/<Type>/` 폴더 기준 상대 경로이고, 개별 Asset JSON의 형식은 그대로입니다. 폴더를 자동으로 훑지 않으며, 반복문으로 만들던 경로(`Image_0 ~ Image_63` 등)도 전부 풀어서 적습니다.
-- **처리 순서**: `PreLoad` → `Load`, 그 안에서 Type 순서는 코드(`FPAssetLoader.cpp`의 표)가 정하며 JSON 키 순서와 무관합니다. `PreLoad`는 현재 전부 `{}`이고, 둘 다 **설명 데이터 등록**까지만 하며 GPU 리소스는 여전히 `AllAssetDataCreate()`가 만듭니다.
+- **처리 순서**: `LoadAssetManifest`는 Manifest를 **한 번만 읽고 Parsing · 형식 검증**해서 PreLoad / Load / Levels 항목을 문자열로 보관할 뿐 Asset을 등록하지 않습니다. 등록은 `PreLoad` 그룹 전부(`RegisterPreLoadAssets`, Engine → Game 순) → `Load` 그룹 + `Levels`(`RegisterLoadAssets`, Loading Loop에서 프레임마다 제한된 개수 · 시간씩)입니다. 그 안에서 Type 순서는 코드(`FPAssetLoader.cpp`의 표)가 정하며 JSON 키 순서와 무관합니다. `PreLoad`는 Loading Screen이 쓰는 Asset만 담고(엔진 쪽은 `EngineAssets.json`에 있음), 같은 항목을 `Load`에 또 적을 필요가 없습니다 (적어도 한 번만 처리).
 - **중복 · 오류**: 같은 (Owner · Type · 정규화한 경로)가 두 번 나오면 한 번만 처리합니다(`PreLoad`가 우선). `..`로 Asset Root를 벗어나는 경로, 지원하지 않는 Type, 열 수 없거나 파싱에 실패하는 파일은 오류입니다. 서로 다른 JSON이 **같은 에셋 이름**을 등록하는 것도 오류로 취급하므로, 게임이 엔진과 이름이 같은 에셋(예: `BS_FX_ALPHA`)을 다시 등록하지 마세요.
-- **오류 처리**: 오류는 `[FPAssetLoader] 오류 : Manifest / Type / Path / Owner / 원인` 형태로 `std::cerr`에 남고 누적됩니다(`HasLoadError()` · `ResetLoadError()`). 하나가 실패해도 나머지는 계속 등록하며, `PreInitialize()`가 `RegistProjectName()`(`GameProject.json`) · `LoadEngineAssets()` · `LoadAssets()` 뒤에 `HasLoadError()`를 확인해 오류가 있으면 초기화를 중단합니다. `StartLevel`이 `Levels`에 등록돼 있는지는 `LoadGameProject()` 안에서 확인합니다.
+- **오류 처리**: 오류는 `[FPAssetLoader] 오류 : Manifest / Type / Path / Owner / 원인` 형태로 `std::cerr`에 남고 누적됩니다(`HasLoadError()` · `ResetLoadError()`). 하나가 실패해도 나머지는 계속 등록하며, `PreInitialize()`가 `RegistProjectName()`(`GameProject.json`) · `LoadEngineAssets()` · `LoadAssets()`(= Manifest 읽기) · `PreLoad()` 뒤에 `HasLoadError()`를 확인해 오류가 있으면 초기화를 중단하고, `Load` 그룹 등록 중 오류는 `AssetLoadingLoop()`가 중단합니다. 등록에 실패한 Asset은 요청 상태(`RequestedAssetKeys`)에서 빼고 실패 상태(`FailedAssetKeys`)로 따로 기록해 다시 시도할 수 있습니다. `StartLevel`이 `Levels`에 등록돼 있는지는 모든 Level이 등록된 Loading 완료 시점에 확인합니다.
 - **배포**: `Build/PackageGame.ps1`이 `Assets`의 자식을 통째로 복사하므로 Manifest도 같이 배포됩니다.
 - 새 에셋 추가 = ① Asset JSON · 원본 파일 추가 ② Manifest의 해당 Type 배열에 상대 경로 한 줄 추가 (코드 수정 없음).
+
+#### 비동기 Asset Loading
+
+`AllAssetDataCreate()`가 Main Thread에서 FBX 읽기 · Tangent 계산 · GPU Resource 생성을 한꺼번에 하느라 화면이 멈추던 문제를 해결하는 구조입니다. **기존 JSON Manifest · Hook · 개별 Asset JSON 형식은 그대로**이고, 새 `FPAssetLoadingSystem`(SubSystem)이 Loading 작업과 Thread를 관리합니다.
+
+| 클래스 | 역할 |
+|---|---|
+| `FPAssetLoader` | Manifest 읽기 · Parsing · 보관, PreLoad / Load / Levels 등록 (`RegisterPreLoadAssets` · `RegisterLoadAssets`) |
+| `FPAssetManager` | Asset 데이터 보관, **GPU Resource 생성 작업**(`FPAssetCreateJob`)의 목록 만들기 · 실행 (`CollectAssetCreateJobs` · `ExecuteAssetCreateJob` · `CreatePreLoadAssets`), FBX CPU 변환(`LoadFbxCPUData`, static) |
+| `FPAssetLoadingSystem` | Worker Thread · PendingTaskQueue · CompletedTaskQueue · Loading 상태 · 진행률 · 완료 판단 · 종료 |
+| `Renderer` | `LoadingScreenRenderPass()` : Quad2D + Material로 Loading Screen 출력 |
+| `ForestPearlEngine` | `PreLoad()` · `AssetLoadingLoop()` · Device 복구 연동 |
+
+```text
+PreInitialize : ... LoadEngineAssets / LoadAssets (Manifest 읽기만) -> PreLoad() (등록 + GPU 동기 생성)
+AssetLoadingLoop :
+  Main   : MessagePump -> (Device 소실이면 RecoverDevice) -> FPAssetLoadingSystem::Tick(프레임 Budget 안에서)
+             1) 완료된 FBX CPU 데이터 수신 -> AddMeshData(이동) -> MeshBuffer 생성 작업 추가
+             2) Manifest Asset 등록 (프레임당 MaxRegisterPerTick 개 · FrameBudgetMs) -> 새 StaticMesh 의 FBX Task 생성
+             3) 등록이 끝나면 GPU Resource 생성 작업 목록을 만들고 남은 시간만큼 실행
+           -> LoadingScreenRenderPass -> Present
+  Worker : FBX 읽기(ufbx) -> 삼각형화 -> Tangent -> 중복 정점 제거 -> BoundingBox -> CompletedTaskQueue
+완료 : BakeBRDFLUT -> Initialize(OpenLevel · BeginPlay) -> GameLoop
+```
+
+- **PreLoad** : `EngineAssets.json`의 `PreLoad`에 Loading Screen이 쓰는 Quad2D Mesh · `DefaultQuad2DVertexShader` · `DefaultUIImagePixelShader` · BackBufferDepthStencil · State · `LoadingWhite` 텍스처 · `DefaultLoadingScreenMaterial` / `DefaultLoadingBarMaterial`을 두었습니다. `GameAssets.json`의 `PreLoad`에는 프로젝트의 Loading Screen용 Texture · Material을 넣을 수 있습니다. PreLoad로 만든 Asset은 `CreatedAssetKeys`에 기록되어 일반 Load 과정에서 다시 만들지 않습니다.
+- **FBX는 파일 단위 Task** : 같은 FBX(Owner + 정규화한 경로)는 StaticMesh JSON이 여러 개여도 한 번만 읽고, 필요한 `NodeName`만 기록해 두었다가 결과가 오면 존재 여부를 확인합니다.
+- **Thread 경계** : Worker Thread는 CPU 데이터(`FPMeshData`, `ufbx_scene` 주소는 담지 않음)만 만들고, `FPAssetManager`의 공유 Map · `RenderingDevice` · `Renderer`에는 접근하지 않습니다. 등록과 GPU Resource 생성은 모두 Main Thread입니다. Queue 접근에만 Mutex를 쓰고 FBX 변환 중에는 풀어 둡니다. 완료 Queue의 개수 · 크기가 한도(`MaxCompletedCount` · `MaxCompletedMegabytes`)에 닿으면 Worker가 `condition_variable`로 대기합니다.
+- **완료 조건** : Manifest 등록 완료 · Pending / Running / Completed Queue 비어 있음 · FBX Task 모두 처리 · GPU 작업 모두 실행 · 오류 없음 · `StartLevel` 등록 확인. Pending Queue가 비었다는 이유만으로 완료로 보지 않습니다.
+- **오류 · 종료** : Worker의 예외는 `try/catch`로 잡아 결과(`FPFbxLoadResult::Error`)로 전달합니다. 창을 닫으면 `RequestCancel()` → ufbx `progress_cb`로 실행 중 FBX 읽기도 중단 → `Finalize()`가 모든 Worker를 `join()`합니다(정상 Loading 중 프레임마다 join하지 않음).
+- **Device 소실** : Loading 중에는 `RecoverDevice()`가 이미 만들어 둔 Asset(`CreatedAssetKeys`)만 다시 만들고, 아직 만들지 않은 Asset은 작업 Queue가 이어서 만듭니다. BRDF LUT는 Loading이 끝난 뒤에만 다시 굽습니다.
+- **`FPSystemTimer`** 는 `std::mutex`로 보호되어 Thread에서 호출해도 안전합니다 (Worker는 경과 시간만 계산해 결과로 넘기고 로그는 Main Thread가 남깁니다).
+- **`AllAssetDataCreate()`** 는 일반 초기화에서 더 이상 호출하지 않습니다. 동기 모드(`Async: false`)와 Device 소실 복구(Loading 완료 후)에서만 쓰입니다.
+
+**측정 (PROTO2 · Release x64 · VSync 끔 · FBX 6개 / StaticMesh 648개 / Texture 757개 / Sound 16개, 한 번씩 측정한 값이라 오차가 있음)**
+
+| 방식 | Asset Loading 전체 | Loading 중 화면 | FBX 읽기 (Worker 누적) | 첫 Loading Screen 출력 | 최대 Loading Frame |
+|---|--:|---|--:|--:|--:|
+| 동기 (`Async: false`) | 8.0초 | **멈춤** (Frame 0개) | — | — | — |
+| 비동기 Worker 1개 | 7.0초 | 갱신 | 6.6초 | 19.6ms | 162ms |
+| 비동기 Worker 2개 | 5.6초 | 갱신 | 7.0초 | 16.9ms | 159ms |
+| 비동기 Worker 4개 | 4.7초 | 갱신 | 7.9초 | 17.5ms | 165ms |
+
+- 동기 첫 실행(디스크 캐시 없음)은 24초였고 위 표는 캐시가 데워진 뒤 값입니다. 최대 Frame 160ms 안팎은 Texture · Sound 하나를 만드는 단일 GPU/FMOD 작업이 길어서이며, Asset 작업 사이에서만 시간을 검사하므로 이런 작업은 더 나눌 수 없으면 한도를 넘습니다.
+- **기존 동기 `LoadFbxData`는 같은 FBX를 반복해서 읽었습니다** : StaticMesh의 `NodeName`이 FBX 노드와 다르면(PROTO2 `turtleshipHD`의 532개) "이미 읽었는지"를 알 수 없어 StaticMesh마다 10MB FBX를 통째로 다시 읽었고, 이 경우 Loading이 5분 넘게 걸렸습니다. 지금은 동기 경로도 FBX 파일 단위로 한 번만 읽습니다 (위 동기 값은 이 수정 후).
+- Debug 빌드는 STL 검사 때문에 FBX 변환이 Release의 수십 배 느려 성능 비교에 쓸 수 없습니다.
+
+`GameProject.json`의 선택 항목 `Loading` (없으면 기본값) :
+
+| 키 | 기본 | 설명 |
+|---|:-:|---|
+| `Async` | `true` | `false`면 기존처럼 Loading Screen 없이 모두 등록하고 동기로 생성 (성능 비교용) |
+| `WorkerThreadCount` | `2` | FBX Worker Thread 개수. 코어 수 · FBX 크기 · 메모리를 보고 정하며 늘린다고 항상 빨라지지는 않음 (PROTO2 Release 측정은 아래 참고) |
+| `FrameBudgetMs` | `8` | Main Thread가 한 Tick에서 등록 · GPU 생성에 쓰는 최대 시간(ms). Asset 작업 사이에서 검사 |
+| `MaxRegisterPerTick` | `64` | 한 Tick에서 등록하는 Manifest 항목 최대 개수 |
+| `MaxCompletedCount` / `MaxCompletedMegabytes` | `8` / `256` | 완료 Queue에 쌓아둘 FBX 결과의 개수 · CPU 데이터 크기 한도 |
+| `StrictAssetCheck` | `false` | `true`면 FBX에 없는 Mesh Node · 중복 NodeName · 읽지 못한 FBX를 Loading 오류로 처리. 기본은 경고만 출력 (NodeName 접두어가 FBX와 맞지 않는 기존 데이터도 기존 동기 방식처럼 계속 실행됨) |
+| `LoadingMaterial` | (엔진 기본) | PreLoad에 등록한 Material 이름. Vertex Shader는 `DefaultQuad2DVertexShader`로 고정됨 |
+| `ShowProgressBar` | `true` | 진행률 Bar · 문구 표시 |
+| `BarColor` / `BarBackColor` / `BackgroundColor` | — | `[r, g, b, a]`. `BackgroundColor`는 엔진 기본 배경 Material의 Tint |
+
+```json
+{ "ProjectName": "PROTO2", "StartLevel": "Proto2", "GameSetting": { ... },
+  "Loading": { "WorkerThreadCount": 2, "FrameBudgetMs": 8, "LoadingMaterial": "LoadingScreen_Material" } }
+```
 
 #### 클래스 등록 규칙
 

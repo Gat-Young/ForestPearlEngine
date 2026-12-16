@@ -33,6 +33,7 @@ class KMGameMode : public GameMode
 	ResultRecord Record;				//결과 화면 기록 저장 (R → 번호 입력 → Enter)
 	bool bPaused = false;				//설정창 (Esc) : 게임 타이머 멈춤
 	bool bEscHeld = false;				//Esc 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
+	bool bRestartHeld = false;			//P 이전 프레임에 눌려 있었나 (설정창에서 처음부터 하기)
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
@@ -54,6 +55,7 @@ public:
 	bool CanFire() const;			//상태 표 bCanFire (로비 · 항해 · 전투만)
 	bool IsPaused() const { return bPaused; }
 	float GetPhaseDuration() const;	//지금 상태 Duration (상태 표). 0 = 시간으로 안 넘어감
+	void Restart();				//처음부터 하기 : 처음 켰을 때처럼 (로비 · 전투 1 · 배 · 카메라 처음 자리 · 포탄 · 불 정리), 일시정지 풂
 	void SetPaused(bool bPause);	//true = 게임 타이머 멈춤 (DeltaTime 0, TotalTime 고정)
 	const KMGameState& GetState() const { return State; }
 	const ResultRecord& GetRecord() const { return Record; }

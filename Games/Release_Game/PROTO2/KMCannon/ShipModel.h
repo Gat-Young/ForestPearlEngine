@@ -107,6 +107,7 @@ public:
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
+	void ClearDamage() { Burn.Clear(); Rock.Reset(); }	//맞은 불 · 흔들림 지움 (숨길 때 · 처음부터 하기)
 
 	const FPBuoyancyPoints* GetBuoyancyPoints() const;
 	const FPBuoyancyHull* GetBuoyancyHull() const;

@@ -181,6 +181,12 @@ void CannonBall::Kill(Ball& b)
 	b.Whoosh = -1;
 }
 
+void CannonBall::KillAll()
+{
+	for (Ball& b : Balls)
+		if (b.bLive) Kill(b);
+}
+
 void CannonBall::Tick()
 {
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();

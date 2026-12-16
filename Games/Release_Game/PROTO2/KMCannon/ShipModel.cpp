@@ -341,7 +341,7 @@ void ShipModel::Tick()
 void ShipModel::SetShown(bool bInShown)
 {
 	bShown = bInShown;
-	if (!bShown) { Burn.Clear(); Rock.Reset(); }	//숨기면 (전투 끝 · 다음 전투) 불 · 흔들림 정리
+	if (!bShown) ClearDamage();	//숨기면 (전투 끝 · 다음 전투) 불 · 흔들림 정리
 	if (!Variants.empty())
 		for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
 }

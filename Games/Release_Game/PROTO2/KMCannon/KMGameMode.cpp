@@ -1,6 +1,10 @@
 ﻿#include "KMGameMode.h"
 #include "EnemyShip.h"
 #include "ShipModel.h"
+#include "HitIndicator.h"
+#include "CannonFireEffectSystem.h"
+#include "ForestPearlEngine/FPEffectSystemManager.h"
+#include "ForestPearlEngine/FPGameInstance.h"
 #include "../Ship.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
@@ -163,6 +167,10 @@ void KMGameMode::Tick()
 	{
 		SetPaused(!bPaused);
 	}
+	//설정창에서 P : 처음부터 하기 (누른 순간 한 번만). P + 숫자 상태 키는 멈춘 동안 안 받으므로 안 겹침
+	bool bPrevRestart = bRestartHeld;
+	bRestartHeld = IsKeyHeld('P');
+	if (bPaused && bRestartHeld && !bPrevRestart) Restart();
 	if (bPaused) { __super::Tick(); return; }	//멈춘 동안 다른 처리 안 함
 
 	UpdateEnemySwitch();
@@ -268,6 +276,28 @@ bool KMGameMode::OnKey()
 float KMGameMode::GetPhaseDuration() const
 {
 	return PHASE[(int)State.Phase].Duration;
+}
+
+void KMGameMode::Restart()
+{
+	SetPaused(false);
+	State.BattleIndex = 0;			//전투 1 부터
+	Player->ResetToStart();			//배 · 카메라 처음 자리 (F9)
+	//레벨의 배 모델 전부 (내 배 · 적 · 전투에 안 나온 배) 붙은 불 · 흔들림 → 새 연기 안 나옴
+	std::vector<FPActor*> Models;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ShipModel", Models);
+	for (FPActor* a : Models) static_cast<ShipModel*>(a)->ClearDamage();
+
+	//멈춘 동안 공중에 있던 포탄 : 남기면 새 로비에서 내 배에 떨어져 맞은 수가 올라감
+	std::vector<FPActor*> Balls;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "CannonBall", Balls);
+	for (FPActor* a : Balls) static_cast<CannonBall*>(a)->KillAll();
+	FPEffectSystemManager* Effects = static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager());
+	Effects->GetOrCreate<HitIndicator>()->Reset();				//착탄 예고 원
+	Effects->GetOrCreate<CannonFireEffectSystem>()->Reset();	//이미 뿜은 연기 · 섬광 · 포구 빛 (불은 위에서 지웠지만 연기는 남아 있음)
+
+	SetPhase(EPhase::Lobby);		//기록 · 결과 초기화, 적 숨김 (적 불 · 흔들림도 정리), 로비 카메라로 이동
+	std::cout << "[GameMode] 처음부터 : 배 모델 " << Models.size() << " 척 불 정리" << std::endl;
 }
 
 void KMGameMode::SetPaused(bool bPause)

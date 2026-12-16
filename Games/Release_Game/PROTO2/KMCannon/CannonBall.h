@@ -63,6 +63,7 @@ public:
 	virtual void Tick() override;
 
 	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
+	void KillAll();	//날아가는 포탄 전부 끝 (처음부터 하기)
 	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
 	//맞은 자리 처리 : 포탄이 떨어질 때 · 화면 중심 히트스캔이 같이 씀. Dir = 날아온 방향
 	//HitShip 이 있으면 배 명중 (이펙트 · 불 · 점수 · 내 배면 흔들림), 없으면 Surface 착탄 (물이면 근처 배 흔들림)

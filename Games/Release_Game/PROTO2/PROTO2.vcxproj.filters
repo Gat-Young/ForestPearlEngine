@@ -72,6 +72,15 @@
     <ClInclude Include="KMCannon\EnemyShip.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\EnemyMove.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyFormationMove.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemySteerMove.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\Input_Camera.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -201,6 +210,12 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyShip.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemyFormationMove.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemySteerMove.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\Input_Camera.cpp">

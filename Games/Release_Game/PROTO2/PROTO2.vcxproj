@@ -39,6 +39,9 @@
     <ClInclude Include="KMCannon\ShipWakeEffectSystem.h" />
     <ClInclude Include="KMCannon\EnemyAI.h" />
     <ClInclude Include="KMCannon\EnemyShip.h" />
+    <ClInclude Include="KMCannon\EnemyMove.h" />
+    <ClInclude Include="KMCannon\EnemyFormationMove.h" />
+    <ClInclude Include="KMCannon\EnemySteerMove.h" />
     <ClInclude Include="KMCannon\Input_Camera.h" />
     <ClInclude Include="KMCannon\Input_KMCannon.h" />
     <ClInclude Include="KMCannon\KMGameMode.h" />
@@ -84,6 +87,8 @@
     <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp" />
     <ClCompile Include="KMCannon\EnemyAI.cpp" />
     <ClCompile Include="KMCannon\EnemyShip.cpp" />
+    <ClCompile Include="KMCannon\EnemyFormationMove.cpp" />
+    <ClCompile Include="KMCannon\EnemySteerMove.cpp" />
     <ClCompile Include="KMCannon\Input_Camera.cpp" />
     <ClCompile Include="KMCannon\Input_KMCannon.cpp" />
     <ClCompile Include="KMCannon\KMGameMode.cpp" />

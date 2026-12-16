@@ -1,9 +1,11 @@
-﻿#pragma once
+#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/FTransform.h"
 #include "ShipBuoyancy.h"
 #include "EnemyAI.h"
+#include "EnemyMove.h"
 #include <memory>
+#include <vector>
 
 class FPSceneComponent;
 class ShipModel;
@@ -15,8 +17,8 @@ class ShipModel;
 //  모델은 이름 "EnemyShip01_..." 으로 레벨에 놓으면 BeginPlay 에서 와서 붙음 (ShipModel::BeginPlay)
 //  → 모델이 Frigate 든 다른 배든, 찾을 때는 GetAllActorsOfClass(World, "EnemyShip")
 //
-//  EnemyShip : 어디 있나 · 보이나 · AI 켜졌나 · 등장 이동   ← 여기 (KMGameMode 가 지시)
-//    자리 = 플레이어 배 위치 + 레벨에서의 상대 위치 (매 프레임 따라감 → 항해 · 전투 중에도 진형 유지)
+//  EnemyShip : 보이나 · AI 켜졌나 · 레벨 자리 · 지금 이동 방식   ← 여기 (KMGameMode 가 지시)
+//  EnemyMove : 어떻게 움직이나 (EnemyFormationMove = 진형 고정 · EnemySteerMove = 조향). 오른Shift + / 로 교체
 //  EnemyAI   : 언제 · 누구를 쏠까
 //  ShipModel : 실제로 쏘기 (모델마다 다름)
 //
@@ -24,29 +26,45 @@ class EnemyShip : public FPActor
 {
 	FPSceneComponent* Root = nullptr;		//모델이 여기에 붙음
 	ShipModel* Model = nullptr;
-	ShipBuoyancy Buoyancy{this};
+	ShipBuoyancy Buoyancy{ this };
 	std::unique_ptr<EnemyAI> AI;
 	bool bAIActive = false;					//KMGameMode 가 전투 때만 켬
+	bool bShown = false;
 
 	FPActor* Leader = nullptr;				//따라가는 플레이어 배 (Ship)
-	FPVector3 Relative = { 0, 0, 0 };		//레벨에 놓인 자리 − 레벨의 플레이어 배 자리
-	// ponytail: 위치만 따라감 (배가 방향을 틀면 진형은 안 돎). 회전 생기면 Leader 회전으로 Relative 를 돌리기
-	float EntryTime = 0, EntryDuration = 0;	//EntryDuration > 0 = 등장 중
+	FPVector3 Slot = { 0, 0, 0 };			//레벨에 놓인 자리 − 레벨의 플레이어 배 자리 (플레이어 배 기준 : +z = 뱃머리 앞)
+	std::vector<EnemyShip*> Others;			//다른 적 (충돌 피하기)
+
+	std::unique_ptr<EnemyMove> Moves[(int)EEnemyMove::COUNT];
+	EEnemyMove MoveMode = EEnemyMove::Formation;	//처음 이동 방식
+
+	void InitSlot();
 
 public:
+	EnemyShip();
+	~EnemyShip();
 	virtual void Initialize() override;
 	virtual void BeginPlay() override;
 	virtual void Tick() override;
 
-	void SetModel(ShipModel* M) { Model = M; }
+	void SetModel(ShipModel* M);			//붙기 직전에 부름 : 이 몸통을 모델의 레벨 자리로 옮김 (모델은 몸통 가운데에 붙게)
 	ShipModel* GetModel() const { return Model; }
 
 	void SetShown(bool bShown);
+	bool IsShown() const { return bShown; }
 	void SetAIActive(bool bActive);
-	void BeginEntry(float Duration);		//제자리에서 ENTRY_FROM 만큼 떨어진 곳 → 제자리로 Duration 초 동안
-	void EndEntry();						//바로 제자리
+	void BeginEntry(float Duration);		//P+4 : 멀리서 나타나 자리로 (방식마다 다름)
+	void EndEntry(bool bSnap);				//등장 끝. bSnap = 바로 자리로 (안 보일 때)
 
-private:
-	void SetSailingLocation(const FPVector3& Position);
-	FPVector3 Spot() const;					//제자리 = 플레이어 위치 + Relative
+	//이동 방식
+	void SetMoveMode(EEnemyMove M);
+	EEnemyMove GetMoveMode() const { return MoveMode; }
+	EnemyMove& GetMove() { return *Moves[(int)MoveMode]; }
+
+	//이동 방식이 쓰는 것
+	FPActor* GetLeader() const { return Leader; }
+	float LeaderYaw() const;
+	const FPVector3& GetSlot() const { return Slot; }
+	const std::vector<EnemyShip*>& GetOthers() const { return Others; }
+	void SetSailingLocation(const FPVector3& Position);	//x · z 만 (높이는 부력)
 };

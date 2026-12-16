@@ -27,6 +27,7 @@ class KMGameMode : public GameMode
 	std::vector<std::vector<std::string>> Battles;	//전투마다 적 배 종류 id
 	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
 	bool bStarted = false;
+	bool bEnemyMoveKeyHeld = false;		//오른Shift + / 이전 프레임에 눌려 있었나
 	bool bEnemySwitchHeld = false;		//오른Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
 	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나

@@ -1,4 +1,4 @@
-﻿#include "KMGameMode.h"
+#include "KMGameMode.h"
 #include "EnemyShip.h"
 #include "ShipModel.h"
 #include "HitIndicator.h"
@@ -49,7 +49,7 @@ namespace
 		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 3.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
 		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false, true,  true,  true  },	//P+3 Sail          : 배 이동
 
-		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, false,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
+		{ 12.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, false,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
 		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
 		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true, true, true },	//P+6 Result        : 결과 화면, Enter → 로비로
@@ -156,7 +156,7 @@ void KMGameMode::SetPhase(EPhase P)
 		e->SetShown(d.bEnemyShown && bIn);
 		e->SetAIActive(d.bEnemyAI && bIn);
 		if (P == EPhase::SailToBattle) e->BeginEntry(d.Duration);
-		else e->EndEntry();
+		else e->EndEntry(!(d.bEnemyShown && bIn));	//보이는 중이면 순간이동 없이 조향으로 계속
 	}
 }
 
@@ -235,6 +235,16 @@ void KMGameMode::EndBattle(EResult R)
 void KMGameMode::UpdateEnemySwitch()
 {
 	// OnKey 는 대포 입력 때만 불려서 매 프레임 확인하려고 Tick 에서
+	// 오른Shift + / : 적 이동 방식 교체 (진형 고정 ↔ 조향). 누른 순간 한 번만
+	bool bPrevMove = bEnemyMoveKeyHeld;
+	bEnemyMoveKeyHeld = IsKeyHeld(VK_RSHIFT) && IsKeyHeld(VK_OEM_2);
+	if (bEnemyMoveKeyHeld && !bPrevMove && !Enemies.empty())
+	{
+		EEnemyMove Next = (EEnemyMove)(((int)Enemies[0]->GetMoveMode() + 1) % (int)EEnemyMove::COUNT);
+		for (EnemyShip* e : Enemies) e->SetMoveMode(Next);
+		std::cout << "[GameMode] enemy move : " << Enemies[0]->GetMove().Name() << std::endl;
+	}
+
 	// 오른Shift + . / , : 적 배 종류 다음 / 이전
 	int Dir = 0;
 	if (IsKeyHeld(VK_RSHIFT))

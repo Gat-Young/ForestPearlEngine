@@ -30,7 +30,7 @@ AimHud::~AimHud()
 void AimHud::Initialize()
 {
 	AimText = new FPTextComponent();
-	AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, _T(""));
+	AimText->SetTextData(&bShow, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, _T(""));
 
 	//크로스헤어 : 화면 가운데 고정. 켜고 끄기는 Tick (화면 중심 모드일 때만)
 	Canvas = new FPCanvasPanel();
@@ -69,7 +69,7 @@ void AimHud::Tick(FPWorld* World)
 		Crosshair->SetTintColor(bReady ? CROSSHAIR_READY : CROSSHAIR_OUT);
 		if (bReady) _stprintf_s(text, _T("조준 [화면]  Space → 바로 명중 %.0fm"), Dist);
 		else _stprintf_s(text, _T("조준 [화면]  Space → 각도 발사 (사거리 밖)"));
-		AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
+		AimText->SetTextData(&bShow, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
 		return;
 	}
 
@@ -90,7 +90,7 @@ void AimHud::Tick(FPWorld* World)
 		TCHAR text[128];
 		if (N < 0) _stprintf_s(text, _T("조준 [%s]%s %s %.0fm  Space → 베럴 준비 중"), PlayerAim::GetModeName(PlayerShip->Aim.GetMode()), PlayerShip->Aim.IsAiming() ? _T(" 조준중") : _T(""), Side, H.Length());
 		else       _stprintf_s(text, _T("조준 [%s]%s %s %.0fm  Space → %s 뱃전 %d문"), PlayerAim::GetModeName(PlayerShip->Aim.GetMode()), PlayerShip->Aim.IsAiming() ? _T(" 조준중") : _T(""), Side, H.Length(), TL.x < 0 ? _T("왼쪽") : _T("오른쪽"), N);
-		AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
+		AimText->SetTextData(&bShow, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
 		return;
 	}
 
@@ -100,5 +100,11 @@ void AimHud::Tick(FPWorld* World)
 
 	TCHAR text[128];
 	_stprintf_s(text, _T("조준 [%s] [%s %.0f°]  Space → %s"), PlayerAim::GetModeName(PlayerShip->Aim.GetMode()), Dir, Deg, Fire);
-	AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
+	AimText->SetTextData(&bShow, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
+}
+
+void AimHud::SetHidden(bool bHide)
+{
+	if (bHide) Canvas->UnregisterAsRootCanvas();
+	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (UI::Tick)
 }

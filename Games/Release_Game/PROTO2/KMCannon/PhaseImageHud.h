@@ -20,6 +20,7 @@ public:
 	~PhaseImageHud();
 	void Initialize();
 	void Tick(FPWorld* World);
+	void SetHidden(bool bHide);	//UI 전체 끄기 : Canvas 등록 해제 (안 그림)
 	void FadeOut(const std::string& Name, float Seconds);	//이름 = 텍스처 이름. Seconds 동안 서서히 사라진 뒤 숨김 (일시정지 중엔 멈춤)
 
 private:

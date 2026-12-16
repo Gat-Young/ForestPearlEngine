@@ -93,8 +93,25 @@ void UI::Tick()
 	ShowInfo();
 	CalFPS(1, 1);
 	Hud.Tick(GetWorld());
+	Hud.SetShow(bShow);	//F1 → 카메라 줄 · 상태 줄
+	Aim.SetShow(bShow);	//F1 → 조준 줄
 	Aim.Tick(GetWorld());
 	PhaseImages.Tick(GetWorld());
+
+	//오른Shift + I : 상태와 관계없이 UI 전체 (글자 · 이미지 · 크로스헤어) 끄기 · 켜기
+	bool bPrev = bHideAllHeld;
+	bHideAllHeld = (GetAsyncKeyState(VK_RSHIFT) & 0x8000) && (GetAsyncKeyState('I') & 0x8000);
+	if (bHideAllHeld && !bPrev)
+	{
+		bAllHidden = !bAllHidden;
+		if (bAllHidden) bShowBeforeHide = bShow;
+		bShow = bAllHidden ? false : bShowBeforeHide;
+		AlwaysOn = !bAllHidden;
+		Hud.SetHidden(bAllHidden);
+		Aim.SetHidden(bAllHidden);			//크로스헤어 먼저 → 이미지 UI 가 위 (처음 등록 순서 그대로)
+		PhaseImages.SetHidden(bAllHidden);
+		std::cout << "[UI] 전체 " << (bAllHidden ? "끔" : "켬") << std::endl;
+	}
 }
 
 void UI::CalFPS(int x, int y)
@@ -115,7 +132,7 @@ void UI::CalFPS(int x, int y)
 
 	TCHAR text[64];
 	_stprintf_s(text, _T("FPS=%.1f/%d"), fps, time);
-	FPSText->SetTextData(&AlwaysOn, x, y, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
+	FPSText->SetTextData(&bShow, x, y, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
 }
 
 void UI::SystemInfo(int x, int y, FPVector4 col)
@@ -210,6 +227,7 @@ void UI::SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_s
 
 void UI::SetActiveViewHelp(FInputValue Value)
 {
+	if (bAllHidden) return;	//UI 전체 꺼진 동안은 도움말도 안 켬
 	std::cout << "F1 : ";
 	bShow = !(bShow);
 	std::cout << bShow << "\n";

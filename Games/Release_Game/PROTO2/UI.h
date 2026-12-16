@@ -16,8 +16,11 @@ private:
 	std::vector<FPTextComponent*> TextComponets;
 	FPInputMappingContext* IMC;
 	FPInputAction* IA = nullptr;
-	bool bShow = true;
-	bool AlwaysOn = true;
+	bool bShow = false;
+	bool AlwaysOn = false;
+	bool bHideAllHeld = false;	//오른Shift + I 눌린 상태 (누른 순간만 UI 전체 끄기 · 켜기)
+	bool bAllHidden = false;	//UI 전체 꺼짐
+	bool bShowBeforeHide = true;	//끄기 전 bShow (F1 도움말) → 켤 때 되돌림
 	unsigned int time = 0;
 
 	//UI 요소들

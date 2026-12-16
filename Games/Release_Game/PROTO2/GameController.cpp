@@ -106,7 +106,7 @@ void GameController::BeginPlay()
 	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
 	ControllPawnSize = static_cast<int>(ControllPawn.size());
 
-	// 시작 상태 : 현재 쓰이던 BumpWater(AWater)를 보여주고, 새로 추가된 Ocean(AOcean)은 숨김 (F11로 토글)
+	// 시작 상태 : Ocean(AOcean)을 보여주고, BumpWater(AWater)는 숨김 (F11로 토글)
 	std::vector<FPActor*> WaterActors;
 	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AWater", WaterActors);
 	for (FPActor* Actor : WaterActors)

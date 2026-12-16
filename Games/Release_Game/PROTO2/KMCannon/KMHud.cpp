@@ -19,8 +19,8 @@ namespace
 
 void KMHud::Initialize()
 {
-	CameraInfoText = MakeText(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f });
-	PhaseText = MakeText(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f });
+	CameraInfoText = MakeText(&bShow, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f });
+	PhaseText = MakeText(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f });
 	ResultTitle = MakeText(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
 	ResultScore = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
 	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
@@ -54,9 +54,9 @@ void KMHud::ShowGameState(FPWorld* World)
 	if (Mode->IsPaused())          _stprintf_s(text, _T("[Esc 설정]"));
 	else if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
 	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
-	PhaseText->SetTextData(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
+	PhaseText->SetTextData(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
 
-	bResultShow = (S.Phase == EPhase::Result);
+	bResultShow = (S.Phase == EPhase::Result) && !bHidden;
 	bRankingShow = false;
 	if (!bResultShow)
 	{
@@ -81,7 +81,7 @@ void KMHud::ShowGameState(FPWorld* World)
 	ResultMessage->SetTextData(&bResultShow, x, y + 90, { 1.0f, 1.0f, 0.6f, 1.0f }, R.GetNotice());
 
 	//랭킹 (L) : 결과 아래에 1위부터. ponytail: 글자 줄, 이미지 UI 로 바꿀 때 R.GetRanking() 만 그리면 됨
-	bRankingShow = R.IsRankingOpen();
+	bRankingShow = R.IsRankingOpen() && !bHidden;
 	if (!bRankingShow) return;
 	RankingTitle->SetTextData(&bRankingShow, x, y + 120, { 1.0f, 0.9f, 0.3f, 1.0f }, _T("[랭킹]  (L · Esc 닫기)"));
 	const std::vector<std::wstring>& Lines = R.GetRanking();
@@ -110,5 +110,5 @@ void KMHud::ShowCameraInfo(FPWorld* World)
 		Cam.Rotation.x, Cam.Rotation.y, Cam.Rotation.z,
 		TurnYaw, TurnPitch,
 		ArmRot.x, ArmRot.y, ArmRot.z);
-	CameraInfoText->SetTextData(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
+	CameraInfoText->SetTextData(&bShow, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
 }

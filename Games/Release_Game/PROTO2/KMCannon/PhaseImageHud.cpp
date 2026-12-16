@@ -207,3 +207,9 @@ void PhaseImageHud::Tick(FPWorld* World)
 	//상태가 바뀐 순간 연출 (일시정지 켜고 끌 때는 아님)
 	if (bPhaseChanged && Phase == (int)EPhase::LobbyToSail) FadeOut("P1_1_Title_dds", Mode->GetPhaseDuration());	//P2 동안 P1 타이틀 사라짐
 }
+
+void PhaseImageHud::SetHidden(bool bHide)
+{
+	if (bHide) Canvas->UnregisterAsRootCanvas();
+	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (UI::Tick)
+}

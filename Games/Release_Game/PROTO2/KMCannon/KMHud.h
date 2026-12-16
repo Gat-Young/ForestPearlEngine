@@ -12,12 +12,15 @@ class KMHud
 public:
 	void Initialize();
 	void Tick(FPWorld* World);
-
+	void SetHidden(bool bHide) { bHidden = bHide; AlwaysOn = !bHide; }	//UI 전체 끄기 (결과 · 랭킹 글자는 Tick 에서)
+	void SetShow(bool bOn) { bShow = bOn; }	//F1 도움말 켜짐 (UI 가 매 프레임 넘겨줌)
 private:
+	bool bHidden = false;
 	void ShowCameraInfo(FPWorld* World);	//카메라 조정값 (Camera.json 에 옮겨 적는 값)
 	void ShowGameState(FPWorld* World);		//상태 줄 + 결과 화면
 
 	bool AlwaysOn = true;
+	bool bShow = true;
 	bool bResultShow = false;			//결과 상태일 때만
 	FPTextComponent* CameraInfoText = nullptr;	//스프링암 길이 + 회전 중심 위치
 	FPTextComponent* PhaseText = nullptr;		//상태 + 전투 남은 시간

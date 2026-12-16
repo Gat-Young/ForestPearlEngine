@@ -25,7 +25,7 @@ class GameController : public FPAController
 		void ToggleBloom(FInputValue Value);
 
 		// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글. true면 Ocean을 보여줌
-		bool bShowOcean = false;
+		bool bShowOcean = true;	//시작 = Ocean
 		EOceanWaveMode WaveMode = EOceanWaveMode::Rough;
 
 		// F10 : Ocean을 평평하게(Bump/Wave Off) 토글

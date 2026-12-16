@@ -8,7 +8,7 @@ class FPStaticMeshComponent;
 class FPSceneComponent;
 class FPMaterialInterface;
 
-//발사 모드 : Tab 으로 순환 (기획 : xRef/xRefDesign/PROTO2_포발사_기획.md)
+//발사 모드: 기본값은 혼합, Tab 을 누르는 동안은 화면 중심 조준
 enum class EFireMode
 {
 	Mixed,		//혼합 (처음 모드) : Space = 보는 쪽 포를 뱃머리부터 하나씩 (순차, SequenceFire), 왼Shift 누른 채 Space = 타겟 구슬로
@@ -56,8 +56,8 @@ private:
 	FPVector3 Offsets[TARGET_COUNT];	//배 피벗 → 타겟 (월드 축, 수평). 놓았던 위치를 기억 = "이전 위치"
 	int Active = 0;						//지금 고른 타겟 (조준 중엔 고정, 아니면 카메라 쪽)
 
-	EFireMode Mode = EFireMode::Mixed;	//Tab 으로 고른 모드 (처음 = 혼합)
-	bool bCycleHeld = false;			//이전 프레임에 Tab 이 눌려 있었나 (누른 순간 한 번만 바꾸기)
+	EFireMode Mode = EFireMode::Mixed;	//기본 발포 모드. Tab 을 누르는 동안은 화면 중심 조준
+	bool bCycleHeld = false;			//발사 모드 순환 키를 할당했을 때 누른 순간을 구분
 	bool bAiming = false;
 	bool bSnapHeld = false;				//이전 프레임에 왼Shift + F 가 눌려 있었나 (누른 순간 한 번만 적 뱃머리로)
 };

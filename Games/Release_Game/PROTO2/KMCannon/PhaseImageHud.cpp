@@ -141,8 +141,8 @@ void PhaseImageHud::LoadLayout()
 
 void PhaseImageHud::ApplyLayout(float ScreenW, float ScreenH)
 {
-	//1920×1080 기준 비율 (가로 · 세로 중 작은 쪽 = 비율 유지, 안 잘림)
-	float Scale = (std::min)(ScreenW / 1920.0f, ScreenH / 1080.0f);
+	//2560×1440 기준 비율 (가로 · 세로 중 작은 쪽 = 비율 유지, 안 잘림)
+	float Scale = (std::min)(ScreenW / 2560.0f, ScreenH / 1440.0f);
 	Canvas->SetCanvasSize({ ScreenW, ScreenH });
 	for (Entry& E : Entries)
 	{

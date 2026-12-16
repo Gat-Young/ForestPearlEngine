@@ -20,7 +20,7 @@
 
 namespace
 {
-	const float BATTLE_TIME = 120.0f;		//전투 시간 (초) : 끝나면 무승부
+	const float BATTLE_TIME = 60.0f;		//전투 시간 (초) : 끝나면 무승부
 	const int SCORE_HIT = 100;
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
 

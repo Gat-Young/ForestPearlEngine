@@ -16,7 +16,7 @@ class EnemyShip;
 //  - 레벨 JSON "gamemode": "KMGameMode"
 //  - World 가 GameMode 를 액터보다 먼저 BeginPlay 함 → 첫 Tick 에서 Start
 //  - P + 1 ~ 7 = 그 상태로 강제 SET (초기값으로). Enter = 로비 → 시작, 결과 → 로비로
-//  - 왼Shift + , . = 적 배 종류 이전 · 다음 (테스트용, 상태 상관없이 적 전부)
+//  - 오른Shift + , . = 적 배 종류 이전 · 다음 (테스트용, 상태 상관없이 적 전부)
 //  - 전투마다 적 배 종류 · 수 = Assets/Model/KM/Battles.json (적 등장 = SailToBattle 때 입힘). P+8 = 다음 전투
 //
 class KMGameMode : public GameMode
@@ -27,7 +27,7 @@ class KMGameMode : public GameMode
 	std::vector<std::vector<std::string>> Battles;	//전투마다 적 배 종류 id
 	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
 	bool bStarted = false;
-	bool bEnemySwitchHeld = false;		//왼Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
+	bool bEnemySwitchHeld = false;		//오른Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
 	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
 	ResultRecord Record;				//결과 화면 기록 저장 (R → 번호 입력 → Enter)
@@ -42,7 +42,7 @@ class KMGameMode : public GameMode
 	void Start();
 	void EndBattle(EResult R);
 	void UpdateScore();
-	void UpdateEnemySwitch();			//왼Shift + , . : 적 배 종류 바꾸기
+	void UpdateEnemySwitch();			//오른Shift + , . : 적 배 종류 바꾸기
 	void LoadBattles();					//Battles.json → Battles
 	void ApplyBattle();					//State.BattleIndex 전투의 적 종류 · 수 입힘
 

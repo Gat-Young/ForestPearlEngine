@@ -291,9 +291,9 @@ void Ship::Tick()
 
 void Ship::UpdateShipSwitch()
 {
-	// ← → 는 카메라 입력(Pressed)이라 매 프레임 들어옴 → 여기서 "막 눌린 순간" 만 잡음
+	// 오른Shift + ← → : ← → 는 카메라 입력(Pressed)이라 매 프레임 들어옴 → 여기서 "막 눌린 순간" 만 잡음
 	int Dir = 0;
-	if (IsLShiftDown())
+	if (IsKeyHeld(VK_RSHIFT))
 	{
 		if (IsKeyHeld(VK_RIGHT)) Dir = +1;
 		else if (IsKeyHeld(VK_LEFT)) Dir = -1;
@@ -383,7 +383,13 @@ void Ship::Move(FInputValue Value)
 
 void Ship::CameraMove(FInputValue value)
 {
-	// 왼Shift 누른 채 ↑↓ : 카메라를 돌리지 않고 스프링암 길이만 조절 (← → 는 배 바꾸기 = UpdateShipSwitch, 여기선 무시)
+	// 오른Shift + 화살표 : 배 바꾸기 (UpdateShipSwitch) 용 → 카메라 안 돌림
+	if (IsKeyHeld(VK_RSHIFT))
+	{
+		return;
+	}
+
+	// 왼Shift 누른 채 ↑↓ : 카메라를 돌리지 않고 스프링암 길이만 조절 (← → 는 무시)
 	if (IsLShiftDown())
 	{
 		// ↑ = Value.Y +1 → 짧아짐 / ↓ = -1 → 길어짐

@@ -91,7 +91,7 @@ void KMGameMode::LoadBattles()
 
 void KMGameMode::ApplyBattle()
 {
-	if (Battles.empty()) return;	//파일 없음 = 레벨 · 왼Shift + , . 로 바꾼 그대로
+	if (Battles.empty()) return;	//파일 없음 = 레벨 · 오른Shift + , . 로 바꾼 그대로
 	const std::vector<std::string>& Ids = Battles[State.BattleIndex];
 	EnemyCount = (std::min)((int)Ids.size(), (int)Enemies.size());
 	for (int i = 0; i < EnemyCount; i++)
@@ -235,8 +235,9 @@ void KMGameMode::EndBattle(EResult R)
 void KMGameMode::UpdateEnemySwitch()
 {
 	// OnKey 는 대포 입력 때만 불려서 매 프레임 확인하려고 Tick 에서
+	// 오른Shift + . / , : 적 배 종류 다음 / 이전
 	int Dir = 0;
-	if (IsKeyHeld(VK_LSHIFT))
+	if (IsKeyHeld(VK_RSHIFT))
 	{
 		if (IsKeyHeld(VK_OEM_PERIOD)) Dir = +1;		// .
 		else if (IsKeyHeld(VK_OEM_COMMA)) Dir = -1;	// ,

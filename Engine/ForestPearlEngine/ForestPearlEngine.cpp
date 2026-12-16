@@ -39,6 +39,15 @@ bool ForestPearlEngine::PreInitialize()
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RegistProjectName() : ", profileID2);
 
+    //GameProject.json 로딩 오류 확인 : GameSetting 이 없으면 아래 ProjectSetting() 이 진행될 수 없음
+    FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+    if (AssetLoader->HasLoadError())
+    {
+        std::cout << "[ForestPearlEngine] GameProject.json 로딩 오류로 초기화를 중단합니다." << "\n";
+        system("pause");
+        return false;
+    }
+
     unsigned int profileID3 = FPSystemTimer::Get().StartProfileTimer();
 
     FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
@@ -109,23 +118,9 @@ bool ForestPearlEngine::PreInitialize()
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadEngineAssets() : ", profileID8);
 
     //Manifest 로딩 오류 확인 : 필수 Asset 등록에 실패했으면 일부만 등록된 상태로 게임을 진행하지 않음
-    FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
     if (AssetLoader->HasLoadError())
     {
         std::cout << "[ForestPearlEngine] EngineAssets.json 로딩 오류로 초기화를 중단합니다." << "\n";
-        system("pause");
-        return false;
-    }
-
-    unsigned int profileID9 = FPSystemTimer::Get().StartProfileTimer();
-
-    LoadLevel();
-
-    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadLevel() : ", profileID9);
-
-    if (AssetLoader->HasLoadError())
-    {
-        std::cout << "[ForestPearlEngine] GameLevels.json 로딩 오류로 초기화를 중단합니다." << "\n";
         system("pause");
         return false;
     }
@@ -149,11 +144,11 @@ bool ForestPearlEngine::PreInitialize()
         return false;
     }
 
-    //시작 Level 이 GameLevels.json 에 등록되어 있어야 함
+    //시작 Level (GameProject.json 의 StartLevel) 이 GameAssets.json 의 Levels 에 등록되어 있어야 함
     FPAssetManager* LevelCheckManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-    if (!LevelCheckManager->HasLevelData(ReturnStartLevel()))
+    if (!LevelCheckManager->HasLevelData(LevelCheckManager->GetStartLevelName()))
     {
-        std::cout << "[ForestPearlEngine] 시작 Level 이 등록되어 있지 않습니다 : " << ReturnStartLevel() << " (GameLevels.json 확인)" << "\n";
+        std::cout << "[ForestPearlEngine] 시작 Level 이 등록되어 있지 않습니다 : " << LevelCheckManager->GetStartLevelName() << " (GameProject.json 의 StartLevel · GameAssets.json 의 Levels 확인)" << "\n";
         system("pause");
         return false;
     }
@@ -220,7 +215,9 @@ bool ForestPearlEngine::RecoverDevice()
 //BaseWorld 생성 및 Begin Play 수행
 bool ForestPearlEngine::Initialize()
 {
-    FPGameInstance::Get().OpenLevel(ReturnStartLevel());
+    //시작 Level 은 GameProject.json 의 StartLevel (등록 여부는 PreInitialize 에서 이미 확인)
+    FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+    FPGameInstance::Get().OpenLevel(AssetManager->GetStartLevelName());
     FPGameInstance::Get().Initialize();
     FPGameInstance::Get().BeginPlay();
     return true;

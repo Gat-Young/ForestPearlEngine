@@ -1,6 +1,8 @@
 {
+  "ProjectName": "DEMO_WATER_SHIP",
+  "StartLevel": "DemoWaterShip",
   "GameSetting": {
-    "GameName": "TEST_PBR",
+    "GameName": "DEMO_WATER_SHIP",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

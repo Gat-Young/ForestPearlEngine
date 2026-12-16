@@ -73,7 +73,7 @@
 | 🖥️ | **RenderTarget 합성 (Quad2D) · Built-In 에셋** | `MeshRenderPass` · `GizmoRenderPass`가 백버퍼 대신 **Built-In RenderTarget**(`MeshRenderPass-RT-BuiltIn`, 크기 = GameSetting 해상도 × Scale)에 Letterbox 뷰포트로 그리고 MSAA Resolve 후, `Quad2DRenderPass`가 `Quad2D_Mesh` + `DefaultQuad2D` 셰이더로 전체 화면에 출력. 이를 위해 `Assets/BuiltIn/`(StaticMesh · Shader · RenderTarget · DepthStencil)과 `LoadBuiltIn*` 로더가 추가되고, **`FPViewPortClient`(뷰포트 · 3분할)와 카메라의 RenderTarget 지정 기능은 제거** |
 | 🖼️ | **Texture** | `LoadTexture`(JSON → WIC / DDS, **Mipmap 자동 생성**) → Material **텍스처 슬롯**(PS `t#`) + 필터(Point/Bi-Linear/Tri-Linear/Anisotropic) × 주소모드 **SamplerState JSON 에셋** 38종([SamplerState JSON 에셋](#samplerstate-json-에셋) — 이름은 예전 36개 열거형 이름 그대로 + 그림자용 비교 샘플러 1개 + SphereMap용 1개). 기본 PS가 정점 색 × 텍스처를 출력. `Tool/DXTexViewer`로 DDS 변환. 슬롯마다 `FPTextureType`(`Texture2D` / `Texture2DArray` / `RenderTargetTexture2D` / `DepthStencilTexture2D` / `StencilTexture2D` / `CubeMap`)을 함께 지정. 큐브맵은 Texture JSON에 `"CubeMap": true`(DDS)를 적어 로드 |
 | 🗂️ | **Texture2DArray** *(실험적)* | `LoadTexture2DArray`가 JSON(`Width/Height/ArraySize/SourceTextures[]`)을 읽어 이미 로드된 Texture2D들을 **`RenderingDevice::CheckTextureArrayData`로 포맷·해상도 검증 후 `CreateTextureArray2D`로 한 장의 `Texture2DArray` SRV로 합침**. `MeshRenderPass`는 Material 텍스처 슬롯의 `FPTextureType`에 따라 `GetTextureData`(Texture2D) 또는 `GetTextureArrayData`(Texture2DArray)에서 바인딩할 SRV를 고름. 아직 어떤 게임의 `LoadAssets()`에서도 호출되지 않는 템플릿 단계 |
-| ⚙️ | **GameSetting** | `Assets/GameSetting/GameSetting.json` → `FPAssetLoader::LoadGameSetting`이 읽어 `FPGameSettingData`로 저장 → `FPGameProjectSetting::ProjectSetting()`이 창 크기 · MSAA · AF · 전체화면 값을 반영, `RenderingDevice::SetMSAA/SetAF`로 렌더러에 전달 |
+| ⚙️ | **GameSetting** | `Assets/GameProject.json`의 `GameSetting` 항목 → `FPAssetLoader::LoadGameProject`가 읽어 `FPGameSettingData`로 저장 → `FPGameProjectSetting::ProjectSetting()`이 창 크기 · MSAA · AF · 전체화면 값을 반영, `RenderingDevice::SetMSAA/SetAF`로 렌더러에 전달 |
 | 🎭 | **데이터 기반 Material (Shader Reflection)** | Material JSON(`LoadMaterial`)이 셰이더의 **cbuffer 변수 · 텍스처 · 샘플러를 이름으로** 지정. `MakeMaterial`이 컴파일된 셰이더를 `D3DReflect`로 읽어 오프셋 · 슬롯(`b#` / `t#` / `s#`)을 자동 계산하고, 런타임에는 `SetParameter` / `SetNamedTexture` / `SetNamedSampler`로 이름을 통해 값을 바꿈. 재질 1개당 **기본 Material** + 메시마다 **Material Instance** 두 단계로 저장 (없으면 `DefaultPBRMaterial` 사용). 계절 전환 예제(`Terrain`/`Tree`/`Windmill`/`ABox`, [F8](#계절-전환-season)) |
 | 🔍 | **Shader Reflection** | `RenderingDevice::ReflectionShader`가 VS · PS 바이트코드에서 JSON에 적힌 cbuffer의 변수 레이아웃(`float`~`float4`, 배열, `구조체.멤버`)과 PS의 `Texture2D` / `Texture2DArray` · `SamplerState` 바인딩을 수집해 `FPShaderReflectionData`로 보관. Mesh Pass는 이 정보로 **셰이더 레지스터 번호 그대로** 상수 버퍼 · 텍스처 · 샘플러를 바인딩 |
 | 🪟 | **Two Sided Material** | Material JSON의 `"TwoSided"`(기본 `false`)로 메시별 양면 렌더링 지정. `MeshRenderPass`가 **메시마다** Rasterizer State의 Cull을 `!TwoSided`로 결정하고, 기본 PS는 `SV_IsFrontFace`를 입력으로 받음. Normal Line은 뒷면 노멀(주황)도 함께 표시 |
@@ -139,8 +139,7 @@ ForestPearlEngine/
 │   ├── Readme.txt
 │   ├── ForestPearlEngineGameBase_TriWorld_Ver2.0.zip   # 새 게임 프로젝트용 템플릿 (이전 `TriWorldTemplate_Ver1.0.zip`이 교체됨)
 │   ├── GameAssets.json               # 새 게임의 Asset Manifest 샘플 (게임 `Assets/GameAssets.json`으로 복사)
-│   ├── GameLevels.json               # 새 게임의 Level Manifest 샘플 (게임 `Assets/GameLevels.json`으로 복사)
-│   ├── GameSetting.json              # 새 게임의 GameSetting 샘플 (게임 `Assets/GameSetting/GameSetting.json`으로 복사)
+│   ├── GameProject.json              # 새 게임의 GameProject 샘플 — ProjectName · StartLevel · GameSetting (게임 `Assets/GameProject.json`으로 복사)
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
@@ -544,7 +543,7 @@ void Runner::Run()
 ```
 
 > [!NOTE]
-> 실제 `Runner.cpp`는 `PreInitialize()` 호출 구간을 `FPSystemTimer::StartProfileTimer()` / `EndProfileTimer("[Runner] 엔진 PreInitializer Time : ", ProfileID)`로 감싸 걸린 시간(ms)을 `std::cout`에 출력합니다. `PreInitialize()` 내부도 `FPGameInstance::Get()` · `RegistProjectName()` · `ProjectSetting()` · `CreateFPEWindow` · `RegisterFPRawInputDevices` · `RenderDevice` 생성 · `Render` 생성 · `LoadEngineAssets()` · `LoadLevel()` · `LoadClassRegist()` · `LoadAssets()` · `AllAssetDataCreate()` 각 단계를 `"[ForestPearlEngine] 단계 : "` 꼴로 개별 프로파일링합니다. `AllAssetDataCreate()`도 Mesh Buffer · Vertex/Pixel Shader · RenderTarget · DepthStencil · Texture · (Texture Array) · BlendState · RasterizerState · SamplerState · FBX Load(`LoadFbxData` 호출마다 1개씩 추가) 등 자산 종류별로 `"[FPAssetManager] 단계 : "`로 나눠 찍습니다 — 모두 부팅 과정을 프로파일링하기 위한 로그이며 엔진의 부팅 순서나 동작에는 영향을 주지 않습니다 ([`FPSystemTimer`](#엔진-구성-요소-전체-목록)).
+> 실제 `Runner.cpp`는 `PreInitialize()` 호출 구간을 `FPSystemTimer::StartProfileTimer()` / `EndProfileTimer("[Runner] 엔진 PreInitializer Time : ", ProfileID)`로 감싸 걸린 시간(ms)을 `std::cout`에 출력합니다. `PreInitialize()` 내부도 `FPGameInstance::Get()` · `RegistProjectName()` · `ProjectSetting()` · `CreateFPEWindow` · `RegisterFPRawInputDevices` · `RenderDevice` 생성 · `Render` 생성 · `RegistProjectName()` · `LoadEngineAssets()` · `LoadClassRegist()` · `LoadAssets()` · `AllAssetDataCreate()` 각 단계를 `"[ForestPearlEngine] 단계 : "` 꼴로 개별 프로파일링합니다. `AllAssetDataCreate()`도 Mesh Buffer · Vertex/Pixel Shader · RenderTarget · DepthStencil · Texture · (Texture Array) · BlendState · RasterizerState · SamplerState · FBX Load(`LoadFbxData` 호출마다 1개씩 추가) 등 자산 종류별로 `"[FPAssetManager] 단계 : "`로 나눠 찍습니다 — 모두 부팅 과정을 프로파일링하기 위한 로그이며 엔진의 부팅 순서나 동작에는 영향을 주지 않습니다 ([`FPSystemTimer`](#엔진-구성-요소-전체-목록)).
 
 ### 부팅 순서
 
@@ -559,19 +558,17 @@ sequenceDiagram
     Run->>Eng: PreInitialize()
     Eng->>GI: Get() - SubSystem 23개 생성
     Eng->>GI: FPAudioSystem::Initialize() - FMOD 초기화 (에셋 생성보다 먼저)
-    Eng->>Game: RegistProjectName()
+    Eng->>Game: RegistProjectName() - Project 이름 하드코딩(FPPathManager) + GameProject.json 로드 (GameSetting · StartLevel)
     Note over Eng: CreateFPEWindow()<br/>Raw Input 등록
     Eng->>Ren: InitializeRenderer(hwnd)
     Note over Eng: LoadEngineAssets() - Default Shader / Texture / Material(SkyBox · PBR · Ocean 포함) / DepthStencilState / BlendState / RasterizerState / SamplerState(38종) / Built-In(Quad2D · RenderTarget · BackBufferDepthStencil)
-    Eng->>Game: LoadLevel()
     Eng->>Game: LoadClassRegist()
     Eng->>Game: LoadAssets()
     Note over Eng: AssetManager->AllAssetDataCreate()<br/>Texture·FBX·Mesh Buffer·Shader를 GPU 리소스로 일괄 생성
     Eng->>Ren: BakeBRDFLUT() - IBL용 BRDF LUT를 한 번만 구움
 
     Run->>Eng: Initialize()
-    Eng->>Game: ReturnStartLevel()
-    Eng->>GI: OpenLevel(이름) - GameMode / Actor 생성
+    Eng->>GI: OpenLevel(StartLevel) - GameProject.json 의 StartLevel - GameMode / Actor 생성
     Eng->>GI: Initialize() - GameMode, Actor 순
     Eng->>GI: BeginPlay() - GameMode, Actor 순
 
@@ -581,8 +578,8 @@ sequenceDiagram
 
 | 단계 | 함수 | 내용 |
 |:-:|---|---|
-| 1 | `PreInitialize()` | GameInstance 생성 → `RegistProjectName()`(`LoadGameSetting("GameSetting.json")`) → `GameProjectSetting->ProjectSetting()`(창 크기/MSAA/AF/전체화면 반영) → 윈도우 생성 → Raw Input 등록 → `RenderDevice->SetMSAA/SetAF()` → Renderer 초기화(스왑체인·깊이버퍼가 이 MSAA 값으로 생성) → 엔진 에셋 로드(`BlendState` JSON 포함 — Blend State 객체는 `AllAssetDataCreate()`가 만듦) → `LoadLevel()` → `LoadClassRegist()` → `LoadAssets()` → `AssetManager->AllAssetDataCreate()` → `Render->BakeBRDFLUT()`([IBL](#ibl-image-based-lighting)) |
-| 2 | `Initialize()` | `OpenLevel(ReturnStartLevel())` → `World::Initialize()` → `World::BeginPlay()` |
+| 1 | `PreInitialize()` | GameInstance 생성 → `RegistProjectName()`(`FPPathManager::Initialize("<이름>")` + `LoadGameProject("GameProject.json")` — GameSetting · StartLevel) → `GameProjectSetting->ProjectSetting()`(창 크기/MSAA/AF/전체화면 반영) → 윈도우 생성 → Raw Input 등록 → `RenderDevice->SetMSAA/SetAF()` → Renderer 초기화(스왑체인·깊이버퍼가 이 MSAA 값으로 생성) → 엔진 에셋 로드(`BlendState` JSON 포함 — Blend State 객체는 `AllAssetDataCreate()`가 만듦) → `LoadClassRegist()` → `LoadAssets()` → `AssetManager->AllAssetDataCreate()` → `Render->BakeBRDFLUT()`([IBL](#ibl-image-based-lighting)) |
+| 2 | `Initialize()` | `OpenLevel(FPAssetManager::GetStartLevelName())`(`GameProject.json`의 `StartLevel`) → `World::Initialize()` → `World::BeginPlay()` |
 | 3 | `GameLoop()` | 아래 프레임 루프 |
 | 4 | `Finalize()` | `World::Finalize()`(Actor 삭제) → `Renderer::Finalize()` |
 
@@ -3619,7 +3616,7 @@ Debug 경로는 작업 디렉터리(`Runners/Runner`) 기준 상대 경로이고
 
 ```text
 Assets/
-├── GameSetting/   GameSetting.json       창 크기 · MSAA · AF · 전체화면 (게임 에셋 루트 고정, `AssetOwner` 구분 없음)
+├── GameProject.json                      ProjectName · StartLevel · GameSetting(창 크기 · MSAA · AF · 전체화면) (게임 에셋 루트 고정, `AssetOwner` 구분 없음)
 ├── Font/          *.sfont               DirectXTK SpriteFont (굴림9k.sfont 필수)
 ├── Level/         *.json                레벨 = GameMode + Actor 배치
 ├── Model/         <모델>/*.fbx          원본 메시 (StaticMesh JSON이 Name/NodeName으로 참조)
@@ -3638,7 +3635,7 @@ Assets/
 
 | 로더 함수 | 기준 폴더 | 예 |
 |---|---|---|
-| `LoadGameSetting(file)` | `GameSetting/` | `"GameSetting.json"`. `AssetOwner` 인자가 없고 항상 게임 에셋 루트에서 읽음. `RegistProjectName()`에서 다른 `Load*()`보다 먼저 호출 ([GameSetting](#gamesetting) 참고) |
+| `LoadGameProject(file)` | `Assets/` (게임 에셋 루트) | `"GameProject.json"`. `AssetOwner` 인자가 없고 항상 게임 에셋 루트에서 읽음. `RegistProjectName()`에서 다른 `Load*()`보다 먼저 호출. GameSetting · Level 목록 · StartLevel을 한 번에 등록 ([GameSetting](#gamesetting) · [GameProject JSON](#1-gameproject-json) 참고) |
 | `LoadStaticMesh(file, owner)` | `StaticMesh/` | `"Tree_StaticMesh.json"` (FBX는 JSON의 `NodeName`으로 `AllAssetDataCreate()`가 자동으로 찾아 로드) |
 | `LoadMaterial(file, owner)` | `Material/` | `"hair.002_Material.json"` ([Material JSON](#material-json)) |
 | `LoadLevelData(name, file, owner)` | `Level/` | `"TriWorld", "TriWorld.json"` |
@@ -3650,10 +3647,10 @@ Assets/
 
 ### GameSetting
 
-다른 `Load*()`보다 먼저, `RegistProjectName()`에서 `FPAssetLoader::LoadGameSetting("GameSetting.json")`으로 읽습니다. `AssetOwner`가 없고 항상 게임 에셋 루트(`Assets/GameSetting/`)에서 찾습니다.
+다른 `Load*()`보다 먼저, `RegistProjectName()`에서 `FPAssetLoader::LoadGameProject("GameProject.json")`으로 읽습니다. GameSetting은 이 JSON의 `GameSetting` 항목이고, 같은 파일에 ProjectName · StartLevel도 함께 들어 있습니다 (Level 목록은 `GameAssets.json`의 `Levels`) ([GameProject JSON](#1-gameproject-json)). `AssetOwner`가 없고 항상 게임 에셋 루트(`Assets/`)에서 찾습니다. 예전 `LoadGameSetting("GameSetting.json")`(`Assets/GameSetting/`)도 같은 형식을 읽도록 남아 있습니다.
 
 ```json
-// Assets/GameSetting/GameSetting.json (Tri_World)
+// GameSetting 항목의 형식 (Tri_World). GameProject.json에서는 이 객체 안의 "GameSetting" 값으로 들어감
 {
   "GameSetting": {
     "GameName": "Tri_World",
@@ -3688,7 +3685,7 @@ Assets/
 
 ```mermaid
 flowchart LR
-    GSJ["GameSetting/GameSetting.json"] -->|"LoadGameSetting"| GSD["FPAssetManager<br/>FPGameSettingData"]
+    GSJ["GameProject.json<br/>(GameSetting 항목)"] -->|"LoadGameProject"| GSD["FPAssetManager<br/>FPGameSettingData"]
     GSD -->|"GetGameSettingData"| PS["FPGameProjectSetting::ProjectSetting()<br/>창 크기 · MSAA · AF · FullScreen"]
     PS -->|"GetMSAA / GetAF"| RD["RenderingDevice::SetMSAA / SetAF<br/>(dwAA · dwAF)"]
     RD -->|"CreateSwapChain / CreateDepthStencil"| SC["SwapChain · DepthStencil<br/>SampleDesc = dwAA"]
@@ -3806,7 +3803,7 @@ Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` 
 
 | 종류 | 폴더 | 로더 함수 | 한 파일에 담는 것 |
 |---|---|---|---|
-| [GameSetting](#1-gamesetting-json) | `GameSetting/` | `LoadGameSetting(file)` | 게임 설정 1개 |
+| [GameProject](#1-gameproject-json) | (게임 에셋 루트) | `LoadGameProject(file)` | ProjectName · StartLevel · GameSetting 한 파일 (Level 목록은 `GameAssets.json`의 `Levels`) |
 | [Level](#2-level-json) | `Level/` | `LoadLevelData(name, file, owner)` | 레벨 1개 (GameMode + 액터 목록) |
 | [Shader](#3-shader-json) | `Shader/` | `LoadVertexShader(file, owner)` · `LoadPixelShader(file, owner)` | 셰이더 1개 |
 | [Texture](#4-texture-json) | `Texture/` | `LoadTexture(file, owner)` | 텍스처 1개 |
@@ -3850,15 +3847,25 @@ void LoadAssets()
 }
 ```
 
-- `LoadGameSetting`은 `RegistProjectName()`에서, Level은 `LoadLevel()`의 `LoadLevelManifest("GameLevels.json", …)`로 등록합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `EngineAssets.json`을 읽어 `AssetOwner::Engine`으로 미리 로드합니다.
+- GameSetting · 시작 Level 이름은 `RegistProjectName()`의 `LoadGameProject("GameProject.json")` 하나로, Level 목록은 `LoadAssets()`의 `LoadAssetManifest("GameAssets.json", …)`가 `Levels`로 등록합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `EngineAssets.json`을 읽어 `AssetOwner::Engine`으로 미리 로드합니다.
 - Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMesh`) 만들어집니다.
 - 같은 이름을 두 번 등록하면 콘솔 메시지만 출력하고 **뒤의 것이 무시**되는 에셋은 Level · Texture2DArray · StaticMesh · BlendState입니다. Texture · Shader · Material은 **덮어씁니다** (Texture의 중복 검사는 이미 GPU 리소스가 만들어진 뒤에만 동작하므로 로드 단계에서는 덮어쓰기).
 
 ---
 
-#### 1. GameSetting JSON
+#### 1. GameProject JSON
 
-`Assets/GameSetting/GameSetting.json` — 호출: `LoadGameSetting("GameSetting.json")` (소유자 인자 없음, 게임 폴더)
+`Assets/GameProject.json` — 호출: `LoadGameProject("GameProject.json")` (소유자 인자 없음, 게임 폴더). 예전 `GameSetting/GameSetting.json` + 코드의 `ReturnStartLevel()` + `ProjectName`을 한 파일로 합친 것입니다. (Level 목록은 이 파일이 아니라 `GameAssets.json`의 `Levels`에서 읽습니다.) 이 파일을 찾으려면 Asset Root가 먼저 정해져야 하므로, **Project 이름만 `RegistProjectName()`에서 `FPPathManager::Initialize("<이름>")`로 코드에 하드코딩**합니다.
+
+| 최상위 키 | 필수 | 허용 값 |
+|---|:-:|---|
+| `ProjectName` | ✔ | 문자열. `FPPathManager::Initialize`에 적은 이름과 달라도 Asset Root는 이미 정해졌으므로 **경고만** 출력 (다른 Project에서 JSON을 복사해 온 실수를 알리는 용도) |
+| `StartLevel` | ✔ | 문자열. `GameAssets.json`의 `Levels`에 등록된 Level 이름이어야 함 (Asset을 모두 읽은 뒤 `PreInitialize()`가 확인하고, 없으면 부팅 중단). `ForestPearlEngine::Initialize()`가 `FPAssetManager::GetStartLevelName()`으로 읽어 `OpenLevel` |
+| `GameSetting` | ✔ | 객체 — 아래 표 |
+
+하나라도 실패하면 `GameProject.json 로딩 오류로 초기화를 중단합니다.`를 출력하고 부팅을 멈춥니다 (`FPAssetLoader::HasLoadError()`).
+
+`GameSetting` 객체의 키:
 
 | 키 | 필수 | 허용 값 |
 |---|:-:|---|
@@ -3871,11 +3878,15 @@ void LoadAssets()
 
 ```json
 {
+  "ProjectName": "Tri_World",
+  "StartLevel": "TriWorld",
   "GameSetting": {
     "GameName": "Tri_World",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,
+      "VSync": true,
+      "Hz": 60,
       "Resolution": { "Width": 960, "Height": 600 },
       "FullScreen": false
     }
@@ -3883,7 +3894,7 @@ void LoadAssets()
 }
 ```
 
-`Input.ShowCursor`를 제외한 모든 키가 `at`으로 읽히므로 하나라도 빠지면 읽기가 중단되고 `GameSetting JSON 읽기 실패` 메시지가 출력됩니다. (`Input`은 선택 항목이라 기존 GameSetting.json은 수정 없이 그대로 동작합니다.)
+`Input.ShowCursor`를 제외한 `GameSetting`의 모든 키가 `at`으로 읽히므로 하나라도 빠지면 `GameSetting` 항목 읽기가 실패해 로딩 오류로 처리됩니다. (`Input`은 선택 항목입니다. 예전 `LoadGameSetting("GameSetting.json")`은 같은 형식을 읽되 실패해도 메시지(`GameSetting JSON 읽기 실패`)만 출력합니다.)
 
 ---
 
@@ -4832,7 +4843,7 @@ x64/Release/
 1. 게임 프로젝트를 `Games/Release_Game/<이름>/`에 두고 솔루션에 추가합니다.
 2. `ForestPearlEngine` 프로젝트의 **참조**를 해당 게임 프로젝트 하나로 교체합니다.
 3. 게임의 `RegistProjectName()`에서 `FPPathManager::Get().Initialize("<이름>")`을 폴더 이름과 같게 지정합니다.
-4. `Assets/GameSetting/GameSetting.json`을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameSetting("GameSetting.json")`을 호출합니다 ([GameSetting](#gamesetting) 참고). 파일이 없으면 `FPGameProjectSetting::ProjectSetting()`이 `nullptr`인 `FPGameSettingData`를 참조해 죽습니다.
+4. `Assets/GameProject.json`(ProjectName · StartLevel · GameSetting)을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameProject("GameProject.json")`을 호출합니다 ([GameProject JSON](#1-gameproject-json) 참고). 파일이 없거나 형식이 틀리면 엔진이 `GameProject.json 로딩 오류`를 출력하고 부팅을 멈춥니다.
 
 > `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `TEST_Panokseon`과 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
 
@@ -4854,15 +4865,13 @@ x64/Release/
 
 ### 1. GameProjectLoader.cpp — 엔진 Hook 구현
 
-엔진이 부팅 중 호출하는 함수 5개를 구현합니다.
+엔진이 부팅 중 호출하는 함수 3개를 구현합니다. (예전의 `LoadLevel()` · `ReturnStartLevel()`은 사라졌습니다 — Level 목록은 `GameAssets.json`의 `Levels`, 시작 Level은 `GameProject.json`의 `StartLevel`)
 
 | 함수 | 호출 시점 | 할 일 |
 |---|---|---|
-| `RegistProjectName()` | 윈도우 생성 전 | 프로젝트 이름, `GameSetting.json` 로드(창 크기 · MSAA · AF · 전체화면) |
-| `LoadLevel()` | 렌더러 초기화 후 | `GameLevels.json`(Manifest)으로 Level JSON 등록 |
-| `LoadClassRegist()` | `LoadLevel` 다음 | 클래스 등록 |
+| `RegistProjectName()` | 윈도우 생성 전 | Project 이름만 하드코딩(`FPPathManager::Initialize`) + `GameProject.json` 로드 (ProjectName · StartLevel · 창 크기 · MSAA · AF · 전체화면) |
+| `LoadClassRegist()` | 엔진 에셋 로드 다음 | 클래스 등록 |
 | `LoadAssets()` | `LoadClassRegist` 다음 | `GameAssets.json`(Manifest)으로 Shader · Texture · Material · StaticMesh 등 등록 |
-| `ReturnStartLevel()` | `Initialize()` | 시작 레벨 이름 반환 |
 
 ```cpp
 #include "ForestPearlEngine/GameProjectLoader.h"
@@ -4873,18 +4882,13 @@ x64/Release/
 
 void RegistProjectName()
 {
-    FPPathManager::Get().Initialize("Tri_World");          // 폴더 이름과 동일
+    // Asset Root를 정해야 JSON을 읽을 수 있으므로 Project 이름만 코드에 하드코딩 (폴더 이름과 동일)
+    FPPathManager::Get().Initialize("Tri_World");
 
-    // Assets/GameSetting/GameSetting.json → FPGameSettingData로 로드
-    // (창 크기 · MSAA · AF · 전체화면. ProjectSetting()은 엔진이 나중에 직접 호출)
+    // Assets/GameProject.json 하나로 ProjectName · StartLevel · GameSetting을 로드
+    // (GameSetting = 창 크기 · MSAA · AF · 전체화면. ProjectSetting()은 엔진이 나중에 직접 호출)
     FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-    AssetLoader->LoadGameSetting("GameSetting.json");
-}
-
-void LoadLevel()
-{
-    FPAssetLoader* Loader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-    Loader->LoadLevelManifest("GameLevels.json", AssetOwner::User);   // { "Levels": [ { "Name": "TriWorld", "Path": "TriWorld.json" } ] }
+    AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
@@ -4904,22 +4908,21 @@ void LoadAssets()
 
     Loader->LoadAssetManifest("GameAssets.json", AssetOwner::User);   // Asset 목록은 Assets/GameAssets.json 에 적음
 }
-
-std::string ReturnStartLevel() { return "TriWorld"; }
 ```
 
 #### Asset Manifest (JSON 기반 에셋 로딩)
 
-엔진 · 게임의 에셋 등록 목록은 코드가 아니라 **Manifest JSON**에 있습니다. Hook(`LoadEngineAssets` · `LoadLevel` · `LoadAssets`)은 그대로 두고, 안에서 Manifest 하나만 읽습니다. `LoadClassRegist()`와 `ReturnStartLevel()`은 JSON으로 옮기지 않았습니다.
+엔진 · 게임의 에셋 등록 목록은 코드가 아니라 **Manifest JSON**에 있습니다. Hook(`LoadEngineAssets` · `RegistProjectName` · `LoadAssets`)은 그대로 두고, 안에서 JSON 하나만 읽습니다. `LoadClassRegist()`는 JSON으로 옮기지 않았습니다. (ProjectName · StartLevel · GameSetting은 `GameProject.json` 한 파일, Level 목록은 `GameAssets.json`의 `Levels`입니다.)
 
 | 파일 | 위치 | 읽는 곳 | Owner |
 |---|---|---|---|
 | `EngineAssets.json` | `Engine/ForestPearlEngine/Assets/` | `EngineLoader.h`의 `LoadEngineAssets()` → `LoadAssetManifest("EngineAssets.json", AssetOwner::Engine)` | `Engine` (Engine Asset Root 기준) |
 | `GameAssets.json` | `Games/Release_Game/<Project>/Assets/` | `LoadAssets()` → `LoadAssetManifest("GameAssets.json", AssetOwner::User)` | `User` (Game Asset Root 기준) |
-| `GameLevels.json` | 〃 | `LoadLevel()` → `LoadLevelManifest("GameLevels.json", AssetOwner::User)` | `User` |
+| `GameProject.json` | 〃 | `RegistProjectName()` → `LoadGameProject("GameProject.json")` (ProjectName · StartLevel · GameSetting) | `User` |
 
 ```json
 {
+    "Levels": [ { "Name": "TriWorld", "Path": "TriWorld.json" } ],
     "PreLoad": {},
     "Load": {
         "StaticMesh": [ "Terrain/Terrain_StaticMesh.json" ],
@@ -4928,15 +4931,13 @@ std::string ReturnStartLevel() { return "TriWorld"; }
 }
 ```
 
-```json
-{ "Levels": [ { "Name": "CubeField", "Path": "CubeField.json" } ] }
-```
+`Levels`(선택)는 `[ { "Name": "<LevelName>", "Path": "<Level/ 폴더 기준 경로>" } ]` 배열이고, `LoadAssetManifest`가 `PreLoad` · `Load` 뒤에 `LoadLevelData(Name, Path, Owner)`로 등록합니다. 경로가 Asset Root를 벗어나거나 이름이 겹치면 다른 Asset과 같은 방식으로 로딩 오류가 됩니다. `GameProject.json`의 `StartLevel`은 여기 등록된 이름이어야 합니다.
 
 - **AssetOwner는 JSON에 적지 않습니다.** 어떤 Hook이 어떤 Manifest를 읽느냐로 정해집니다. `BuiltIn*` Type은 Engine Manifest에서만 쓸 수 있습니다 (게임 Manifest에 쓰면 오류).
 - **지원 Type 21종**: `BuiltInStaticMesh` · `BuiltInMaterial` · `BuiltInVertexShader` · `BuiltInPixelShader` · `BuiltInRenderTargetTexture2D` · `BuiltInDepthStencil` · `VertexShader` · `PixelShader` · `GeometryShader` · `RenderTargetTexture2D` · `DepthStencil` · `DepthStencilArray` · `DepthStencilState` · `BlendState` · `RasterizerState` · `SamplerState` · `Texture` · `Texture2DArray` · `StaticMesh` · `Material` · `Sound`. 쓰지 않는 Type은 생략합니다. 각 항목은 해당 `Assets/<Type>/` 폴더 기준 상대 경로이고, 개별 Asset JSON의 형식은 그대로입니다. 폴더를 자동으로 훑지 않으며, 반복문으로 만들던 경로(`Image_0 ~ Image_63` 등)도 전부 풀어서 적습니다.
 - **처리 순서**: `PreLoad` → `Load`, 그 안에서 Type 순서는 코드(`FPAssetLoader.cpp`의 표)가 정하며 JSON 키 순서와 무관합니다. `PreLoad`는 현재 전부 `{}`이고, 둘 다 **설명 데이터 등록**까지만 하며 GPU 리소스는 여전히 `AllAssetDataCreate()`가 만듭니다.
 - **중복 · 오류**: 같은 (Owner · Type · 정규화한 경로)가 두 번 나오면 한 번만 처리합니다(`PreLoad`가 우선). `..`로 Asset Root를 벗어나는 경로, 지원하지 않는 Type, 열 수 없거나 파싱에 실패하는 파일은 오류입니다. 서로 다른 JSON이 **같은 에셋 이름**을 등록하는 것도 오류로 취급하므로, 게임이 엔진과 이름이 같은 에셋(예: `BS_FX_ALPHA`)을 다시 등록하지 마세요.
-- **오류 처리**: 오류는 `[FPAssetLoader] 오류 : Manifest / Type / Path / Owner / 원인` 형태로 `std::cerr`에 남고 누적됩니다(`HasLoadError()` · `ResetLoadError()`). 하나가 실패해도 나머지는 계속 등록하며, `PreInitialize()`가 `LoadEngineAssets()` · `LoadLevel()` · `LoadAssets()` 뒤에 `HasLoadError()`를 확인해 오류가 있으면 초기화를 중단하고, 마지막으로 `ReturnStartLevel()`의 레벨이 등록돼 있는지도 확인합니다.
+- **오류 처리**: 오류는 `[FPAssetLoader] 오류 : Manifest / Type / Path / Owner / 원인` 형태로 `std::cerr`에 남고 누적됩니다(`HasLoadError()` · `ResetLoadError()`). 하나가 실패해도 나머지는 계속 등록하며, `PreInitialize()`가 `RegistProjectName()`(`GameProject.json`) · `LoadEngineAssets()` · `LoadAssets()` 뒤에 `HasLoadError()`를 확인해 오류가 있으면 초기화를 중단합니다. `StartLevel`이 `Levels`에 등록돼 있는지는 `LoadGameProject()` 안에서 확인합니다.
 - **배포**: `Build/PackageGame.ps1`이 `Assets`의 자식을 통째로 복사하므로 Manifest도 같이 배포됩니다.
 - 새 에셋 추가 = ① Asset JSON · 원본 파일 추가 ② Manifest의 해당 Type 배열에 상대 경로 한 줄 추가 (코드 수정 없음).
 
@@ -5397,7 +5398,7 @@ SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 �
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > [!NOTE]
-> `GameProjectLoader.cpp`의 `ReturnStartLevel()`은 다시 **`"TriWorld"`**를 반환합니다 (`//return "ToonLink";`은 주석 처리). ToonLink 캐릭터 단독 데모(`Assets/Level/ToonLink.json` — `Terrain` · `Axis` · `Grid` · `UI` · `ADirectionalLight` + `Link`)를 보려면 두 줄의 주석을 바꾸면 됩니다. `Player`는 `BodyAndHat` · `Hair` · `Face` · `Eye` · `EyeBrow` · `Mouth` · `Hand` · `Buckle` · `MasterSword_*`(4개) · `Shield_*`(2개) 등 StaticMeshComponent 15개로 구성되며, 각 서브메시는 [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 만든 StaticMesh + Material Instance + Texture JSON을 사용합니다 ([Material JSON](#material-json), [Alpha Blend](#alpha-blend--blendstate) 참고).
+> `Assets/GameProject.json`의 `StartLevel`은 **`"TriWorld"`**입니다 (`Levels`에는 `ToonLink`도 등록되어 있음). ToonLink 캐릭터 단독 데모(`Assets/Level/ToonLink.json` — `Terrain` · `Axis` · `Grid` · `UI` · `ADirectionalLight` + `Link`)를 보려면 `StartLevel`을 `"ToonLink"`로 바꾸면 됩니다. `Player`는 `BodyAndHat` · `Hair` · `Face` · `Eye` · `EyeBrow` · `Mouth` · `Hand` · `Buckle` · `MasterSword_*`(4개) · `Shield_*`(2개) 등 StaticMeshComponent 15개로 구성되며, 각 서브메시는 [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 만든 StaticMesh + Material Instance + Texture JSON을 사용합니다 ([Material JSON](#material-json), [Alpha Blend](#alpha-blend--blendstate) 참고).
 
 ### 씬 구성 (`Assets/Level/TriWorld.json`, 액터 319개)
 
@@ -5443,7 +5444,7 @@ SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 �
 - 에셋은 모델별 폴더(`Terrain/` · `Tree/` · `Windmill/` · `ToonLink/`)로 정리되었고, 로더 호출도 `"Terrain/Terrain_Material.json"`처럼 하위 폴더 경로를 포함합니다.
 - `Windmill_Body.fbx` / `Windmill_Wing.fbx`는 `Windmill.fbx` 하나로 합쳐졌고 StaticMesh JSON의 `NodeName`(`Windmill_Body` · `Windmill_Wing`)으로 각각 찾습니다.
 - `Player`의 SpringArm 길이는 `50`으로 복원되었습니다.
-- 모든 텍스처는 필터가 `Filter_Tri_Linear`(기본값)이고 주소 모드만 위 표의 값을 씁니다. 그래픽 옵션은 `Assets/GameSetting/GameSetting.json`에서 `MSAA: 8`, `AnisotropicFiltering: 16`, `Resolution: 960×600`으로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
+- 모든 텍스처는 필터가 `Filter_Tri_Linear`(기본값)이고 주소 모드만 위 표의 값을 씁니다. 그래픽 옵션은 `Assets/GameProject.json`의 `GameSetting`에서 `MSAA: 8`, `AnisotropicFiltering: 16`, `Resolution: 960×600`으로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
 
 > `ATorchLight`는 Level JSON에는 없고, `Player`가 <kbd>1</kbd> 키를 처음 누를 때 `SpawnActor`로 생성해 손의 `TorchPoint` Socket에 붙입니다 ([Light](#light-directional--point) 참고). 배경색은 라이트 색에 따라 바뀌지 않습니다 (논리적으로 맞지 않는다는 판단 — 커밋 메모).
 
@@ -5600,7 +5601,7 @@ flowchart LR
 | <kbd>F3</kbd> | 붉은 사각형 `ZOrder` 2 ↔ 0 (로고보다 앞/뒤) |
 | <kbd>F4</kbd> | World Space 라벨 On/Off (`FPWidgetComponent::SetActive`) |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `GameName: DEMO_UI`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행으로 확인하지는 못했습니다.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `GameName: DEMO_UI`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행으로 확인하지는 못했습니다.
 
 ---
 
@@ -5635,7 +5636,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 
 발사 방향은 Cannon이 원점(x = 0) 기준 어느 쪽에 있는지로 정해지며(x ≥ 0이면 음의 방향, x < 0이면 양의 방향), 원점을 지나면 자동으로 반대가 됩니다. 소리가 좌우 스피커에서 어떻게 들리는지로 3D 공간음을 확인합니다.
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `GameName: DEMO_Audio`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행 · 청취로 확인하지는 못했습니다.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `GameName: DEMO_Audio`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행 · 청취로 확인하지는 못했습니다.
 
 ---
 
@@ -5654,7 +5655,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/PROTO2.exe` |
 | 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`, `Hz: 60`, `FullScreen: false` ([GameSetting](#gamesetting) 참고).
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`, `Hz: 60`, `FullScreen: false` ([GameSetting](#gamesetting) 참고).
 
 ### 씬 구성 (`Assets/Level/Proto2.json`, `"gamemode": "KMGameMode"`)
 
@@ -5748,7 +5749,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | 패키지 실행 | `DEMO_WATER_SHIP`을 솔루션에 추가하고 엔진의 `ProjectReference`를 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER_SHIP.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션은 `Assets/GameSetting/GameSetting.json`에서 `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
+> 그래픽 옵션은 `Assets/GameProject.json`의 `GameSetting`에서 `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
 
 ### 씬 구성 (`Assets/Level/DemoWaterShip.json`)
 
@@ -5822,7 +5823,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | 패키지 실행 | `DEMO_WATER`를 솔루션에 추가하고 엔진의 `ProjectReference`를 `DEMO_WATER`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
 
 ### 씬 구성 (`Assets/Level/DemoWater.json`)
 
@@ -5895,7 +5896,7 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 | 패키지 실행 | 엔진의 `ProjectReference`를 `TEST_PBR`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/TEST_PBR.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
 
 ### 씬 구성 (`Assets/Level/TestPBR.json`)
 
@@ -5947,7 +5948,7 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 | 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/TEST_DECAL.exe` |
 | 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`. **MSAA가 4라서 Decal의 `ResolveDecalSceneDepth` 경로(Scene Depth MSAA 대응)가 실제로 동작하는 것을 확인할 수 있습니다.**
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`. **MSAA가 4라서 Decal의 `ResolveDecalSceneDepth` 경로(Scene Depth MSAA 대응)가 실제로 동작하는 것을 확인할 수 있습니다.**
 
 ### 씬 구성 (`Assets/Level/TestDecal.json`)
 

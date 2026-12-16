@@ -1,6 +1,8 @@
 {
+  "ProjectName": "TEST_PBR",
+  "StartLevel": "TestPBR",
   "GameSetting": {
-    "GameName": "DEMO_Audio",
+    "GameName": "TEST_PBR",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

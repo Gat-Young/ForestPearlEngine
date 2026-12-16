@@ -1,4 +1,6 @@
 {
+  "ProjectName": "TEST_TextureCompression",
+  "StartLevel": "TestTextureCompression",
   "GameSetting": {
     "GameName": "TEST_TextureCompression",
     "Graphics": {

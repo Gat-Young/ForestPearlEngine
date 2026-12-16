@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "UIDemo",
+            "Path": "UIDemo.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {}
 }

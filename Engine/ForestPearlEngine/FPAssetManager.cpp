@@ -2979,6 +2979,16 @@ std::vector<FPActorData>& FPAssetManager::GetLevelData(const std::string& LevelN
 	return LevelData[LevelName];
 }
 
+void FPAssetManager::SetStartLevelName(const std::string& LevelName)
+{
+	StartLevelName = LevelName;
+}
+
+const std::string& FPAssetManager::GetStartLevelName() const
+{
+	return StartLevelName;
+}
+
 ////////////////////////////
 //
 // GameMode

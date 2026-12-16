@@ -19,6 +19,9 @@ class FPAssetLoader : public FPGameInstanceSubSystem
 		//Manifest 오류 한 건을 Log 로 남기고 누적 오류 상태를 켬
 		void ReportLoadError(const std::string& ManifestPath, const char* AssetType, const std::string& AssetPath, AssetOwner Owner, const char* Reason);
 
+		//Level 목록 [ { "Name", "Path" } ] 을 LoadLevelData 로 등록 (LoadLevelManifest 와 LoadGameProject 가 공용으로 사용)
+		bool LoadLevelList(const std::string& ManifestPath, const nlohmann::json& Levels, AssetOwner Owner);
+
 		//Manifest 의 PreLoad / Load 그룹 하나를 처리 (Asset Type 처리 순서는 코드에서 정함 : JSON Key 순서와 무관)
 		bool LoadManifestGroup(const std::string& ManifestPath, const char* GroupName, const nlohmann::json& Group, AssetOwner Owner);
 
@@ -29,7 +32,15 @@ class FPAssetLoader : public FPGameInstanceSubSystem
 		//GameSetting
 		void LoadGameSetting(std::string GameSettingPath);
 
+		//GameProject (GameProject.json) : ProjectName · StartLevel · GameSetting 을 한 파일로 읽음 (게임 Asset Root 기준)
+		//  FPPathManager::Initialize 로 Asset Root 가 정해진 뒤에 호출해야 함 (그 Project 이름만 코드에 하드코딩)
+		//  GameSetting 은 FPAssetManager 에, StartLevel 은 FPAssetManager::SetStartLevelName 으로 저장
+		//  Level 목록은 GameAssets.json 의 "Levels" (LoadAssetManifest) : StartLevel 이 등록되었는지는 Asset 을 모두 읽은 뒤 엔진이 확인
+		//  하나라도 실패하면 false (누적 오류 상태도 켬)
+		bool LoadGameProject(const std::string& ProjectPath);
+
 		//Asset Manifest (EngineAssets.json / GameAssets.json) : Asset JSON 의 상대 경로 목록을 읽어 아래 Load 함수들로 등록
+		//  "Levels" : [ { "Name", "Path" } ] 가 있으면 Level 도 함께 등록 (LoadLevelData)
 		//  Owner = Engine 이면 Engine Asset Root, User 이면 Game Asset Root 기준. 개별 Asset JSON 의 내용만 읽고 GPU Resource 는 만들지 않음
 		//  하나라도 실패하면 false (나머지 Asset 은 계속 등록하고 누적 오류 상태를 켬)
 		bool LoadAssetManifest(const std::string& ManifestPath, AssetOwner Owner);

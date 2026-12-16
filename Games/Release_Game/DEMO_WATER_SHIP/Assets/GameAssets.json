@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "DemoWaterShip",
+            "Path": "DemoWaterShip.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "VertexShader": [

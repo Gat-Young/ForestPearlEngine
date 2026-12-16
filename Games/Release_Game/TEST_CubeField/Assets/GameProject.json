@@ -1,6 +1,8 @@
 {
+  "ProjectName": "TEST_CubeField",
+  "StartLevel": "CubeField",
   "GameSetting": {
-    "GameName": "TEST_DECAL",
+    "GameName": "TEST_CubeField",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

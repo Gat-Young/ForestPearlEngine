@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "TestTurtleShip",
+            "Path": "TestTurtleShip.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "PixelShader": [

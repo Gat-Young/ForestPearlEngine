@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "TestPanokseon",
+            "Path": "TestPanokseon.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "PixelShader": [

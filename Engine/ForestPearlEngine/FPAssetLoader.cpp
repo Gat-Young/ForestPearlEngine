@@ -38,29 +38,13 @@ namespace
 			? FPPathManager::Get().GetEngineAssetPath(RelativePath)
 			: FPPathManager::Get().GetAssetPath(RelativePath);
 	}
-}
 
-//GameSetting Data를 저장
-void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
-{
-	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-
-	std::string Path = FPPathManager::Get().GetAssetPath("GameSetting/" + GameSettingPath);
-	std::ifstream File(Path);
-
-	if (!File.is_open())
-	{
-		std::cerr << "GameSetting 파일 열기 실패: " << Path << '\n';
-	}
-
-	try
+	//"GameSetting" 객체 -> FPGameSettingData (필수 Key 가 없거나 형식이 다르면 json::exception)
+	//GameSetting.json 과 GameProject.json 이 같은 형식을 쓰므로 함께 사용
+	FPGameSettingData ParseGameSetting(const json& GameSetting)
 	{
 		FPGameSettingData OutSetting;
 
-		json JsonData;
-		File >> JsonData;
-
-		const auto& GameSetting = JsonData.at("GameSetting");
 		const auto& Graphics = GameSetting.at("Graphics");
 		const auto& Resolution = Graphics.at("Resolution");
 
@@ -99,6 +83,29 @@ void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 			OutSetting.bShowCursor = GameSetting.at("Input").value("ShowCursor", true);
 		}
 
+		return OutSetting;
+	}
+}
+
+//GameSetting Data를 저장
+void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	std::string Path = FPPathManager::Get().GetAssetPath("GameSetting/" + GameSettingPath);
+	std::ifstream File(Path);
+
+	if (!File.is_open())
+	{
+		std::cerr << "GameSetting 파일 열기 실패: " << Path << '\n';
+	}
+
+	try
+	{
+		json JsonData;
+		File >> JsonData;
+
+		FPGameSettingData OutSetting = ParseGameSetting(JsonData.at("GameSetting"));
 		AssetManager->UpdateGameSettingData(OutSetting);
 	}
 	catch (const json::exception& e)
@@ -1843,7 +1850,7 @@ bool FPAssetLoader::LoadManifestGroup(const std::string& ManifestPath, const cha
 	return bSuccess;
 }
 
-//EngineAssets.json / GameAssets.json : { "PreLoad": { ... }, "Load": { ... } }
+//EngineAssets.json / GameAssets.json : { "Levels": [ { "Name", "Path" } ], "PreLoad": { ... }, "Load": { ... } }  (Levels 는 선택)
 bool FPAssetLoader::LoadAssetManifest(const std::string& ManifestPath, AssetOwner Owner)
 {
 	const std::string FilePath = (Owner == AssetOwner::Engine)
@@ -1890,6 +1897,21 @@ bool FPAssetLoader::LoadAssetManifest(const std::string& ManifestPath, AssetOwne
 		}
 	}
 
+	//Levels : [ { "Name", "Path" } ] (없으면 건너뜀)
+	json::const_iterator Levels = Manifest.find("Levels");
+	if (Levels != Manifest.end())
+	{
+		if (!Levels->is_array())
+		{
+			ReportLoadError(ManifestPath, "Levels", "", Owner, "\"Levels\" 가 JSON 배열이 아닙니다");
+			bSuccess = false;
+		}
+		else if (!LoadLevelList(ManifestPath, *Levels, Owner))
+		{
+			bSuccess = false;
+		}
+	}
+
 	std::cout << "[FPAssetLoader] Manifest 로드 : " << ManifestPath << " (" << OwnerName(Owner) << ") Asset "
 		<< (RequestedAssetKeys.size() - RequestedBefore) << "개 등록 요청" << (bSuccess ? "" : " / 오류 있음") << "\n";
 
@@ -1929,10 +1951,16 @@ bool FPAssetLoader::LoadLevelManifest(const std::string& ManifestPath, AssetOwne
 		return false;
 	}
 
+	return LoadLevelList(ManifestPath, *Levels, Owner);
+}
+
+//Level 목록 [ { "Name": "<LevelName>", "Path": "<Level 폴더 기준 상대 경로>" } ] 을 LoadLevelData 로 등록 (GameLevels.json 과 GameProject.json 이 함께 사용)
+bool FPAssetLoader::LoadLevelList(const std::string& ManifestPath, const json& Levels, AssetOwner Owner)
+{
 	bool bSuccess = true;
 	std::string NormalizedPath;
 
-	for (const json& Entry : *Levels)
+	for (const json& Entry : Levels)
 	{
 		json::const_iterator Name = Entry.is_object() ? Entry.find("Name") : Entry.end();
 		json::const_iterator Path = Entry.is_object() ? Entry.find("Path") : Entry.end();
@@ -1968,6 +1996,101 @@ bool FPAssetLoader::LoadLevelManifest(const std::string& ManifestPath, AssetOwne
 			bSuccess = false;
 		}
 	}
+
+	return bSuccess;
+}
+
+//GameProject.json : { "ProjectName": "<이름>", "StartLevel": "<Level 이름>", "GameSetting": { ... } }
+//  GameSetting 은 GameSetting.json 의 "GameSetting" 값과 같은 형식
+//  Level 목록은 여기가 아니라 GameAssets.json 의 "Levels" 에 있음 (LoadAssetManifest 가 등록) : StartLevel 이 등록되었는지는 Asset 을 모두 읽은 뒤 엔진이 확인
+//  이 파일을 찾으려면 Asset Root 가 먼저 정해져야 하므로, FPPathManager::Initialize 는 이 함수보다 먼저 (Project 이름을 코드에 적어) 호출해야 함
+//  하나라도 실패하면 false (누적 오류 상태도 켬)
+bool FPAssetLoader::LoadGameProject(const std::string& ProjectPath)
+{
+	const AssetOwner Owner = AssetOwner::User;
+	const std::string FilePath = FPPathManager::Get().GetAssetPath(ProjectPath);
+
+	std::ifstream File(FilePath);
+	if (!File.is_open())
+	{
+		ReportLoadError(ProjectPath, "GameProject", FilePath, Owner, "GameProject 파일을 열 수 없습니다");
+		return false;
+	}
+
+	json Project;
+
+	try
+	{
+		File >> Project;
+	}
+	catch (const json::parse_error& Error)
+	{
+		ReportLoadError(ProjectPath, "GameProject", FilePath, Owner, Error.what());
+		return false;
+	}
+
+	if (!Project.is_object())
+	{
+		ReportLoadError(ProjectPath, "GameProject", FilePath, Owner, "최상위가 JSON 객체가 아닙니다");
+		return false;
+	}
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	bool bSuccess = true;
+
+	//ProjectName : Asset Root 는 코드에 적은 이름으로 이미 정해졌으므로, 다르면 경고만 함 (JSON 을 다른 Project 에서 복사해 온 경우)
+	json::const_iterator ProjectName = Project.find("ProjectName");
+	if (ProjectName == Project.end() || !ProjectName->is_string() || ProjectName->get_ref<const std::string&>().empty())
+	{
+		ReportLoadError(ProjectPath, "ProjectName", "", Owner, "\"ProjectName\" 문자열이 없습니다");
+		bSuccess = false;
+	}
+	else if (ProjectName->get_ref<const std::string&>() != FPPathManager::Get().GetProjectName())
+	{
+		std::cerr << "[FPAssetLoader] 경고 : GameProject 의 ProjectName(" << ProjectName->get_ref<const std::string&>()
+			<< ") 이 FPPathManager 에 설정한 Project 이름(" << FPPathManager::Get().GetProjectName() << ") 과 다릅니다\n";
+	}
+
+	//StartLevel
+	std::string StartLevel;
+	json::const_iterator StartLevelFound = Project.find("StartLevel");
+	if (StartLevelFound == Project.end() || !StartLevelFound->is_string() || StartLevelFound->get_ref<const std::string&>().empty())
+	{
+		ReportLoadError(ProjectPath, "StartLevel", "", Owner, "\"StartLevel\" 문자열이 없습니다");
+		bSuccess = false;
+	}
+	else
+	{
+		StartLevel = StartLevelFound->get_ref<const std::string&>();
+	}
+
+	//GameSetting
+	json::const_iterator GameSetting = Project.find("GameSetting");
+	if (GameSetting == Project.end() || !GameSetting->is_object())
+	{
+		ReportLoadError(ProjectPath, "GameSetting", "", Owner, "\"GameSetting\" 객체가 없습니다");
+		bSuccess = false;
+	}
+	else
+	{
+		try
+		{
+			FPGameSettingData OutSetting = ParseGameSetting(*GameSetting);
+			AssetManager->UpdateGameSettingData(OutSetting);
+		}
+		catch (const json::exception& Error)
+		{
+			ReportLoadError(ProjectPath, "GameSetting", "", Owner, Error.what());
+			bSuccess = false;
+		}
+	}
+
+	if (!StartLevel.empty())
+	{
+		AssetManager->SetStartLevelName(StartLevel);
+	}
+
+	std::cout << "[FPAssetLoader] GameProject 로드 : " << ProjectPath << " / StartLevel = " << StartLevel << (bSuccess ? "" : " / 오류 있음") << "\n";
 
 	return bSuccess;
 }

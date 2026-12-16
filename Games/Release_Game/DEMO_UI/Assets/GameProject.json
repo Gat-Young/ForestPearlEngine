@@ -1,6 +1,8 @@
 {
+  "ProjectName": "DEMO_UI",
+  "StartLevel": "UIDemo",
   "GameSetting": {
-    "GameName": "TEST_CubeField",
+    "GameName": "DEMO_UI",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

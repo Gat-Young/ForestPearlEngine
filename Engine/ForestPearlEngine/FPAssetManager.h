@@ -41,6 +41,7 @@ private:
 	std::unordered_map<std::string, FPMeshData> LoadedOceanMeshData;
 	std::unordered_map<std::string, std::vector<FPActorData> > LevelData;
 	std::unordered_map<std::string, std::string> GameModeData;
+	std::string StartLevelName;
 
 	//Resource List (실제 GPU 객체)
 	std::unordered_map<std::string, FPVertexBufferData> MeshPositionVertexBuffer;
@@ -472,6 +473,10 @@ public:
 	bool HasLevelData(const std::string& LevelName);
 	void AddLevelData(const std::string& LevelName, FPActorData* ActorData);
 	std::vector<FPActorData>& GetLevelData(const std::string& LevelName);
+
+	//시작 Level 이름 (GameProject.json 의 StartLevel)
+	void SetStartLevelName(const std::string& LevelName);
+	const std::string& GetStartLevelName() const;
 
 	//GameMode
 	void AddGameModeData(const std::string& LevelName, const std::string& GameModeName);

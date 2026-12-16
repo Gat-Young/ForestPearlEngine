@@ -38,9 +38,8 @@
     <ClCompile Include="GameProjectLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Assets\GameSetting\GameSetting.json" />
+    <None Include="Assets\GameProject.json" />
     <None Include="Assets\GameAssets.json" />
-    <None Include="Assets\GameLevels.json" />
     <None Include="Assets\Level\AudioDemo.json" />
     <None Include="Assets\Sound\Small_Ocean.json" />
     <None Include="Assets\Sound\Cannon1.json" />

@@ -1,6 +1,8 @@
 {
+  "ProjectName": "PROTO2",
+  "StartLevel": "Proto2",
   "GameSetting": {
-    "GameName": "TEST_Panokseon",
+    "GameName": "PROTO2",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "CubeField",
+            "Path": "CubeField.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "RenderTargetTexture2D": [

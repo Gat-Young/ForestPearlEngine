@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "AudioDemo",
+            "Path": "AudioDemo.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "Sound": [

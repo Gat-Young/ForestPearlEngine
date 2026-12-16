@@ -1,4 +1,6 @@
 {
+  "ProjectName": "Tri_World",
+  "StartLevel": "TriWorld",
   "GameSetting": {
     "GameName": "Tri_World",
     "Graphics": {

@@ -42,9 +42,8 @@
     <ClCompile Include="GameProjectLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Assets\GameSetting\GameSetting.json" />
+    <None Include="Assets\GameProject.json" />
     <None Include="Assets\GameAssets.json" />
-    <None Include="Assets\GameLevels.json" />
     <None Include="Assets\Level\TestPBR.json" />
     <None Include="Assets\Material\PBRTestMaterial.json" />
     <None Include="Assets\Material\SubstanceSphereMaterial.json" />

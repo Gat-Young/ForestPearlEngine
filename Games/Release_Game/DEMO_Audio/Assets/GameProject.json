@@ -1,6 +1,8 @@
 {
+  "ProjectName": "DEMO_Audio",
+  "StartLevel": "AudioDemo",
   "GameSetting": {
-    "GameName": "DEMO_UI",
+    "GameName": "DEMO_Audio",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

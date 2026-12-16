@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "TestTextureCompression",
+            "Path": "TestTextureCompression.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "PixelShader": [

@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "DemoWater",
+            "Path": "DemoWater.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "PixelShader": [

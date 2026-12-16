@@ -181,9 +181,6 @@
     <None Include="Assets\GameAssets.json">
       <Filter>Assets</Filter>
     </None>
-    <None Include="Assets\GameLevels.json">
-      <Filter>Assets</Filter>
-    </None>
     <None Include="Assets\Level\Triworld.json">
       <Filter>Level</Filter>
     </None>
@@ -265,8 +262,8 @@
     <None Include="Assets\Level\ToonLink.json">
       <Filter>Level</Filter>
     </None>
-    <None Include="Assets\GameSetting\GameSetting.json">
-      <Filter>Assets\GameSetting</Filter>
+    <None Include="Assets\GameProject.json">
+      <Filter>Assets</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

@@ -42,16 +42,12 @@ static void RegisterShipModels(FPGameProjectClassRegistry* ClassRegistry)
 
 void RegistProjectName()
 {
+	//Asset 을 읽으려면 Asset Root 가 먼저 정해져야 하므로, Project 이름만 여기에 하드코딩함
 	FPPathManager::Get().Initialize("PROTO2");
-	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadGameSetting("GameSetting.json");
-}
 
-void LoadLevel()
-{
-	//Level 은 Assets/GameLevels.json (Manifest) 에 이름 · 파일 경로를 적음
+	//ProjectName · StartLevel · GameSetting · Levels 는 Assets/GameProject.json 하나로 읽음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelManifest("GameLevels.json", AssetOwner::User);
+	AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
@@ -80,9 +76,4 @@ void LoadAssets()
 	//  Water · Ocean · 대포 모듈(KMCannon) · 배 모델(ShipModel_<Id>) 의 Shader · Texture · Material · StaticMesh · Sound 전부 포함
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
 	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
-}
-
-std::string ReturnStartLevel()
-{
-	return "Proto2";
 }

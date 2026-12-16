@@ -1,6 +1,8 @@
 {
+  "ProjectName": "TEST_Effect_CubeField",
+  "StartLevel": "CubeField",
   "GameSetting": {
-    "GameName": "DEMO_WATER",
+    "GameName": "TEST_Effect_CubeField",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,

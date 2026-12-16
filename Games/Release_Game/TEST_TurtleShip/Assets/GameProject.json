@@ -1,4 +1,6 @@
 {
+  "ProjectName": "TEST_TurtleShip",
+  "StartLevel": "TestTurtleShip",
   "GameSetting": {
     "GameName": "TEST_TurtleShip",
     "Graphics": {

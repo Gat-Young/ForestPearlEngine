@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "TriWorld",
+            "Path": "Triworld.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "StaticMesh": [

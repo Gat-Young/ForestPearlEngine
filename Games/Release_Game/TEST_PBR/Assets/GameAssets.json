@@ -1,4 +1,10 @@
 {
+    "Levels": [
+        {
+            "Name": "TestPBR",
+            "Path": "TestPBR.json"
+        }
+    ],
     "PreLoad": {},
     "Load": {
         "PixelShader": [

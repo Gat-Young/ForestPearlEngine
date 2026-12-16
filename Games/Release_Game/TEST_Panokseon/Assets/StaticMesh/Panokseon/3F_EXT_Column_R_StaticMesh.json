@@ -1,0 +1,14 @@
+{
+    "Name": "3F_EXT_Column_R_StaticMesh",
+    "NodeName": "Panokseon_3F_EXT_Column_R",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_EXT_Column_R_3F_EXT_Column_R_StaticMesh_MaterialInstance"
+    }
+}

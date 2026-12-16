@@ -1,0 +1,14 @@
+{
+    "Name": "3F_Floor_Panel_03_StaticMesh",
+    "NodeName": "Panokseon_3F_Floor_Panel_03",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_Floor_Panel_03_3F_Floor_Panel_03_StaticMesh_MaterialInstance"
+    }
+}

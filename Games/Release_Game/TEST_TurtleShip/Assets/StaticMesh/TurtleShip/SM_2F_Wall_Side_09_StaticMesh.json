@@ -1,0 +1,14 @@
+{
+    "Name": "SM_2F_Wall_Side_09_StaticMesh",
+    "NodeName": "TurtleShip_SM_2F_Wall_Side_09",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_2F_Wall_Side_09_SM_2F_Wall_Side_09_StaticMesh_MaterialInstance"
+    }
+}

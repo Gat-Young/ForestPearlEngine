@@ -136,6 +136,51 @@ public:
 	//모든 Asset Data를 객체 생성
 	void AllAssetDataCreate();
 
+	////////////////////////////
+	//
+	// 자원 소실(Device Lost) 대응
+	//
+	// Asset(GPU 객체)만 다룬다. Device(Factory/Device/SwapChain/상수 버퍼)는 RenderingDevice가 담당한다.
+	// Release 함수는 Resource List의 GPU 객체를 해제하고 Resource List를 비운다.
+	// 설명 데이터(Loaded*)와 Sound(FMOD)는 Device와 무관하므로 건드리지 않는다.
+	//
+
+	//Mesh Buffer 해제 (BuiltIn / FBX / Gizmo / Ocean Mesh가 모두 같은 저장소를 사용)
+	void ReleaseMeshBufferData();
+
+	//Texture / Texture Array 해제
+	void ReleaseTextureData();
+	void ReleaseTextureArrayData();
+
+	//Shader 해제 (Vertex / Pixel / Geometry Shader와 Shader Code, Input Layout)
+	void ReleaseShaderData();
+
+	//RenderTarget / Mip Chain RenderTarget 해제 (BRDF LUT, IBL 결과물 포함)
+	void ReleaseRenderTargetData();
+	void ReleaseMipChainRenderTargetData();
+
+	//DepthStencil / DepthStencil Array 해제 (Cascade Shadow Map 포함)
+	void ReleaseDepthStencilData();
+	void ReleaseDepthStencilArrayData();
+
+	//State 해제
+	void ReleaseDepthStencilStateData();
+	void ReleaseBlendStateData();
+	void ReleaseRasterizerStateData();
+	void ReleaseSamplerStateData();
+
+	//StructuredBuffer 해제 (사용하는 쪽이 필요할 때 다시 만들기 때문에 복구 시 별도 재생성은 없음)
+	void ReleaseStructuredBufferData();
+
+	//위 Release 함수를 의존 순서대로 묶은 일괄 해제 (Device 소실 복구 및 Device 재생성 전에 호출)
+	void ReleaseAllAssetData();
+
+	//일괄 재생성 (Device 재생성이 끝난 뒤 호출)
+	// 1. AllAssetDataCreate로 설명 데이터 기반 GPU 객체를 모두 다시 생성 (Ocean Mesh 포함)
+	// 2. 소실 전에 구워져 있던 IBL(Irradiance / Prefiltered)을 굽기 큐에 다시 요청
+	// 단, BRDF LUT는 Renderer 소관이므로 호출한 쪽이 Renderer::BakeBRDFLUT를 이어서 호출해야 함
+	void RecreateAllAssetData();
+
 	//Gizmo Vertex Buffer 생성
 	void MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, const std::string& GizemoMeshPath);
 

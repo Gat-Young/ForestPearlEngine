@@ -1,0 +1,14 @@
+{
+    "Name": "3F_INT_Flag_Support_B_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Flag_Support_B",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_INT_Flag_Support_B_3F_INT_Flag_Support_B_StaticMesh_MaterialInstance"
+    }
+}

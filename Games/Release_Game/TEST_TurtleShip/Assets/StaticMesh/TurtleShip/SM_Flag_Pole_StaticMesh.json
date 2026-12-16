@@ -1,0 +1,14 @@
+{
+    "Name": "SM_Flag_Pole_StaticMesh",
+    "NodeName": "TurtleShip_SM_Flag_Pole",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_Flag_Pole_SM_Flag_Pole_StaticMesh_MaterialInstance"
+    }
+}

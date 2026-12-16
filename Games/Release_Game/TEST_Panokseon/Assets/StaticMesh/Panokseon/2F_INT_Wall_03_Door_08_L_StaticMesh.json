@@ -1,0 +1,14 @@
+{
+    "Name": "2F_INT_Wall_03_Door_08_L_StaticMesh",
+    "NodeName": "Panokseon_2F_INT_Wall_03_Door_08_L",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_2F_INT_Wall_03_2F_INT_Wall_03_Door_08_L_StaticMesh_MaterialInstance"
+    }
+}

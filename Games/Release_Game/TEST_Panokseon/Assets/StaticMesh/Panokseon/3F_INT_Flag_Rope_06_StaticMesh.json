@@ -1,0 +1,14 @@
+{
+    "Name": "3F_INT_Flag_Rope_06_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Flag_Rope_06",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_INT_Flag_Rope_06_3F_INT_Flag_Rope_06_StaticMesh_MaterialInstance"
+    }
+}

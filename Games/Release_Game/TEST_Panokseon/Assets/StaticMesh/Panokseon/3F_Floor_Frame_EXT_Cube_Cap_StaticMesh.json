@@ -1,0 +1,14 @@
+{
+    "Name": "3F_Floor_Frame_EXT_Cube_Cap_StaticMesh",
+    "NodeName": "Panokseon_3F_Floor_Frame_EXT_Cube_Cap",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_Floor_Frame_EXT_Cupe_Cap_3F_Floor_Frame_EXT_Cube_Cap_StaticMesh_MaterialInstance"
+    }
+}

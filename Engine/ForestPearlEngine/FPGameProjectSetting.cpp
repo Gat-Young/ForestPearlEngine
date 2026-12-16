@@ -32,6 +32,34 @@ void FPGameProjectSetting::SetHz(int Hz)
 	this->Hz = Hz;
 }
 
+void FPGameProjectSetting::SetShowCursor(bool bShowCursor)
+{
+	this->bShowCursor = bShowCursor;
+
+	// WM_SETCURSOR는 마우스가 움직일 때만 오므로, 이미 클라이언트 영역 위에 있는 커서는 여기서 바로 갱신한다.
+	if (hwnd == nullptr)
+	{
+		return;
+	}
+
+	POINT CursorPos;
+	RECT ClientRect;
+	if (GetCursorPos(&CursorPos) && ScreenToClient(hwnd, &CursorPos) && GetClientRect(hwnd, &ClientRect) && PtInRect(&ClientRect, CursorPos))
+	{
+		SetCursor(bShowCursor ? LoadCursor(nullptr, IDC_ARROW) : nullptr);
+	}
+}
+
+bool FPGameProjectSetting::GetShowCursor()
+{
+	return bShowCursor;
+}
+
+HWND FPGameProjectSetting::GetHWND()
+{
+	return hwnd;
+}
+
 void FPGameProjectSetting::ProjectSetting()
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -48,6 +76,7 @@ void FPGameProjectSetting::ProjectSetting()
 
 	VSync = GameSettingData->VSync;
 	Hz = GameSettingData->Hz;
+	bShowCursor = GameSettingData->bShowCursor;
 }
 
 void FPGameProjectSetting::SyncGameSettingData()
@@ -62,6 +91,7 @@ void FPGameProjectSetting::SyncGameSettingData()
 	GameSettingData->FullScreen = FullScreen;
 	GameSettingData->VSync = VSync;
 	GameSettingData->Hz = Hz;
+	GameSettingData->bShowCursor = bShowCursor;
 }
 
 void FPGameProjectSetting::SetWinClassName(std::wstring WinClassName)

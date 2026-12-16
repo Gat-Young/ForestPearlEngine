@@ -1,0 +1,14 @@
+{
+    "Name": "Prop_Paddle_Back_Panel_StaticMesh",
+    "NodeName": "Panokseon_Prop_Paddle_Back_Panel",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_Prop_Padde_Back_Panel_Prop_Paddle_Back_Panel_StaticMesh_MaterialInstance"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "Name": "3F_INT_Pavilion_1F_Handle_Metal_Door_02_R_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Pavilion_1F_Handle_Metal_Door_02_R",
+    "MeshData": [
+        {
+            "Path": "Panokseon/Panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "M_3F_INT_Handle_Metal_3F_INT_Pavilion_1F_Handle_Metal_Door_02_R_StaticMesh_MaterialInstance"
+    }
+}

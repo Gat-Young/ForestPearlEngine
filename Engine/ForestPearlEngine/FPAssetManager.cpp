@@ -1605,7 +1605,12 @@ void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 		}
 	}
 
-	RenderingDevice::GetRenderingDevice().GetTextureDesc(Data.ShaderResourceView, &Data.TextureDESC);
+	// 텍스처 파일을 못 찾는 등 로드가 실패하면 ShaderResourceView가 null로 남는데,
+	// 이 상태로 GetTextureDesc를 부르면 내부에서 null을 역참조해 죽는다 -> null이면 건너뛴다
+	if (Data.ShaderResourceView != nullptr)
+	{
+		RenderingDevice::GetRenderingDevice().GetTextureDesc(Data.ShaderResourceView, &Data.TextureDESC);
+	}
 
 	AddTextureData(TextureInfo.Name, Data);
 }
@@ -2758,7 +2763,7 @@ std::string FPAssetManager::GetGameModeData(const std::string& LevelName)
 //
 FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialName, bool bPostProcess)
 {
-	std::string ResolvedMaterialName = HasMaterialData(MaterialName) ? MaterialName : "DefaultMaterial";
+	std::string ResolvedMaterialName = HasMaterialData(MaterialName) ? MaterialName : "DefaultPBRMaterial";
 	FPMaterialData& MaterialData = GetMaterialData(ResolvedMaterialName);
 
 	FPMaterial* Material = new FPMaterial();

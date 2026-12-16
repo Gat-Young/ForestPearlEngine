@@ -1,0 +1,14 @@
+{
+    "Name": "SM_2F_Floor_Nail_StaticMesh",
+    "NodeName": "TurtleShip_SM_2F_Floor_Nail",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_2F_Floor_Nail_SM_2F_Floor_Nail_StaticMesh_MaterialInstance"
+    }
+}

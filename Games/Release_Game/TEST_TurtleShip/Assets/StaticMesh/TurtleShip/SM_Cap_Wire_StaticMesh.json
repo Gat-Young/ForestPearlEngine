@@ -1,0 +1,14 @@
+{
+    "Name": "SM_Cap_Wire_StaticMesh",
+    "NodeName": "TurtleShip_SM_Cap_Wire",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_Cap_Wire_SM_Cap_Wire_StaticMesh_MaterialInstance"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "Name": "SM_Cap_SteelShell_02_StaticMesh",
+    "NodeName": "TurtleShip_SM_Cap_SteelShell_02",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_Cap_SteelShell_02_SM_Cap_SteelShell_02_StaticMesh_MaterialInstance"
+    }
+}

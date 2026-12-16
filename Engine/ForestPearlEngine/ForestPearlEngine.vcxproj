@@ -292,7 +292,10 @@
     <ClCompile Include="FPTextBlock.cpp" />
     <ClCompile Include="FPWidgetComponent.cpp" />
     <ClCompile Include="FPWidgetComponentRenderProxyList.cpp" />
-    <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
+    <ClCompile Include="FPMeshNormalRenderProxyList.cpp">
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</WholeProgramOptimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</WholeProgramOptimization>
+    </ClCompile>
     <ClCompile Include="FPOceanComponent.cpp" />
     <ClCompile Include="FPOceanRenderProxyList.cpp" />
     <ClCompile Include="FPDecalComponent.cpp" />
@@ -995,8 +998,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\TEST_Effect_CubeField\TEST_Effect_CubeField.vcxproj">
-      <Project>{06001c3d-3d55-4ada-9b1b-e9a0e0cbf377}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\TEST_TurtleShip\TEST_TurtleShip.vcxproj">
+      <Project>{6f6cdf43-6941-44fc-b573-fc95e18985fc}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

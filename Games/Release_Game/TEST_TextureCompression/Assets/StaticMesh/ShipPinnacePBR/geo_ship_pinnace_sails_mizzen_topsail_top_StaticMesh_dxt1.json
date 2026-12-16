@@ -1,0 +1,14 @@
+{
+    "Name": "geo_ship_pinnace_sails_mizzen_topsail_top_StaticMesh_dxt1",
+    "NodeName": "shipPinnacePBR_geo_ship_pinnace_sails_mizzen_topsail_top",
+    "MeshData": [
+        {
+            "Path": "shipPinnacePBR/shipPinnacePBR.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "ship_pinnace_sails_geo_ship_pinnace_sails_mizzen_topsail_top_StaticMesh_MaterialInstance_dxt1"
+    }
+}

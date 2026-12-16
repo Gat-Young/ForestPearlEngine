@@ -1,0 +1,14 @@
+{
+    "Name": "SM_1F_RightWall_01_StaticMesh",
+    "NodeName": "TurtleShip_SM_1F_RightWall_01",
+    "MeshData": [
+        {
+            "Path": "TurtleShip/TurtleShip.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "MI_1F_RightWall_01_SM_1F_RightWall_01_StaticMesh_MaterialInstance"
+    }
+}

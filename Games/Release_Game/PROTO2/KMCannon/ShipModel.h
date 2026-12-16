@@ -20,7 +20,7 @@ class CannonFireFX;
 struct FShipMuzzle
 {
 	FPVector3 Pos;			//배 모델 기준 위치 (엔진 축)
-	FPQuaternion Rot;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Y
+	FPQuaternion Rot;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Z
 };
 
 //배 종류 하나 = Assets 폴더 이름 (id) 하나. 데이터는 전부 코드 (ShipModel_<Id>.cpp) 에서 등록
@@ -30,7 +30,6 @@ struct FShipType
 	std::string Id;							//폴더 이름 (frigate, turtleship …)
 	std::string ClassName;					//이 종류의 ShipModel 자식 클래스 이름 (ShipModel_<Id>) : Ship 이 SpawnActor 로 만듦
 	std::vector<std::string> MeshNames;		//메쉬 에셋 이름 "<id>_<파일 이름>" (컴포넌트가 이 이름으로 메쉬를 찾음). 에셋 로드는 GameProjectLoader.cpp
-	std::vector<FShipMuzzle> Muzzles;		//포구 (배 모델 기준, Offset 더하기 전)
 	std::vector<FCameraPreset> Camera;		//V+숫자 카메라 위치표 (비면 Ship 기본값)
 	FPVector3 Offset;						//배 모델 기준 위치 보정 (엔진 축, Y 위). 메쉬 · 포구에 같이 더함
 	std::string BowTexture = "ShipBowWaveFoam";	//뱃머리 물결 텍스처 = TextureResource/ShipWake/<이름>.png (확장자 뺌)
@@ -41,22 +40,6 @@ struct FShipType
 	float FoamSideBack = 0.0f;				//양 옆 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
 	float FoamCenterBack = 0.0f;			//가운데 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
 };
-
-//배 종류 데이터를 코드로 적을 때 쓰는 도우미 (ShipModel_<Id>.cpp 에서 씀)
-namespace ShipTypeBuild
-{
-	//포구 하나 : 위치 (x, y, z) + 회전 (w, x, y, z)
-	inline FShipMuzzle Muz(float px, float py, float pz, float qw, float qx, float qy, float qz)
-	{
-		FShipMuzzle M;
-		M.Pos = { px, py, pz };
-		M.Rot.w = qw;
-		M.Rot.x = qx;
-		M.Rot.y = qy;
-		M.Rot.z = qz;
-		return M;
-	}
-}
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -85,7 +68,7 @@ protected:
 
 	FPSceneComponent* Root = nullptr;
 	std::vector<FPStaticMeshComponent*> Meshes;
-	std::vector<Muzzle> Muzzles;				//GetType().Muzzles 에 Offset 을 더한 것 (모델 기준)
+	std::vector<Muzzle> Muzzles;				//선체 소켓과 MuzzlePoint를 합성한 모델 기준 위치 및 회전
 	FPBuoyancyHull Hull{};
 	bool bHasBuoyancyPoints = false;
 	std::vector<FCameraPreset> Camera;			//이 종류의 카메라 위치표 (GetType().Camera 에서 시작, SaveCameraPresets 로 바꾼 값이 있으면 그것). Setup 때 Ship 에 넘김 (비면 Ship 기본값)
@@ -106,6 +89,7 @@ protected:
 	ShipRock Rock;		//근처 착수 파도 흔들림
 
 	static float CalcFireArc(const std::vector<Muzzle>& Muzzles, const std::string& Id);	//포가 향한 방향 수로 FireAt 각도 (cos 반각) 계산
+	void AttachCannons(FPStaticMeshComponent* HullMesh, const std::string& MeshName);
 	void LoadBuoyancyPoints();
 	void RefreshMeshes();						//메쉬 보임 = bShown
 

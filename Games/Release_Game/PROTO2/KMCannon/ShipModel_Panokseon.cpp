@@ -5,7 +5,7 @@
 // 판옥선 (TEST_Panokseon) (id = panokseon) : 배 종류 데이터 (코드 등록, json 은 안 읽음)
 //
 //  - Meshes    : 메쉬 에셋 이름 "panokseon_<파일 이름>" (StaticMesh/KM/panokseon/ 의 json 과 같음, 다른 배와 안 겹치게 id 로 시작)
-//  - Muzzles   : 배 모델 기준 포구 위치 · 회전 (Blender 에서 내보낸 값을 엔진 축으로 바꾼 것)
+//  - 대포 배치는 선체 StaticMesh의 소켓에서 읽음
 //  - Camera    : V+숫자 카메라 위치표 (오른Shift + V 로 맞춘 값이 콘솔에 이 형식으로 나옴)
 //  - 클래스 등록 · 에셋 로드(Texture · Material · StaticMesh 전부)는 GameProjectLoader.cpp 에 직접 적음
 //
@@ -13,8 +13,6 @@
 
 namespace
 {
-using namespace ShipTypeBuild;
-
 static const char* const Panokseon_Meshes[] =
 {
 	"panokseon_1F_Floor_L_StaticMesh",
@@ -273,72 +271,6 @@ static const char* const Panokseon_Meshes[] =
 	"panokseon_3F_INT_Warehouse_Wall_Door_StaticMesh",
 	"panokseon_3F_INT_Warehouse_Wall_F_StaticMesh",
 	"panokseon_3F_INT_Warehouse_Wall_Nail_StaticMesh",
-	"panokseon_Cannon_01_StaticMesh",
-	"panokseon_Cannon_02_StaticMesh",
-	"panokseon_Cannon_03_StaticMesh",
-	"panokseon_Cannon_04_StaticMesh",
-	"panokseon_Cannon_05_StaticMesh",
-	"panokseon_Cannon_06_StaticMesh",
-	"panokseon_Cannon_07_StaticMesh",
-	"panokseon_Cannon_08_StaticMesh",
-	"panokseon_Cannon_09_StaticMesh",
-	"panokseon_Cannon_10_StaticMesh",
-	"panokseon_Cannon_11_StaticMesh",
-	"panokseon_Cannon_12_StaticMesh",
-	"panokseon_Cannon_13_StaticMesh",
-	"panokseon_Cannon_14_StaticMesh",
-	"panokseon_Cannon_15_StaticMesh",
-	"panokseon_Cannon_16_StaticMesh",
-	"panokseon_Cannon_17_StaticMesh",
-	"panokseon_Cannon_18_StaticMesh",
-	"panokseon_Cannon_19_StaticMesh",
-	"panokseon_Cannon_20_StaticMesh",
-	"panokseon_Cannon_21_StaticMesh",
-	"panokseon_Cannon_22_StaticMesh",
-	"panokseon_Cannon_23_StaticMesh",
-	"panokseon_Cannon_24_StaticMesh",
-	"panokseon_Cannon_25_StaticMesh",
-	"panokseon_Cannon_26_StaticMesh",
-	"panokseon_Cannon_27_StaticMesh",
-	"panokseon_Cannon_28_StaticMesh",
-	"panokseon_Cannon_29_StaticMesh",
-	"panokseon_Cannon_30_StaticMesh",
-	"panokseon_Cannon_31_StaticMesh",
-	"panokseon_Cannon_32_StaticMesh",
-	"panokseon_Cannon_33_StaticMesh",
-	"panokseon_Cannon_34_StaticMesh",
-	"panokseon_Cannon_35_StaticMesh",
-	"panokseon_Cannon_36_StaticMesh",
-	"panokseon_Cannon_37_StaticMesh",
-	"panokseon_Cannon_38_StaticMesh",
-	"panokseon_Cannon_39_StaticMesh",
-	"panokseon_Cannon_40_StaticMesh",
-	"panokseon_Cannon_41_StaticMesh",
-	"panokseon_Cannon_42_StaticMesh",
-	"panokseon_Cannon_43_StaticMesh",
-	"panokseon_Cannon_44_StaticMesh",
-	"panokseon_Cannon_45_StaticMesh",
-	"panokseon_Cannon_46_StaticMesh",
-	"panokseon_Cannon_47_StaticMesh",
-	"panokseon_Cannon_48_StaticMesh",
-	"panokseon_Cannon_49_StaticMesh",
-	"panokseon_Cannon_50_StaticMesh",
-	"panokseon_Cannon_51_StaticMesh",
-	"panokseon_Cannon_52_StaticMesh",
-	"panokseon_Cannon_53_StaticMesh",
-	"panokseon_Cannon_54_StaticMesh",
-	"panokseon_Cannon_55_StaticMesh",
-	"panokseon_Cannon_56_StaticMesh",
-	"panokseon_Cannon_57_StaticMesh",
-	"panokseon_Cannon_58_StaticMesh",
-	"panokseon_Cannon_59_StaticMesh",
-	"panokseon_Cannon_60_StaticMesh",
-	"panokseon_Cannon_61_StaticMesh",
-	"panokseon_Cannon_62_StaticMesh",
-	"panokseon_Cannon_63_StaticMesh",
-	"panokseon_Cannon_64_StaticMesh",
-	"panokseon_Cannon_65_StaticMesh",
-	"panokseon_Cannon_66_StaticMesh",
 	"panokseon_Prop_Anchor_Body_Handle_Rope_StaticMesh",
 	"panokseon_Prop_Anchor_Body_Handle_StaticMesh",
 	"panokseon_Prop_Anchor_Body_Rope_StaticMesh",

@@ -400,6 +400,9 @@
     <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">
       <Filter>Assets\ShaderResource</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\CinemaLetterboxPixelShader.psh">
+      <Filter>Assets\ShaderResource</Filter>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh">
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
@@ -480,6 +483,9 @@
     <None Include="Assets\Material\BumpWaterMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
+    <None Include="Assets\Material\PostProcess\Cinema_Letterbox_Material.json">
+      <Filter>Assets\Material</Filter>
+    </None>
     <None Include="Assets\Material\KM\AimMarkMaterial.json">
       <Filter>Assets\Material\KM</Filter>
     </None>
@@ -520,6 +526,9 @@
       <Filter>Assets\RenderTarget</Filter>
     </None>
     <None Include="Assets\Shader\BumpWaterPixelShader.json">
+      <Filter>Assets\Shader</Filter>
+    </None>
+    <None Include="Assets\Shader\CinemaLetterboxPixelShader.json">
       <Filter>Assets\Shader</Filter>
     </None>
     <None Include="Assets\Shader\KM\AimMarkPixelShader.json">

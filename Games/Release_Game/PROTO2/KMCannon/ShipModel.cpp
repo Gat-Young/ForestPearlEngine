@@ -19,7 +19,7 @@
 #include <iostream>
 #include <cmath>
 
-static const FPVector3 MUZZLE_FORWARD(0.0f, 1.0f, 0.0f);	//포구 앞 = 엔진 로컬 +Y (Blender 로컬 +Z)
+static const FPVector3 MUZZLE_FORWARD(0.0f, 0.0f, 1.0f);	//포구 소켓의 로컬 앞 방향
 static const float AIM_OVERLAP = 5.0f * 3.14159265f / 180.0f;	//FireAt : 방향 경계(뱃머리 · 고물 쪽) 에서 이만큼은 양쪽 포 다 쏨 (구분 어려운 곳)
 
 namespace
@@ -65,7 +65,6 @@ void ShipModel::GetAll(FPWorld* World, std::vector<ShipModel*>& Out)
 
 //FireAt 각도 : 포가 향한 쪽(앞 · 뒤 · 왼 · 오른) 개수로 360° 를 나눔 → 4방향 = 각 ±45°, 2방향(양 뱃전) = 각 ±90°
 //              + AIM_OVERLAP : 경계 근처(예 : 화면 정면이 뱃머리 쪽) 는 양쪽 다
-//  Muzzles 의 위치 · 회전은 ShipModel_<Id>.cpp 에 이미 엔진 축 (Y 위, 왼손) 으로 바꿔 적어 둠
 float ShipModel::CalcFireArc(const std::vector<Muzzle>& Muzzles, const std::string& Id)
 {
 	float Arc = 0.707f;
@@ -112,11 +111,51 @@ void ShipModel::Initialize()
 		Mesh->SetRelativeLocation(T.Offset);
 		Mesh->SetActive(false);
 		Meshes.push_back(Mesh);
+		AttachCannons(Mesh, Name);
 	}
-	Muzzles = T.Muzzles;
 	FireArc = CalcFireArc(Muzzles, T.Id);
 	for (Muzzle& M : Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
 	Camera = T.Camera;
+}
+
+void ShipModel::AttachCannons(FPStaticMeshComponent* HullMesh, const std::string& MeshName)
+{
+	auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	for (const auto& Mount : Assets->GetStaticMeshData(MeshName).Sockets)
+	{
+		const std::string Model = Mount.SocketName.substr(0, Mount.SocketName.find('_'));
+		if (Model != "WesternCannon" && Model != "EasternCannon") continue;
+
+		// 같은 FBX의 부품들은 공통 원점을 사용하므로 하나의 선체 소켓에 붙인다.
+		auto AttachPart = [&](const std::string& Part)
+		{
+			auto* Component = new FPStaticMeshComponent(this, Model + Part + "_StaticMesh");
+			Component->SetupAttachment(HullMesh, Mount.SocketName);
+			Component->SetActive(false);
+			Meshes.push_back(Component);
+		};
+		AttachPart("");
+		// 용머리 안에는 포신만 들어간다.
+		if (Model == "EasternCannon" && Mount.SocketName != "EasternCannon_Head")
+		{
+			AttachPart("_Box");
+			AttachPart("_Cylinder");
+			AttachPart("_Rope");
+		}
+
+		// 선체가 월드에 배치되기 전이므로 모델 좌표계에서 두 소켓을 합성한다.
+		const FPVector3 Position(Mount.Location_x, Mount.Location_y, Mount.Location_z);
+		const FPVector3 Scale(Mount.Scale_x, Mount.Scale_y, Mount.Scale_Z);
+		const FPQuaternion Rotation = FromEuler({ Mount.Rotation_x, Mount.Rotation_y, Mount.Rotation_z });
+		for (const auto& Tip : Assets->GetStaticMeshData(Model + "_StaticMesh").Sockets)
+		{
+			if (Tip.SocketName != "MuzzlePoint") continue;
+			const FPVector3 Local(Tip.Location_x, Tip.Location_y, Tip.Location_z);
+			const FPQuaternion Orientation = FromEuler({ Tip.Rotation_x, Tip.Rotation_y, Tip.Rotation_z });
+			Muzzles.push_back({ Position + Rotate(Rotation, Local * Scale), Rotation * Orientation });
+			break;
+		}
+	}
 }
 
 void ShipModel::BeginPlay()

@@ -194,6 +194,7 @@ void Ship::Initialize()
 	PlayerCamera = new FPCameraComponent(this);
 	PlayerCamera->SetupAttachment(SpringArm);
 	PlayerCamera->BloomON();	//메인 카메라 Bloom 활성화 (BloomComponent 생성)
+	PlayerCamera->SetPostProcessMaterial("Cinema_Letterbox_Material");	//영화 같은 위 · 아래 검정 Letterbox (Margin 은 SetLetterboxMargin 으로 조절)
 
 	Aim.Init(this, RootComponent);	//타겟 구슬 4개 (배 자식, 회전은 안 따라감)
 	Shake.Init(PlayerCamera);	//카메라 흔들림 (쏠 때 · 맞을 때)
@@ -209,6 +210,17 @@ void Ship::Initialize()
 	Input_KMCannon::Setup(Controller->GetInputComponent(), this, &Ship::CannonInput);	//대포 키 등록 + 연결 (Enter + 1 ~ 6)
 	Weapons.Init(GetWorld());
 	Controller->Possess(this);
+}
+
+void Ship::SetLetterboxMargin(float Margin)
+{
+	if (PlayerCamera == nullptr) return;
+
+	FPMaterialInterface* PostProcess = PlayerCamera->GetPostProcessMaterial();
+	if (PostProcess == nullptr) return;
+
+	//셰이더에서도 saturate 하지만 값 자체를 0 ~ 1 로 유지
+	PostProcess->SetParameter(FPShaderType::PS, "LetterboxConstBuffer", "Margin", std::clamp(Margin, 0.0f, 1.0f));
 }
 
 void Ship::BeginPlay()

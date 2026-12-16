@@ -1,0 +1,36 @@
+{
+  "Material": {
+    "Name": "Cinema_Letterbox_Material",
+    "VertexShader": "DefaultQuad2DVertexShader",
+    "PixelShader": "CinemaLetterboxPixelShader",
+    "TwoSided": true,
+    "BlendState": "BS_DEFAULT",
+    "Details": "Opaque",
+    "bIsSky": false,
+    "bUsePlanarForwardReflections": false,
+    "Parameters": [
+      {
+        "Type": "PS",
+        "ConstantBuffer": "LetterboxConstBuffer",
+        "Values": {
+          "Margin": 0.25
+        }
+      }
+    ],
+    "Textures": [
+      {
+        "Type": "PS",
+        "Parameter": "SceneColorTex",
+        "Asset": "MeshRenderPass-RT-BuiltIn",
+        "TextureType": "RenderTargetTexture2D"
+      }
+    ],
+    "Samplers": [
+      {
+        "Type": "PS",
+        "Parameter": "Smpler",
+        "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
+      }
+    ]
+  }
+}

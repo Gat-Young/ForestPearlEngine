@@ -7,7 +7,528 @@
             "Topology": "TRIANGLELIST"
         }
     ],
-    "Sockets": [],
+    "Sockets": [
+        {
+            "Name": "WesternCannon_01",
+            "Transform": {
+                "Location": {
+                    "x": -3.893169,
+                    "y": 1.750517,
+                    "z": -6.14
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_02",
+            "Transform": {
+                "Location": {
+                    "x": -3.820169,
+                    "y": 1.717517,
+                    "z": 1.672
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_03",
+            "Transform": {
+                "Location": {
+                    "x": -3.619169,
+                    "y": 3.289517,
+                    "z": -4.909
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_04",
+            "Transform": {
+                "Location": {
+                    "x": -3.573169,
+                    "y": 3.314517,
+                    "z": -2.413
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_05",
+            "Transform": {
+                "Location": {
+                    "x": -3.531169,
+                    "y": 3.295517,
+                    "z": -7.394
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_06",
+            "Transform": {
+                "Location": {
+                    "x": -3.495169,
+                    "y": 3.341517,
+                    "z": 0.242
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_07",
+            "Transform": {
+                "Location": {
+                    "x": -3.386169,
+                    "y": 3.411517,
+                    "z": 3.118
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_08",
+            "Transform": {
+                "Location": {
+                    "x": -3.280169,
+                    "y": 3.334517,
+                    "z": -9.885
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_09",
+            "Transform": {
+                "Location": {
+                    "x": -3.226169,
+                    "y": 3.586517,
+                    "z": 6.018
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_10",
+            "Transform": {
+                "Location": {
+                    "x": -3.000169,
+                    "y": 2.218517,
+                    "z": 10.315
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_11",
+            "Transform": {
+                "Location": {
+                    "x": -3.017169,
+                    "y": 3.820517,
+                    "z": 8.859
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_12",
+            "Transform": {
+                "Location": {
+                    "x": -2.702169,
+                    "y": 4.130517,
+                    "z": 11.693
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_13",
+            "Transform": {
+                "Location": {
+                    "x": -1.15,
+                    "y": 2.192517,
+                    "z": 15.036169
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_14",
+            "Transform": {
+                "Location": {
+                    "x": 1.175,
+                    "y": 2.192517,
+                    "z": 15.036169
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_15",
+            "Transform": {
+                "Location": {
+                    "x": 2.727169,
+                    "y": 4.130517,
+                    "z": 11.693
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_16",
+            "Transform": {
+                "Location": {
+                    "x": 3.026169,
+                    "y": 2.218517,
+                    "z": 10.315
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_17",
+            "Transform": {
+                "Location": {
+                    "x": 3.043169,
+                    "y": 3.820517,
+                    "z": 8.859
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_18",
+            "Transform": {
+                "Location": {
+                    "x": 3.251169,
+                    "y": 3.586517,
+                    "z": 6.018
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_19",
+            "Transform": {
+                "Location": {
+                    "x": 3.306169,
+                    "y": 3.334517,
+                    "z": -9.885
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_20",
+            "Transform": {
+                "Location": {
+                    "x": 3.411169,
+                    "y": 3.411517,
+                    "z": 3.118
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_21",
+            "Transform": {
+                "Location": {
+                    "x": 3.521169,
+                    "y": 3.341517,
+                    "z": 0.242
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_22",
+            "Transform": {
+                "Location": {
+                    "x": 3.556169,
+                    "y": 3.295517,
+                    "z": -7.394
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_23",
+            "Transform": {
+                "Location": {
+                    "x": 3.598169,
+                    "y": 3.314517,
+                    "z": -2.413
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_24",
+            "Transform": {
+                "Location": {
+                    "x": 3.644169,
+                    "y": 3.289517,
+                    "z": -4.909
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_25",
+            "Transform": {
+                "Location": {
+                    "x": 3.845169,
+                    "y": 1.717517,
+                    "z": 1.672
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        },
+        {
+            "Name": "WesternCannon_26",
+            "Transform": {
+                "Location": {
+                    "x": 3.919169,
+                    "y": 1.750517,
+                    "z": -6.14
+                },
+                "Rotation": {
+                    "x": -4.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.72,
+                    "y": 0.72,
+                    "z": 0.72
+                }
+            }
+        }
+    ],
     "Material": {
         "Name": "shipPinnacePBR_ship_pinnace_hull_geo_ship_pinnace_hull_StaticMesh_MaterialInstance"
     }

@@ -75,6 +75,9 @@ private:
 
 public:
 	FPCameraComponent* GetPlayerCamera() const { return PlayerCamera; }
+
+	//영화 같은 위 · 아래 검정 Letterbox (Cinema_Letterbox_Material) : 0 = 없음, 1 = 위 · 아래가 가운데에서 만나 화면 전체가 가려짐
+	void SetLetterboxMargin(float Margin);
 	void ResetView(FInputValue Value);		// F9 → ResetToStart
 	void ResetToStart();					// 배 · 카메라 처음 상태
 	void ResetShipToStart();				// 배만 처음 위치 · 회전 (로비로 돌아갈 때, 카메라는 그대로)

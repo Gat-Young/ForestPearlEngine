@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_3F_INT_Pavilion_Roof_Support_StaticMesh",
-    "NodeName": "Panokseon_3F_INT_Pavilion_Roof_Support",
+    "NodeName": "panokseon_3F_INT_Pavilion_Roof_Support",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

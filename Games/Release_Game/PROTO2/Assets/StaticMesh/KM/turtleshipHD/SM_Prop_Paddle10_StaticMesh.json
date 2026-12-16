@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Prop_Paddle10_StaticMesh",
-    "NodeName": "TurtleShip_SM_Prop_Paddle10",
+    "NodeName": "turtleshipHD_SM_Prop_Paddle10",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_2F_Wall_Back_02_Door_StaticMesh",
-    "NodeName": "TurtleShip_SM_2F_Wall_Back_02_Door",
+    "NodeName": "turtleshipHD_SM_2F_Wall_Back_02_Door",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

@@ -314,6 +314,12 @@ bool ForestPearlEngine::RecoverDevice()
     std::cout << "[ForestPearlEngine] Device 복구 시작 (Reason = 0x" << std::hex << static_cast<unsigned long>(RenderDevice->GetDeviceLostReason()) << std::dec << ")" << "\n";
 
     FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+    FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+
+    //0. Asset Loading Worker 정지 : Texture Worker 가 옛 Device 로 GPU Texture 를 만드는 동안 Device 를 교체하면 안 됨
+    //   이미 Worker 가 만들어 둔 (아직 등록되지 않은) GPU Texture 도 옛 Device 의 것이므로 버리고, MakeTexture 가 파일에서 다시 만들게 함
+    LoadingSystem->PauseWorkers();
+    LoadingSystem->DiscardWorkerGpuResults();
 
     //1. Pipeline Binding 해제 (Asset 해제 전에 수행)
     RenderDevice->ClearDeviceState();
@@ -341,6 +347,9 @@ bool ForestPearlEngine::RecoverDevice()
     {
         Render->BakeBRDFLUT();
     }
+
+    //Device 복구가 끝났으므로 Asset Loading 이 진행 중이었다면 Worker 재개
+    LoadingSystem->ResumeWorkers();
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RecoverDevice() : ", profileID);
 

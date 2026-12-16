@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_Prop_Paddle_Body_18_StaticMesh",
-    "NodeName": "Panokseon_Prop_Paddle_Body_18",
+    "NodeName": "panokseon_Prop_Paddle_Body_18",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

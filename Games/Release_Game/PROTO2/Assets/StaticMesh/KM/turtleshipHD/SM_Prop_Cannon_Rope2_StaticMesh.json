@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Prop_Cannon_Rope2_StaticMesh",
-    "NodeName": "TurtleShip_SM_Prop_Cannon_Rope2",
+    "NodeName": "turtleshipHD_SM_Prop_Cannon_Rope2",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

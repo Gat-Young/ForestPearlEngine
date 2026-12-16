@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_2F_EXT_Handle_Wood_Door_01_StaticMesh",
-    "NodeName": "Panokseon_2F_EXT_Handle_Wood_Door_01",
+    "NodeName": "panokseon_2F_EXT_Handle_Wood_Door_01",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

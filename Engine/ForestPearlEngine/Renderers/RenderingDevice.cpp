@@ -2341,6 +2341,31 @@ HRESULT RenderingDevice::CreateDDSCubeTextureFromFile(std::string& FilePath, voi
 	return hr;
 }
 
+//Worker Thread 용 DDS Texture 생성 (Context 없음)
+HRESULT RenderingDevice::CreateDDSTextureFromFileNoContext(const std::string& FilePath, bool bCubeMap, void** TextureResourceView)
+{
+	ID3D11ShaderResourceView* TextureRV = nullptr;
+
+	const std::wstring TexturePath(FilePath.begin(), FilePath.end());
+	const unsigned int MiscFlag = bCubeMap ? D3D11_RESOURCE_MISC_TEXTURECUBE : 0;
+
+	//Context 를 받지 않는 오버로드 : 파일 읽기 + 헤더 해석 + CreateTexture2D / CreateShaderResourceView 만 수행
+	const HRESULT hr = DirectX::CreateDDSTextureFromFileEx(Device.Get(), TexturePath.c_str(),
+															0,
+															D3D11_USAGE_DEFAULT,
+															D3D11_BIND_SHADER_RESOURCE,
+															0,
+															MiscFlag,
+															DDS_LOADER_DEFAULT,
+															nullptr,
+															&TextureRV);
+
+	if (FAILED(hr)) return hr;
+
+	*TextureResourceView = TextureRV;
+	return hr;
+}
+
 //Textre 정보 획득
 HRESULT RenderingDevice::GetTextureDesc(void* TextureResourceView, void** Desc)
 {

@@ -148,6 +148,12 @@ private:
 	//동기 방식 LoadFbxData 가 이미 읽은 FBX 파일 (Owner + 정규화한 경로). NodeName 이 FBX 의 실제 노드와 맞지 않는 StaticMesh 가 많아도 같은 FBX 를 반복해서 읽지 않음
 	std::unordered_set<std::string> LoadedFbxFileKeys;
 
+	//Worker Thread 가 미리 만들어 둔 GPU Texture (SRV, Key = Texture 이름). MakeTexture 가 가져가 등록하며 비움
+	std::unordered_map<std::string, void*> PrecreatedTextureSRV;
+
+	//새로 등록된 Texture 이름 (FPAssetLoadingSystem 이 Texture Task 를 만들 때 가져가며 비움)
+	std::vector<std::string> PendingTextureNames;
+
 	//새로 등록된 StaticMesh 이름 (FPAssetLoadingSystem 이 FBX Task 를 만들 때 가져가며 비움)
 	std::vector<std::string> PendingStaticMeshNames;
 
@@ -161,7 +167,9 @@ public:
 	//  Filter : All = 전부, NotCreated = 아직 만들지 않은 것만 (PreLoad 에서 이미 만든 Asset 중복 생성 방지), CreatedOnly = 이미 만든 것만 (비동기 Loading 중 Device 복구)
 	//  bIncludeStaticMeshFbx : FBX 를 동기로 읽는 작업 포함 / bIncludeMeshBuffers : 읽어 둔 Mesh(LoadedMeshData · Ocean) 의 Buffer 작업 포함
 	enum class FPAssetCreateJobFilter { All, NotCreated, CreatedOnly };
-	void CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers) const;
+	//  ExcludeKindMask : 목록에서 뺄 종류 (비트 = 1 << FPAssetCreateKind). 비동기 Loading 은 CPU 데이터가 도착한 뒤 만드는 Texture · TextureArray 를 뺌
+	static constexpr unsigned int AssetCreateKindBit(FPAssetCreateKind Kind) { return 1u << static_cast<unsigned int>(Kind); }
+	void CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers, unsigned int ExcludeKindMask = 0) const;
 
 	//작업 하나를 실행해 GPU Resource 를 만들고 생성 기록(CreatedAssetKeys) 에 남김. 설명 데이터가 없으면 false
 	bool ExecuteAssetCreateJob(const FPAssetCreateJob& Job);
@@ -185,6 +193,24 @@ public:
 
 	//새로 등록된 StaticMesh 이름을 가져가며 비움
 	std::vector<std::string> ConsumePendingStaticMeshNames();
+
+	//새로 등록된 Texture 이름을 가져가며 비움
+	std::vector<std::string> ConsumePendingTextureNames();
+
+	//Texture 파일 경로 (Owner 에 따라 Game / Engine Asset Root)
+	static std::string MakeTextureFilePath(const FPTextureInfo& TextureInfo);
+
+	//Texture Worker : 기존 DDS FromFile 방식(Immediate Context 를 쓰지 않는 형태)으로 Worker Thread 에서 GPU Texture 까지 만듦
+	// AssetManager 의 공유 데이터에는 접근하지 않으므로 Worker Thread 에서 호출 가능. Device 를 교체하는 Device 복구 중에는 호출하면 안 됨
+	// 결과 Kind == None 이면 Worker 가 만들지 않은 것 : Main Thread 의 MakeTexture 가 기존처럼 파일에서 직접 만듦
+	//   (WIC · CubeMap WIC · Mip 자동 생성에 Immediate Context 가 필요한 DDS · 만들기 실패)
+	static void CreateTextureOnWorker(const std::string& FilePath, const std::string& Type, bool bCubeMap, FPTextureCpuData& OutData);
+
+	//Worker Thread 가 만든 GPU Texture 를 넘겨받아 보관 (Main Thread. MakeTexture 가 사용)
+	void AddPrecreatedTexture(const std::string& TextureName, void* ShaderResourceView);
+
+	//미리 만들어 둔 GPU Texture 를 모두 해제 (Device 소실 복구 : 옛 Device 의 SRV 이므로 버리고 MakeTexture 가 파일에서 다시 만들게 함)
+	void DiscardPrecreatedTextures();
 
 	//FBX 파일 경로 (Owner 에 따라 Game / Engine Asset Root)
 	static std::string MakeFbxFilePath(const FPStaticMeshData& StaticMeshData);

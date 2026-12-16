@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_Prop_Anchor_Body_Rope_StaticMesh",
-    "NodeName": "Panokseon_Prop_Anchor_Body_Rope",
+    "NodeName": "panokseon_Prop_Anchor_Body_Rope",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

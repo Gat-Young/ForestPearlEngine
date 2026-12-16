@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_3F_INT_Pavilion_2F_Stair_StaticMesh",
-    "NodeName": "Panokseon_3F_INT_Pavilion_2F_Stair",
+    "NodeName": "panokseon_3F_INT_Pavilion_2F_Stair",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

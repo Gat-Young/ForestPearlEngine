@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Cap_WoodShell_01_StaticMesh",
-    "NodeName": "TurtleShip_SM_Cap_WoodShell_01",
+    "NodeName": "turtleshipHD_SM_Cap_WoodShell_01",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

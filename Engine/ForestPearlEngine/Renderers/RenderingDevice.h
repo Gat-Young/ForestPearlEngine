@@ -243,6 +243,12 @@ class RenderingDevice
 		HRESULT CreateWICCubeTextureFromFile(std::string& FilePath, void** TextureResourceView);
 		HRESULT CreateDDSCubeTextureFromFile(std::string& FilePath, void** TextureResourceView);
 
+		//Worker Thread 용 DDS Texture 생성 : CreateDDSTextureFromFile / CreateDDSCubeTextureFromFile 와 같은 옵션이지만 Immediate Context 를 쓰지 않음
+		//  ID3D11Device 의 리소스 생성만 호출하므로 여러 Thread 에서 호출해도 안전 (Device 를 교체하는 Device 복구 중에는 호출하면 안 됨)
+		//  Mip 자동 생성이 필요한 DDS 는 만들 수 없으므로 호출하는 쪽(FPAssetManager::CreateTextureOnWorker)이 DDS 헤더로 미리 걸러야 함
+		//  실패해도 Log 를 출력하지 않음 (Worker 는 Console 에 쓰지 않음)
+		HRESULT CreateDDSTextureFromFileNoContext(const std::string& FilePath, bool bCubeMap, void** TextureResourceView);
+
 		HRESULT GetTextureDesc(void* TextureResourceView, void** Desc);
 
 		//TextureArray용

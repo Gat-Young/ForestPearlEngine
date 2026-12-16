@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_2F_EXT_Frame_R_Door_05_L_StaticMesh",
-    "NodeName": "Panokseon_2F_EXT_Frame_R_Door_05_L",
+    "NodeName": "panokseon_2F_EXT_Frame_R_Door_05_L",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

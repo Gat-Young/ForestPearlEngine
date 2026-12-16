@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_Cannon_38_StaticMesh",
-    "NodeName": "Panokseon_Cannon_38",
+    "NodeName": "panokseon_Cannon_38",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

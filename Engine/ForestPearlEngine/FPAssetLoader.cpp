@@ -2194,6 +2194,7 @@ namespace
 	{
 		if (Loading.contains("Async")) Out.bAsync = Loading.at("Async").get<bool>();
 		if (Loading.contains("WorkerThreadCount")) Out.WorkerThreadCount = Loading.at("WorkerThreadCount").get<unsigned int>();
+		if (Loading.contains("TextureWorker")) Out.bTextureWorker = Loading.at("TextureWorker").get<bool>();
 		if (Loading.contains("FrameBudgetMs")) Out.FrameBudgetMs = Loading.at("FrameBudgetMs").get<float>();
 		if (Loading.contains("MaxRegisterPerTick")) Out.MaxRegisterPerTick = Loading.at("MaxRegisterPerTick").get<unsigned int>();
 		if (Loading.contains("MaxCompletedCount")) Out.MaxCompletedCount = Loading.at("MaxCompletedCount").get<unsigned int>();

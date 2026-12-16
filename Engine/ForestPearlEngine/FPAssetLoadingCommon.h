@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 #include "Renderers/FPRenderingCommon.h"
 
 ////////////////////////////
@@ -100,6 +101,47 @@ struct FPFbxLoadResult
 	double ElapsedMs = 0.0;				//Worker Thread 에서 걸린 시간 (Main Thread 가 Log 로 남김)
 };
 
+//Texture Loading Task : Texture 하나 단위 (파일 읽기 · WIC 디코딩을 Worker Thread 가 담당)
+struct FPTextureLoadTask
+{
+	unsigned int TaskID = 0;
+	std::string Name;			//Texture Asset 이름 (FPAssetManager 의 LoadedTextureData 키)
+	AssetOwner Owner = AssetOwner::User;
+	std::string FilePath;		//실제 이미지 파일 경로
+	std::string Type;			//"DDS" / "WIC"
+	bool bCubeMap = false;
+};
+
+//Texture Worker 의 결과
+//  GpuReady : Worker 가 기존 DDS FromFile 방식(Immediate Context 를 쓰지 않는 형태)으로 GPU Texture(SRV) 까지 만들어 둠.
+//             ID3D11Device 의 리소스 생성 함수는 멀티스레드에서 호출해도 안전하므로 Main Thread 는 SRV 를 넘겨받아 등록만 함
+//  None     : Worker 가 만들지 않음 (Mip 자동 생성에 Immediate Context 가 필요한 DDS · WIC · 만들기 실패) -> Main Thread 가 기존처럼 파일에서 직접 만듦
+struct FPTextureCpuData
+{
+	enum class EKind
+	{
+		None,
+		GpuReady
+	};
+
+	EKind Kind = EKind::None;
+	void* ShaderResourceView = nullptr;	//GpuReady 일 때 ID3D11ShaderResourceView* (소유권은 받는 쪽)
+};
+
+struct FPTextureLoadResult
+{
+	FPTextureLoadTask Task;
+
+	bool bSuccess = false;			//CPU 데이터를 만들었나 (false 여도 Main Thread 가 기존 파일 경로로 다시 시도함)
+	bool bCancelled = false;
+	std::string Error;
+
+	FPTextureCpuData Data;
+
+	size_t ByteSize = 0;
+	double ElapsedMs = 0.0;
+};
+
 //FPMeshData 의 CPU 메모리 크기 (정점 · 인덱스 · 인접 정보)
 inline size_t CalcMeshDataByteSize(const FPMeshData& Mesh)
 {
@@ -125,6 +167,9 @@ struct FPAssetLoadingSettings
 
 	//FBX Worker Thread 개수. PROTO2 Release 측정 (Loading 전체 : 1개 7.0초 / 2개 5.6초 / 4개 4.7초) 에서 2개부터 증가폭이 줄어 기본값 2
 	unsigned int WorkerThreadCount = 2;
+
+	//false 이면 Texture 파일 읽기 · 디코딩도 Main Thread 에서 함 (FBX 는 그대로 Worker). 성능 비교 · 문제 확인용
+	bool bTextureWorker = true;
 
 	//Main Thread 가 한 번의 Tick 에서 Asset 등록 · GPU Resource 생성에 쓸 수 있는 최대 시간 (ms). Asset 작업 사이에서 검사
 	float FrameBudgetMs = 8.0f;

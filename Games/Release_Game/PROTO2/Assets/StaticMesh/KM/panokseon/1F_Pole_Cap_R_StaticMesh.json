@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_1F_Pole_Cap_R_StaticMesh",
-    "NodeName": "Panokseon_1F_Pole_Cap_R",
+    "NodeName": "panokseon_1F_Pole_Cap_R",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

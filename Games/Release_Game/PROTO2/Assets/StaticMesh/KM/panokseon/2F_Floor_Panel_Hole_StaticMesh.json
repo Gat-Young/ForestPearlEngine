@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_2F_Floor_Panel_Hole_StaticMesh",
-    "NodeName": "Panokseon_2F_Floor_Panel_Hole",
+    "NodeName": "panokseon_2F_Floor_Panel_Hole",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

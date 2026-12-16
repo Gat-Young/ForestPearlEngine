@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_2F_Floor_Hole_StaticMesh",
-    "NodeName": "TurtleShip_SM_2F_Floor_Hole",
+    "NodeName": "turtleshipHD_SM_2F_Floor_Hole",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

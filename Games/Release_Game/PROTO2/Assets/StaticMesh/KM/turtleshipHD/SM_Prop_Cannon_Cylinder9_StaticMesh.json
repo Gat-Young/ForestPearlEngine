@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Prop_Cannon_Cylinder9_StaticMesh",
-    "NodeName": "TurtleShip_SM_Prop_Cannon_Cylinder9",
+    "NodeName": "turtleshipHD_SM_Prop_Cannon_Cylinder9",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_2F_Floor_UpPallet_06_StaticMesh",
-    "NodeName": "TurtleShip_SM_2F_Floor_UpPallet_06",
+    "NodeName": "turtleshipHD_SM_2F_Floor_UpPallet_06",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

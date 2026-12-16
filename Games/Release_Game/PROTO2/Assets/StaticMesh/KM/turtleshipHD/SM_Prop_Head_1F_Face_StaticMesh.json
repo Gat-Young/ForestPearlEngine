@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Prop_Head_1F_Face_StaticMesh",
-    "NodeName": "TurtleShip_SM_Prop_Head_1F_Face",
+    "NodeName": "turtleshipHD_SM_Prop_Head_1F_Face",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

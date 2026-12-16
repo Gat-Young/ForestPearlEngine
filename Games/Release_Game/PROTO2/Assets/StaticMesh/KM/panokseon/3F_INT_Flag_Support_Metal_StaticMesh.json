@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_3F_INT_Flag_Support_Metal_StaticMesh",
-    "NodeName": "Panokseon_3F_INT_Flag_Support_Metal",
+    "NodeName": "panokseon_3F_INT_Flag_Support_Metal",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

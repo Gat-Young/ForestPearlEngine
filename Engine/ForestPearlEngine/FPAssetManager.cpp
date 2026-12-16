@@ -2,6 +2,9 @@
 #include <iostream>
 #include <filesystem>
 #include <set>
+#include <fstream>
+#include <cstdint>
+#include <cstring>
 #include <chrono>
 #include <algorithm>
 #include <cctype>
@@ -32,6 +35,90 @@ namespace
 			Object = nullptr;
 		}
 	}
+}
+
+namespace
+{
+	//DDS 헤더만 읽어, 기존 FromFile 이 Mip 자동 생성(Immediate Context 의 GenerateMips)을 쓰게 되는지 판별 (Texture Worker 용)
+	//  Mip 이 1개뿐이고 BC 압축이 아닌 DDS 는 Context 가 필요 -> Worker 가 만들면 안 되므로 Main Thread 가 처리
+	//  false 를 돌려주면 헤더를 읽지 못한 것 (이 경우도 안전하게 Main Thread 가 처리하도록 bOutNeedsContext = true)
+	uint32_t ReadU32(const uint8_t* Data, size_t Offset)
+	{
+		uint32_t Value = 0;
+		memcpy(&Value, Data + Offset, sizeof(Value));
+		return Value;
+	}
+
+	constexpr uint32_t MakeFourCC(char A, char B, char C, char D)
+	{
+		return static_cast<uint32_t>(static_cast<uint8_t>(A)) | (static_cast<uint32_t>(static_cast<uint8_t>(B)) << 8) | (static_cast<uint32_t>(static_cast<uint8_t>(C)) << 16) | (static_cast<uint32_t>(static_cast<uint8_t>(D)) << 24);
+	}
+
+	//BC 압축 FourCC (DDS 가 BC 로 압축되어 있으면 DirectXTK 는 Mip 을 자동 생성하지 않음)
+	bool IsBlockCompressedFourCC(uint32_t FourCC)
+	{
+		return FourCC == MakeFourCC('D', 'X', 'T', '1') || FourCC == MakeFourCC('D', 'X', 'T', '2') || FourCC == MakeFourCC('D', 'X', 'T', '3')
+			|| FourCC == MakeFourCC('D', 'X', 'T', '4') || FourCC == MakeFourCC('D', 'X', 'T', '5')
+			|| FourCC == MakeFourCC('B', 'C', '4', 'U') || FourCC == MakeFourCC('B', 'C', '4', 'S')
+			|| FourCC == MakeFourCC('B', 'C', '5', 'U') || FourCC == MakeFourCC('B', 'C', '5', 'S')
+			|| FourCC == MakeFourCC('A', 'T', 'I', '1') || FourCC == MakeFourCC('A', 'T', 'I', '2');
+	}
+
+	//DXGI_FORMAT 중 BC1 ~ BC7 (70 ~ 84, 94 ~ 99)
+	bool IsBlockCompressedDxgi(uint32_t Format)
+	{
+		return (Format >= 70 && Format <= 84) || (Format >= 94 && Format <= 99);
+	}
+
+bool DdsNeedsImmediateContext(const std::string& FilePath, bool& bOutNeedsContext, std::string& OutError)
+{
+	bOutNeedsContext = true;
+
+	std::ifstream File(std::filesystem::path(FilePath), std::ios::binary);
+	if (!File.is_open())
+	{
+		OutError = "파일을 열 수 없습니다 : " + FilePath;
+		return false;
+	}
+
+	uint8_t Header[148] = {};
+	File.read(reinterpret_cast<char*>(Header), sizeof(Header));
+	const std::streamsize Read = File.gcount();
+
+	//'DDS ' + DDS_HEADER(124) = 128 Byte, DX10 확장 헤더가 있으면 20 Byte 더
+	if (Read < 128 || ReadU32(Header, 0) != MakeFourCC('D', 'D', 'S', ' '))
+	{
+		OutError = "DDS 헤더가 올바르지 않습니다 : " + FilePath;
+		return false;
+	}
+
+	const uint32_t Height = ReadU32(Header, 12);
+	const uint32_t Width = ReadU32(Header, 16);
+	const uint32_t MipCount = ReadU32(Header, 28);
+	const uint32_t PixelFormatFlags = ReadU32(Header, 80);
+	const uint32_t FourCC = ReadU32(Header, 84);
+
+	bool bCompressed = false;
+	constexpr uint32_t DDPF_FOURCC = 0x4;
+
+	if (PixelFormatFlags & DDPF_FOURCC)
+	{
+		if (FourCC == MakeFourCC('D', 'X', '1', '0'))
+		{
+			if (Read < 148) { OutError = "DX10 DDS 헤더가 잘렸습니다 : " + FilePath; return false; }
+			bCompressed = IsBlockCompressedDxgi(ReadU32(Header, 128));
+		}
+		else
+		{
+			bCompressed = IsBlockCompressedFourCC(FourCC);
+		}
+	}
+
+	//Mip 이 1개뿐 (0 도 1개로 취급) 이고 BC 압축이 아니며 1x1 보다 큰 DDS 는 DirectXTK 가 Context 로 Mip 을 자동 생성함
+	const bool bNoMips = (MipCount <= 1) && (Width > 1 || Height > 1);
+	bOutNeedsContext = bNoMips && !bCompressed;
+	return true;
+}
 }
 
 ////////////////////////////
@@ -206,11 +293,13 @@ const char* FPAssetManager::GetAssetCreateKindName(FPAssetCreateKind Kind)
 	}
 }
 
-void FPAssetManager::CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers) const
+void FPAssetManager::CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers, unsigned int ExcludeKindMask) const
 {
 	//Filter 에 따라 작업을 목록에 넣을지 결정 (이미 만든 Asset 인지는 CreatedAssetKeys 로 판단)
 	auto Add = [&](FPAssetCreateKind Kind, const std::string& Name)
 	{
+		if (ExcludeKindMask & AssetCreateKindBit(Kind)) return;
+
 		if (Filter != FPAssetCreateJobFilter::All)
 		{
 			const bool bCreated = CreatedAssetKeys.count(MakeAssetCreateKey(Kind, Name)) > 0;
@@ -378,6 +467,13 @@ void FPAssetManager::AllAssetDataCreate()
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] AllAssetDataCreate() " + std::to_string(Jobs.size()) + "개 : ", ProfileID);
 	std::cout << "[FPAssetManager] " << MakeAssetCreateStatsText() << std::endl;
+}
+
+std::vector<std::string> FPAssetManager::ConsumePendingTextureNames()
+{
+	std::vector<std::string> Names;
+	Names.swap(PendingTextureNames);
+	return Names;
 }
 
 std::vector<std::string> FPAssetManager::ConsumePendingStaticMeshNames()
@@ -1873,23 +1969,70 @@ bool FPAssetManager::HasTextureData(const std::string& TextureName)
 	return false;
 }
 
+std::string FPAssetManager::MakeTextureFilePath(const FPTextureInfo& TextureInfo)
+{
+	if (TextureInfo.Owner == AssetOwner::Engine)
+	{
+		return FPPathManager::Get().GetEngineAssetPath("TextureResource/" + TextureInfo.Path);
+	}
+
+	return FPPathManager::Get().GetAssetPath("TextureResource/" + TextureInfo.Path);
+}
+
+//Texture Worker : 기존 DDS FromFile 과 같은 옵션으로 Worker Thread 에서 GPU Texture(SRV) 까지 만듦 (Immediate Context 를 쓰지 않음)
+void FPAssetManager::CreateTextureOnWorker(const std::string& FilePath, const std::string& Type, bool bCubeMap, FPTextureCpuData& OutData)
+{
+	OutData = FPTextureCpuData{};
+
+	//WIC 는 Mip 자동 생성에 Immediate Context 가 필요하므로 Main Thread 가 처리
+	if (Type != "DDS") return;
+
+	//Mip 이 없는 무압축 DDS 도 같은 이유로 Main Thread 가 처리 (헤더를 읽지 못해도 안전하게 Main Thread 로)
+	bool bNeedsContext = true;
+	std::string HeaderError;
+	if (!DdsNeedsImmediateContext(FilePath, bNeedsContext, HeaderError) || bNeedsContext) return;
+
+	void* ShaderResourceView = nullptr;
+	if (SUCCEEDED(RenderingDevice::GetRenderingDevice().CreateDDSTextureFromFileNoContext(FilePath, bCubeMap, &ShaderResourceView)) && ShaderResourceView != nullptr)
+	{
+		OutData.Kind = FPTextureCpuData::EKind::GpuReady;
+		OutData.ShaderResourceView = ShaderResourceView;
+	}
+}
+
+void FPAssetManager::AddPrecreatedTexture(const std::string& TextureName, void* ShaderResourceView)
+{
+	auto Iter = PrecreatedTextureSRV.find(TextureName);
+	if (Iter != PrecreatedTextureSRV.end()) ReleaseVoidCOM(Iter->second);
+
+	PrecreatedTextureSRV[TextureName] = ShaderResourceView;
+}
+
+void FPAssetManager::DiscardPrecreatedTextures()
+{
+	for (auto& Pair : PrecreatedTextureSRV) ReleaseVoidCOM(Pair.second);
+	PrecreatedTextureSRV.clear();
+}
+
 void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 {
 	//이 시점에서 Texture를 만들어서 넘김
 	FPTextureData Data;
 
-	std::string TextureResourcePath = TextureInfo.Path;
+	std::string TextureResourcePath = MakeTextureFilePath(TextureInfo);
 
-	if (TextureInfo.Owner == AssetOwner::Engine)
+	//Texture Worker 가 이미 GPU Texture 를 만들어 두었으면 그것을 가져와 등록만 함. 없으면 아래 기존 경로로 파일에서 직접 만듦
+	bool bCreated = false;
+
+	auto PrecreatedIter = PrecreatedTextureSRV.find(TextureInfo.Name);
+	if (PrecreatedIter != PrecreatedTextureSRV.end())
 	{
-		TextureResourcePath = FPPathManager::Get().GetEngineAssetPath("TextureResource/" + TextureResourcePath);
-	}
-	else
-	{
-		TextureResourcePath = FPPathManager::Get().GetAssetPath("TextureResource/" + TextureResourcePath);
+		Data.ShaderResourceView = PrecreatedIter->second;
+		PrecreatedTextureSRV.erase(PrecreatedIter);
+		bCreated = (Data.ShaderResourceView != nullptr);
 	}
 
-	if (TextureInfo.Type == "WIC")
+	if (!bCreated && TextureInfo.Type == "WIC")
 	{
 		if (TextureInfo.CubeMap)
 		{
@@ -1901,7 +2044,7 @@ void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 		}
 	}
 
-	if (TextureInfo.Type == "DDS")
+	if (!bCreated && TextureInfo.Type == "DDS")
 	{
 		if (TextureInfo.CubeMap)
 		{
@@ -2093,6 +2236,9 @@ FPTextureInfo& FPAssetManager::GetTextureInfoData(const std::string& TextureName
 void FPAssetManager::AddTextureInfoData(const std::string& TextureName, FPTextureInfo& TextureData)
 {
 	this->LoadedTextureData[TextureName] = TextureData;
+
+	//비동기 Loading 이 Texture Task 를 만들 수 있도록 새 Texture 이름을 기록
+	PendingTextureNames.push_back(TextureName);
 }
 
 bool FPAssetManager::HasTextureInfoData(const std::string& TextureName)

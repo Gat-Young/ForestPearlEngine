@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Prop_Head_1F_Column_StaticMesh",
-    "NodeName": "TurtleShip_SM_Prop_Head_1F_Column",
+    "NodeName": "turtleshipHD_SM_Prop_Head_1F_Column",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

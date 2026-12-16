@@ -4955,7 +4955,7 @@ void LoadAssets()
 |---|---|
 | `FPAssetLoader` | Manifest 읽기 · Parsing · 보관, PreLoad / Load / Levels 등록 (`RegisterPreLoadAssets` · `RegisterLoadAssets`) |
 | `FPAssetManager` | Asset 데이터 보관, **GPU Resource 생성 작업**(`FPAssetCreateJob`)의 목록 만들기 · 실행 (`CollectAssetCreateJobs` · `ExecuteAssetCreateJob` · `CreatePreLoadAssets`), FBX CPU 변환(`LoadFbxCPUData`, static) |
-| `FPAssetLoadingSystem` | Worker Thread · PendingTaskQueue · CompletedTaskQueue · Loading 상태 · 진행률 · 완료 판단 · 종료 |
+| `FPAssetLoadingSystem` | Worker Thread · PendingTaskQueue · CompletedTaskQueue · Loading 상태 · 진행률 · 완료 판단 · 종료 (FBX Task + Texture Task) |
 | `Renderer` | `LoadingScreenRenderPass()` : Quad2D + Material로 Loading Screen 출력 |
 | `ForestPearlEngine` | `PreLoad()` · `AssetLoadingLoop()` · Device 복구 연동 |
 
@@ -4972,6 +4972,7 @@ AssetLoadingLoop :
 ```
 
 - **PreLoad** : `EngineAssets.json`의 `PreLoad`에 Loading Screen이 쓰는 Quad2D Mesh · `DefaultQuad2DVertexShader` · `DefaultUIImagePixelShader` · BackBufferDepthStencil · State · `LoadingWhite` 텍스처 · `DefaultLoadingScreenMaterial` / `DefaultLoadingBarMaterial`을 두었습니다. `GameAssets.json`의 `PreLoad`에는 프로젝트의 Loading Screen용 Texture · Material을 넣을 수 있습니다. PreLoad로 만든 Asset은 `CreatedAssetKeys`에 기록되어 일반 Load 과정에서 다시 만들지 않습니다.
+- **Texture는 기존 DDS 생성 방식 그대로 Worker가 만듭니다** : `ID3D11Device`의 리소스 생성 함수는 멀티스레드에서 호출해도 안전하므로, Worker가 `CreateDDSTextureFromFileEx`를 **Immediate Context 없이**(`RenderingDevice::CreateDDSTextureFromFileNoContext`) 호출해 파일 읽기 · 헤더 해석 · GPU Texture 생성까지 하고, Main Thread는 완성된 SRV를 넘겨받아 등록만 합니다(`AddPrecreatedTexture` → `MakeTexture`). Immediate Context가 필요한 경우는 Worker가 만들지 않고 Main Thread가 기존 `Create*FromFile`로 만듭니다(`Main 직접 생성 N개`로 집계) : **WIC(PNG · JPG · BMP)** 와 **Mip이 1개뿐인 무압축 DDS**(DirectXTK가 `GenerateMips`로 Mip을 자동 생성). `FPAssetManager.cpp`의 내부 함수 `DdsNeedsImmediateContext`가 DDS 헤더만 읽어 판별합니다. **Device 소실 복구**는 `RecoverDevice()`가 먼저 Worker를 정지(`PauseWorkers`, 실행 중 Task가 끝날 때까지 대기)하고 옛 Device로 만든 GPU Texture를 모두 버린 뒤(`DiscardWorkerGpuResults`) Device를 교체하며, 버려진 Texture는 `MakeTexture`가 파일에서 다시 만듭니다. Texture Array는 모든 Texture가 만들어진 뒤 작업이 추가됩니다.
 - **FBX는 파일 단위 Task** : 같은 FBX(Owner + 정규화한 경로)는 StaticMesh JSON이 여러 개여도 한 번만 읽고, 필요한 `NodeName`만 기록해 두었다가 결과가 오면 존재 여부를 확인합니다.
 - **Thread 경계** : Worker Thread는 CPU 데이터(`FPMeshData`, `ufbx_scene` 주소는 담지 않음)만 만들고, `FPAssetManager`의 공유 Map · `RenderingDevice` · `Renderer`에는 접근하지 않습니다. 등록과 GPU Resource 생성은 모두 Main Thread입니다. Queue 접근에만 Mutex를 쓰고 FBX 변환 중에는 풀어 둡니다. 완료 Queue의 개수 · 크기가 한도(`MaxCompletedCount` · `MaxCompletedMegabytes`)에 닿으면 Worker가 `condition_variable`로 대기합니다.
 - **완료 조건** : Manifest 등록 완료 · Pending / Running / Completed Queue 비어 있음 · FBX Task 모두 처리 · GPU 작업 모두 실행 · 오류 없음 · `StartLevel` 등록 확인. Pending Queue가 비었다는 이유만으로 완료로 보지 않습니다.
@@ -4991,6 +4992,8 @@ AssetLoadingLoop :
 
 - 동기 첫 실행(디스크 캐시 없음)은 24초였고 위 표는 캐시가 데워진 뒤 값입니다. 최대 Frame 160ms 안팎은 Texture · Sound 하나를 만드는 단일 GPU/FMOD 작업이 길어서이며, Asset 작업 사이에서만 시간을 검사하므로 이런 작업은 더 나눌 수 없으면 한도를 넘습니다.
 - **기존 동기 `LoadFbxData`는 같은 FBX를 반복해서 읽었습니다** : StaticMesh의 `NodeName`이 FBX 노드와 다르면(PROTO2 `turtleshipHD`의 532개) "이미 읽었는지"를 알 수 없어 StaticMesh마다 10MB FBX를 통째로 다시 읽었고, 이 경우 Loading이 5분 넘게 걸렸습니다. 지금은 동기 경로도 FBX 파일 단위로 한 번만 읽습니다 (위 동기 값은 이 수정 후).
+- **Texture Worker 효과 (PROTO2 · Release · DDS 761개, 켬 / 끔)** : Main Thread의 Texture 생성 시간이 **1.2초 → 약 0.01초**로 사라졌습니다(Worker 2개 : 1.28 → 0.015초, 4개 : 1.17 → 0.010초). Texture 작업은 Worker가 대신 하며 CPU 시간으로 1.5 ~ 2.1초가 듭니다. 반면 **Loading 전체 시간은 같습니다**(Worker 2개 6.6초 / 6.7초, 4개 5.3초 / 5.2초) : 전체 시간은 가장 큰 FBX 변환이 정하는 경로(critical path)라 Texture를 병렬로 돌려도 줄지 않습니다. 이득은 Main Thread가 Texture 업로드에서 해방되어 프레임당 Asset 작업 여유가 늘고 Loading 화면이 더 부드러워지는 쪽입니다(최대 프레임 160 ~ 190ms는 그대로 : Sound 등 다른 단일 작업이 원인).
+- **데이터 정리** : PROTO2의 `turtleshipHD` 165개 · `panokseon` 367개 StaticMesh의 `NodeName` 접두어가 FBX 파일 이름(`turtleshipHD_` · `panokseon_`)과 달라 메시를 못 찾던 문제를 JSON에서 고쳤습니다(FBX 실제 노드 목록과 대조해 532개 모두 일치 확인). `Icosphere_StaticMesh.json`의 FBX 경로(`turtleship/…` → `KM/turtleship/…`)도 바로잡았습니다. `muzzlef1sq0.dds`(557×335) · `P1_1_Title.dds`(1024×579)는 BC3(DXT5)인데 크기가 4의 배수가 아니라 D3D11이 거부하던 파일이라, 4의 배수 크기(556×336 · 1024×580)의 무압축 DDS(Mip 포함)로 다시 만들었습니다. **BC 압축 DDS는 가로 · 세로가 4의 배수여야 합니다.**
 - Debug 빌드는 STL 검사 때문에 FBX 변환이 Release의 수십 배 느려 성능 비교에 쓸 수 없습니다.
 
 `GameProject.json`의 선택 항목 `Loading` (없으면 기본값) :
@@ -5002,6 +5005,7 @@ AssetLoadingLoop :
 | `FrameBudgetMs` | `8` | Main Thread가 한 Tick에서 등록 · GPU 생성에 쓰는 최대 시간(ms). Asset 작업 사이에서 검사 |
 | `MaxRegisterPerTick` | `64` | 한 Tick에서 등록하는 Manifest 항목 최대 개수 |
 | `MaxCompletedCount` / `MaxCompletedMegabytes` | `8` / `256` | 완료 Queue에 쌓아둘 FBX 결과의 개수 · CPU 데이터 크기 한도 |
+| `TextureWorker` | `true` | `false`면 Texture 파일 읽기 · 디코딩을 Main Thread에서 함 (FBX는 그대로 Worker). 성능 비교 · 문제 확인용 |
 | `StrictAssetCheck` | `false` | `true`면 FBX에 없는 Mesh Node · 중복 NodeName · 읽지 못한 FBX를 Loading 오류로 처리. 기본은 경고만 출력 (NodeName 접두어가 FBX와 맞지 않는 기존 데이터도 기존 동기 방식처럼 계속 실행됨) |
 | `LoadingMaterial` | (엔진 기본) | PreLoad에 등록한 Material 이름. Vertex Shader는 `DefaultQuad2DVertexShader`로 고정됨 |
 | `ShowProgressBar` | `true` | 진행률 Bar · 문구 표시 |

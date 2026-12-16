@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_3F_EXT_Rope_L_StaticMesh",
-    "NodeName": "Panokseon_3F_EXT_Rope_L",
+    "NodeName": "panokseon_3F_EXT_Rope_L",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

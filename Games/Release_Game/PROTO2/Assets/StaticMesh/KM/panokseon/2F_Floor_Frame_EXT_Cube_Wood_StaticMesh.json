@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_2F_Floor_Frame_EXT_Cube_Wood_StaticMesh",
-    "NodeName": "Panokseon_2F_Floor_Frame_EXT_Cube_Wood",
+    "NodeName": "panokseon_2F_Floor_Frame_EXT_Cube_Wood",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

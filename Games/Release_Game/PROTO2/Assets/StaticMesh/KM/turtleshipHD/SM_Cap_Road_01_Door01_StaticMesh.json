@@ -1,6 +1,6 @@
 {
     "Name": "turtleshipHD_SM_Cap_Road_01_Door01_StaticMesh",
-    "NodeName": "TurtleShip_SM_Cap_Road_01_Door01",
+    "NodeName": "turtleshipHD_SM_Cap_Road_01_Door01",
     "MeshData": [
         {
             "Path": "KM/turtleshipHD/turtleshipHD.fbx",

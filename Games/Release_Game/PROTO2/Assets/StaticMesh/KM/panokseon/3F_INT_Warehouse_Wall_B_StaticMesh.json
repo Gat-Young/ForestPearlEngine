@@ -1,6 +1,6 @@
 {
     "Name": "panokseon_3F_INT_Warehouse_Wall_B_StaticMesh",
-    "NodeName": "Panokseon_3F_INT_Warehouse_Wall_B",
+    "NodeName": "panokseon_3F_INT_Warehouse_Wall_B",
     "MeshData": [
         {
             "Path": "KM/panokseon/panokseon.fbx",

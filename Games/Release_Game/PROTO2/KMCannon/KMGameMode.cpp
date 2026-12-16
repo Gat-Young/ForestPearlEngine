@@ -265,6 +265,11 @@ bool KMGameMode::OnKey()
 	return false;
 }
 
+float KMGameMode::GetPhaseDuration() const
+{
+	return PHASE[(int)State.Phase].Duration;
+}
+
 void KMGameMode::SetPaused(bool bPause)
 {
 	if (bPaused == bPause) return;

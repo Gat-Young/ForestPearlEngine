@@ -80,7 +80,11 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadTexture("KM/FX/FX_Smoke_dds.json", AssetOwner::User);
 		AssetLoader->LoadTexture("KM/FX/FX_MuzzleFront_jpg.json", AssetOwner::User);
 		AssetLoader->LoadTexture("KM/FX/FX_MuzzleSide_jpg.json", AssetOwner::User);
-		AssetLoader->LoadTexture("KM/UI/T_CircularProgress03_3_png.json", AssetOwner::User);	//화면 중심 모드 크로스헤어 (UI)
+		//UI 텍스처 = Texture/KM/UI/ 안 json 전부 (크로스헤어 + 상태별 UI 이미지 "<키>_<순서>_..." → PhaseImageHud)
+		std::error_code UiErr;
+		for (const auto& Entry : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath("Texture/KM/UI"), UiErr))
+			if (Entry.path().extension() == ".json")
+				AssetLoader->LoadTexture("KM/UI/" + Entry.path().filename().string(), AssetOwner::User);
 		//Material : CannonFireEffectSystem 이 종류마다 MakeMaterial 로 하나씩 만들어 공유
 		AssetLoader->LoadMaterial("KM/FX/FX_Smoke_Material.json", AssetOwner::User);
 		AssetLoader->LoadMaterial("KM/FX/FX_MuzzleFront_Material.json", AssetOwner::User);

@@ -123,6 +123,9 @@
     <ClInclude Include="KMCannon\ResultRecord.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\PhaseImageHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\AimHud.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -249,6 +252,9 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ResultRecord.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\PhaseImageHud.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\AimHud.cpp">

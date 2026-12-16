@@ -36,7 +36,7 @@ void AimHud::Initialize()
 	Canvas = new FPCanvasPanel();
 	Canvas->RegisterAsRootCanvas();
 	Crosshair = new FPImage();
-	Crosshair->SetTextureName("T_CircularProgress03_3_png");
+	Crosshair->SetTextureName("T_CircularProgress03_3_dds");
 	Crosshair->SetVisibility(false);
 	Canvas->AddChild(Crosshair);
 	if (FPCanvasPanelSlot* Slot = Canvas->GetSlot(Crosshair))

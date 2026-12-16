@@ -15,6 +15,7 @@ void UI::Initialize()
 
 	Hud.Initialize();	//게임 HUD : 카메라 줄 · 상태 줄 · 결과
 	Aim.Initialize();	//조준 줄 · 크로스헤어
+	PhaseImages.Initialize();	//상태별 UI 이미지 (크로스헤어보다 위)
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	Text1 = TextComponets.back();
@@ -93,6 +94,7 @@ void UI::Tick()
 	CalFPS(1, 1);
 	Hud.Tick(GetWorld());
 	Aim.Tick(GetWorld());
+	PhaseImages.Tick(GetWorld());
 }
 
 void UI::CalFPS(int x, int y)

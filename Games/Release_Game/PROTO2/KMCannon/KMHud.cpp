@@ -51,7 +51,8 @@ void KMHud::ShowGameState(FPWorld* World)
 
 	const KMGameState& S = Mode->GetState();
 	TCHAR text[128];
-	if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
+	if (Mode->IsPaused())          _stprintf_s(text, _T("[Esc 설정]"));
+	else if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
 	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
 	PhaseText->SetTextData(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
 

@@ -53,6 +53,7 @@ public:
 	bool CanMove() const;			//상태 표 bCanMove (결과 · 귀환 = 배 안 움직임)
 	bool CanFire() const;			//상태 표 bCanFire (로비 · 항해 · 전투만)
 	bool IsPaused() const { return bPaused; }
+	float GetPhaseDuration() const;	//지금 상태 Duration (상태 표). 0 = 시간으로 안 넘어감
 	void SetPaused(bool bPause);	//true = 게임 타이머 멈춤 (DeltaTime 0, TotalTime 고정)
 	const KMGameState& GetState() const { return State; }
 	const ResultRecord& GetRecord() const { return Record; }

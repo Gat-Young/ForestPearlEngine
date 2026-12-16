@@ -56,6 +56,7 @@
     <ClInclude Include="KMCannon\ChargeFire.h" />
     <ClInclude Include="KMCannon\KMHud.h" />
     <ClInclude Include="KMCannon\ResultRecord.h" />
+    <ClInclude Include="KMCannon\PhaseImageHud.h" />
     <ClInclude Include="KMCannon\AimHud.h" />
     <ClInclude Include="KMCannon\ScreenFire.h" />
     <ClInclude Include="KMCannon\TargetFire.h" />
@@ -100,6 +101,7 @@
     <ClCompile Include="KMCannon\ChargeFire.cpp" />
     <ClCompile Include="KMCannon\KMHud.cpp" />
     <ClCompile Include="KMCannon\ResultRecord.cpp" />
+    <ClCompile Include="KMCannon\PhaseImageHud.cpp" />
     <ClCompile Include="KMCannon\AimHud.cpp" />
     <ClCompile Include="KMCannon\ScreenFire.cpp" />
     <ClCompile Include="KMCannon\TargetFire.cpp" />

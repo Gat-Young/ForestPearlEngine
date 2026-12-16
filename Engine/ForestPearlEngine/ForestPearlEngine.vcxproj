@@ -998,8 +998,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\TEST_Panokseon\TEST_Panokseon.vcxproj">
-      <Project>{b7a3e1d4-5c92-4f6a-8e0b-3d1f7a9c2e58}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\TEST_Effect_CubeField\TEST_Effect_CubeField.vcxproj">
+      <Project>{06001c3d-3d55-4ada-9b1b-e9a0e0cbf377}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

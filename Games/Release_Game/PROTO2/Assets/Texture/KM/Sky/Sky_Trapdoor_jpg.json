@@ -1,6 +1,6 @@
 {
   "Name": "Sky_Trapdoor_jpg",
-  "Path": "KM/Sky/Trapdoor.jpg",
-  "Type": "WIC",
+  "Path": "KM/Sky/Trapdoor.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

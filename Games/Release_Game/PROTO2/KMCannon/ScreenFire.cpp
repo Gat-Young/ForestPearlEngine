@@ -19,11 +19,10 @@ bool ScreenFire::Aim(ShipModel& Self, const FPVector3& CamPos, const FPVector3& 
 	float Best = SCREEN_RAY_MAX;
 	bool bHit = false;
 	ShipModel* HitShip = nullptr;	//물이면 nullptr
-	std::vector<FPActor*> Found;
-	FPGameplayStatics::GetAllActorsOfClass(Self.GetWorld(), "ShipModel", Found);
-	for (FPActor* a : Found)
+	std::vector<ShipModel*> Found;
+	ShipModel::GetAll(Self.GetWorld(), Found);
+	for (ShipModel* s : Found)
 	{
-		ShipModel* s = static_cast<ShipModel*>(a);
 		float t;
 		if (s->GetTeam() != Self.GetTeam() && s->RayHit(CamPos, CamDir, t) && t < Best) { Best = t; bHit = true; HitShip = s; }
 	}

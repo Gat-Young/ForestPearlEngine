@@ -33,19 +33,18 @@ void ShipBuoyancy::UpdatePose(ShipModel* Model, FPSceneComponent& Root, float Ro
 
 void ShipModel::LoadBuoyancyPoints()
 {
-	auto& V = Variants[Current];
-	const auto& Type = GetShipTypes()[Current];
+	const auto& Type = GetType();
 	auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	const auto Mount = RootComponent->GetRelativeTransform();
 	const auto ModelToShip = MatrixScaling(Mount.Scale) * MatrixRotationQuaternion(FromEuler(BaseRotation))
 		* MatrtixTranslation(Mount.Location);
 	FPBoxSphereBounds Box{};
 	bool HasBounds = false;
-	for (size_t i = 0; i < V.Meshes.size(); ++i)
+	for (size_t i = 0; i < Meshes.size(); ++i)
 	{
-		const auto& Mesh = Assets->GetStaticMeshData_(Type.MeshNames[i]);
+		const auto& Mesh = Assets->GetStaticMeshData(Type.MeshNames[i]);
 		const auto& LocalBox = Assets->GetMeshData(Mesh.NodeName).BoundingBox;
-		const auto T = V.Meshes[i]->GetRelativeTransform();
+		const auto T = Meshes[i]->GetRelativeTransform();
 		const auto MeshToShip = MatrixScaling(T.Scale) * MatrixRotationQuaternion(T.QuaternionRotation)
 			* MatrtixTranslation(T.Location) * ModelToShip;
 		const auto Bounds = TransformBounds(BoundsFromAABB(LocalBox), MeshToShip);
@@ -54,7 +53,6 @@ void ShipModel::LoadBuoyancyPoints()
 	}
 	if (!HasBounds) return;
 	const auto Min = Box.Origin - Box.BoxExtent, Max = Box.Origin + Box.BoxExtent;
-	auto& Hull = V.Hull;
 	auto& Points = Hull.Points;
 	Points[0].BaseLocalPosition = {Box.Origin.x, Min.y, Max.z};
 	Points[1].BaseLocalPosition = Min;
@@ -109,7 +107,7 @@ void ShipModel::LoadBuoyancyPoints()
 		if (J.contains("OffsetX") && J["OffsetX"].is_number()) P.OffsetX = J["OffsetX"].get<float>();
 		if (J.contains("OffsetZ") && J["OffsetZ"].is_number()) P.OffsetZ = J["OffsetZ"].get<float>();
 	}
-	V.HasBuoyancyPoints = true;
+	bHasBuoyancyPoints = true;
 }
 
 const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
@@ -120,7 +118,7 @@ const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
 
 const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
 {
-	return !Variants.empty() && Cur().HasBuoyancyPoints ? &Cur().Hull : nullptr;
+	return bHasBuoyancyPoints ? &Hull : nullptr;
 }
 
 FPVector3 ShipModel::GetBuoyancyPivot() const

@@ -75,15 +75,21 @@ void CannonBall::BeginPlay()
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
 	Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"));
 
-	std::vector<FPActor*> Found;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ShipModel", Found);
+}
+
+//모델은 주인의 BeginPlay 에서 만들어지므로(CannonBall 의 BeginPlay 보다 늦을 수 있음) 프레임마다 처음 쓸 때 모음
+void CannonBall::EnsureShips()
+{
+	float Now = GetWorld()->GetGameTimer()->TotalTime();
+	if (Now == ShipsStamp) return;
+	ShipsStamp = Now;
 	Ships.clear();
-	for (FPActor* a : Found) Ships.push_back(static_cast<ShipModel*>(a));
-	std::cout << "[CannonBall] ships = " << Ships.size() << std::endl;
+	ShipModel::GetAll(GetWorld(), Ships);
 }
 
 ShipModel* CannonBall::FindHitShip(const Ball& b)
 {
+	EnsureShips();
 	float r = AMMO[(int)b.Type].Radius;
 	for (ShipModel* s : Ships)
 	{
@@ -168,6 +174,7 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 	if (FireFX != nullptr) FireFX->Impact(Type, Surface, Pos);
 	if (Surface == SurfaceType::Water)
 	{
+		EnsureShips();
 		for (ShipModel* Near : Ships) Near->OnSplash(Pos);	//근처 배 = 파도에 흔들림
 		if (Sound != nullptr && Team == ETeam::Enemy) Sound->PlaySplash(Pos);	//적 포탄만 퐁당
 	}

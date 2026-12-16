@@ -14,182 +14,88 @@
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
-#include "ForestPearlEngine/Utility/FPPathManager.h"
-#include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
 #include <algorithm>
 #include <cfloat>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <cmath>
 
-static const char* SHIPS_FILE = "Model/KM/Ships.json";
 static const FPVector3 MUZZLE_FORWARD(0.0f, 1.0f, 0.0f);	//포구 앞 = 엔진 로컬 +Y (Blender 로컬 +Z)
 static const float AIM_OVERLAP = 5.0f * 3.14159265f / 180.0f;	//FireAt : 방향 경계(뱃머리 · 고물 쪽) 에서 이만큼은 양쪽 포 다 쏨 (구분 어려운 곳)
 
-//Assets 기준 json 읽기 : 없거나 깨지면 discarded
-static nlohmann::json ReadJson(const std::string& AssetRelative)
+namespace
 {
-	std::ifstream File(FPPathManager::Get().GetAssetPath(AssetRelative));
-	if (!File) return nlohmann::json(nlohmann::json::value_t::discarded);
-	return nlohmann::json::parse(File, nullptr, false);
-}
-
-const std::vector<FShipType>& ShipModel::GetShipTypes()
-{
-	static std::vector<FShipType> Types;
-	static bool bLoaded = false;
-	if (bLoaded) return Types;
-	bLoaded = true;
-
-	nlohmann::json Json = ReadJson(SHIPS_FILE);
-	if (Json.is_discarded() || !Json.contains("Ships"))
+	std::vector<const FShipType*>& Registry()
 	{
-		std::cout << "[ShipModel] ship list not found / parse failed : " << SHIPS_FILE << std::endl;
+		static std::vector<const FShipType*> Types;
 		return Types;
 	}
-
-	for (const nlohmann::json& Entry : Json["Ships"])
-	{
-		FShipType T;
-
-		const nlohmann::json J = Entry.is_string() ? nlohmann::json{ {"Id", Entry} } : Entry;
-		if (!J.is_object()) continue;
-		T.Id = J.value("Id", std::string());
-		if (T.Id.empty()) continue;
-
-		T.BowTexture = J.value("BowTexture", std::string("ShipBowWaveFoam"));
-		T.BowWidth = J.value("BowWidth", T.BowWidth);
-		T.BowAhead = J.value("BowAhead", T.BowAhead);
-		T.FoamSideOn = J.value("FoamSideOn", T.FoamSideOn);
-		T.FoamSide = J.value("FoamSide", T.FoamSide);
-		T.FoamSideBack = J.value("FoamSideBack", T.FoamSideBack);
-		T.FoamCenterBack = J.value("FoamCenterBack", T.FoamCenterBack);
-		if (J.contains("Offset"))
-		{
-			const nlohmann::json& O = J["Offset"];
-			T.Offset = { O[0].get<float>(), O[1].get<float>(), O[2].get<float>() };
-		}
-
-		//메쉬 = StaticMesh/KM/<id>/ 안의 json 전부. 머티리얼이 없는 보조 오브젝트(Icosphere 등)는 뺌
-		std::filesystem::path Dir = FPPathManager::Get().GetAssetPath("StaticMesh/KM/" + T.Id);
-		std::error_code Err;
-		for (const auto& Entry : std::filesystem::directory_iterator(Dir, Err))
-		{
-			if (Entry.path().extension() != ".json") continue;
-			std::ifstream File(Entry.path());
-			nlohmann::json M = nlohmann::json::parse(File, nullptr, false);
-			if (M.is_discarded() || !M.contains("Name")) continue;
-			if (!M.contains("Material") || M["Material"].value("Name", std::string()).empty()) continue;
-
-			std::string Name = M["Name"].get<std::string>();
-			if (Name.rfind(T.Id + "_", 0) != 0)	//다른 배와 이름이 겹치지 않게 "<id>_" 로 시작해야 함
-				std::cout << "[ShipModel] mesh name should start with \"" << T.Id << "_\" : " << Name << std::endl;
-			T.MeshFiles.push_back(Entry.path().filename().string());
-			T.MeshNames.push_back(Name);
-		}
-		if (Err || T.MeshNames.empty())
-			std::cout << "[ShipModel] no meshes : StaticMesh/KM/" << T.Id << std::endl;
-
-		Types.push_back(T);
-	}
-	return Types;
 }
 
-//Blender (Z 위, 오른손) → 엔진 (Y 위, 왼손) : y · z 를 바꿈
-//  위치   (x, y, z)        → (x, z, y)
-//  회전   (w, x, y, z)     → (w, -x, -z, -y)   축을 바꾸면 손 방향이 뒤집혀 회전 방향도 반대
-//  "world" 값 = 배 모델 기준 (FBX 메쉬와 같은 공간). "local" 은 부모 기준이라 안 씀
-void ShipModel::LoadMuzzles(const std::string& Id, Variant& Out)
+void ShipModel::RegisterType(const FShipType& Type)
 {
-	std::string Path = "Model/KM/" + Id + "/Cannon_Muzzles.json";
-	nlohmann::json Json = ReadJson(Path);
-	if (Json.is_discarded() || !Json.contains("objects"))
-	{
-		std::cout << "[ShipModel] muzzle file not found / parse failed : " << Path << std::endl;
-		return;
-	}
+	if (TypeOrder(Type.Id) >= 0) return;	//이미 등록됨
+	if (Type.MeshNames.empty())
+		std::cout << "[ShipModel] no meshes : " << Type.Id << std::endl;
+	for (const std::string& Name : Type.MeshNames)
+		if (Name.rfind(Type.Id + "_", 0) != 0)	//다른 배와 이름이 겹치지 않게 "<id>_" 로 시작해야 함
+			std::cout << "[ShipModel] mesh name should start with \"" << Type.Id << "_\" : " << Name << std::endl;
+	Registry().push_back(&Type);
+}
 
-	for (const nlohmann::json& Object : Json["objects"])
-	{
-		const nlohmann::json& P = Object["world"]["position"];
-		const nlohmann::json& Q = Object["world"]["rotation_quaternion"];	//w, x, y, z
+const std::vector<const FShipType*>& ShipModel::GetShipTypes()
+{
+	return Registry();
+}
 
-		Muzzle M;
-		M.Pos = { P[0].get<float>(), P[2].get<float>(), P[1].get<float>() };
-		M.Rot.w = Q[0].get<float>();
-		M.Rot.x = -Q[1].get<float>();
-		M.Rot.y = -Q[3].get<float>();
-		M.Rot.z = -Q[2].get<float>();
-		Out.Muzzles.push_back(M);
-	}
+int ShipModel::TypeOrder(const std::string& Id)
+{
+	const std::vector<const FShipType*>& Types = Registry();
+	for (int i = 0; i < (int)Types.size(); ++i)
+		if (Types[i]->Id == Id) return i;
+	return -1;
+}
 
-	//FireAt 각도 : 포가 향한 쪽(앞 · 뒤 · 왼 · 오른) 개수로 360° 를 나눔 → 4방향 = 각 ±45°, 2방향(양 뱃전) = 각 ±90°
-	//              + AIM_OVERLAP : 경계 근처(예 : 화면 정면이 뱃머리 쪽) 는 양쪽 다
+//GetAllActorsOfClass 는 클래스 이름이 정확히 같은 것만 찾아서, 자식 클래스는 dynamic_cast 로 모음
+void ShipModel::GetAll(FPWorld* World, std::vector<ShipModel*>& Out)
+{
+	for (FPActor* Actor : World->GetGameActorList())
+		if (ShipModel* Model = dynamic_cast<ShipModel*>(Actor))
+			Out.push_back(Model);
+}
+
+//FireAt 각도 : 포가 향한 쪽(앞 · 뒤 · 왼 · 오른) 개수로 360° 를 나눔 → 4방향 = 각 ±45°, 2방향(양 뱃전) = 각 ±90°
+//              + AIM_OVERLAP : 경계 근처(예 : 화면 정면이 뱃머리 쪽) 는 양쪽 다
+//  Muzzles 의 위치 · 회전은 ShipModel_<Id>.cpp 에 이미 엔진 축 (Y 위, 왼손) 으로 바꿔 적어 둠
+float ShipModel::CalcFireArc(const std::vector<Muzzle>& Muzzles, const std::string& Id)
+{
+	float Arc = 0.707f;
 	bool bUsed[4] = {};		//+x(오른) · -x(왼) · +z(앞) · -z(뒤)
-	for (const Muzzle& M : Out.Muzzles)
+	for (const Muzzle& M : Muzzles)
 	{
 		FPVector3 D = Rotate(M.Rot, MUZZLE_FORWARD);
 		if (fabsf(D.x) >= fabsf(D.z)) bUsed[D.x >= 0 ? 0 : 1] = true;
 		else                          bUsed[D.z >= 0 ? 2 : 3] = true;
 	}
 	int Sides = bUsed[0] + bUsed[1] + bUsed[2] + bUsed[3];
-	if (Sides > 0) Out.FireArc = cosf((std::min)(3.14159265f / Sides + AIM_OVERLAP, 3.14159265f));	//반각 = 180° / 방향 수 + 겹침
+	if (Sides > 0) Arc = cosf((std::min)(3.14159265f / Sides + AIM_OVERLAP, 3.14159265f));	//반각 = 180° / 방향 수 + 겹침
 	std::cout << "[ShipModel] " << Id << " cannon sides : " << Sides << ", FireAt half angle = " << 180 / (Sides > 0 ? Sides : 4) << " deg" << std::endl;
+	return Arc;
 }
 
-//FCameraPreset 목록 → Camera.json (사람이 고치기 쉽게 한 줄에 하나)
+//FCameraPreset 목록 → 이 종류의 카메라 위치표 교체 (배를 바꿨다 돌아와도 유지)
+//  json 파일은 안 씀 → 콘솔에 나온 줄을 ShipModel_<Id>.cpp 의 "<id>_Camera" 에 붙여넣어야 다음 실행에도 남음
 void ShipModel::SaveCameraPresets(const std::vector<FCameraPreset>& Presets)
 {
-	Variants[Current].Camera = Presets;		//배를 바꿨다 돌아와도 유지
+	Camera = Presets;
 
-	std::string Path = FPPathManager::Get().GetAssetPath("Model/KM/" + GetShipType() + "/Camera.json");
-	std::ofstream File(Path, std::ios::trunc);
-	if (!File)
+	std::cout << "[ShipModel] camera presets : " << GetShipType() << "_Camera 에 붙여넣기 (ShipModel_<Id>.cpp)" << std::endl;
+	for (const FCameraPreset& P : Presets)
 	{
-		std::cout << "[ShipModel] camera save failed : " << Path << std::endl;
-		return;
+		char Line[192];
+		snprintf(Line, sizeof(Line), "\t{ %.2ff, { %.2ff, %.2ff, %.2ff }, { %.2ff, %.2ff, %.2ff } },",
+			P.ArmLength, P.Pivot.x, P.Pivot.y, P.Pivot.z, P.Rotation.x, P.Rotation.y, P.Rotation.z);
+		std::cout << Line << std::endl;
 	}
-
-	auto Vec = [](const FPVector3& V)
-		{
-			char Buf[96];
-			snprintf(Buf, sizeof(Buf), "[%.2f, %.2f, %.2f]", V.x, V.y, V.z);
-			return std::string(Buf);
-		};
-	File << "{\n  \"Presets\": [\n";
-	for (size_t i = 0; i < Presets.size(); ++i)
-	{
-		char Len[32];
-		snprintf(Len, sizeof(Len), "%.2f", Presets[i].ArmLength);
-		File << "    { \"ArmLength\": " << Len << ", \"Pivot\": " << Vec(Presets[i].Pivot)
-			<< ", \"Rotation\": " << Vec(Presets[i].Rotation) << " }" << (i + 1 < Presets.size() ? "," : "") << "\n";
-	}
-	File << "  ]\n}\n";
-	std::cout << "[ShipModel] camera saved : " << Path << std::endl;
-}
-
-//Camera.json 의 "Presets" 배열 → FCameraPreset 목록 (n 번째 = V+n, 인칭 상관없음)
-static std::vector<FCameraPreset> ReadCameraPresets(const std::string& Id)
-{
-	std::vector<FCameraPreset> Out;
-	std::string Path = "Model/KM/" + Id + "/Camera.json";
-	nlohmann::json Json = ReadJson(Path);
-	if (Json.is_discarded() || !Json.contains("Presets"))
-	{
-		std::cout << "[ShipModel] camera file not found / parse failed : " << Path << std::endl;
-		return Out;
-	}
-
-	for (const nlohmann::json& J : Json["Presets"])
-	{
-		const nlohmann::json& P = J["Pivot"];
-		const nlohmann::json& R = J["Rotation"];
-		Out.push_back({ J["ArmLength"].get<float>(),
-			{ P[0].get<float>(), P[1].get<float>(), P[2].get<float>() },
-			{ R[0].get<float>(), R[1].get<float>(), R[2].get<float>() } });
-	}
-	return Out;
 }
 
 void ShipModel::Initialize()
@@ -197,111 +103,48 @@ void ShipModel::Initialize()
 	Root = new FPSceneComponent(this);
 	SetRootComponent(Root);
 
-	//모든 종류를 미리 만들고 숨김 → SelectVariant 가 하나만 켬
-	for (const FShipType& T : GetShipTypes())
+	//이 종류의 메쉬를 만들고 숨김 → Setup 이 보임 여부를 정함
+	const FShipType& T = GetType();
+	for (const std::string& Name : T.MeshNames)
 	{
-		Variant V;
-		for (const std::string& Name : T.MeshNames)
-		{
-			FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, Name);
-			Mesh->SetupAttachment(Root);
-			Mesh->SetRelativeLocation(T.Offset);
-			Mesh->SetActive(false);
-			V.Meshes.push_back(Mesh);
-		}
-		LoadMuzzles(T.Id, V);
-		for (Muzzle& M : V.Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
-		V.Camera = ReadCameraPresets(T.Id);
-		Variants.push_back(V);
+		FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, Name);
+		Mesh->SetupAttachment(Root);
+		Mesh->SetRelativeLocation(T.Offset);
+		Mesh->SetActive(false);
+		Meshes.push_back(Mesh);
 	}
-
-	if (!Variants.empty()) SelectVariant(0);	//처음 = Ships.json 첫 줄
+	Muzzles = T.Muzzles;
+	FireArc = CalcFireArc(Muzzles, T.Id);
+	for (Muzzle& M : Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
+	Camera = T.Camera;
 }
 
 void ShipModel::BeginPlay()
 {
-	FPActor* Owner = nullptr;
-
-	//적 : 이름이 "EnemyShip01_" 처럼 어떤 EnemyShip 이름 + "_" 로 시작
-	std::vector<FPActor*> Enemies;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "EnemyShip", Enemies);
-	for (FPActor* e : Enemies)
-	{
-		if (GetName().rfind(e->GetName() + "_", 0) != 0) continue;
-		Owner = e;
-		MyTeam = ETeam::Enemy;
-		static_cast<EnemyShip*>(e)->SetModel(this);
-		break;
-	}
-
-	//플레이어 : 나머지는 Ship 에
-	if (Owner == nullptr)
-	{
-		Owner = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
-		if (Owner == nullptr) return;
-		MyTeam = ETeam::Player;
-		PlayerOwner = static_cast<Ship*>(Owner);
-		PlayerOwner->SetModel(this);
-	}
-
-	//레벨에 적은 월드 transform 을 유지한 채 붙임
-	FTransform World = GetActorTransform();
-	AttachToActor(Owner);
-	SetActorLocation(World.Location);
-	SetActorRotation(World.Rotation);
-	BaseRotation = RootComponent->GetRelativeRotation();	//주인 기준 회전 (SetRoll 이 이 위에 롤만 더함)
-	SetActorScale3D(World.Scale);
-
 	FireFX = static_cast<CannonFireFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonFireFX"));
 	Balls = static_cast<CannonBall*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "CannonBall"));
-
-	if (!Variants.empty()) SelectVariant(Current);	//주인이 정해졌으니 플레이어면 카메라 값 넘김
 }
 
-void ShipModel::SelectVariant(int Index)
+void ShipModel::Setup(FPActor* Owner, Ship* Player, const FPVector3& Location, float Yaw)
 {
-	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(false);
-	Current = Index;
-	for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
+	PlayerOwner = Player;
+	MyTeam = (Player != nullptr) ? ETeam::Player : ETeam::Enemy;
+
+	//주인 RootComponent 에 붙고 주인 기준 자리 · 앞 방향을 정함
+	AttachToActor(Owner);
+	RootComponent->SetRelativeLocation(Location);
+	BaseRotation = { 0.0f, Yaw, 0.0f };	//SetRoll 이 이 위에 롤만 더함
+	RootComponent->SetRelativeRotation(BaseRotation);
+
+	bShown = false;			//보임은 ShipModelSlot 이 정함
+	RefreshMeshes();
 	HitBox = GetHullBounds();
-
-	if (!Cur().HasBuoyancyPoints && RootComponent->GetAttachmentRoot() != RootComponent)
-		LoadBuoyancyPoints();
-	if (PlayerOwner != nullptr) PlayerOwner->SetCameraPresets(Cur().Camera);	//V+숫자 위치표 (비면 Ship 기본값 그대로)
+	LoadBuoyancyPoints();	//붙은 뒤에 (주인 기준 transform 이 정해져야 함)
 }
 
-bool ShipModel::SetShipType(const std::string& Id)
+void ShipModel::RefreshMeshes()
 {
-	const std::vector<FShipType>& Types = GetShipTypes();
-	for (int i = 0; i < (int)Types.size() && i < (int)Variants.size(); ++i)
-	{
-		if (Types[i].Id != Id) continue;
-		SelectVariant(i);
-		return true;
-	}
-	std::cout << "[ShipModel] unknown ship type : " << Id << std::endl;
-	return false;
-}
-
-void ShipModel::NextShipType(int Dir)
-{
-	int N = (int)Variants.size();
-	if (N == 0) return;
-	SelectVariant(((Current + Dir) % N + N) % N);
-}
-
-const std::string& ShipModel::GetShipType() const
-{
-	static const std::string None;
-	const std::vector<FShipType>& Types = GetShipTypes();
-	return Current < (int)Types.size() ? Types[Current].Id : None;
-}
-
-const FShipType& ShipModel::GetCurrentType() const
-{
-	static const FShipType None;
-	const std::vector<FShipType>& Types = GetShipTypes();
-	return Current < (int)Types.size() ? Types[Current] : None;
+	for (FPStaticMeshComponent* m : Meshes) m->SetActive(IsShown());
 }
 
 void ShipModel::OnHit(const FPVector3& WorldPoint)
@@ -313,7 +156,7 @@ void ShipModel::OnHit(const FPVector3& WorldPoint)
 
 void ShipModel::OnSplash(const FPVector3& WorldPoint)
 {
-	if (!bShown || Variants.empty()) return;
+	if (!IsShown()) return;
 	Rock.OnSplash(ToLocal(WorldPoint), HitBox, GetWorld()->GetGameTimer()->TotalTime());
 }
 
@@ -340,26 +183,25 @@ void ShipModel::Tick()
 
 void ShipModel::SetShown(bool bInShown)
 {
+	if (!bInShown) ClearDamage();	//숨기면 (전투 끝 · 다음 전투) 불 · 흔들림 정리
+	if (bShown == bInShown) return;
 	bShown = bInShown;
-	if (!bShown) ClearDamage();	//숨기면 (전투 끝 · 다음 전투) 불 · 흔들림 정리
-	if (!Variants.empty())
-		for (FPStaticMeshComponent* m : Variants[Current].Meshes) m->SetActive(bShown);
+	RefreshMeshes();
 }
 
 FPBoxSphereBounds ShipModel::GetHullBounds() const
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	const std::vector<FShipType>& Types = GetShipTypes();
+	const FShipType& Type = GetType();
 	FPBoxSphereBounds Out = { FPVector3(0, 0, 0), FPVector3(1, 1, 1), 1.0f };
-	if (Current >= (int)Types.size()) return Out;
 
 	bool bFirst = true;
-	for (const std::string& Name : Types[Current].MeshNames)
+	for (const std::string& Name : Type.MeshNames)
 	{
-		FPStaticMesh* Mesh = AssetManager->GetStaticMeshData(Name);
+		FPStaticMesh* Mesh = AssetManager->GetStaticMesh(Name);
 		if (Mesh == nullptr) continue;
 		FPBoxSphereBounds B = Mesh->GetBounds();
-		B.Origin = B.Origin + Types[Current].Offset;	//메쉬 컴포넌트도 Offset 만큼 옮겨져 있음
+		B.Origin = B.Origin + Type.Offset;	//메쉬 컴포넌트도 Offset 만큼 옮겨져 있음
 		Out = bFirst ? B : CombineBounds(Out, B);
 		bFirst = false;
 	}
@@ -373,7 +215,7 @@ FPVector3 ShipModel::ToLocal(const FPVector3& WorldPoint)
 }
 
 //포구 위치는 배 종류와 상관없이 같은 값이라 작은 배에서는 허공에 뜸 → 섬광 · 연기를 선체 겉면으로 당겨 옴
-//  ponytail: 배 종류마다 Cannon_Muzzles.json 포구를 제대로 넣으면 필요 없음
+//  ponytail: 배 종류마다 포구를 제대로 넣으면 필요 없음
 FPVector3 ShipModel::HullPoint(const FPVector3& WorldPoint)
 {
 	FPVector3 L = ToLocal(WorldPoint);
@@ -392,7 +234,7 @@ FPVector3 ShipModel::HullPoint(const FPVector3& WorldPoint)
 
 bool ShipModel::HitTest(const FPVector3& WorldPoint, float Radius)
 {
-	if (!bShown || Variants.empty()) return false;
+	if (!IsShown()) return false;
 
 	//월드 점 → 모델 기준 (상자는 모델 크기를 안 곱한 값이라 크기로 나눔)
 	FPVector3 S = GetActorTransform().Scale;
@@ -416,13 +258,12 @@ void ShipModel::SetRoll(float Degrees, float Pitch)
 
 int ShipModel::Fire(API_KMCannon::ESide Side)
 {
-	if (Variants.empty()) return 0;
 
 	//배의 지금 월드 transform (주인에 붙어 있으면 주인 이동 · 회전이 이미 반영됨)
 	FTransform Ship = GetActorTransform();
 
 	int Count = 0;
-	for (const Muzzle& M : Cur().Muzzles)
+	for (const Muzzle& M : Muzzles)
 	{
 		if (Side == API_KMCannon::ESide::Left && M.Pos.x >= 0.0f) continue;
 		if (Side == API_KMCannon::ESide::Right && M.Pos.x < 0.0f) continue;
@@ -443,11 +284,10 @@ void ShipModel::ChargeGlow(const FPVector3& MuzzlePos, float k)
 
 int ShipModel::FireAt(const FPVector3& Target)
 {
-	if (Variants.empty()) return 0;
 	FTransform Ship = GetActorTransform();
 
 	int Count = 0;
-	for (const Muzzle& M : Cur().Muzzles)
+	for (const Muzzle& M : Muzzles)
 	{
 		FPVector3 Pos, Dir;
 		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;	//이 포는 그쪽을 못 봄
@@ -461,7 +301,7 @@ int ShipModel::FireAt(const FPVector3& Target)
 //상자 기준으로 옮겨 축마다 들어가고 나오는 거리를 겹침 (slab). 옮겨도 From + Dir × t 의 t 는 그대로 = 월드 거리
 bool ShipModel::RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT)
 {
-	if (!bShown || Variants.empty()) return false;
+	if (!IsShown()) return false;
 
 	FPVector3 S = GetActorTransform().Scale;
 	FPVector3 A = ToLocal(From), B = ToLocal(From + Dir);
@@ -491,10 +331,9 @@ bool ShipModel::RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT)
 
 bool ShipModel::NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVector3& OutPos)
 {
-	if (Variants.empty()) return false;
 	FTransform Ship = GetActorTransform();
 	float Best = FLT_MAX;
-	for (const Muzzle& M : Cur().Muzzles)
+	for (const Muzzle& M : Muzzles)
 	{
 		FPVector3 Pos, Dir;
 		MuzzleWorld(Ship, M, Pos, Dir);
@@ -509,9 +348,8 @@ bool ShipModel::NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVec
 void ShipModel::GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight)
 {
 	bLeft = bRight = false;
-	if (Variants.empty()) return;
 	FTransform Ship = GetActorTransform();
-	for (const Muzzle& M : Cur().Muzzles)
+	for (const Muzzle& M : Muzzles)
 	{
 		FPVector3 Pos, Dir;
 		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;
@@ -526,7 +364,7 @@ bool ShipModel::CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3&
 	FPVector3 To = Target - OutPos;	To.y = 0;
 	FPVector3 Flat = OutDir;		Flat.y = 0;
 	if (To.Length() < 0.001f || Flat.Length() < 0.001f) return false;
-	return Dot(Flat.Normalize(), To.Normalize()) >= Cur().FireArc;
+	return Dot(Flat.Normalize(), To.Normalize()) >= FireArc;
 }
 
 //월드 = 부모(배) * 로컬 : 엔진 FPSceneComponent 와 같은 순서

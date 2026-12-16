@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SM_Prop_Cannon_Rope3_StaticMesh",
+    "NodeName": "TurtleShip_SM_Prop_Cannon_Rope3",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_Prop_Cannon_Rope_SM_Prop_Cannon_Rope3_StaticMesh_MaterialInstance"
+    }
+}

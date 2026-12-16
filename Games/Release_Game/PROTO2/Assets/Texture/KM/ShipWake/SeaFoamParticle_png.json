@@ -1,6 +1,6 @@
 {
   "Name": "SeaFoamParticle_png",
-  "Path": "ShipWake/SeaFoamParticle.png",
-  "Type": "WIC",
+  "Path": "ShipWake/SeaFoamParticle.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

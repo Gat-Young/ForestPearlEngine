@@ -1,6 +1,6 @@
 {
   "Name": "WaterBump",
-  "Path": "Water/WaterBumps1.png",
-  "Type": "WIC",
+  "Path": "Water/WaterBumps1.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

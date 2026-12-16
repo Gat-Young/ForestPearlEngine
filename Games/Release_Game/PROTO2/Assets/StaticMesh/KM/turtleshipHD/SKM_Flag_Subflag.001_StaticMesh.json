@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SKM_Flag_Subflag.001_StaticMesh",
+    "NodeName": "TurtleShip_SKM_Flag_Subflag.001",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_Flag_Baked_SKM_Flag_Subflag.001_StaticMesh_MaterialInstance"
+    }
+}

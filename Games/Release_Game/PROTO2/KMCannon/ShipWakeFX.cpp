@@ -24,7 +24,7 @@ namespace
 	const float BOW_LENGTH = 1.1f;			//판 길이 = 배 길이 × 이 값
 	const float BOW_POWER = 0.8f;			//최대 밝기
 
-	//고물 거품 조각 : 배가 FOAM_STEP 갈 때마다 가운데 1 + 양 옆 2 (양 옆 켜기 · 자리 = Ships.json FoamSideOn · FoamSide)
+	//고물 거품 조각 : 배가 FOAM_STEP 갈 때마다 가운데 1 + 양 옆 2 (양 옆 켜기 · 자리 = FShipType 의 FoamSideOn · FoamSide)
 	const float FOAM_STEP = 1.5f;			//m
 	const float FOAM_SIZE0 = 0.5f;			//처음 지름 = 배 폭 × 이 값
 	const float FOAM_SIZE1 = 1.6f;			//끝 지름 = 배 폭 × 이 값
@@ -48,16 +48,34 @@ void ShipWakeFX::BeginPlay()
 {
 	FPActor* Water = FPGameplayStatics::GetActorOfClass(GetWorld(), "AWater");
 	WaterY = (Water != nullptr) ? Water->GetActorLocation().y : 0.0f;
+}
 
-	std::vector<FPActor*> Models;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ShipModel", Models);
-	BowCount = (std::min)((int)Models.size(), BOW_MAX);
-	for (int i = 0; i < BowCount; ++i) Bows[i].Model = static_cast<ShipModel*>(Models[i]);
+//모델은 주인의 BeginPlay 에서 만들어지므로 매 프레임 목록을 맞춤 : 새 모델은 넣고 사라진 모델은 뺌 (남은 모델의 속도 상태는 유지)
+void ShipWakeFX::SyncBows()
+{
+	std::vector<ShipModel*> Models;
+	ShipModel::GetAll(GetWorld(), Models);
+
+	for (int i = 0; i < BowCount; )
+	{
+		if (std::find(Models.begin(), Models.end(), Bows[i].Model) == Models.end()) Bows[i] = Bows[--BowCount];
+		else ++i;
+	}
+	for (ShipModel* M : Models)
+	{
+		bool bHas = false;
+		for (int i = 0; i < BowCount; ++i) if (Bows[i].Model == M) { bHas = true; break; }
+		if (bHas || BowCount >= BOW_MAX) continue;
+		Bows[BowCount] = Bow();
+		Bows[BowCount].Model = M;
+		++BowCount;
+	}
 }
 
 void ShipWakeFX::Tick()
 {
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
+	SyncBows();
 	GetEffect()->ClearBows();
 	for (int i = 0; i < BowCount; ++i) UpdateBow(Bows[i], dt);
 	__super::Tick();

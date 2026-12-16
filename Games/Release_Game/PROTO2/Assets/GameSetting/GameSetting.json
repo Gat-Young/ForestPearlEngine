@@ -7,10 +7,13 @@
       "VSync": false,
       "Hz": 60,
       "Resolution": {
-        "Width": 960,
-        "Height": 540
+        "Width": 1920,
+        "Height": 1080
       },
       "FullScreen": true
+    },
+    "Input": {
+      "ShowCursor": false
     }
   }
 }

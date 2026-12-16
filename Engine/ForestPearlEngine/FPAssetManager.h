@@ -286,8 +286,8 @@ public:
 	FPVertexBufferData GetTangentVertexBuffer(const std::string& MeshPath);
 
 	//StaticMesh
-	FPStaticMesh* GetStaticMeshData(const std::string& StaticMeshName);
-	FPStaticMeshData& GetStaticMeshData_(const std::string& StaticMeshName);
+	FPStaticMesh* GetStaticMesh(const std::string& StaticMeshName);
+	FPStaticMeshData& GetStaticMeshData(const std::string& StaticMeshName);
 	void AddStaticMeshData(const std::string& StaticMeshName, FPStaticMeshData* StaticMeshData);
 	bool HasStaticMeshData(const std::string& StaticMeshName);
 

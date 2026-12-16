@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SM_Prop_Cannon_Cannon16_StaticMesh",
+    "NodeName": "TurtleShip_SM_Prop_Cannon_Cannon16",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_Prop_Cannon_Cannon_SM_Prop_Cannon_Cannon16_StaticMesh_MaterialInstance"
+    }
+}

@@ -3,6 +3,7 @@
 #include "ForestPearlEngine/FTransform.h"
 #include "ShipBuoyancy.h"
 #include "EnemyAI.h"
+#include "ShipModelSlot.h"
 #include <memory>
 
 class FPSceneComponent;
@@ -12,7 +13,8 @@ class ShipModel;
 //
 // 적 배 몸통 (플레이어 Ship 의 짝) : 레벨 JSON 에 놓음 (EnemyShip01 …)
 //
-//  모델은 이름 "EnemyShip01_..." 으로 레벨에 놓으면 BeginPlay 에서 와서 붙음 (ShipModel::BeginPlay)
+//  모델(ShipModel_<배 종류 Id>)은 모든 종류를 BeginPlay 에서 미리 만들어 Root 에 붙임. 종류를 바꿀 때는 Active 만 켜고 끔 (ShipModelSlot)
+//  레벨 JSON : location = 제자리 (플레이어 기준 상대 위치) · rotation.y = 모델 앞 방향 (읽은 뒤 몸통 회전은 0 으로)
 //  → 모델이 Frigate 든 다른 배든, 찾을 때는 GetAllActorsOfClass(World, "EnemyShip")
 //
 //  EnemyShip : 어디 있나 · 보이나 · AI 켜졌나 · 등장 이동   ← 여기 (KMGameMode 가 지시)
@@ -23,7 +25,8 @@ class ShipModel;
 class EnemyShip : public FPActor
 {
 	FPSceneComponent* Root = nullptr;		//모델이 여기에 붙음
-	ShipModel* Model = nullptr;
+	ShipModelSlot ModelSlot;				//모든 배 종류의 ShipModel 을 미리 만들어 Root 에 붙여 두고 하나만 보이게 함
+	ShipModel* Model = nullptr;				//지금 종류의 모델 (종류를 바꿀 때마다 갱신)
 	ShipBuoyancy Buoyancy{this};
 	std::unique_ptr<EnemyAI> AI;
 	bool bAIActive = false;					//KMGameMode 가 전투 때만 켬
@@ -38,8 +41,9 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick() override;
 
-	void SetModel(ShipModel* M) { Model = M; }
 	ShipModel* GetModel() const { return Model; }
+	bool SetShipType(const std::string& Id) { bool bFound = ModelSlot.Select(Id); Model = ModelSlot.Get(); return bFound; }
+	void NextShipType(int Dir) { ModelSlot.Next(Dir); Model = ModelSlot.Get(); }
 
 	void SetShown(bool bShown);
 	void SetAIActive(bool bActive);

@@ -156,11 +156,6 @@ void Ship::AddCameraTurn(float YawDelta)
 
 void Ship::Initialize()
 {
-	ShieldPivot = new FPSceneComponent(this);
-	ShieldPivot->SetupAttachment(RootComponent);
-	ShieldPivot->SetRelativeLocation({ 0.0f, 2.0f, 0.0f });
-	ShieldPivot->SetRelativeRotation({ -90.0f, 0.0f, 0.0f });
-
 	//카메라 설정
 	// 회전 중심 = CameraPivot 위치. SpringArm 은 그 자식으로 상대 위치 0 에 둠
 	//   엔진 SpringArm 은 자기 상대 위치를 두 번 더함 (한 번은 카메라 회전을 따라 기울어짐) → 0 이면 영향 없음
@@ -177,7 +172,7 @@ void Ship::Initialize()
 	ArmLengthMax = SpringArm->TargetArmLength + 100.f;	// 길어지는 한계 = 지금 길이
 	//SpringArm->AddRelativeRotation({ 0.0f, -19.0f, 0.0f });
 
-	// 시작 위치 = V+1 값 (V+1 ~ V+3 은 Ship.h CameraPresets / 배 모델 Camera.json)
+	// 시작 위치 = V+1 값 (V+1 ~ V+3 은 Ship.h CameraPresets / 배 종류 데이터 Camera)
 	{ // V+2
 		CameraPivot->SetRelativeLocation({ 0.0f, 12.0f, -19.0f });
 		SpringArm->TargetArmLength = 14.0f;
@@ -228,6 +223,10 @@ void Ship::BeginPlay()
 	CameraYawOffset = 0.0f;
 	CameraPitchOffset = 0.0f;
 	CameraFollowYaw = GetActorRotation().y;
+
+	//배 모델 : 첫 종류를 만들어 RootComponent 에 붙임 (앞 방향 = 배 기준 180°)
+	ModelSlot.Init(this, this, { 0.0f, 0.0f, 0.0f }, 180.0f);
+	Model = ModelSlot.Get();
 }
 
 void Ship::Tick()
@@ -241,9 +240,6 @@ void Ship::Tick()
 
 	float mov = 180.0f * GetWorld()->GetGameTimer()->DeltaTime();
 	//RootComponent->AddLocalRotation(FPVector3{ 0.0f, -mov, 0.0f });
-
-	float RotateSpeed = 360.0f;
-	ShieldPivot->AddLocalRotation(FPVector3{ 0.0f, 0.0f, RotateSpeed * GetWorld()->GetGameTimer()->DeltaTime() });
 
 	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
 	FollowShipYaw(GetWorld()->GetGameTimer()->DeltaTime());
@@ -304,13 +300,13 @@ void Ship::UpdateShipSwitch()
 	if (Dir == 0 || bPrev || Model == nullptr)
 		return;
 
-	// 로비 · 항해 · 전투에서만 (카메라 이동 페이즈는 Camera.json 이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
+	// 로비 · 항해 · 전투에서만 (카메라 이동 페이즈는 배 종류별 카메라 값이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 	EPhase Phase = Mode != nullptr ? Mode->GetState().Phase : EPhase::Lobby;
 	if (IsTransition(Phase) || Phase == EPhase::Result)
 		return;
 
-	Model->NextShipType(Dir);	// 메쉬 · 포구 · Camera.json 함께 바뀜
+	NextShipType(Dir);	// 메쉬 · 포구 · 카메라 값 함께 바뀜 (배 종류마다 ShipModel 자식 Actor 가 따로 있어 보이는 것을 바꿈)
 	std::cout << "[Ship] ship type : " << Model->GetShipType() << std::endl;
 }
 

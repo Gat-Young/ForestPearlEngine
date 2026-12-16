@@ -1,6 +1,6 @@
 {
   "Name": "DefaultSphereMap",
-  "Path": "DefaultSphereMap.jpg",
-  "Type": "WIC",
+  "Path": "DefaultSphereMap.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

@@ -1285,7 +1285,7 @@ flowchart TD
 | `ClearDepthStencil` | 백버퍼 외 등록된 모든 DepthStencil을 Clear하는데, 이제 Built-In 에셋(`CustomDepthStencil`)도 `HasDepthStencilInfoData`로 먼저 일반 Info를 찾고 없으면 `GetBuiltInDepthStencilInfoData`로 찾아 Clear합니다 |
 | 함수 시그니처 변경 | `DrawMeshRenderItem(RenderItem, CamItem, AssetManager, DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false)`, `RenderingDevice::OMSetDepthStencilState(void*, UINT StencilRef = 0)` (이전엔 StencilRef가 항상 `0`) |
 
-**메시별 값의 전달 경로** — `FPStaticMeshData`(`StencilRefValue`, `bCustomDepthStencil`) → `FPAssetManager::GetStaticMeshData`가 `FPStaticMesh::SetStencilRefValue` / `SetCustomDepthStencil`로 복사 → `FPStaticMeshComponent`가 생성자 · `SetStaticMesh`에서 `FPStaticMesh`의 값을 받아 보관 → `SetRenderItemData`가 `RenderItem`에 **포인터**로 넘김 → `CreateMeshRenderList`가 `MeshRenderItem`에 **값으로 복사**.
+**메시별 값의 전달 경로** — `FPStaticMeshData`(`StencilRefValue`, `bCustomDepthStencil`) → `FPAssetManager::GetStaticMesh`가 `FPStaticMesh::SetStencilRefValue` / `SetCustomDepthStencil`로 복사 → `FPStaticMeshComponent`가 생성자 · `SetStaticMesh`에서 `FPStaticMesh`의 값을 받아 보관 → `SetRenderItemData`가 `RenderItem`에 **포인터**로 넘김 → `CreateMeshRenderList`가 `MeshRenderItem`에 **값으로 복사**.
 
 > [!WARNING]
 > - **메시에 켜는 방법**: `FPStaticMeshComponent`의 Setter를 호출합니다. 값은 `RenderProxy`이 **포인터**로 들고 있어 다음 프레임부터 바로 반영됩니다.
@@ -2554,7 +2554,7 @@ flowchart LR
 | 대상 | 동작 |
 |---|---|
 | FBX | `FPAssetManager::ConvertUfbxMesh`가 `Position_Vertices`의 최소 · 최대로 **`FPMeshData::BoundingBox`(`FPAABB`, 메시 로컬 공간)**를 계산 |
-| `FPStaticMesh` | `GetStaticMeshData`가 같은 이름의 `FPMeshData` AABB를 `SetBoundingBox(AABB)`로 넣고, `BoundsFromAABB`로 `Bounds`도 함께 만듦. `GetBoundingBox()` · `GetBounds()` |
+| `FPStaticMesh` | `GetStaticMesh`가 같은 이름의 `FPMeshData` AABB를 `SetBoundingBox(AABB)`로 넣고, `BoundsFromAABB`로 `Bounds`도 함께 만듦. `GetBoundingBox()` · `GetBounds()` |
 | `FPSceneComponent` | `GetBounds()` = `UpdateBounds()` 후 반환. `UpdateBounds()`는 `CalculateBounds()`(로컬, 가상 함수)를 `Scale × Rotation × Location` 행렬로 `TransformBounds`. 기본 `CalculateBounds()`는 **원점 · 반지름 1 상자** |
 | `FPStaticMeshComponent` | `CalculateBounds()`를 재정의해 `StaticMesh->GetBounds()` 사용 |
 | `FPActor` | `GetBounds()` = RootComponent의 Bounds에 **모든 하위 SceneComponent**(`GetChildComponents()`, 새로 추가된 공개 함수)를 재귀로 `CombineBounds` |
@@ -3119,7 +3119,7 @@ float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0, float4 posv : TEXC
 
 Material은 **셰이더 변수 이름**으로 값을 연결하는 JSON 에셋입니다. 엔진이 셰이더를 컴파일된 바이트코드에서 **Shader Reflection**(`D3DReflect`)으로 읽어, JSON에 적은 상수 버퍼 변수 · 텍스처 · 샘플러를 이름으로 찾아 채웁니다. 슬롯 번호(`b#` / `t#` / `s#`)를 코드나 JSON에 직접 적지 않습니다.
 
-`FPAssetLoader::LoadMaterial(file, owner)`가 `Material/<file>`을 읽어 `FPMaterialData`(설명 데이터)로 등록해 두면, `AllAssetDataCreate()` 이후 **StaticMesh가 실제로 생성되는 시점**(`FPAssetManager::GetStaticMeshData`)에 `MakeMaterial(이름)`이 실제 `FPMaterial`로 변환합니다. 등록된 이름이 없으면 엔진 에셋 `DefaultPBRMaterial`로 대체됩니다(예전에는 `DefaultMaterial`).
+`FPAssetLoader::LoadMaterial(file, owner)`가 `Material/<file>`을 읽어 `FPMaterialData`(설명 데이터)로 등록해 두면, `AllAssetDataCreate()` 이후 **StaticMesh가 실제로 생성되는 시점**(`FPAssetManager::GetStaticMesh`)에 `MakeMaterial(이름)`이 실제 `FPMaterial`로 변환합니다. 등록된 이름이 없으면 엔진 에셋 `DefaultPBRMaterial`로 대체됩니다(예전에는 `DefaultMaterial`).
 
 ```mermaid
 flowchart TD
@@ -3258,7 +3258,7 @@ struct FPShaderReflectionData { std::vector<FPReflectionParameterInfo> Parameter
 
 ```mermaid
 sequenceDiagram
-    participant SM as GetStaticMeshData
+    participant SM as GetStaticMesh
     participant AM as FPAssetManager::MakeMaterial
     participant RD as RenderingDevice::ReflectionShader
     participant D3D as D3DReflect
@@ -3403,7 +3403,7 @@ flowchart LR
 
 - 리플렉션 대상은 **JSON에 적은 cbuffer뿐**이므로, 엔진이 관리하는 Object(`b0`) · ViewPort(`b1`) · Light(`b2`)와 Material cbuffer의 `register(b#)`가 겹치지 않게 선언해야 합니다.
 - 슬롯은 **절대 번호**이므로 같은 슬롯을 쓰는 서로 다른 Material cbuffer가 한 셰이더 안에 있으면 안 됩니다 (VS와 PS는 서로 다른 번호 체계라 같은 번호를 써도 됩니다).
-- Material 인스턴스마다 리플렉션을 **다시 수행**하고 CPU 버퍼 · `ReflectionData`를 따로 가집니다. 같은 JSON에서 여러 메시를 만들면 그만큼 반복됩니다 (`GetStaticMeshData`가 불릴 때마다).
+- Material 인스턴스마다 리플렉션을 **다시 수행**하고 CPU 버퍼 · `ReflectionData`를 따로 가집니다. 같은 JSON에서 여러 메시를 만들면 그만큼 반복됩니다 (`GetStaticMesh`가 불릴 때마다).
 - 컴파일러가 사용하지 않는 변수를 제거하면 리플렉션에도 나타나지 않습니다. 그 변수를 JSON에서 지정하면 `Material parameter missing`이 되므로, 쓰지 않는 변수는 HLSL과 JSON 양쪽에서 함께 지웁니다.
 
 ### Legacy 렌더러
@@ -3710,7 +3710,7 @@ flowchart LR
     TXI --> AM
     SHD --> AM
     AM -->|"AllAssetDataCreate()"| CREATE["FBX(ufbx, NodeName 매칭) → Mesh Buffer<br/>Texture → SRV<br/>Shader → 바이트코드/오브젝트"]
-    CREATE -->|"GetStaticMeshData"| SMO["FPStaticMesh<br/>+ MakeMaterial(Material.Name)"] --> SMC["FPStaticMeshComponent"]
+    CREATE -->|"GetStaticMesh"| SMO["FPStaticMesh<br/>+ MakeMaterial(Material.Name)"] --> SMC["FPStaticMeshComponent"]
     CREATE -->|"GetLevelData"| W["FPWorld::OpenLevel"]
     CREATE -->|"GetTextureData<br/>MeshRenderPass"| TXR["PS t# 바인딩"]
 ```
@@ -3842,7 +3842,7 @@ void LoadAssets()
 ```
 
 - `LoadGameSetting`은 `RegistProjectName()`에서, `LoadLevelData`는 `LoadLevel()`에서 호출합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 미리 로드합니다.
-- Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMeshData`) 만들어집니다.
+- Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMesh`) 만들어집니다.
 - 같은 이름을 두 번 등록하면 콘솔 메시지만 출력하고 **뒤의 것이 무시**되는 에셋은 Level · Texture2DArray · StaticMesh · BlendState입니다. Texture · Shader · Material은 **덮어씁니다** (Texture의 중복 검사는 이미 GPU 리소스가 만들어진 뒤에만 동작하므로 로드 단계에서는 덮어쓰기).
 
 ---
@@ -5602,7 +5602,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 ## 🎬 Demo 프로젝트 — PROTO2
 
-> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_Panokseon](#-dev-테스트-프로젝트--panokseon--turtleship--texturecompression)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
+> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_Panokseon](#-dev-테스트-프로젝트--panokseon--turtleship--texturecompression)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel`(+ 배 종류별 자식 Actor)로 통합됐습니다.
 
 플레이어 배(`Ship`)를 조종해 항해하며 적 배와 포격전을 벌이는 한 판(**Lobby → 항해 → 전투 → 결과**)이 `KMGameMode`의 상태 머신으로 진행됩니다. 배 종류 · 전투 구성은 코드가 아니라 **JSON 데이터**로 정합니다.
 
@@ -5624,8 +5624,8 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | `AWater` | 1 | `FPActor` | `y = 2.5`, Scale 250의 평면 물. `Water_Material`(`WaterPixelShader`) + `FPPlanarReflectionComponent`. **시작할 때 보이는 쪽** (`SetWaterVisible`) |
 | `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 1000 · `OceanPlaneSize` 1000, Gerstner Wave 2개 — 파장 30 · 진폭 1.0/0.5 · 방향 +X / −Z) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
 | `ADirectionalLight` · `ASkyLight` · `ASkyBox` | 1 | `FPActor` | 빛 방향 `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`, `SetStrength(3.0f)`. `ASkyBox`는 <kbd>F8</kbd>로 기본 하늘(`DefaultSkyBoxMaterial` · `DefaultSphereMap`) ↔ **Trapdoor 360° 이미지**(`Sky_Trapdoor_Material` · `Sky_Trapdoor_jpg`)를 바꾸며 `ASkyLight`의 SphereMap도 함께 교체 |
-| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. 모델은 `ShipModel`이 이름 규칙으로 와서 붙음 |
-| `ShipModel` × 4 | 4 | `FPActor` | 배 **모델**. `Frigate01`(플레이어), `EnemyShip01_Frigate` · `EnemyShip02_Frigate` · `EnemyShip03_Frigate`(적). 이름이 `"<EnemyShip 이름>_..."`이면 그 `EnemyShip`에, 아니면 `Ship`에 붙음 |
+| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. BeginPlay에서 `ShipModelSlot`이 등록한 모든 종류의 `ShipModel` 자식을 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고, 종류를 바꿀 때는 메쉬 `Active`만 켜고 끔 |
+| `EnemyShip` × 3 | 3 | `FPActor` | 적 배 **몸통**(`EnemyShip01~03`). 레벨 `location` = 플레이어 기준 제자리, `rotation.y` = 모델 앞 방향. 모델은 `Ship`과 같이 `ShipModelSlot`이 모든 종류를 미리 만들어 `Root`에 붙이고 하나만 보이게 함. 배 모델(`ShipModel_<Id>`)은 레벨에 놓지 않음 |
 | `EnemyShip` × 3 | 3 | `FPActor` | 적 배 **몸통**. 자리는 `플레이어 배 위치 + 레벨에서의 상대 위치`를 매 프레임 따라가고(진형 유지, 회전은 따라가지 않음), `EnemyAI`를 가짐. 전투 때만 보이고 AI가 켜짐 |
 | `Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` | 각 1 | `FPActor` | 별도 대포 1정과 소켓(`Cannon01_Muzzle`), 점광원 풀, 포탄 풀. DEMO_WATER_SHIP과 같은 구조 — 연기 · 섬광은 `CannonFireEffectSystem`([Effect System](#effect-system-fpeffectsystem)) |
 | `UI` · `Grid` · `Axis` | 각 1 | `FPActor` | 화면 텍스트(FPS · 카메라 숫자 · 상태 · 전투 시간 · 결과 점수) 와 디버그용 Grid · Axis |
@@ -5634,12 +5634,11 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 | 파일 | 내용 |
 |---|---|
-| `Ships.json` | `{"Ships": ["turtleship", "frigate"]}` — **배 종류 목록**이자 선택 순서. 종류마다 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`). **배를 추가하려면 폴더를 넣고 이 파일에 한 줄 추가**하며 코드는 고치지 않음 |
-| `<id>/Cannon_Muzzles.json` | 종류마다 다른 포구 위치 · 회전(배 모델 기준 로컬)과 사격 각도(`FireArc`) |
-| `<id>/Camera.json` | 종류마다 다른 카메라 프리셋 표. 오른쪽 <kbd>Shift</kbd> + <kbd>V</kbd>로 지금 카메라를 덮어써 저장 |
+| `KMCannon/ShipModel_<Id>.h/.cpp` (`ShipModel_Turtleship` · `_Frigate` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon`) | `ShipModel`을 상속한 **배 종류(ID)별 Actor**. 종류마다 에셋 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`)와 **코드에 적은 메쉬 이름 목록** · 포구 위치 · 회전 · 카메라 프리셋 · 뱃머리 물결 값을 `Type()`으로 가짐. **json은 읽지 않음**. 배를 추가하려면 폴더를 넣고 `ShipModel_Frigate`를 본떠 한 쌍을 만든 뒤 `GameProjectLoader.cpp`에 등록 한 줄과 에셋 로드 함수를 추가 |
+| `<id>/Cannon_Muzzles.json` | Blender에서 내보낸 포구 원본(참고용). 실제 값은 `ShipModel_<Id>.cpp`의 `<id>_Muzzles`에 엔진 축으로 옮겨 적어 둠 |
 | `Battles.json` | 전투마다 적 배 종류 · 수(`{"Enemies": ["frigate", "frigate", "frigate"]}` 등 3전투). 적 배는 `SailToBattle` 때 이 목록의 종류로 바뀜. 파일이 없으면 레벨 그대로 |
 
-`Loader_KMCannon::LoadAssets()`가 `ShipModel::GetShipTypes()`(= `Ships.json` + 메쉬 폴더)로 **종류별 Texture · `*_MaterialInstance.json` · StaticMesh를 폴더째 자동 로드**하고, `ShipModel::Initialize()`가 **모든 종류의 메쉬를 미리 만들어 두되 지금 종류만 보이게** 합니다(`SetShipType` / `NextShipType`로 교체 — 종류 × 배 수만큼 메쉬 컴포넌트가 생김). `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `ShipModel` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
+`GameProjectLoader.cpp`가 **배 모델의 클래스 등록과 에셋 로드를 전부** 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `LoadShipModelAssets()`가 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 이름을 코드에 직접 적은 표(하드 코딩)로 전부 로드**합니다. 레벨에는 배 모델을 놓지 않고, `Ship` · `EnemyShip`이 가진 `ShipModelSlot`이 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 둡니다(`Ship::NextShipType` · `EnemyShip::SetShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔). `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
 
 ### 게임 흐름 — `KMGameMode`
 
@@ -5669,9 +5668,9 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> · 마우스 | 카메라 회전(Yaw · Pitch). 마우스는 기본적으로 **움직이면 항상 회전**하고 <kbd>;</kbd>로 "오른쪽 버튼 누른 동안만" ↔ "항상" 토글. 오른쪽 스틱도 회전 |
 | 마우스 휠 | 카메라 줌(SpringArm 길이, 최소 1 ~ 최대 42) |
 | <kbd>Tab</kbd> | 3인칭 ↔ 1인칭(화살표 회전 방향 부호만 바뀌고 위치는 그대로) |
-| <kbd>V</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 카메라 프리셋 위치로 이동(현재 4개: V+1 ~ V+4, 배 종류의 `Camera.json`이 우선) |
+| <kbd>V</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 카메라 프리셋 위치로 이동(현재 4개: V+1 ~ V+4, 배 종류의 `Camera` 프리셋이 우선) |
 | 왼 <kbd>Shift</kbd> + <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Q</kbd><kbd>E</kbd> / + <kbd>↑</kbd><kbd>↓</kbd> | 카메라 회전 중심(`CameraPivot`) 이동 / 스프링암 길이 조절(UI 숫자를 보며 프리셋 값을 찾는 용도). 이 동안엔 배가 움직이지 않음 |
-| 오른 <kbd>Shift</kbd> + <kbd>V</kbd> | 지금 카메라를 마지막으로 고른 프리셋 자리에 덮어쓰고 `Camera.json`에 저장 |
+| 오른 <kbd>Shift</kbd> + <kbd>V</kbd> | 지금 카메라를 마지막으로 고른 프리셋 자리에 덮어쓰고, 콘솔에 `ShipModel_<Id>.cpp`의 `<id>_Camera`에 붙여넣을 코드를 출력(파일은 쓰지 않음) |
 | 왼 <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> | 플레이어 배 종류 이전 / 다음(**`Lobby`에서만**) |
 | 왼 <kbd>Shift</kbd> + <kbd>,</kbd> <kbd>.</kbd> | 적 배 종류 이전 / 다음(테스트용, 상태 상관없이 적 전부) |
 | <kbd>Enter</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 사격(`Sail` · `Battle`에서만): 1 = 전체, 2 = 왼쪽 뱃전, 3 = 오른쪽 뱃전(**빛 켬**), 4 · 5 · 6 = 같은 뱃전을 빛 없이 |

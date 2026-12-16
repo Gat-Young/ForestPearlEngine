@@ -210,11 +210,10 @@ void PlayerAim::SetMarkColor(int Index, int Color)
 
 void PlayerAim::CollectEnemies(std::vector<ShipModel*>& Out) const
 {
-	std::vector<FPActor*> Found;
-	FPGameplayStatics::GetAllActorsOfClass(Owner->GetWorld(), "ShipModel", Found);
-	for (FPActor* a : Found)
+	std::vector<ShipModel*> Found;
+	ShipModel::GetAll(Owner->GetWorld(), Found);
+	for (ShipModel* s : Found)
 	{
-		ShipModel* s = static_cast<ShipModel*>(a);
 		if (s->GetTeam() == ETeam::Enemy && s->IsShown()) Out.push_back(s);
 	}
 }

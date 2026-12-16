@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_3F_INT_Warehouse_Wall_F_StaticMesh",
+    "NodeName": "Panokseon_3F_INT_Warehouse_Wall_F",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_3F_INT_Warehouse_Wall_F_3F_INT_Warehouse_Wall_F_StaticMesh_MaterialInstance"
+    }
+}

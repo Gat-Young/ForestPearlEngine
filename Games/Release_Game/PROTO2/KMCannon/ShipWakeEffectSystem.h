@@ -58,7 +58,7 @@ class ShipWakeEffectSystem : public FPEffectSystem
 
 		//뱃머리 판 : 매 Tick ClearBows 다음 배마다 AddBow
 		//  Center = 판 가운데 (월드), Fwd = 배 앞 (수평, 정규화), Length · Width = 판 크기 (m), Power = 세기 0 ~ 1
-		//  Texture = TextureResource/ShipWake/<이름>.png 의 이름 (Ships.json "BowTexture")
+		//  Texture = TextureResource/ShipWake/<이름>.png 의 이름 (FShipType 의 BowTexture)
 		void ClearBows() { Bows.clear(); }
 		void AddBow(const FPVector3& Center, const FPVector3& Fwd, float Length, float Width, float Power, const std::string& Texture);
 

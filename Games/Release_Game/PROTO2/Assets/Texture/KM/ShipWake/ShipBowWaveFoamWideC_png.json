@@ -1,6 +1,6 @@
 {
   "Name": "ShipBowWaveFoamWideC_png",
-  "Path": "ShipWake/ShipBowWaveFoamWideC.png",
-  "Type": "WIC",
+  "Path": "ShipWake/ShipBowWaveFoamWideC.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

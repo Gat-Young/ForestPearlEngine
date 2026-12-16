@@ -16,6 +16,8 @@ class FPWorld : public FPObject
 {
 	protected:
 		std::vector<FPActor*> GameActorList;
+		bool bTicking = false;						//Tick() 순회 중 (이때 DestroyActor 는 delete 를 순회가 끝난 뒤로 미룸)
+		std::vector<FPActor*> PendingDestroy;		//순회 중 제거된 Actor (순회가 끝나면 delete)
 		std::unique_ptr<FPAGameMode> GameMode;
 		std::unordered_map<std::string, int> ActorNameCounterMap;
 
@@ -62,7 +64,7 @@ class FPWorld : public FPObject
 		std::vector<FPActor*>& GetGameActorList();
 
 		//런타임에 생성된 Actor 하나를 GameActorList에서 제거하고 delete함
-		//(Actor 자신의 Tick 도중 호출되어도 안전: Tick()은 GameActorList의 복사본을 순회함)
+		//(Tick 도중 호출되어도 안전: 다른 Actor 를 제거해도 delete 는 Tick 순회가 끝난 뒤에 하고, 제거된 Actor 의 Tick 은 건너뜀)
 		void DestroyActor(FPActor* Actor);
 
 		//가장 최신의 World Bounds 정보를 가져옴 (즉시 재계산)

@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_2F_INT_Frame_V_StaticMesh",
+    "NodeName": "Panokseon_2F_INT_Frame_V",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_2F_INT_Frame_V_2F_INT_Frame_V_StaticMesh_MaterialInstance"
+    }
+}

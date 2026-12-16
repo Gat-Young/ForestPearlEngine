@@ -97,7 +97,7 @@ void KMHud::ShowCameraInfo(FPWorld* World)
 		return;
 	}
 
-	// Arm · Pivot · Rotation = Camera.json 프리셋에 그대로 옮겨 적는 값. Turn = 화살표 · 마우스로 그 위에 더 돌린 양 (요, 피치)
+	// Arm · Pivot · Rotation = ShipModel_<Id>.cpp 의 Camera 프리셋에 그대로 옮겨 적는 값. Turn = 화살표 · 마우스로 그 위에 더 돌린 양 (요, 피치)
 	FCameraPreset Cam = PlayerShip->GetCamera();
 	float TurnYaw, TurnPitch;
 	PlayerShip->GetCameraTurn(TurnYaw, TurnPitch);

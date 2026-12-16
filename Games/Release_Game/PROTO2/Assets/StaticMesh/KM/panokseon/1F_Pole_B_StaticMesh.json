@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_1F_Pole_B_StaticMesh",
+    "NodeName": "Panokseon_1F_Pole_B",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_1F_Pole_B_1F_Pole_B_StaticMesh_MaterialInstance"
+    }
+}

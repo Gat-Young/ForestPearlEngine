@@ -94,9 +94,8 @@ void KMGameMode::ApplyBattle()
 	EnemyCount = (std::min)((int)Ids.size(), (int)Enemies.size());
 	for (int i = 0; i < EnemyCount; i++)
 	{
-		ShipModel* M = Enemies[i]->GetModel();
-		if (M != nullptr && !M->SetShipType(Ids[i]))
-			std::cout << "[GameMode] Battles.json : 없는 배 종류 " << Ids[i] << " (Ships.json 확인)" << std::endl;
+		if (Enemies[i]->GetModel() != nullptr && !Enemies[i]->SetShipType(Ids[i]))
+			std::cout << "[GameMode] Battles.json : 없는 배 종류 " << Ids[i] << " (GameProjectLoader.cpp 에 등록한 배 종류 확인)" << std::endl;
 	}
 	std::cout << "[GameMode] battle " << State.BattleIndex + 1 << " / " << State.BattleCount << " : enemies " << EnemyCount << std::endl;
 }
@@ -245,10 +244,9 @@ void KMGameMode::UpdateEnemySwitch()
 
 	for (EnemyShip* e : Enemies)
 	{
-		ShipModel* M = e->GetModel();
-		if (M == nullptr) continue;
-		M->NextShipType(Dir);
-		std::cout << "[GameMode] enemy ship type : " << M->GetShipType() << std::endl;
+		if (e->GetModel() == nullptr) continue;
+		e->NextShipType(Dir);
+		std::cout << "[GameMode] enemy ship type : " << e->GetModel()->GetShipType() << std::endl;
 	}
 }
 
@@ -296,9 +294,9 @@ void KMGameMode::Restart()
 	State.BattleIndex = 0;			//전투 1 부터
 	Player->ResetToStart();			//배 · 카메라 처음 자리 (F9)
 	//레벨의 배 모델 전부 (내 배 · 적 · 전투에 안 나온 배) 붙은 불 · 흔들림 → 새 연기 안 나옴
-	std::vector<FPActor*> Models;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ShipModel", Models);
-	for (FPActor* a : Models) static_cast<ShipModel*>(a)->ClearDamage();
+	std::vector<ShipModel*> Models;
+	ShipModel::GetAll(GetWorld(), Models);
+	for (ShipModel* m : Models) m->ClearDamage();
 
 	//멈춘 동안 공중에 있던 포탄 : 남기면 새 로비에서 내 배에 떨어져 맞은 수가 올라감
 	std::vector<FPActor*> Balls;

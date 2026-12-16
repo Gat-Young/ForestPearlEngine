@@ -24,6 +24,12 @@ void EnemyShip::BeginPlay()
 	Leader = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
 	Relative = GetActorLocation();
 	if (Leader != nullptr) Relative = Relative - Leader->GetActorLocation();
+
+	//모델 : 레벨 rotation.y = 모델 앞 방향 → 모델 쪽으로 넘기고 몸통은 안 돌림 (부력 기울기 축이 몸통 기준)
+	float Yaw = GetActorRotation().y;
+	SetActorRotation({ 0.0f, 0.0f, 0.0f });
+	ModelSlot.Init(this, nullptr, { 0.0f, 0.0f, 0.0f }, Yaw);
+	Model = ModelSlot.Get();
 }
 
 void EnemyShip::Tick()
@@ -49,7 +55,7 @@ void EnemyShip::Tick()
 
 void EnemyShip::SetShown(bool bShown)
 {
-	if (Model != nullptr) Model->SetShown(bShown);
+	ModelSlot.SetShown(bShown);	//종류를 바꿔도 유지
 }
 
 void EnemyShip::SetSailingLocation(const FPVector3& Position)

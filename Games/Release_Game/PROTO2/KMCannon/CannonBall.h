@@ -54,7 +54,9 @@ private:
 	CannonFireFX* FireFX = nullptr;		//착탄 이펙트 (레벨에 놓인 월드 액터)
 	KMSound* Sound = nullptr;			//소리 (레벨에 놓인 월드 액터, 없으면 소리 없음)
 	void Kill(Ball& b);				//포탄 끝 : 숨기고 날아가는 소리 돌려줌
-	std::vector<ShipModel*> Ships;		//맞을 수 있는 배 (플레이어 · 적 모두. 쏜 쪽 팀은 안 맞음)
+	std::vector<ShipModel*> Ships;		//맞을 수 있는 배 (플레이어 · 적 모두. 쏜 쪽 팀은 안 맞음) : EnsureShips 가 프레임마다 모음
+	float ShipsStamp = -1.0f;
+	void EnsureShips();
 	ShipModel* FindHitShip(const Ball& b);	//이 포탄이 닿은 다른 팀 배 (없으면 nullptr)
 
 public:

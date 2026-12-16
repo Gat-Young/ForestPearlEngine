@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_Cannon_06_StaticMesh",
+    "NodeName": "Panokseon_Cannon_06",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_Cannon_Atlas_1K_Cannon_06_StaticMesh_MaterialInstance"
+    }
+}

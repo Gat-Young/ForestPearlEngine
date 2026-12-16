@@ -9,6 +9,7 @@
 #include "KMCannon/CameraShake.h"
 #include "KMCannon/SequenceFire.h"
 #include "KMCannon/KMGameState.h"
+#include "KMCannon/ShipModelSlot.h"
 #include <vector>
 
 class FPInputMappingContext;
@@ -64,7 +65,6 @@ private:
 	//JosenShip Model
 	std::vector<FPStaticMeshComponent*> JosenShipMeshes;
 
-	FPSceneComponent* ShieldPivot;
 	FPSceneComponent* CameraPivot;		// 카메라 회전 중심 (배 기준). SpringArm 이 상대 위치 0 으로 붙음
 	FPSpringArmComponent* SpringArm;
 	FPCameraComponent* PlayerCamera = nullptr;
@@ -91,7 +91,7 @@ public:
 	bool bShipSwitchHeld = false;			// 왼Shift + ← → 이전 프레임에 눌려 있었나 (누른 순간 한 번만 배 바꾸기)
 	void UpdateShipSwitch();				// 왼Shift + ← → : 배 종류 이전 · 다음 (로비에서만)
 	bool bCameraSaveHeld = false;			// 오른Shift + C 이전 프레임에 눌려 있었나 (누른 순간 한 번만 저장)
-	void UpdateCameraSave();				// 오른Shift + C : 지금 카메라를 마지막 V+숫자 자리에 덮어쓰고 Camera.json 저장
+	void UpdateCameraSave();				// 오른Shift + C : 지금 카메라를 마지막 V+숫자 자리에 덮어쓰고 콘솔에 ShipModel_<Id>.cpp 용 코드 출력
 
 	// ← → 배 회전
 	float ShipTurnSpeed = 15.0f;			// 배 요 회전 속도 (도/초)
@@ -137,7 +137,7 @@ public:
 
 	// 카메라 위치 (V 누른 채 1 ~ 6) : [숫자 - 1]. 인칭과 상관없이 같은 표 (인칭은 화살표 회전 방향만 다름)
 	//   줄을 늘리면 V+4, V+5 … 이 생김 (숫자 키는 6 까지만 등록돼 있음)
-	//   배마다 다른 값 = 배 모델 폴더의 Camera.json (ShipModel 이 배 종류를 고를 때 SetCameraPresets 로 넘김). 아래는 파일이 없을 때 기본값
+	//   배마다 다른 값 = ShipModel_<Id>.cpp 의 Camera (ShipModel 이 배 종류를 고를 때 SetCameraPresets 로 넘김). 아래는 배 종류에 Camera 가 없을 때 기본값
 	//   값 찾기 : 왼Ctrl + QWEASD (회전 중심) · 왼Shift + ↑↓ (길이) 로 맞춘 뒤 UI 숫자를 옮겨 적기
 	std::vector<FCameraPreset> CameraPresets =
 	{
@@ -157,10 +157,12 @@ public:
 	void BlendCamera(const FCameraPreset& From, int To, float t);	// 컷씬 : From → To 번 위치 사이 t (0 ~ 1)
 	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
 
-	// 배 모델 : 레벨의 ShipModel 이 BeginPlay 에서 붙으며 알려 줌 (ShipModel::BeginPlay)
-	ShipModel* Model = nullptr;
-	void SetModel(ShipModel* M) { Model = M; }
+	// 배 모델 : BeginPlay 에서 모든 종류의 ShipModel 자식(ShipModel_<Id>)을 미리 만들어 RootComponent 에 붙임 → 종류를 바꿀 때는 새로 만들지 않고 Active 만 켜고 끔
+	ShipModelSlot ModelSlot;		// 모든 배 종류의 ShipModel 을 미리 만들어 RootComponent 에 붙여 두고 하나만 보이게 함
+	ShipModel* Model = nullptr;		// 지금 종류의 모델 (종류를 바꿀 때마다 갱신)
 	ShipModel* GetModel() const { return Model; }
+	bool SetShipType(const std::string& Id) { bool bFound = ModelSlot.Select(Id); Model = ModelSlot.Get(); return bFound; }
+	void NextShipType(int Dir) { ModelSlot.Next(Dir); Model = ModelSlot.Get(); }
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지

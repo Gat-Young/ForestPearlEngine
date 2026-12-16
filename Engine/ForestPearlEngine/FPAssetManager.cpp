@@ -1706,7 +1706,7 @@ FPMeshData FPAssetManager::ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_nod
 //
 // StaticMesh
 //
-FPStaticMesh* FPAssetManager::GetStaticMeshData(const std::string& StaticMeshName)
+FPStaticMesh* FPAssetManager::GetStaticMesh(const std::string& StaticMeshName)
 {
 	FPStaticMeshData StaticMeshData = LoadedStaticMeshData[StaticMeshName];
 	FPStaticMesh* StaticMesh = new FPStaticMesh(StaticMeshData.Name, StaticMeshData.NodeName);
@@ -1741,7 +1741,7 @@ FPStaticMesh* FPAssetManager::GetStaticMeshData(const std::string& StaticMeshNam
 	return StaticMesh;
 }
 
-FPStaticMeshData& FPAssetManager::GetStaticMeshData_(const std::string& StaticMeshName)
+FPStaticMeshData& FPAssetManager::GetStaticMeshData(const std::string& StaticMeshName)
 {
 	auto Iter = LoadedStaticMeshData.find(StaticMeshName);
 	if (Iter != LoadedStaticMeshData.end())

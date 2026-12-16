@@ -16,7 +16,7 @@ public:
 	void SetShow(bool bOn) { bShow = bOn; }	//F1 도움말 켜짐 (UI 가 매 프레임 넘겨줌)
 private:
 	bool bHidden = false;
-	void ShowCameraInfo(FPWorld* World);	//카메라 조정값 (Camera.json 에 옮겨 적는 값)
+	void ShowCameraInfo(FPWorld* World);	//카메라 조정값 (ShipModel_<Id>.cpp 의 Camera 에 옮겨 적는 값)
 	void ShowGameState(FPWorld* World);		//상태 줄 + 결과 화면
 
 	bool AlwaysOn = true;

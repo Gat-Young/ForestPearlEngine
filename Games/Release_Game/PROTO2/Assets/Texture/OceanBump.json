@@ -1,6 +1,6 @@
 {
   "Name": "OceanBump",
-  "Path": "Ocean/T_Seafoam_01-photoaidcom-greyscale-invert.jpg",
-  "Type": "WIC",
+  "Path": "Ocean/T_Seafoam_01-photoaidcom-greyscale-invert.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

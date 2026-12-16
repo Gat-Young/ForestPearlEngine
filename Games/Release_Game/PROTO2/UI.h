@@ -20,6 +20,7 @@ private:
 	bool AlwaysOn = false;
 	bool bHideAllHeld = false;	//오른Shift + I 눌린 상태 (누른 순간만 UI 전체 끄기 · 켜기)
 	bool bAllHidden = false;	//UI 전체 꺼짐
+	bool bDrawCallLogHeld = false;	//오른Shift + G 눌린 상태 (누른 순간만 렌더 DrawCall 로그 켜기 · 끄기)
 	bool bShowBeforeHide = true;	//끄기 전 bShow (F1 도움말) → 켤 때 되돌림
 	unsigned int time = 0;
 
@@ -28,7 +29,7 @@ private:
 
 	KMHud Hud;		//게임 HUD : 카메라 줄 · 상태 줄 · 결과
 	AimHud Aim;		//조준 줄 · 크로스헤어
-	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P1 ~ P7 · ESC 설정창)
+	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P0 ~ P7 · ESC 설정창)
 
 	FPTextComponent* Text1;
 	FPTextComponent* Text2;

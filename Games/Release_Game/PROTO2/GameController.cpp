@@ -48,9 +48,11 @@ void GameController::Initialize()
 	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoD);
 
+	// F1 : 도움말 (디버그 글자) 켜기 · 끄기. Release 빌드에서도 씀
+	GetInputComponent().AddMappingKey("IA_SetUITriangel", VK_F1, ModifyInfoTriger);
+
 #ifdef _DEBUG
 	// 디버그 토글 : Debug 빌드에서만 등록 → 전시(Release) 빌드에서 관람객이 눌러도 아무 일 없음
-	GetInputComponent().AddMappingKey("IA_SetUITriangel", VK_F1, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetGrid", VK_F2, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetAxis", VK_F3, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetCullTriangel", VK_F4, ModifyInfoTriger);

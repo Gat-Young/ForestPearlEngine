@@ -25,7 +25,7 @@ namespace
 	const int SCORE_HIT = 100;
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
 
-	//상태 표 : 순서 = EPhase = P+1 ~ P+7
+	//상태 표 : 순서 = EPhase = P+0 ~ P+7
 	struct PhaseDesc
 	{
 		float  Duration;		//0 = 시간으로 안 넘어감 (Enter · P키 · 전투 시간 대기)
@@ -42,17 +42,19 @@ namespace
 	const PhaseDesc PHASE[] =
 	{
 		//  Duration  Next           Cam  CamBlend  Orbit  Sail  적보임  적AI  마우스항상  이동  발사
+		{ 2.0f, EPhase::Lobby,         2, 0.0f,  0.0f, 0.0f, false, false, false, false, false },	//P+0 PreLobby      : P7 도착 자리에서 잠깐 멈춤 → 시간 끝 = 로비
+
 		{ 0.0f, EPhase::LobbyToSail,   3, 2.0f, 10.0f, 0.0f, false, false, false, true,  true  },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
 
-		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 0.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
+		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 3.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
 		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false, true,  true,  true  },	//P+3 Sail          : 배 이동
 
 		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, false,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
 		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
-		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, false, false, false },	//P+6 Result        : 결과 화면, Enter → 로비로
+		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true, true, true },	//P+6 Result        : 결과 화면, Enter → 로비로
 
-		{ 1.0f, EPhase::Lobby,         2, 1.0f,  0.0f, 0.0f, false, false, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = 로비
+		{ 1.0f, EPhase::PreLobby,      2, 1.0f,  0.0f, 0.0f, false, false, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = P0
 	};
 	static_assert(sizeof(PHASE) / sizeof(PHASE[0]) == (int)EPhase::COUNT, "PHASE 표 줄 수 = EPhase 개수");
 
@@ -200,7 +202,8 @@ void KMGameMode::Tick()
 	if (State.PhaseTime - dt < d.CamBlend)	//카메라 이동 중 (끝 프레임 = t 1 까지 한 번 더)
 	{
 		float t = (std::min)(State.PhaseTime / d.CamBlend, 1.0f);
-		t = t * t * (3.0f - 2.0f * t);		//처음 · 끝 부드럽게
+		float k = 1.0f - t;
+		t = 1.0f - k * k * k;		//도착할 때 천천히 감속 (ease-out)
 		Player->BlendCamera(CamStart, d.Cam, t);
 		Player->SetCameraTurn(TurnStartYaw * (1 - t), TurnStartPitch * (1 - t));	//W A S D 회전도 0 으로
 	}
@@ -257,7 +260,7 @@ bool KMGameMode::OnKey()
 	if (IsKeyHeld('P'))
 	{
 		for (int i = 0; i < (int)EPhase::COUNT; i++)
-			if (IsKeyHeld('1' + i)) { SetPhase((EPhase)i); break; }
+			if (IsKeyHeld('0' + i)) { SetPhase((EPhase)i); break; }
 		if (IsKeyHeld('8') && State.BattleCount > 0)	//P+8 : 다음 전투 (끝 → 처음) 바로 등장
 		{
 			State.BattleIndex = (State.BattleIndex + 1) % State.BattleCount;
@@ -274,7 +277,7 @@ bool KMGameMode::OnKey()
 	}
 
 	bool bDigit = false;
-	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('1' + i);
+	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('0' + i);
 
 	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음)
 	if (IsKeyHeld(VK_RETURN) && !bDigit && !Record.OwnsKeys() && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))

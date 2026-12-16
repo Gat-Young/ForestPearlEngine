@@ -112,6 +112,15 @@ void UI::Tick()
 		PhaseImages.SetHidden(bAllHidden);
 		std::cout << "[UI] 전체 " << (bAllHidden ? "끔" : "켬") << std::endl;
 	}
+
+	//오른Shift + G : 렌더 DrawCall 콘솔 로그 켜기 · 끄기 (기본 끔)
+	bool bPrevLog = bDrawCallLogHeld;
+	bDrawCallLogHeld = (GetAsyncKeyState(VK_RSHIFT) & 0x8000) && (GetAsyncKeyState('G') & 0x8000);
+	if (bDrawCallLogHeld && !bPrevLog)
+	{
+		bool bOn = ForestPearlEngine::GetGameEngine().ToggleDrawCallLog();
+		std::cout << "[Render] DrawCall 로그 " << (bOn ? "켬" : "끔") << std::endl;
+	}
 }
 
 void UI::CalFPS(int x, int y)

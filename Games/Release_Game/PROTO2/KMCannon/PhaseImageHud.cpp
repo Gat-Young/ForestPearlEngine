@@ -31,7 +31,7 @@ namespace
 		std::transform(Key.begin(), Key.end(), Key.begin(), ::toupper);
 
 		if (Key == "ESC") OutKey = EscKey;
-		else if (Key.size() == 2 && Key[0] == 'P' && Key[1] >= '1' && Key[1] < '1' + (int)EPhase::COUNT) OutKey = Key[1] - '1';
+		else if (Key.size() == 2 && Key[0] == 'P' && Key[1] >= '0' && Key[1] < '0' + (int)EPhase::COUNT) OutKey = Key[1] - '0';
 		else return false;
 		OutOrder = std::stoi(Order);
 		return true;

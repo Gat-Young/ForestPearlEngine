@@ -188,7 +188,7 @@ std::string KMSound::FindBG(const std::string& Prefix, int PhaseNumber, EResult 
 {
 	FPAssetManager* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	const char* Variant = Result == EResult::Win ? "_Win" : Result == EResult::Lose ? "_Lose" : nullptr;
-	for (int p = PhaseNumber; p >= 1; p--)
+	for (int p = PhaseNumber; p >= 0; p--)
 	{
 		std::string Name = Prefix + "_P" + std::to_string(p);
 		if (Variant != nullptr && Assets->HasSoundData(Name + Variant)) return Name + Variant;	//승패 곡 먼저
@@ -199,7 +199,7 @@ std::string KMSound::FindBG(const std::string& Prefix, int PhaseNumber, EResult 
 
 void KMSound::ApplyPhase(EPhase Phase, EResult Result)
 {
-	int P = (int)Phase + 1;	//EPhase 0 = P+1
+	int P = (int)Phase;	//EPhase 번호 = P 번호
 	std::string SeaName = P == BG_SEA_OFF_PHASE ? std::string() : FindBG("BG_sea", P, Result);
 	std::string MelName = FindBG("BG_mel", P, Result);
 

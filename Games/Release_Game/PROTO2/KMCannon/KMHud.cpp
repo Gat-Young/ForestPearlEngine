@@ -45,15 +45,15 @@ void KMHud::ShowGameState(FPWorld* World)
 		return;
 	}
 
-	static const TCHAR* PHASE_NAME[] = { _T("로비 (Enter 시작)"), _T("출항"), _T("항해"), _T("적 출현"), _T("전투"), _T("결과 (Enter 로비로)"), _T("귀환") };
+	static const TCHAR* PHASE_NAME[] = { _T("대기"), _T("로비 (Enter 시작)"), _T("출항"), _T("항해"), _T("적 출현"), _T("전투"), _T("결과 (Enter 로비로)"), _T("귀환") };
 	static const TCHAR* RESULT_NAME[] = { _T(""), _T("승리"), _T("패배"), _T("무승부") };
 	static_assert(sizeof(PHASE_NAME) / sizeof(PHASE_NAME[0]) == (int)EPhase::COUNT, "PHASE_NAME 줄 수 = EPhase 개수");
 
 	const KMGameState& S = Mode->GetState();
 	TCHAR text[128];
 	if (Mode->IsPaused())          _stprintf_s(text, _T("[Esc 설정]"));
-	else if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
-	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
+	else if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
+	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase, PHASE_NAME[(int)S.Phase]);
 	PhaseText->SetTextData(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
 
 	bResultShow = (S.Phase == EPhase::Result) && !bHidden;

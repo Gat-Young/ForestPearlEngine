@@ -7,7 +7,7 @@ class FPCanvasPanel;
 class FPImage;
 
 //상태별 UI 이미지 : Texture/KM/UI 안 json 중 이름이 "<키>_<순서>_..." 인 것을 자동으로 띄움
-//  키   = P1 ~ P7 (그 상태일 때) · ESC (설정창 = 일시정지일 때)
+//  키   = P0 ~ P7 (그 상태일 때) · ESC (설정창 = 일시정지일 때)
 //  순서 = 같은 키 안에서 그리는 순서 (작은 것 먼저 → 큰 것이 위)
 //  위치 = 화면 가운데, 크기 = 2560×1440 기준 원래 크기 (DDS 머리에서 읽음) × 지금 해상도 비율
 //  위치 = Model/KM/UI_Layout.json 에 이미지 이름별 {"X","Y"} (2560×1440 기준, 가운데에서 떨어진 픽셀, 오른쪽 · 아래 +)
@@ -26,7 +26,7 @@ public:
 private:
 	struct Entry
 	{
-		int Key = 0;		//0 ~ 6 = P1 ~ P7, ESC_KEY = 설정창
+		int Key = 0;		//0 ~ 7 = P0 ~ P7, ESC_KEY = 설정창
 		int Order = 0;
 		FPImage* Image = nullptr;
 		float W = 0, H = 0;	//2560×1440 기준 크기

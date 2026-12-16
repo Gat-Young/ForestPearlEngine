@@ -39,6 +39,7 @@ void Input_KMCannon::AddMappings(FPInputComponent& Input)
 
 	for (const Shot& S : SHOTS)
 		Input.AddMappingKey(IA_NAME, S.Key, Trigger);
+	Input.AddMappingKey(IA_NAME, '0', Trigger);	//P+0 용 (발사 표엔 없음)
 	Input.AddMappingKey(IA_NAME, '7', Trigger);	//P+7 용 (발사 표엔 없음 → Enter+7 = 아무것도 안 함)
 	Input.AddMappingKey(IA_NAME, '8', Trigger);	//P+8 용 : 다음 전투 (KMGameMode::OnKey)
 }

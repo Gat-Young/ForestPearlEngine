@@ -8,16 +8,15 @@
 
 void Axis::Initialize()
 {
-
-
 	AxisComponets = new FPGizmoAxisComponent(this, "Axis");
 
 	SetRootComponent((FPSceneComponent*)AxisComponets);
+
+	AxisComponets->SetActive(false);	//시작할 때 끔 (F3 으로 켬)
 }
 
 void Axis::BeginPlay()
 {
-
 }
 
 void Axis::Tick()

@@ -11,7 +11,7 @@ class FPAudioComponent;
 // KM 게임 소리 담당 월드 액터 (레벨 JSON 에 한 개)
 //
 //  - 배경음 : 바다(BG_sea) + 멜로디(BG_mel) 두 겹. 페이즈가 바뀌면 KMGameMode 상태를 보고 곡을 고름
-//    · 지금 페이즈부터 P1 까지 거슬러 가며 처음 찾은 곡 (P6 은 승패 곡 _Win / _Lose 먼저)
+//    · 지금 페이즈부터 P0 까지 거슬러 가며 처음 찾은 곡 (P6 은 승패 곡 _Win / _Lose 먼저)
 //    · 같은 곡이면 끊지 않고 이어서, 다른 곡이면 BG_FADE_TIME 동안 교차 페이드
 //    · 음량은 KMSound.cpp 맨 위 : 같이 나올 때 (BG_SEA_VOLUME · BG_MEL_VOLUME) / 혼자 (…_ALONE_VOLUME)
 //  - 소리 이름 = Assets/Sound/KM/*.json 의 "Name" (파일은 json 의 "Path")
@@ -79,6 +79,6 @@ public:
 	void StopWhoosh(int Slot);
 	void PlaySplash(const FPVector3& Pos);	//적 포탄이 물에 떨어짐 : 내 배 근처만, 빈 칸 없으면 건너뜀
 
-	//소리 이름 찾기 : Prefix_P{지금} → Prefix_P{지금-1} … → P1. 없으면 빈 문자열
+	//소리 이름 찾기 : Prefix_P{지금} → Prefix_P{지금-1} … → P0. 없으면 빈 문자열
 	static std::string FindBG(const std::string& Prefix, int PhaseNumber, EResult Result);
 };

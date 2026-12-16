@@ -1,6 +1,7 @@
 ﻿#include "EnemyAI.h"
 #include "EnemyShip.h"
 #include "ShipModel.h"
+#include "KMSound.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FTransform.h"
 #include <cstdlib>
@@ -8,7 +9,8 @@
 
 namespace
 {
-	const float FIRE_INTERVAL = 10.0f;		//사격 간격 (초)
+	const float FIRE_INTERVAL = 10.0f;		//사격 간격 (초) : 예고 시작 사이 간격
+	const float CHARGE_TIME = 2.0f;			//발포 예고 : 쏠 포 자리가 이만큼 서서히 빨개진 뒤 발사
 }
 
 EnemyAI::EnemyAI(EnemyShip* InOwner) : Owner(InOwner)
@@ -19,20 +21,44 @@ EnemyAI::EnemyAI(EnemyShip* InOwner) : Owner(InOwner)
 void EnemyAI::Restart()
 {
 	FireTimer = 1.0f + FIRE_INTERVAL * (rand() / (float)RAND_MAX);	//적 배끼리 첫 발 엇갈리게
+	ChargeTime = -1;
+	Shots.clear();
 }
 
 void EnemyAI::Tick(float dTime)
 {
 	FireTimer -= dTime;
-	if (FireTimer > 0) return;
-	FireTimer += FIRE_INTERVAL;
+	if (FireTimer <= 0 && ChargeTime < 0)
+	{
+		FireTimer += FIRE_INTERVAL;
+		ChargeTime = 0;					//예고 시작
+		Shots.clear();
+	}
+	if (ChargeTime < 0) return;
 
 	if (Target == nullptr) Target = FindTarget();	//플레이어 = Ship 액터 (어떤 배 모델이든)
-	if (Target == nullptr) return;
-
 	ShipModel* Model = Owner->GetModel();	//모델이 아직 안 붙음 (레벨에 짝 모델 없음) → 안 쏨
-	if (Model == nullptr) return;
-	Model->FireAt(Target->GetActorTransform().Location, false);	//0 문 = 그쪽에 포 없음 → 넘어감
+	if (Target == nullptr || Model == nullptr) { ChargeTime = -1; return; }
+
+	//예고 첫 프레임 : 플레이어 쪽을 보는 포마다 지금 포신 방향으로 떨어질 자리를 정해 둠 (예고 동안 원이 그 자리에 고정)
+	if (Shots.empty() && ChargeFire::Lock(*Model, Target->GetActorTransform().Location, Shots) == 0)
+	{
+		ChargeTime = -1;	//그쪽에 포 없음 → 이번엔 넘어감
+		return;
+	}
+
+	//예고 : 쏠 포 자리가 서서히 빨개지고 원이 커짐 → 다 차면 정해 둔 자리로 발사
+	ChargeTime += dTime;
+	if (ChargeTime < CHARGE_TIME)
+	{
+		ChargeFire::Charge(*Model, Shots, ChargeTime / CHARGE_TIME);
+		return;
+	}
+	ChargeTime = -1;
+	if (ChargeFire::Fire(*Model, Shots) > 0)
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(Owner->GetWorld(), "KMSound")))
+			Sound->PlayEnemyFire(Model->GetActorTransform().Location);	//일제사격 한 번에 한 번, 쏜 배 자리에서
+	Shots.clear();
 }
 
 FPActor* EnemyAI::FindTarget() const

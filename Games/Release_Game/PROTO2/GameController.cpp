@@ -1,4 +1,7 @@
 ﻿#include "GameController.h"
+#include "ForestPearlEngine/FPGameInstance.h"
+#include "ForestPearlEngine/FPCameraComponent.h"
+#include "Ship.h"
 #include "ForestPearlEngine/Object/Components/InputComponent.h"
 #include "ForestPearlEngine/Object/FPPawn.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -20,6 +23,9 @@
 
 //KM
 
+#include "ForestPearlEngine/FPWorld.h"
+#include "KMCannon/KMGameMode.h"
+#include "ForestPearlEngine/Systems/InputSystem.h"
 #include <iostream>
 
 void GameController::Initialize()
@@ -27,16 +33,16 @@ void GameController::Initialize()
 	FModifyInfo ModifyInfoA = { ESwizzle::XYZ , ENegative::Negative };
 	FModifyInfo ModifyInfoD = { ESwizzle::XYZ , ENegative::Positive };
 	FModifyInfo ModifyInfoW = { ESwizzle::YZX , ENegative::Positive };
-	FModifyInfo ModifyInfoS = { ESwizzle::YZX , ENegative::Negative };
+	FModifyInfo ModifyInfoZ = { ESwizzle::YZX , ENegative::Negative };
 	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
 
 	// 기획 키 배치 (GameFlow.html 3장)
-	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · S 카메라 정면으로)
-	//  카메라 (화살표 · 마우스 · 휠 · Tab · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
+	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · Z 카메라 정면으로)
+	//  카메라 (화살표 · 마우스 · 휠 · 오른Shift + T · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
 	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'W', ModifyInfoW);
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'A', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'S', ModifyInfoS);
+	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'Z', ModifyInfoZ);	// Z : 카메라를 배 정면으로 (S 에서 바꿈)
 	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'D', ModifyInfoD);
 
 	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
@@ -53,6 +59,12 @@ void GameController::Initialize()
 	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10/F11은 Ocean/BumpWater 토글·평평화용으로 써서 F12 로 옮김
 #endif
+
+	GetInputComponent().AddMappingKey("IA_ToggleBloom", 'B', ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_ToggleBloom", this, EKeyState::Down, &GameController::ToggleBloom);
+
+	GetInputComponent().AddMappingKey("IA_CycleWaveMode", 'U', ModifyInfoTriger);
+	GetInputComponent().BindMethod("IA_CycleWaveMode", this, EKeyState::Down, &GameController::CycleWaveMode);
 
 	// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글 (전시 중에도 쓰는 기능이라 Debug 전용이 아님)
 	GetInputComponent().AddMappingKey("IA_ToggleWaterOcean", VK_F11, ModifyInfoTriger);
@@ -94,7 +106,7 @@ void GameController::BeginPlay()
 	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
 	ControllPawnSize = static_cast<int>(ControllPawn.size());
 
-	// 시작 상태 : 현재 쓰이던 BumpWater(AWater)를 보여주고, 새로 추가된 Ocean(AOcean)은 숨김 (F11로 토글)
+	// 시작 상태 : Ocean(AOcean)을 보여주고, BumpWater(AWater)는 숨김 (F11로 토글)
 	std::vector<FPActor*> WaterActors;
 	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AWater", WaterActors);
 	for (FPActor* Actor : WaterActors)
@@ -114,6 +126,14 @@ void GameController::BeginPlay()
 
 void GameController::Tick()
 {
+	//설정창 (일시정지) : 쌓인 키 입력을 버리고 처리 안 함 → 이동 · 발사 · 카메라 키 모두 막힘
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	if (Mode != nullptr && Mode->IsPaused())
+	{
+		FPInputSystem* Input = static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem());
+		std::queue<FKeyInputInfo>().swap(Input->GetInputQueue());
+		return;
+	}
 	__super::Tick();
 }
 
@@ -132,6 +152,30 @@ void GameController::PrevPawn(FInputValue value)
 		ControllPawnIndex = ControllPawnSize - 1;
 	}
 	Possess(ControllPawn[ControllPawnIndex]);
+}
+
+void GameController::ToggleBloom(FInputValue)
+{
+	if (!(GetAsyncKeyState(VK_RSHIFT) & 0x8000)) return;
+	auto* Cameras = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
+	if (!Cameras) return;
+
+	// 하나의 화면을 공유하므로 활성 카메라가 한 대일 때만 전환한다.
+	CameraProxy* ActiveCamera = nullptr;
+	for (const auto& Camera : Cameras->GetRenderList())
+	{
+		if (!Camera || !Camera->Active || !*Camera->Active) continue;
+		if (ActiveCamera) return;
+		ActiveCamera = Camera.get();
+	}
+	if (!ActiveCamera) return;
+
+	auto* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
+	auto* Camera = Player ? Player->GetPlayerCamera() : nullptr;
+	if (!Camera || Camera->CamItem != ActiveCamera) return;
+
+	Camera->SetBloomEnabled(!Camera->IsBloomEnabled());
+	std::cout << "[Bloom] " << (Camera->IsBloomEnabled() ? "ON" : "OFF") << std::endl;
 }
 
 void GameController::SetFillTriangel(FInputValue Value)
@@ -260,6 +304,31 @@ void GameController::ToggleWaterOcean(FInputValue Value)
 		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
 	}
 	OceanActors.clear();
+}
+
+void GameController::CycleWaveMode(FInputValue Value)
+{
+	if ((GetAsyncKeyState(VK_RSHIFT) & 0x8000) == 0) return;
+
+	if (!bShowOcean)
+		ToggleWaterOcean(Value);
+	else
+	{
+		switch (WaveMode)
+		{
+		case EOceanWaveMode::Rough: WaveMode = EOceanWaveMode::Medium; break;
+		case EOceanWaveMode::Medium: WaveMode = EOceanWaveMode::Calm; break;
+		case EOceanWaveMode::Calm: WaveMode = EOceanWaveMode::Rough; break;
+		}
+	}
+	bOceanFlat = false;
+	std::vector<FPActor*> Oceans;
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", Oceans);
+	for (FPActor* Actor : Oceans)
+		static_cast<AOcean*>(Actor)->SetWaveMode(WaveMode);
+	const char* Name = WaveMode == EOceanWaveMode::Rough ? "Rough" :
+		WaveMode == EOceanWaveMode::Medium ? "Medium" : "Calm";
+	std::cout << "[Ocean] Wave mode: " << Name << std::endl;
 }
 
 void GameController::ToggleOceanFlat(FInputValue Value)

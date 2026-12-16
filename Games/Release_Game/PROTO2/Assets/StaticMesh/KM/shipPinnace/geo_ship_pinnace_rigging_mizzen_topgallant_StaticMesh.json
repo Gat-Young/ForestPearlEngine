@@ -1,0 +1,14 @@
+{
+    "Name": "shipPinnace_geo_ship_pinnace_rigging_mizzen_topgallant_StaticMesh",
+    "NodeName": "shipPinnace_geo_ship_pinnace_rigging_mizzen_topgallant",
+    "MeshData": [
+        {
+            "Path": "KM/shipPinnace/shipPinnace.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "ship_pinnace_rigging_geo_ship_pinnace_rigging_mizzen_topgallant_StaticMesh_MaterialInstance"
+    }
+}

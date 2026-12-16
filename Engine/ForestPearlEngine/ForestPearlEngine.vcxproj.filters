@@ -315,6 +315,9 @@
     <ClInclude Include="FPMeshComponent.h">
       <Filter>Component\Mesh</Filter>
     </ClInclude>
+    <ClInclude Include="FPBuoyancyComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="FPOceanComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
@@ -578,6 +581,9 @@
     <ClCompile Include="FPMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="FPBuoyancyComponent.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
     <ClCompile Include="FPOceanComponent.cpp">
       <Filter>Component</Filter>
     </ClCompile>
@@ -796,6 +802,9 @@
     <None Include="Assets\ShaderResource\CascadeShadow.hlsli">
       <Filter>Assets\ShaderResource\Common\Shadow</Filter>
     </None>
+    <None Include="Assets\BuiltIn\ShaderResource\BloomCommon.hlsli">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
+    </None>
     <None Include="Assets\ShaderResource\PBR.hlsli">
       <Filter>Assets\ShaderResource\Common\Lighting\PBR</Filter>
     </None>
@@ -950,6 +959,15 @@
     </FxCompile>
     <FxCompile Include="Assets\BuiltIn\ShaderResource\DefaultQuad2DVertexShader.vsh">
       <Filter>Assets\ShaderResource\BuiltIn\VS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomExtractPixelShader.psh">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\GaussianBlurPixelShader.psh">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomCompositePixelShader.psh">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\BuiltIn\ShaderResource\DefaultQuad2DPixelShader.psh">
       <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>

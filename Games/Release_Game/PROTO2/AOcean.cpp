@@ -5,7 +5,49 @@
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
+#include "ForestPearlEngine/FPWorld.h"
+#include "ForestPearlEngine/FPGameTimer.h"
+#include <cmath>
 
+
+
+namespace
+{
+	struct WaveSettings
+	{
+		float AmplitudeScale;
+		float WavelengthScale;
+		float SteepnessScale;
+		//float BumpRepeat;		// Height맵 반복(Tilling)수를 Setting마다 다르게 해주고 싶다면 주석 지우고 Mode별 값을 넣어주면된다.
+		float ScrollU, ScrollV;
+		float MinVariation, MaxVariation;
+	};
+
+	const WaveSettings& GetWaveSettings(EOceanWaveMode Mode)
+	{
+		/*static constexpr WaveSettings Rough  {1.0f, 1.0f, 1.0f, 0.06f, 0.04f, 5.7f, 7.2f};
+		static constexpr WaveSettings Medium {0.8f, 1.25f, 0.8f, 0.04f, 0.025f, 0.85f, 1.8f};
+		static constexpr WaveSettings Calm   {0.18f, 1.4f, 0.4f, 0.015f, 0.01f, 0.9f, 1.1f};
+		switch (Mode)
+		{
+		case EOceanWaveMode::Calm: return Calm;
+		case EOceanWaveMode::Medium: return Medium;
+		default: return Rough;
+		}*/
+		// 김기홍 교수님이 맞춰주신 파고 비율 값, UV 스크롤 속도값 (Rough) 
+		static constexpr WaveSettings Rough{ 1.0f, 1.0f, 1.0f, 0.03f, 0.02f, 3.2f, 5.2f };
+		static constexpr WaveSettings Medium{ 0.8f, 1.25f, 0.8f, 0.04f, 0.025f, 0.85f, 1.8f };
+		static constexpr WaveSettings Calm{ 0.18f, 1.4f, 0.4f, 0.015f, 0.01f, 0.9f, 1.1f };
+		switch (Mode)
+		{
+		case EOceanWaveMode::Calm: return Calm;
+		case EOceanWaveMode::Medium: return Medium;
+		default: return Rough;
+		}
+	}
+}
+
+//"Material.BaseColor": [0.02, 0.22, 0.30, 1.0] ,
 void AOcean::Initialize()
 {
 	OceanComponent = new FPOceanComponent(this);
@@ -16,8 +58,8 @@ void AOcean::Initialize()
 	OceanComponent->SetMaterial(AssetManager->MakeMaterial("BumpWaterMaterial"));
 
 	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(1000);
-	OceanComponent->SetOceanPlaneSize(1000.0f);
+	OceanComponent->SetCells(500);				//
+	OceanComponent->SetOceanPlaneSize(1000.0f); // m단위 한변
 
 	// F10(GameController::ToggleOceanFlat)로 토글되는 Bump 텍스처/Wave 설정 적용. 시작 상태는 Bump 사용(true)
 	SetBumpEnabled(true);
@@ -39,6 +81,12 @@ void AOcean::Initialize()
 	ReflectionComponent->AddHiddenActor(this);
 }
 
+void AOcean::SetWaveMode(EOceanWaveMode Mode)
+{
+	WaveMode = Mode;
+	SetBumpEnabled(true);
+}
+
 void AOcean::SetBumpEnabled(bool bEnabled)
 {
 	bBumpEnabled = bEnabled;
@@ -50,40 +98,61 @@ void AOcean::SetBumpEnabled(bool bEnabled)
 	{
 		// Bump UV 타일링(RepeatCount) + 흐르는 속도(ScrollSpeedU/V) : BumpWaterPixelShader에서 사용
 		WaterBumpParameter BumpParam;
-		BumpParam.RepeatCount = 20.0f;
-		BumpParam.ScrollSpeedU = 0.03f;
-		BumpParam.ScrollSpeedV = 0.02f;
+		const auto& Settings = GetWaveSettings(WaveMode);
+		BumpParam.RepeatCount = 10;					// 모드별 범프맵 타일링 횟수를 넣고싶다면 -> BumpParam.RepeatCount = Settings.BumpRepeat
+		BumpParam.ScrollSpeedU = Settings.ScrollU;
+		BumpParam.ScrollSpeedV = Settings.ScrollV;
 		OceanComponent->SetWaterBumpParam(0, BumpParam);
 
-		// Gerstner Wave 3개 설정 (dx/dz는 미리 정규화해 둔 방향 벡터)
-		OceanComponent->SetWaveCount(2);
+		OceanComponent->SetWaveCount(6);
 
+		// 김기홍 교수님이 맞춰주신 파고값 
 		WaveParameter Wave0;
 		Wave0.dx = 1.0f;
-		Wave0.dz = 0.0f;
-		Wave0.Amplitude = 1.0f;
-		Wave0.Wavelength = 30.0f;
+		Wave0.dz = 0.2f;
+		Wave0.Amplitude = 0.2f * amplitudeRatio;
+		Wave0.Wavelength = 50.0f;
 		Wave0.Steepness = 0.4f;
 		Wave0.Phase = 2.0f;
 		OceanComponent->SetWave(0, Wave0);
 
 		WaveParameter Wave1;
-		Wave1.dx = 0.0f;
+		Wave1.dx = 0.1f;
 		Wave1.dz = -1.0f;
-		Wave1.Amplitude = 0.5f;
-		Wave1.Wavelength = 30.0f;
+		Wave1.Amplitude = 0.2f * amplitudeRatio;
+		Wave1.Wavelength = 50.0f;
 		Wave1.Steepness = 0.2f;
-		Wave1.Phase = 2.0f;
+		Wave1.Phase = 4.0f;
 		OceanComponent->SetWave(1, Wave1);
 
-		//WaveParameter Wave2;
-		//Wave2.dx = -0.5f;
-		//Wave2.dz = 0.5f;
-		//Wave2.Amplitude = 1.0f;
-		//Wave2.Wavelength = 15.0f;
-		//Wave2.Steepness = 0.4f;
-		//Wave2.Phase = 2.0f;
-		//OceanComponent->SetWave(2, Wave2);
+		WaveParameter Wave2;
+		Wave2.dx = 0.0f;
+		Wave2.dz = 0.1f;
+		Wave2.Amplitude = 0.3f * amplitudeRatio;
+		Wave2.Wavelength = 45.0f;
+		Wave2.Steepness = 0.1f;
+		Wave2.Phase = 2.0f;
+		OceanComponent->SetWave(2, Wave2);
+
+		// dx, dz, amplitude, wavelength, steepness, phase
+		OceanComponent->SetWave(3, {0.9135f, 0.4067f, 0.15f * amplitudeRatio, 20.0f, 0.18f, 5.4f});
+		OceanComponent->SetWave(4, {0.9877f, -0.1564f, 0.1f * amplitudeRatio, 12.0f, 0.15f, 2.6f});
+		OceanComponent->SetWave(5, {0.9945f, -0.1045f, 0.12f * amplitudeRatio, 25.0f, 0.12f, 4.5f});
+
+		for (uint32_t i = 0; i < OceanComponent->GetWaveCount(); ++i)
+		{
+			auto Wave = OceanComponent->GetWave(i);
+			Wave.Amplitude *= Settings.AmplitudeScale;
+			Wave.Wavelength *= Settings.WavelengthScale;
+			Wave.Steepness *= Settings.SteepnessScale;
+			OceanComponent->SetWave(i, Wave);
+		}
+
+		for (uint32_t i = 0; i < AmplitudeTransitions.size(); ++i)
+		{
+			const float base = OceanComponent->GetWave(i + 2).Amplitude;
+			AmplitudeTransitions[i] = {base, base, 4.0f * i};
+		}
 	}
 	else
 	{
@@ -142,5 +211,29 @@ void AOcean::BeginPlay()
 
 void AOcean::Tick()
 {
+	if (bBumpEnabled && bOceanVisible)
+	{
+		const float dt = GetWorld()->GetGameTimer()->DeltaTime();
+		const float alpha = 1.0f - std::exp(-dt / 5.0f);
+		const auto& Settings = GetWaveSettings(WaveMode);
+		std::uniform_real_distribution<float> amplitudeScale(Settings.MinVariation, Settings.MaxVariation);
+		std::uniform_real_distribution<float> changeInterval(1.0f, 5.0f);
+
+		for (uint32_t i = 0; i < AmplitudeTransitions.size(); ++i)
+		{
+			auto& transition = AmplitudeTransitions[i];
+			transition.SecondsUntilChange -= dt;
+			if (transition.SecondsUntilChange <= 0.0f)
+			{
+				transition.Target = transition.Base * amplitudeScale(WaveRandom);
+				transition.SecondsUntilChange = changeInterval(WaveRandom);
+			}
+
+			const uint32_t waveIndex = i + 2;
+			WaveParameter wave = OceanComponent->GetWave(waveIndex);
+			wave.Amplitude += (transition.Target - wave.Amplitude) * alpha;
+			OceanComponent->SetWave(waveIndex, wave);
+		}
+	}
 	__super::Tick();
 }

@@ -3,6 +3,9 @@
 #include "ForestPearlEngine/FPTextComponent.h"
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
+#include "KMCannon/KMHud.h"
+#include "KMCannon/AimHud.h"
+#include "KMCannon/PhaseImageHud.h"
 
 class FPInputMappingContext;
 class FPInputAction;
@@ -13,21 +16,19 @@ private:
 	std::vector<FPTextComponent*> TextComponets;
 	FPInputMappingContext* IMC;
 	FPInputAction* IA = nullptr;
-	bool bShow = true;
-	bool AlwaysOn = true;
+	bool bShow = false;
+	bool AlwaysOn = false;
+	bool bHideAllHeld = false;	//오른Shift + I 눌린 상태 (누른 순간만 UI 전체 끄기 · 켜기)
+	bool bAllHidden = false;	//UI 전체 꺼짐
+	bool bShowBeforeHide = true;	//끄기 전 bShow (F1 도움말) → 켤 때 되돌림
 	unsigned int time = 0;
 
 	//UI 요소들
 	FPTextComponent* FPSText;
-	FPTextComponent* CameraInfoText;	// 스프링암 길이 + 회전 중심 위치
 
-	//게임 상태 (KMGameMode 를 읽기만)
-	bool bResultShow = false;			// 결과 상태일 때만
-	FPTextComponent* PhaseText;			// 항상 : 상태 + 전투 남은 시간
-	FPTextComponent* AimText;			// 항상 : 카메라가 보는 방향 (배 기준) + Space 로 쏠 뱃전
-	FPTextComponent* ResultTitle;		// 승리 / 패배 / 무승부
-	FPTextComponent* ResultScore;		// 점수
-	FPTextComponent* ResultDetail;		// 쏜 수 · 맞힌 수 · 크리티컬 · 명중률
+	KMHud Hud;		//게임 HUD : 카메라 줄 · 상태 줄 · 결과
+	AimHud Aim;		//조준 줄 · 크로스헤어
+	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P1 ~ P7 · ESC 설정창)
 
 	FPTextComponent* Text1;
 	FPTextComponent* Text2;
@@ -80,9 +81,6 @@ public:
 	void SystemInfo(int x, int y, FPVector4 col);
 	void AdapterInfo(int index, int x, int& y, FPVector4 col);
 	void ShowInfo();
-	void ShowCameraInfo();	// 카메라 조정값 표시 (FPS 아래 한 줄)
-	void ShowGameState();	// 상태 줄 (카메라 줄 아래) + 결과 화면
-	void ShowAim();			// 조준 줄 (상태 줄 아래)
 	void SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text);
 	void SetActiveViewHelp(struct FInputValue Value);
 	void SetActiveDepthStencilBuffer(struct FInputValue Value);

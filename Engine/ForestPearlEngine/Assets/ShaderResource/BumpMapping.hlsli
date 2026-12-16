@@ -28,7 +28,7 @@ void CalculateBumpNormal(float4 texNorm, float4 T, float3 N, matrix mWV, float N
     
     
     float3 NormalTS = normalize((texNorm * 2 - 1).xyz);
-    NormalTS.xy *= NormalStrength;
+    NormalTS.xy *= NormalStrength;  // BumpScale과 곱해지는 순간 (x, y, 1)
     NormalTS = normalize(NormalTS);
     
     NormalVS = normalize(mul(TBN, NormalTS));

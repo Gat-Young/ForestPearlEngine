@@ -1,4 +1,4 @@
-﻿#include "AWater.h"
+#include "AWater.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPPlanarReflectionComponent.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
@@ -67,8 +67,6 @@ void AWater::Tick()
 	//Accumulate the flow UV phase, keeping it in [0,1) so a speed change never resets it
 	const double Next = FlowPhase + static_cast<double>(Settings.FlowSpeed) * DeltaTime;
 	FlowPhase = Next - std::floor(Next);
-
-	ApplyWaterParameters();
 
 	FPActor::Tick();
 }

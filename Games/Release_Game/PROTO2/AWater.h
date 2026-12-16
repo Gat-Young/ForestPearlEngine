@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 
@@ -14,7 +14,9 @@ struct WaterSettings
 	float DistortionStrength = 0.8f;  //Bump height-gradient distortion strength
 	float Tiling = 20.0f;              //Bump map UV tiling (scaled up with the 10x larger water plane)
 	float ReflectionAmount = 0.8f;    //Reflection blend amount
-	FPVector4 WaterColor = { 0.035f, 0.18f, 0.24f, 1.0f };
+	//FPVector4 WaterColor = { 0.035f, 0.18f, 0.24f, 1.0f };//청녹
+	//FPVector4 WaterColor = { 0.05f, 0.22f, 0.42f, 1.0f };	//파랑
+	FPVector4 WaterColor = { 0.16f, 0.27f, 0.41f, 1.0f };
 };
 
 class AWater final : public FPActor

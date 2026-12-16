@@ -10,7 +10,7 @@ class Axis : public FPActor
 private:
 
 	FPGizmoAxisComponent* AxisComponets;
-	bool bShow = true;
+	bool bShow = false;
 
 public:
 	virtual void Initialize() override;

@@ -2,7 +2,7 @@
     "Material": {
         "Name": "wood_middle_Object_33_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "FrigatePBRPixelShader",
+        "PixelShader": "TurtlePBRPixelShader",
         "TwoSided": false,
         "BlendState": "BS_ADD",
         "Details": "Opaque",

@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/FTransform.h"
+#include "ShipBuoyancy.h"
 #include "EnemyAI.h"
 #include <memory>
 
@@ -23,6 +24,7 @@ class EnemyShip : public FPActor
 {
 	FPSceneComponent* Root = nullptr;		//모델이 여기에 붙음
 	ShipModel* Model = nullptr;
+	ShipBuoyancy Buoyancy{this};
 	std::unique_ptr<EnemyAI> AI;
 	bool bAIActive = false;					//KMGameMode 가 전투 때만 켬
 
@@ -45,5 +47,6 @@ public:
 	void EndEntry();						//바로 제자리
 
 private:
+	void SetSailingLocation(const FPVector3& Position);
 	FPVector3 Spot() const;					//제자리 = 플레이어 위치 + Relative
 };

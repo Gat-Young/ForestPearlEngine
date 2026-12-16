@@ -431,15 +431,16 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 	HRESULT hr = S_OK;
 
 	//현재 사용중인 Adapter(GPU)를 찾고 D3D11을 지원하는 지 확인
-	//ComPtr로 보관해서 선택되지 않은 Adapter가 누수되지 않도록 함 (Device 복구 시 반복 호출되므로)
-	ComPtr<IDXGIAdapter1> SelectedAdapter;
+	//Adapter 는 ComPtr 로 해제하지 않음 (의도적으로 남겨 둠)
+	//  AppInit_DLLs 로 주입되는 MaestroNet Agent(SoApInit.dll) 가 있는 PC 에서는 EnumAdapters1 이 다른 Index 에
+	//  같은 Adapter 객체를 참조 수 없이 또 돌려줌 → 해제하면 공유 객체가 먼저 사라져 Factory · Adapter 호출이 크래시남
+	//  (Factory.As(IDXGIFactory6) 도 같은 문제). 참조를 안 놓으면 Adapter 몇 개만큼 남지만 실행은 안전함
+	IDXGIAdapter1* Adapter = nullptr;
+	IDXGIAdapter1* SelectedAdapter = nullptr;
 	SIZE_T MaxDedicatedMemory = 0;
 
-	for (UINT i = 0; ; ++i)
+	for (UINT i = 0; Factory->EnumAdapters1(i, &Adapter) != DXGI_ERROR_NOT_FOUND; ++i)
 	{
-		ComPtr<IDXGIAdapter1> Adapter;
-		if (FAILED(Factory->EnumAdapters1(i, Adapter.GetAddressOf()))) break;
-
 		DXGI_ADAPTER_DESC1 Desc;
 		Adapter->GetDesc1(&Desc);
 
@@ -448,7 +449,7 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 
 		//Adapter가 DX11을 지원하는지 확인
 		if (SUCCEEDED(D3D11CreateDevice(
-			Adapter.Get(),
+			Adapter,
 			D3D_DRIVER_TYPE_UNKNOWN,
 			nullptr,
 			0,
@@ -479,7 +480,7 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 	DeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
 
-	hr = CreateDevice(SelectedAdapter.Get(), DeviceFlags);
+	hr = CreateDevice(SelectedAdapter, DeviceFlags);
 
 	return hr;
 }
@@ -1341,28 +1342,6 @@ HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
 	return hr;
 }
 
-HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
-{
-	HRESULT hr = S_OK;
-	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
-	{
-		hr = CreateConstBuffer(Size, &ConstBuffer);
-	}
-
-	return hr;
-}
-
-HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
-{
-	HRESULT hr = S_OK;
-	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
-	{
-		hr = CreateConstBuffer(Size, &ConstBuffer);
-	}
-
-	return hr;
-}
-
 int RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer)
 {
 	HRESULT hr = S_OK;
@@ -2195,16 +2174,6 @@ void RenderingDevice::ClearDeviceLost()
 {
 	bDeviceLost = false;
 	DeviceLostReason = S_OK;
-}
-
-void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)
-{
-	CurrentRenderPassName = InRenderPassName;
-}
-
-void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)
-{
-	CurrentRenderPassName = InRenderPassName;
 }
 
 void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)

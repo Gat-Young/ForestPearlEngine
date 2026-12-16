@@ -16,6 +16,7 @@ namespace RenderingData
 	struct GizmoRenderItem;
 	struct NormalRenderItem;
 	struct CameraItem;
+	struct BloomItem;
 	struct UIContextItem;
 	struct WidgetDrawItem;
 	struct GizmoRenderItemCompare;
@@ -64,6 +65,7 @@ class Renderer
 		
 		//Camera Item
 		std::vector<RenderingData::CameraItem> CameraList;
+		std::vector<RenderingData::BloomItem> BloomList;
 
 		//PostProcess 항목 (PostProcess Material을 가진 Camera)
 		std::vector<RenderingData::PostProcessItem> PostProcessList;
@@ -120,6 +122,14 @@ class Renderer
 		//Quad2D Render
 		//Quad Mesh에 지정된 InRenderTarget을 BackBuffer로 Draw 
 		void Quad2DRenderPass(std::string& InRenderTarget);
+		unsigned int BindQuad2DMesh(FPAssetManager* AssetManager);
+
+		struct BloomPassData;
+		void BloomExtractRenderPass(const BloomPassData& Data);
+		void BloomHorizontalBlurRenderPass(const BloomPassData& Data);
+		void BloomVerticalBlurRenderPass(const BloomPassData& Data);
+		void BloomCompositeRenderPass(const BloomPassData& Data);
+		void DrawBloomQuad(const BloomPassData& Data, void* Shader, void* Source, void* Bloom, float StepX, float StepY);
 
 		//Canvas RenderTarget에 그려둔 UI(WidgetDrawItem)를 BackBuffer에 Alpha Blend로 합성 (Quad2DRenderPass는 Opaque 합성이라 재사용하지 않음)
 		void CompositeCanvasToBackBuffer(const std::string& InRenderTarget);
@@ -278,6 +288,7 @@ class Renderer
 		void SceneCaptureRenderPass();
 
 		void MeshRenderPass();
+		void BloomRenderPass();
 
 		//Light 하나당 1회 호출 (Layered Rendering: 모든 Cascade Slice를 한 번에 Depth-only 렌더링)
 		void CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeCB, const FPVector3& RepresentativeLightPosition);

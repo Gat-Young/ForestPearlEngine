@@ -1,6 +1,12 @@
 ﻿#pragma once
 
 enum class EPhase  { Lobby, LobbyToSail, Sail, SailToBattle, Battle, Result, ResultToLobby, COUNT };	//P+1 ~ P+7
+//카메라가 다음 자리로 이동하는 사이 상태 (XToY). 새 이동 상태가 생기면 여기만 추가
+inline bool IsTransition(EPhase P)
+{
+	return P == EPhase::LobbyToSail || P == EPhase::SailToBattle || P == EPhase::ResultToLobby;
+}
+
 enum class EResult { None, Win, Lose, Draw };
 
 //게임 전체 현황 : UI 는 읽기만, 쓰는 곳은 KMGameMode 하나
@@ -20,5 +26,6 @@ struct KMPlayerState
 	int Shots = 0;			//쏜 포탄 수
 	int Hits = 0;			//맞힌 수 (크리티컬 포함)
 	int CriticalHits = 0;	//그중 크리티컬
+	int Damaged = 0;		//맞은 수 (적 포탄이 내 배에 명중)
 	int Score = 0;			//GameMode 가 계산해서 씀 → 결과 화면
 };

@@ -1,0 +1,85 @@
+{
+    "Material": {
+        "Name": "shipPinnacePBR_ship_pinnace_rigging_geo_ship_pinnace_rigging_mizzen_topsail_StaticMesh_MaterialInstance",
+        "VertexShader": "DefaultVertexShader",
+        "PixelShader": "ShipPinnacePBRPixelShader",
+        "TwoSided": false,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "Material.Metallic": 1.0,
+                    "Material.Roughness": 1.0,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 1.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.25
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "DiffuseColor",
+                "Asset": "Ship_pinnace_rigging_diff_4k_png",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "NormalMap",
+                "Asset": "Ship_pinnace_rigging_nor_gl_4k_png",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "ReflectionFactor",
+                "Asset": "Ship_pinnace_rigging_metal_4k_png",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "ShininessExponent",
+                "Asset": "Ship_pinnace_rigging_rough_4k_png",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "DiffuseColorSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "NormalMapSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "ReflectionFactorSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "ShininessExponentSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_Wrap"
+            }
+        ]
+    }
+}

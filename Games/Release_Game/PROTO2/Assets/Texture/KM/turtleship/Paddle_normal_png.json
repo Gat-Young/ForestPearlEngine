@@ -1,6 +1,6 @@
 {
     "Name": "Paddle_normal_png",
-    "Path": "KM/turtleship/paddle_normal.png",
-    "Type": "WIC",
+    "Path": "KM/turtleship/paddle_normal.dds",
+    "Type": "DDS",
     "CubeMap": false
 }

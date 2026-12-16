@@ -4,13 +4,13 @@
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,
-      "VSync": true,
+      "VSync": false,
       "Hz": 60,
       "Resolution": {
-        "Width": 1280,
-        "Height": 800
+        "Width": 960,
+        "Height": 540
       },
-      "FullScreen": false
+      "FullScreen": true
     }
   }
 }

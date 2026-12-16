@@ -60,6 +60,12 @@
     <ClInclude Include="KMCannon\CannonFireFX.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\ShipWakeFX.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\EnemyAI.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -82,6 +88,51 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\ShipModel.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipBuoyancy.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\PlayerAim.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\HitIndicator.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\CameraShake.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\KMSound.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipBurn.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipRock.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\SequenceFire.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ChargeFire.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\KMHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ResultRecord.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\PhaseImageHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\AimHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ScreenFire.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\TargetFire.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\ShipWeapons.h">
@@ -140,6 +191,12 @@
     <ClCompile Include="KMCannon\CannonFireFX.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\ShipWakeFX.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\EnemyAI.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -161,7 +218,52 @@
     <ClCompile Include="KMCannon\ShipModel.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\ShipModelBuoyancy.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\ShipWeapons.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\PlayerAim.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\HitIndicator.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\CameraShake.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\KMSound.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipBurn.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ShipRock.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\SequenceFire.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ChargeFire.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\KMHud.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ResultRecord.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\PhaseImageHud.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\AimHud.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\ScreenFire.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\TargetFire.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
   </ItemGroup>
@@ -173,6 +275,13 @@
     <FxCompile Include="Assets\ShaderResource\KM\BlenderShipPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\HitMarkPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\FXGlowFrontPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\ShipPinnacePBRPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\GameSetting\GameSetting.json" />
@@ -201,10 +310,26 @@
     <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\AimMarkPixelShader.json" />
+    <None Include="Assets\Material\KM\AimMarkMaterial.json" />
+    <None Include="Assets\Shader\KM\FXGlowFrontPixelShader.json" />
+    <None Include="Assets\Material\KM\FX\FX_MuzzleGlow_Material.json" />
+    <None Include="Assets\Material\KM\HitMark_Material.json" />
+    <None Include="Assets\Shader\KM\HitMarkPixelShader.json" />
+    <None Include="Assets\Shader\KM\R8AlbedoPBRPixelShader.json" />
+    <None Include="Assets\Shader\KM\ShipPinnacePBRPixelShader.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ALPHA.json" />
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
+    <None Include="Assets\Shader\KM\ShipWakeVertexShader.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoam_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamC_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamWideC_png.json" />
+    <None Include="Assets\Texture\KM\ShipWake\SeaFoamParticle_png.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_Bow_Material.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_Foam_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleFront_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleSide_Material.json" />
     <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json" />
@@ -215,6 +340,7 @@
     <None Include="Assets\Texture\KM\FX\FX_Smoke_dds.json" />
     <None Include="Assets\Texture\KM\FX\FX_MuzzleFront_jpg.json" />
     <None Include="Assets\Texture\KM\FX\FX_MuzzleSide_jpg.json" />
+    <None Include="Assets\Texture\KM\UI\T_CircularProgress03_3_png.json" />
     <None Include="Assets\Model\KM\frigate\Cannon_Muzzles.json" />
   </ItemGroup>
 </Project>

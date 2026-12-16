@@ -7,30 +7,15 @@
 #include "ForestPearlEngine/ForestPearlEngine.h"
 #include <iostream>
 #include <Windows.h>
-#include "Ship.h"
-#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
-#include "KMCannon/KMGameMode.h"
-#include "KMCannon/ShipModel.h"
-#include <cmath>
 
 void UI::Initialize()
 {
 	SetUIContext(&AlwaysOn, 1, 1, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	FPSText = TextComponets.back();
 
-	SetUIContext(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, _T(""));
-	CameraInfoText = TextComponets.back();
-
-	SetUIContext(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, _T(""));
-	PhaseText = TextComponets.back();
-	SetUIContext(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, _T(""));
-	AimText = TextComponets.back();
-	SetUIContext(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f }, _T(""));
-	ResultTitle = TextComponets.back();
-	SetUIContext(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
-	ResultScore = TextComponets.back();
-	SetUIContext(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f }, _T(""));
-	ResultDetail = TextComponets.back();
+	Hud.Initialize();	//게임 HUD : 카메라 줄 · 상태 줄 · 결과
+	Aim.Initialize();	//조준 줄 · 크로스헤어
+	PhaseImages.Initialize();	//상태별 UI 이미지 (크로스헤어보다 위)
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	Text1 = TextComponets.back();
@@ -107,93 +92,26 @@ void UI::Tick()
 {
 	ShowInfo();
 	CalFPS(1, 1);
-	ShowCameraInfo();
-	ShowGameState();
-	ShowAim();
-}
+	Hud.Tick(GetWorld());
+	Hud.SetShow(bShow);	//F1 → 카메라 줄 · 상태 줄
+	Aim.SetShow(bShow);	//F1 → 조준 줄
+	Aim.Tick(GetWorld());
+	PhaseImages.Tick(GetWorld());
 
-void UI::ShowAim()
-{
-	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
-	if (PlayerShip == nullptr || PlayerShip->GetModel() == nullptr)
+	//오른Shift + I : 상태와 관계없이 UI 전체 (글자 · 이미지 · 크로스헤어) 끄기 · 켜기
+	bool bPrev = bHideAllHeld;
+	bHideAllHeld = (GetAsyncKeyState(VK_RSHIFT) & 0x8000) && (GetAsyncKeyState('I') & 0x8000);
+	if (bHideAllHeld && !bPrev)
 	{
-		return;
+		bAllHidden = !bAllHidden;
+		if (bAllHidden) bShowBeforeHide = bShow;
+		bShow = bAllHidden ? false : bShowBeforeHide;
+		AlwaysOn = !bAllHidden;
+		Hud.SetHidden(bAllHidden);
+		Aim.SetHidden(bAllHidden);			//크로스헤어 먼저 → 이미지 UI 가 위 (처음 등록 순서 그대로)
+		PhaseImages.SetHidden(bAllHidden);
+		std::cout << "[UI] 전체 " << (bAllHidden ? "끔" : "켬") << std::endl;
 	}
-	ShipModel* Model = PlayerShip->GetModel();
-	FPVector3 Look = PlayerShip->GetLookTarget();
-
-	//보는 방향 : 모델 기준 수평 각도 (0 = 앞(+z), + = 오른쪽)
-	FPVector3 L = Model->ToLocal(Look);
-	float Deg = atan2f(L.x, L.z) * 180.0f / 3.14159265f;
-	const TCHAR* Dir = (fabsf(Deg) <= 45.0f) ? _T("앞") : (fabsf(Deg) >= 135.0f) ? _T("뒤") : (Deg < 0) ? _T("왼쪽") : _T("오른쪽");
-
-	bool bLeft = false, bRight = false;
-	Model->GetAimSides(Look, bLeft, bRight);
-	const TCHAR* Fire = (bLeft && bRight) ? _T("양쪽 뱃전") : bLeft ? _T("왼쪽 뱃전") : bRight ? _T("오른쪽 뱃전") : _T("쏠 포 없음");
-
-	TCHAR text[128];
-	_stprintf_s(text, _T("조준 [%s %.0f°]  Space → %s"), Dir, Deg, Fire);
-	AimText->SetTextData(&AlwaysOn, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);
-}
-
-void UI::ShowGameState()
-{
-	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
-	if (Mode == nullptr || PlayerShip == nullptr)
-	{
-		return;
-	}
-
-	static const TCHAR* PHASE_NAME[] = { _T("로비 (Enter 시작)"), _T("출항"), _T("항해"), _T("적 출현"), _T("전투"), _T("결과 (Enter 로비로)"), _T("귀환") };
-	static const TCHAR* RESULT_NAME[] = { _T(""), _T("승리"), _T("패배"), _T("무승부") };
-	static_assert(sizeof(PHASE_NAME) / sizeof(PHASE_NAME[0]) == (int)EPhase::COUNT, "PHASE_NAME 줄 수 = EPhase 개수");
-
-	const KMGameState& S = Mode->GetState();
-	TCHAR text[128];
-	if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
-	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
-	PhaseText->SetTextData(&AlwaysOn, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
-
-	bResultShow = (S.Phase == EPhase::Result);
-	if (!bResultShow)
-	{
-		return;
-	}
-
-	const KMPlayerState& P = PlayerShip->PlayerState;
-	float Acc = (P.Shots > 0) ? 100.0f * P.Hits / P.Shots : 0.0f;
-	int x = ForestPearlEngine::GetGameEngine().GetWidth() / 2 - 150;	// 화면 가운데쯤 : 보면서 조절
-	int y = ForestPearlEngine::GetGameEngine().GetHeight() / 3;
-	ResultTitle->SetTextData(&bResultShow, x, y, { 1.0f, 0.9f, 0.3f, 1.0f }, RESULT_NAME[(int)S.Result]);
-	_stprintf_s(text, _T("점수 %d"), P.Score);
-	ResultScore->SetTextData(&bResultShow, x, y + 20, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
-	_stprintf_s(text, _T("발사 %d   명중 %d   크리티컬 %d   명중률 %.0f%%"), P.Shots, P.Hits, P.CriticalHits, Acc);
-	ResultDetail->SetTextData(&bResultShow, x, y + 40, { 0.8f, 0.8f, 0.8f, 1.0f }, text);
-}
-
-void UI::ShowCameraInfo()
-{
-	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
-	if (PlayerShip == nullptr)
-	{
-		return;
-	}
-
-	// Arm · Pivot · Rotation = Camera.json 프리셋에 그대로 옮겨 적는 값. Turn = 화살표 · 마우스로 그 위에 더 돌린 양 (요, 피치)
-	FCameraPreset Cam = PlayerShip->GetCamera();
-	float TurnYaw, TurnPitch;
-	PlayerShip->GetCameraTurn(TurnYaw, TurnPitch);
-	FPVector3 ArmRot = PlayerShip->GetArmWorldRotation();	// 실제로 보는 방향 (월드)
-	TCHAR text[256];
-	_stprintf_s(text, _T("[%s] Arm=%.1f (min %.1f / max %.1f)   Pivot=(%.1f, %.1f, %.1f)   Rotation=(%.1f, %.1f, %.1f)   Turn=(%.1f, %.1f)   SpringArm=(%.1f, %.1f, %.1f)"),
-		(PlayerShip->CameraMode == ECameraMode::FirstPerson) ? _T("1인칭") : _T("3인칭"),
-		Cam.ArmLength, PlayerShip->ArmLengthMin, PlayerShip->ArmLengthMax,
-		Cam.Pivot.x, Cam.Pivot.y, Cam.Pivot.z,
-		Cam.Rotation.x, Cam.Rotation.y, Cam.Rotation.z,
-		TurnYaw, TurnPitch,
-		ArmRot.x, ArmRot.y, ArmRot.z);
-	CameraInfoText->SetTextData(&AlwaysOn, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
 }
 
 void UI::CalFPS(int x, int y)
@@ -214,7 +132,7 @@ void UI::CalFPS(int x, int y)
 
 	TCHAR text[64];
 	_stprintf_s(text, _T("FPS=%.1f/%d"), fps, time);
-	FPSText->SetTextData(&AlwaysOn, x, y, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
+	FPSText->SetTextData(&bShow, x, y, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
 }
 
 void UI::SystemInfo(int x, int y, FPVector4 col)
@@ -298,8 +216,6 @@ void UI::ShowInfo()
 	_stprintf_s(text, _T("■ %s"), _T("VVS PROTOTYPE v1"));
 	Text1->SetTextData(&bShow, x, y, col, text);
 	y += 15;
-
-	SystemInfo(1, 20, { 1.0f, 1.0f, 0.0f, 1.0f });
 }
 
 void UI::SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text)
@@ -311,6 +227,7 @@ void UI::SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_s
 
 void UI::SetActiveViewHelp(FInputValue Value)
 {
+	if (bAllHidden) return;	//UI 전체 꺼진 동안은 도움말도 안 켬
 	std::cout << "F1 : ";
 	bShow = !(bShow);
 	std::cout << bShow << "\n";

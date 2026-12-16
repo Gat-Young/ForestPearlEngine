@@ -3,6 +3,8 @@
 #include "FPGameProjectSetting.h"
 #include "FPAssetManager.h"
 #include "FPMaterialInterface.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 
@@ -44,6 +46,12 @@ void FPCameraComponent::RegistCamera()
 	CamItem->Zf = &(this->Zf);
 	CamItem->ProjectionMode = &(this->ProjectionMode);
 	CamItem->OrthoWidth = &(this->OrthoWidth);
+
+	CamItem->BloomEnabled = &(this->BloomEnabled);
+	CamItem->BloomThreshold = &(this->BloomThreshold);
+	CamItem->BloomIntensity = &(this->BloomIntensity);
+	CamItem->BloomBlurScale = &(this->BloomBlurScale);
+	CamItem->BloomBlurIterations = &(this->BloomBlurIterations);
 }
 
 void FPCameraComponent::Tick()
@@ -55,6 +63,30 @@ void FPCameraComponent::Tick()
 	ViewMatrix = MatrtixTranslation(-WorldTransform.Location) * Transpose(WorldTransform.RotationMatrix);
 	RecalculateProjectionMatrix();
 	
+}
+
+// 유한하지 않은 입력은 무시하고 마지막으로 설정된 값을 유지한다.
+void FPCameraComponent::SetBloomThreshold(float Threshold)
+{
+	if (std::isfinite(Threshold))
+		BloomThreshold = std::clamp(Threshold, 0.0f, 1.0f);
+}
+
+void FPCameraComponent::SetBloomIntensity(float Intensity)
+{
+	if (std::isfinite(Intensity))
+		BloomIntensity = (std::max)(Intensity, 0.0f);
+}
+
+void FPCameraComponent::SetBloomBlurScale(float Scale)
+{
+	if (std::isfinite(Scale))
+		BloomBlurScale = (std::max)(Scale, 0.0f);
+}
+
+void FPCameraComponent::SetBloomBlurIterations(std::int64_t Iterations)
+{
+	BloomBlurIterations = static_cast<unsigned int>(std::clamp<std::int64_t>(Iterations, 0, 32));
 }
 
 void FPCameraComponent::SetPostProcessMaterial(std::string MaterialName)

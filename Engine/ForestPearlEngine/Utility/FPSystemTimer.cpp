@@ -27,7 +27,8 @@ void FPSystemTimer::EndProfileTimer(std::string LogText, unsigned int ProfileID)
 	std::ostringstream Oss;
 	Oss << LogText << ElapsedMs << "ms";
 
-	std::cout << Oss.str() << std::endl;
+	if (bPrintProfileLog)
+		std::cout << Oss.str() << std::endl;
 	FPLogSystem::Get().WriteLog(Oss.str());
 
 	ProfileTimerMap.erase(Iter);

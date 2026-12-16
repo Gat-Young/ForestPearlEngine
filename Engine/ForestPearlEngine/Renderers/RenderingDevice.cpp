@@ -1,5 +1,6 @@
 ﻿#include "RenderingDevice.h"
 #include "../Utility/FPPathManager.h"
+#include "../Utility/FPSystemTimer.h"
 #include <assert.h>
 #include <set>
 #include <iostream>
@@ -1122,12 +1123,16 @@ void RenderingDevice::RenderTargetPresent()
 	SwapChain->Present(IsVSync ? 1 : 0, 0);
 
 	//이번 Frame의 DrawCall 횟수를 Log로 남기고 다음 Frame을 위해 0으로 초기화
-	std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
-
-	//RenderPass별 DrawCall 횟수도 함께 Log로 남기고 다음 Frame을 위해 비움
-	for (const std::pair<const std::string, unsigned int>& Pair : DrawCallCountByRenderPass)
+	//bPrintDrawCallLog (FPSystemTimer.h) 가 false 면 출력 안 함
+	if (bPrintDrawCallLog)
 	{
-		std::cout << "[RenderingDevice]   - " << Pair.first << " = " << Pair.second << "\n";
+		std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
+
+		//RenderPass별 DrawCall 횟수도 함께 Log로 남기고 다음 Frame을 위해 비움
+		for (const std::pair<const std::string, unsigned int>& Pair : DrawCallCountByRenderPass)
+		{
+			std::cout << "[RenderingDevice]   - " << Pair.first << " = " << Pair.second << "\n";
+		}
 	}
 	DrawCallCountByRenderPass.clear();
 

@@ -123,7 +123,16 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     Tangent = Tangent - VSN.xyz * dot(VSN.xyz, Tangent);
     Tangent = normalize(Tangent);
     
-    float4 VST = float4(Tangent, -1.0f);
+    //Tangent 부호(Handedness) : Ocean UV는 +Z 방향으로 V가 증가하므로 기본 부호는 -1
+    float TangentSign = -1.0f;
+
+    //음수 행렬식에 따른 방향 반전 보정 (Mirror 대응) : VS에서만 보정하고 PS(BumpMapping.hlsli)에서는 하지 않는다
+    if (determinant((float3x3) mWV) < 0.0f)
+    {
+        TangentSign = -TangentSign;
+    }
+
+    float4 VST = float4(Tangent, TangentSign);
     
     //Vertex Color가 없으므로 흰색을 그대로 둬서 Material.BaseColor가 색을 전부 결정하게 한다
     float4 VScol = float4(1.0f, 1.0f, 1.0f, 1.0f);

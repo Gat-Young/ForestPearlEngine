@@ -1,7 +1,6 @@
 #ifndef OCEAN_WAVE_HLSLI
 #define OCEAN_WAVE_HLSLI
 
-#ifndef __cplusplus
 //Wave 1개를 구성하는 파라미터 (FPRenderingCommon.h의 WaveParameter와 1:1 대응)
 //구조체 배열의 각 원소가 HLSL cbuffer 규칙상 16Byte 경계에 맞춰지므로, C++ 쪽도 Padding 2개를 추가해 맞춰둔다
 struct WaveParameter
@@ -41,15 +40,7 @@ cbuffer OceanConstructBuffer : register(b4)
     float ElapsedTime;                                 //Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간
 };
 
-#endif
-
-// Shared by the vertex shader and CPU buoyancy sampler.
-#ifdef __cplusplus
-using std::floor;
-using std::sqrt;
-using uint = uint32_t;
-#endif
-
+//Ocean 높이/기울기 Noise 샘플링 (DefaultOceanVertexShader에서 사용)
 float OceanLatticeValue(int x, int z)
 {
     uint h = (uint)x * 0x8da6b343u ^ (uint)z * 0xd8163841u;

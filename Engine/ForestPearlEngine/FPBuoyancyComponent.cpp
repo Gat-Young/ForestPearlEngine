@@ -1,9 +1,54 @@
-#include "FPBuoyancyComponent.h"
+﻿#include "FPBuoyancyComponent.h"
 #include "FPOceanComponent.h"
+#include <cmath>
+#include <cstdint>
 
 namespace
 {
-    #include "Assets/ShaderResource/OceanWave.hlsli"
+    //OceanWave.hlsli의 SampleOceanNoise 중 높이(Height) 계산만 C++로 옮긴 것
+    //부력 계산이 셰이더(DefaultOceanVertexShader)와 같은 수면 높이를 쓰도록, OceanWave.hlsli를 수정하면 함께 수정해야 한다
+    float OceanLatticeValue(int x, int z)
+    {
+        uint32_t h = (uint32_t)x * 0x8da6b343u ^ (uint32_t)z * 0xd8163841u;
+        h ^= h >> 16;
+        h *= 0x7feb352du;
+        h ^= h >> 15;
+        return (float)(h & 0xffffu) * (2.0f / 65535.0f) - 1.0f;
+    }
+
+    float SampleOceanHeight(float x, float z, float seconds, float dx, float dz,
+        float amplitude, float wavelength, float steepness, float phase)
+    {
+        float lengthSquared = dx * dx + dz * dz;
+        if (lengthSquared == 0.0f || amplitude == 0.0f)
+            return 0.0f;
+
+        float invLength = 1.0f / std::sqrt(lengthSquared);
+        dx *= invLength;
+        dz *= invLength;
+        wavelength = wavelength < 0.001f ? 0.001f : wavelength;
+        float along = 2.0f / wavelength;
+        float across = along * 0.5f;
+        float speed = std::sqrt(9.81f * wavelength / 6.28318530718f);
+        float u = (dx * x + dz * z - speed * seconds) * along + phase;
+        float v = (-dz * x + dx * z) * across + phase * 0.5f;
+        int i = (int)std::floor(u);
+        int j = (int)std::floor(v);
+        float fu = u - (float)i;
+        float fv = v - (float)j;
+        float su = fu * fu * (3.0f - 2.0f * fu);
+        float sv = fv * fv * (3.0f - 2.0f * fv);
+        float a = OceanLatticeValue(i, j);
+        float b = OceanLatticeValue(i + 1, j);
+        float c = OceanLatticeValue(i, j + 1);
+        float d = OceanLatticeValue(i + 1, j + 1);
+        float lower = a + su * (b - a);
+        float upper = c + su * (d - c);
+        float n = lower + sv * (upper - lower);
+
+        float shape = steepness < 0.0f ? 0.0f : (steepness > 1.0f ? 1.0f : steepness);
+        return amplitude * (n + 0.5f * shape * (1.0f - n * n));
+    }
 
     float SurfaceHeight(const FPOceanComponent& Ocean, float X, float Z, float Seconds)
     {
@@ -11,8 +56,8 @@ namespace
         for (uint32_t i = 0; i < (std::min)(Ocean.GetWaveCount(), MaxOceanWaves); ++i)
         {
             const auto& Wave = Ocean.GetWave(i);
-            Height += SampleOceanNoise(X, Z, Seconds, Wave.dx, Wave.dz, Wave.Amplitude,
-                Wave.Wavelength, Wave.Steepness, Wave.Phase).Height;
+            Height += SampleOceanHeight(X, Z, Seconds, Wave.dx, Wave.dz, Wave.Amplitude,
+                Wave.Wavelength, Wave.Steepness, Wave.Phase);
         }
         return Height;
     }

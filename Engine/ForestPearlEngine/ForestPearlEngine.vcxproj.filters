@@ -222,6 +222,9 @@
     <ClInclude Include="Shader\ShaderFactory.h">
       <Filter>Renderers\Shader</Filter>
     </ClInclude>
+    <ClInclude Include="FPBloomComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="FPCameraComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
@@ -456,6 +459,9 @@
     <ClInclude Include="FPPlanarReflectionRenderProxyList.h">
       <Filter>Component\SceneCapture</Filter>
     </ClInclude>
+    <ClInclude Include="FPBloomRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
+    </ClInclude>
     <ClInclude Include="FPCameraRenderProxyList.h">
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
@@ -508,6 +514,9 @@
     </ClCompile>
     <ClCompile Include="Shader\ShaderFactory.cpp">
       <Filter>Renderers\Shader</Filter>
+    </ClCompile>
+    <ClCompile Include="FPBloomComponent.cpp">
+      <Filter>Component</Filter>
     </ClCompile>
     <ClCompile Include="FPCameraComponent.cpp">
       <Filter>Component</Filter>
@@ -688,6 +697,9 @@
     </ClCompile>
     <ClCompile Include="Renderers\FPConstantBufferCommon.cpp">
       <Filter>Renderers</Filter>
+    </ClCompile>
+    <ClCompile Include="FPBloomRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
     <ClCompile Include="FPCameraRenderProxyList.cpp">
       <Filter>FPGameInstance\RenderProxyList\Source</Filter>

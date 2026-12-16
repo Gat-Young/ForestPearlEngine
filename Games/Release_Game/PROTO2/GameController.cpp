@@ -172,10 +172,11 @@ void GameController::ToggleBloom(FInputValue)
 
 	auto* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
 	auto* Camera = Player ? Player->GetPlayerCamera() : nullptr;
-	if (!Camera || Camera->CamItem != ActiveCamera) return;
+	if (!Camera || Camera->GetCameraProxy() != ActiveCamera) return;
 
-	Camera->SetBloomEnabled(!Camera->IsBloomEnabled());
-	std::cout << "[Bloom] " << (Camera->IsBloomEnabled() ? "ON" : "OFF") << std::endl;
+	if (Camera->IsBloomOn()) Camera->BloomOFF();
+	else Camera->BloomON();
+	std::cout << "[Bloom] " << (Camera->IsBloomOn() ? "ON" : "OFF") << std::endl;
 }
 
 void GameController::SetFillTriangel(FInputValue Value)

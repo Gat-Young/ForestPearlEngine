@@ -1013,13 +1013,21 @@ struct CameraProxy
 	float* Zf = nullptr;
 	FPProjectionMode* ProjectionMode = nullptr;
 	float* OrthoWidth = nullptr;
+};
 
-	// 블룸
-	const bool* BloomEnabled = nullptr;
-	const float* BloomThreshold = nullptr;
-	const float* BloomIntensity = nullptr;
-	const float* BloomBlurScale = nullptr;
-	const unsigned int* BloomBlurIterations = nullptr;
+//Bloom Component (BloomComponent가 등록/해제를 관리)
+struct BloomProxy
+{
+	const bool* Active = nullptr;						//소유 Camera의 활성 여부 (nullptr이면 항상 활성으로 취급)
+
+	const bool* Enabled = nullptr;
+	const float* Threshold = nullptr;
+	const float* Intensity = nullptr;
+	const float* BlurScale = nullptr;
+	const unsigned int* BlurIterations = nullptr;
+	const float* BlurWeights = nullptr;					//Gaussian Blur 가중치 5개
+	const float* LumaCoefficients = nullptr;			//휘도 계수 3개 (R, G, B)
+	const float* ExtractScale = nullptr;
 };
 
 //SceneCapture Component
@@ -1238,14 +1246,22 @@ namespace RenderingData
 		float Intensity;
 		float BlurScale;
 		unsigned int BlurIterations;
+		float BlurWeights[5];
+		float LumaCoefficients[3];
+		float ExtractScale;
 	};
 
+	//BloomCommon.hlsli의 BloomConstBuffer와 레이아웃이 같아야 함 (16바이트 행 단위 4행 = 64바이트)
 	struct alignas(16) BloomConstBuffer
 	{
 		float StepX;
 		float StepY;
 		float Threshold;
 		float Intensity;
+		float BlurWeights[5];			//Gaussian Blur 가중치 (BlurWeights[4] 뒤에 LumaCoefficients가 같은 행에 이어짐)
+		float LumaCoefficients[3];
+		float ExtractScale;
+		float Padding[3];
 	};
 
 	//PostProcess 목록 항목 (PostProcess Material을 가진 Camera)

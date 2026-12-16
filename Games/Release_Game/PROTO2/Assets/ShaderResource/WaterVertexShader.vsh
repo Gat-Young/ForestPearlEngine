@@ -71,7 +71,14 @@ VSOutput VS_Main(
     o.N = float4(normalize(N.xyz), 0.0f);
 
     //PBR 범프 노멀용 Tangent (View 공간, w = 손 방향)
-    o.T = float4(normalize(mul(mWV, float4(T.xyz, 0.0f)).xyz), T.w);
+    float TangentSign = T.w;
+
+    //음수 행렬식에 따른 방향 반전 보정 (Mirror 대응) : VS에서만 보정하고 PS(BumpMapping.hlsli)에서는 하지 않는다
+    if (determinant((float3x3) mWV) < 0.0f)
+    {
+        TangentSign = -TangentSign;
+    }
+    o.T = float4(normalize(mul(mWV, float4(T.xyz, 0.0f)).xyz), TangentSign);
 
     float4 WorldPos = mul(mWorld, pos);
 

@@ -198,6 +198,7 @@ void Ship::Initialize()
 
 	PlayerCamera = new FPCameraComponent(this);
 	PlayerCamera->SetupAttachment(SpringArm);
+	PlayerCamera->BloomON();	//메인 카메라 Bloom 활성화 (BloomComponent 생성)
 
 	Aim.Init(this, RootComponent);	//타겟 구슬 4개 (배 자식, 회전은 안 따라감)
 	Shake.Init(PlayerCamera);	//카메라 흔들림 (쏠 때 · 맞을 때)

@@ -143,7 +143,7 @@ void KMGameMode::SetPhase(EPhase P)
 	}
 	Player->SailSpeed = d.SailSpeed;
 	Player->bMouseLookNeedsRButton = !d.bMouseAlways;
-	if (FPCameraComponent* Cam = Player->GetPlayerCamera()) Cam->SetBloomEnabled(P == EPhase::Lobby);	//블룸 : P1 (로비) 에서만 켬
+	if (FPCameraComponent* Cam = Player->GetPlayerCamera()) { if (P == EPhase::Lobby) Cam->BloomON(); else Cam->BloomOFF(); }	//블룸 : P1 (로비) 에서만 켬
 
 	if (P == EPhase::SailToBattle) ApplyBattle();	//적 등장 직전에 이번 전투 배 종류 · 수
 

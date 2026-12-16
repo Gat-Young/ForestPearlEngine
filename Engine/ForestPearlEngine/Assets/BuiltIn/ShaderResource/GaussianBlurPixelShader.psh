@@ -4,7 +4,8 @@
 float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0,
                float4 posv : TEXCOORD1, float2 uv : TEXCOORD0) : SV_TARGET
 {
-    static const float weights[5] = { 0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216 };
+    // 가중치는 BloomComponent에서 상수 버퍼로 전달받는다.
+    const float weights[5] = { BlurWeightsA.x, BlurWeightsA.y, BlurWeightsA.z, BlurWeightsA.w, BlurWeight4 };
     float3 sum = Source.SampleLevel(LinearClamp, uv, 0).rgb * weights[0];
     [unroll]
     for (int i = 1; i <= 4; ++i)

@@ -136,7 +136,9 @@
     <ClInclude Include="FPAssetManager.h" />
     <ClInclude Include="FPAudioComponent.h" />
     <ClInclude Include="FPAudioSystem.h" />
+    <ClInclude Include="FPBloomComponent.h" />
     <ClInclude Include="FPCameraComponent.h" />
+    <ClInclude Include="FPBloomRenderProxyList.h" />
     <ClInclude Include="FPCameraRenderProxyList.h" />
     <ClInclude Include="Define\FPMath.h" />
     <ClInclude Include="ForestPearlEngine.h" />
@@ -238,7 +240,9 @@
     <ClCompile Include="FPAssetManager.cpp" />
     <ClCompile Include="FPAudioComponent.cpp" />
     <ClCompile Include="FPAudioSystem.cpp" />
+    <ClCompile Include="FPBloomComponent.cpp" />
     <ClCompile Include="FPCameraComponent.cpp" />
+    <ClCompile Include="FPBloomRenderProxyList.cpp" />
     <ClCompile Include="FPCameraRenderProxyList.cpp" />
     <ClCompile Include="Define\FPMath.cpp" />
     <ClCompile Include="ForestPearlEngine.cpp" />

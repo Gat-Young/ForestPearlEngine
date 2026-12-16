@@ -23,6 +23,10 @@ FPCameraComponent::~FPCameraComponent()
 	//PostProcess Material 해제
 	delete PostProcessMaterial;
 	PostProcessMaterial = nullptr;
+
+	//BloomComponent 해제 (BloomProxy 해제는 BloomComponent 소멸자에서 처리)
+	delete BloomComponent;
+	BloomComponent = nullptr;
 }
 
 void FPCameraComponent::RegistCamera()
@@ -46,12 +50,6 @@ void FPCameraComponent::RegistCamera()
 	CamItem->Zf = &(this->Zf);
 	CamItem->ProjectionMode = &(this->ProjectionMode);
 	CamItem->OrthoWidth = &(this->OrthoWidth);
-
-	CamItem->BloomEnabled = &(this->BloomEnabled);
-	CamItem->BloomThreshold = &(this->BloomThreshold);
-	CamItem->BloomIntensity = &(this->BloomIntensity);
-	CamItem->BloomBlurScale = &(this->BloomBlurScale);
-	CamItem->BloomBlurIterations = &(this->BloomBlurIterations);
 }
 
 void FPCameraComponent::Tick()
@@ -65,28 +63,28 @@ void FPCameraComponent::Tick()
 	
 }
 
-// 유한하지 않은 입력은 무시하고 마지막으로 설정된 값을 유지한다.
-void FPCameraComponent::SetBloomThreshold(float Threshold)
+void FPCameraComponent::BloomON()
 {
-	if (std::isfinite(Threshold))
-		BloomThreshold = std::clamp(Threshold, 0.0f, 1.0f);
+	if (!BloomComponent)
+	{
+		//Camera의 Active 주소를 넘겨, Camera가 비활성인 동안에는 Bloom이 적용되지 않도록 함
+		BloomComponent = new FPBloomComponent(Owner, &Active);
+	}
+
+	BloomComponent->SetEnabled(true);
 }
 
-void FPCameraComponent::SetBloomIntensity(float Intensity)
+void FPCameraComponent::BloomOFF()
 {
-	if (std::isfinite(Intensity))
-		BloomIntensity = (std::max)(Intensity, 0.0f);
+	if (BloomComponent)
+	{
+		BloomComponent->SetEnabled(false);
+	}
 }
 
-void FPCameraComponent::SetBloomBlurScale(float Scale)
+bool FPCameraComponent::IsBloomOn() const
 {
-	if (std::isfinite(Scale))
-		BloomBlurScale = (std::max)(Scale, 0.0f);
-}
-
-void FPCameraComponent::SetBloomBlurIterations(std::int64_t Iterations)
-{
-	BloomBlurIterations = static_cast<unsigned int>(std::clamp<std::int64_t>(Iterations, 0, 32));
+	return BloomComponent && BloomComponent->IsEnabled();
 }
 
 void FPCameraComponent::SetPostProcessMaterial(std::string MaterialName)
@@ -127,6 +125,36 @@ void FPCameraComponent::RecalculateProjectionMatrix()
 		float HalfHeight = HalfWidth / Aspect;
 		ProjectionMatrix = MatrixOrthographicOffCenterLH(-HalfWidth, HalfWidth, -HalfHeight, HalfHeight, Zn, Zf);
 	}
+}
+
+void FPCameraComponent::SetFov(float FovDegree)
+{
+	this->Fov = DegToRad(FovDegree);
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetAspect(float InAspect)
+{
+	this->Aspect = InAspect;
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetZn(float InZn)
+{
+	this->Zn = InZn;
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetZf(float InZf)
+{
+	this->Zf = InZf;
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetOrthoWidth(float InOrthoWidth)
+{
+	this->OrthoWidth = InOrthoWidth;
+	RecalculateProjectionMatrix();
 }
 
 void FPCameraComponent::SetProjectionMode(FPProjectionMode Mode)

@@ -122,14 +122,6 @@ class Renderer
 		//Quad2D Render
 		//Quad Mesh에 지정된 InRenderTarget을 BackBuffer로 Draw 
 		void Quad2DRenderPass(std::string& InRenderTarget);
-		unsigned int BindQuad2DMesh(FPAssetManager* AssetManager);
-
-		struct BloomPassData;
-		void BloomExtractRenderPass(const BloomPassData& Data);
-		void BloomHorizontalBlurRenderPass(const BloomPassData& Data);
-		void BloomVerticalBlurRenderPass(const BloomPassData& Data);
-		void BloomCompositeRenderPass(const BloomPassData& Data);
-		void DrawBloomQuad(const BloomPassData& Data, void* Shader, void* Source, void* Bloom, float StepX, float StepY);
 
 		//Canvas RenderTarget에 그려둔 UI(WidgetDrawItem)를 BackBuffer에 Alpha Blend로 합성 (Quad2DRenderPass는 Opaque 합성이라 재사용하지 않음)
 		void CompositeCanvasToBackBuffer(const std::string& InRenderTarget);

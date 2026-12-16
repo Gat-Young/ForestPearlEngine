@@ -24,6 +24,7 @@
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
 #include "FPAudioSystem.h"
+#include "FPBloomRenderProxyList.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
 
@@ -53,6 +54,7 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectRenderList)] = new FPEffectRenderList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AudioSystem)] = new FPAudioSystem();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::BloomRenderList)] = new FPBloomRenderProxyList();
 
 }
 
@@ -160,6 +162,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetTextRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetCameraList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::CameraList);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetBloomRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::BloomRenderList);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()

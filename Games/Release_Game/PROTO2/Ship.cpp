@@ -435,6 +435,9 @@ void Ship::TurnCamera(float move_x, float move_y)
 	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
 	float PitchDelta = move_y * TurnSign;
+	//위아래 제한 : 0 = 수평 (물밑으로 안 내려감) ~ 89 = 거의 바로 위에서 내려다봄 (90 은 오일러 각이 뒤집혀서 1 뺌)
+	float Down = SpringArm->GetRelativeTransform().Rotation.x + CameraPitchOffset;	//누적값으로 계산 (월드 오일러 각은 90 도 근처에서 뒤집혀서 못 씀)
+	PitchDelta = std::clamp(Down + PitchDelta, (std::min)(0.0f, Down), (std::max)(89.0f, Down)) - Down;	//이미 밖이면 더 나가는 것만 막음 (튀지 않게)
 
 	// ← → · 마우스 좌우 : 사용자 회전이 우선 → 배 정면으로 따라가던 것 멈춤
 	if (move_x != 0.0f)

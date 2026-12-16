@@ -2,6 +2,7 @@
 #include "EnemyShip.h"
 #include "ShipModel.h"
 #include "HitIndicator.h"
+#include "KMSound.h"
 #include "CannonFireEffectSystem.h"
 #include "ForestPearlEngine/FPEffectSystemManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
@@ -167,12 +168,21 @@ void KMGameMode::Tick()
 	bEscHeld = IsKeyHeld(VK_ESCAPE);
 	if (bEscHeld && !bPrevEsc && !Record.IsOpen() && !Record.IsRankingOpen())
 	{
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+		{
+			if (bPaused) Sound->PlaySystemPick();	//설정창에서 Esc = 닫기
+			else Sound->PlaySystemEsc();			//설정창 열림
+		}
 		SetPaused(!bPaused);
 	}
 	//설정창에서 P : 처음부터 하기 (누른 순간 한 번만). P + 숫자 상태 키는 멈춘 동안 안 받으므로 안 겹침
 	bool bPrevRestart = bRestartHeld;
 	bRestartHeld = IsKeyHeld('P');
-	if (bPaused && bRestartHeld && !bPrevRestart) Restart();
+	if (bPaused && bRestartHeld && !bPrevRestart)
+	{
+		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->PlaySystemPick();
+		Restart();
+	}
 	if (bPaused) { __super::Tick(); return; }	//멈춘 동안 다른 처리 안 함
 
 	UpdateEnemySwitch();

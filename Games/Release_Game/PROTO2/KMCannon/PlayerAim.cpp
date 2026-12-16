@@ -31,11 +31,11 @@ namespace
 	const float ENEMY_FIND_COS = 0.866f;		//카메라 앞 ±30° 안의 적만 "보는 쪽 적"
 	//타겟 색 : 0 = 평소 흰색, 1 = 적 배 상자와 겹침 빨강, 2 = 사거리 끝이라 더 못 감 노랑 (적과 겹치면 빨강이 먼저)
 	enum { COLOR_NORMAL, COLOR_ON_ENEMY, COLOR_MAX_RANGE };
-	const float TARGET_ALPHA = 0.5f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
+	const float TARGET_ALPHA = 0.7f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
 	const FPVector4 MARK_COLORS[] = { { 1.0f, 1.0f, 1.0f, TARGET_ALPHA }, { 1.0f, 0.05f, 0.05f, TARGET_ALPHA }, { 1.0f, 0.85f, 0.0f, TARGET_ALPHA } };
 
 	//포물선 점선 (배 피벗 → 고른 타겟)
-	const float ARC_DOT_ALPHA = 0.2f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
+	const float ARC_DOT_ALPHA = 0.5f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
 	const float ARC_DOT_SIZE = 0.25f;			//보통 점 지름 (m)
 	const float ARC_DOT_SIZE_HIT = 0.45f;		//적 배 상자 안 점은 크게
 	const FPVector4 ARC_COLOR = { 1.0f, 0.6f, 0.5f, ARC_DOT_ALPHA };		//보통 : 옅은 빨강

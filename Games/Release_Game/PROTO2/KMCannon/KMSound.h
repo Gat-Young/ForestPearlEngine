@@ -40,6 +40,8 @@ private:
 	FPAudioComponent* PlayerFireRand = nullptr;	//내 배 순차 발사 (위치 없음) : 쏘는 동안 계속, 끝나면 줄어들며 멈춤
 	float PlayerFireRandFade = 0;	//줄어드는 중 남은 시간 (0 = 안 줄어듦)
 	FPAudioComponent* PlayerHit = nullptr;		//내 배 피격 (위치 없음)
+	FPAudioComponent* SystemEsc = nullptr;		//설정창 열림 (위치 없음)
+	FPAudioComponent* SystemPick = nullptr;	//설정창에서 키 입력 (위치 없음)
 	FPAudioComponent* EnemyFire[2] = {};	//적 발사 A · B 번갈아 (위치 있음 : 쏜 배 자리)
 	int EnemyFireNext = 0;
 	float EnemyFireLeft = 0;	//적 발사음 남은 재생 시간 (0 이 되면 끊음)
@@ -68,6 +70,8 @@ public:
 	void PlayPlayerFireRand();	//순차 발사 시작 : 처음부터
 	void StopPlayerFireRand();	//순차 발사 끝 : PLAYER_FIRE_RAND_FADE 동안 줄어든 뒤 멈춤
 	void PlayPlayerHit();	//내 배가 맞음 : 재생 중이면 건너뜀 (일제사격을 맞아도 한 번)
+	void PlaySystemEsc();	//설정창이 열림
+	void PlaySystemPick();	//설정창에서 키 입력 (Esc 닫기 · P 처음부터)
 	void PlayEnemyFire(const FPVector3& Pos);	//적이 쏨 (일제사격 한 번에 한 번) : A · B 번갈아, 어느 쪽이든 재생 중이면 건너뜀
 	//적 포탄 날아가는 소리 : 빈 칸 번호 (없거나 이번 프레임에 이미 시작했으면 -1). 포탄이 매 프레임 Move, 떨어지면 Stop
 	int StartWhoosh(const FPVector3& Pos);

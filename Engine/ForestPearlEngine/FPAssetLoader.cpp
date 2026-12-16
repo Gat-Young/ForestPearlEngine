@@ -4,6 +4,8 @@
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <cstring>
+#include <filesystem>
 #include "Libraries/nlohmann/json.hpp"
 #include "Utility/FPPathManager.h"
 #include "Renderers/RenderingDevice.h"
@@ -21,6 +23,21 @@ COLOR_VERTEX ReadColor(const json& ColorJson)
 	Color.a = ColorJson.value("a", 1.0f);
 
 	return Color;
+}
+
+namespace
+{
+	//소유자에 따라 Asset 파일 경로를 한 번만 계산 (Engine = Engine Asset Root, 그 외 = Game Asset Root)
+	std::string MakeAssetFilePath(const char* TypeDir, const std::string& AssetPath, AssetOwner Owner)
+	{
+		std::string RelativePath;
+		RelativePath.reserve(std::strlen(TypeDir) + AssetPath.size());
+		RelativePath.append(TypeDir).append(AssetPath);
+
+		return (Owner == AssetOwner::Engine)
+			? FPPathManager::Get().GetEngineAssetPath(RelativePath)
+			: FPPathManager::Get().GetAssetPath(RelativePath);
+	}
 }
 
 //GameSetting Data를 저장
@@ -90,7 +107,7 @@ void FPAssetLoader::LoadGameSetting(std::string GameSettingPath)
 	}
 }
 
-void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
+bool FPAssetLoader::LoadBuiltInStaticMesh(const std::string& BuiltInStaticMeshPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -99,7 +116,7 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 	if (!File.is_open())
 	{
 		std::cerr << BuiltInStaticMeshPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonStaticMeshData;
@@ -114,7 +131,7 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPMeshData MeshData;
@@ -124,7 +141,7 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 	if (AssetManager->HasBuiltInMeshData(MeshData.Name))
 	{
 		std::cout << "같은 이름의 BuiltInMesh가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	if (JsonStaticMeshData.contains("Position_Vertices"))
@@ -209,9 +226,11 @@ void FPAssetLoader::LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath)
 	}
 
 	AssetManager->AddBuiltInMeshData(MeshData.Name, MeshData);
+
+	return true;
 }
 
-void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
+bool FPAssetLoader::LoadBuiltInMaterial(const std::string& BuiltInMaterialPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -220,7 +239,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 	if (!File.is_open())
 	{
 		std::cerr << BuiltInMaterialPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonMaterialData;
@@ -235,7 +254,7 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPMaterialData MaterialData;
@@ -357,9 +376,11 @@ void FPAssetLoader::LoadBuiltInMaterial(std::string BuiltInMaterialPath)
 	MaterialData.Owner = AssetOwner::Engine;
 
 	AssetManager->AddBuiltInMaterialData(MaterialData.Name, MaterialData);
+
+	return true;
 }
 
-void FPAssetLoader::LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath)
+bool FPAssetLoader::LoadBuiltInVertexShader(const std::string& BuiltInVertexShaderPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -368,7 +389,7 @@ void FPAssetLoader::LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath)
 	if (!File.is_open())
 	{
 		std::cerr << BuiltInVertexShaderPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json ShaderData;
@@ -383,7 +404,7 @@ void FPAssetLoader::LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPVertexShaderData VertexShaderData;
@@ -393,9 +414,11 @@ void FPAssetLoader::LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath)
 	VertexShaderData.Owner = AssetOwner::Engine;
 
 	AssetManager->AddBuiltInVertexShaderData(VertexShaderData.Name, VertexShaderData);
+
+	return true;
 }
 
-void FPAssetLoader::LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath)
+bool FPAssetLoader::LoadBuiltInPixelShader(const std::string& BuiltInPixelShaderPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -404,7 +427,7 @@ void FPAssetLoader::LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath)
 	if (!File.is_open())
 	{
 		std::cerr << BuiltInPixelShaderPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json ShaderData;
@@ -419,7 +442,7 @@ void FPAssetLoader::LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPPixelShaderData PixelShaderData;
@@ -428,9 +451,11 @@ void FPAssetLoader::LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath)
 	PixelShaderData.Owner = AssetOwner::Engine;
 
 	AssetManager->AddBuiltInPixelShaderData(PixelShaderData.Name, PixelShaderData);
+
+	return true;
 }
 
-void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTargetTexture2DPath)
+bool FPAssetLoader::LoadBuiltInRenderTargetTexture2D(const std::string& BuiltInRenderTargetTexture2DPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -439,7 +464,7 @@ void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTa
 	if (!File.is_open())
 	{
 		std::cerr << BuiltInRenderTargetTexture2DPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonRenderTargetData;
@@ -454,7 +479,7 @@ void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTa
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPRenderTargetTexture2DInfo RenderTargetInfo;
@@ -476,13 +501,15 @@ void FPAssetLoader::LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTa
 	if (AssetManager->HasBuiltInRenderTargetTexture2DData(RenderTargetInfo.Name))
 	{
 		std::cout << "같은 이름의 BuiltIn RenderTarget이 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	AssetManager->AddBuiltInRenderTargetTexture2DData(RenderTargetInfo.Name, RenderTargetInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
+bool FPAssetLoader::LoadBuiltInDepthStencil(const std::string& BuiltInDepthStencilPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -491,7 +518,7 @@ void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
 	if (!File.is_open())
 	{
 		std::cerr << BuiltInDepthStencilPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonDepthStencilData;
@@ -506,7 +533,7 @@ void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPDepthStencilInfo DepthStencilInfo;
@@ -525,29 +552,30 @@ void FPAssetLoader::LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath)
 	if (AssetManager->HasBuiltInDepthStencilInfoData(DepthStencilInfo.Name))
 	{
 		std::cout << "같은 이름의 BuiltIn DepthStencil이 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	AssetManager->AddBuiltInDepthStencilInfoData(DepthStencilInfo.Name, DepthStencilInfo);
+
+	return true;
 }
 
 //Level 정보를 저장
-void FPAssetLoader::LoadLevelData(std::string LevelName, std::string LevelPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadLevelData(const std::string& LevelName, const std::string& LevelPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	if (AssetManager->HasLevelData(LevelName))
 	{
 		std::cout << "같은 이름의 Level이 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Level/" + LevelPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Level/" + LevelPath));
+	std::ifstream File(MakeAssetFilePath("Level/", LevelPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << LevelName << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonLevelData;
@@ -562,7 +590,7 @@ void FPAssetLoader::LoadLevelData(std::string LevelName, std::string LevelPath, 
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	std::string GameModeName = JsonLevelData["gamemode"];
@@ -609,18 +637,19 @@ void FPAssetLoader::LoadLevelData(std::string LevelName, std::string LevelPath, 
 
 		AssetManager->AddLevelData(LevelName, &Data);
 	}
+
+	return true;
 }
 
 //VertexShader
-void FPAssetLoader::LoadVertexShader(std::string ShaderPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadVertexShader(const std::string& ShaderPath, AssetOwner EngineAsset)
 {
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Shader/" + ShaderPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Shader/" + ShaderPath));
+	std::ifstream File(MakeAssetFilePath("Shader/", ShaderPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << ShaderPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json ShaderData;
@@ -635,7 +664,7 @@ void FPAssetLoader::LoadVertexShader(std::string ShaderPath, AssetOwner EngineAs
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -647,18 +676,19 @@ void FPAssetLoader::LoadVertexShader(std::string ShaderPath, AssetOwner EngineAs
 	VertexShaderData.Owner = EngineAsset;
 
 	AssetManager->AddVertexShaderData(VertexShaderData.Name, VertexShaderData);
+
+	return true;
 }
 
 //PixelShader
-void FPAssetLoader::LoadPixelShader(std::string ShaderPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadPixelShader(const std::string& ShaderPath, AssetOwner EngineAsset)
 {
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Shader/" + ShaderPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Shader/" + ShaderPath));
+	std::ifstream File(MakeAssetFilePath("Shader/", ShaderPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << ShaderPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json ShaderData;
@@ -673,7 +703,7 @@ void FPAssetLoader::LoadPixelShader(std::string ShaderPath, AssetOwner EngineAss
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -684,18 +714,19 @@ void FPAssetLoader::LoadPixelShader(std::string ShaderPath, AssetOwner EngineAss
 	PixelShaderData.Owner = EngineAsset;
 
 	AssetManager->AddPixelShaderData(PixelShaderData.Name, PixelShaderData);
+
+	return true;
 }
 
 //GeometryShader (Cascade Shadow Map Layered Rendering 전용)
-void FPAssetLoader::LoadGeometryShader(std::string ShaderPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadGeometryShader(const std::string& ShaderPath, AssetOwner EngineAsset)
 {
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Shader/" + ShaderPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Shader/" + ShaderPath));
+	std::ifstream File(MakeAssetFilePath("Shader/", ShaderPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << ShaderPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json ShaderData;
@@ -710,7 +741,7 @@ void FPAssetLoader::LoadGeometryShader(std::string ShaderPath, AssetOwner Engine
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -721,21 +752,22 @@ void FPAssetLoader::LoadGeometryShader(std::string ShaderPath, AssetOwner Engine
 	GeometryShaderInfo.Owner = EngineAsset;
 
 	AssetManager->AddGeometryShaderInfo(GeometryShaderInfo.Name, GeometryShaderInfo);
+
+	return true;
 }
 
 
 //StaticMesh
-void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadStaticMesh(const std::string& StaticMeshPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("StaticMesh/" + StaticMeshPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("StaticMesh/" + StaticMeshPath));
+	std::ifstream File(MakeAssetFilePath("StaticMesh/", StaticMeshPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << StaticMeshPath << ".json 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonStaticMeshData;
@@ -750,7 +782,7 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPStaticMeshData Data;
@@ -760,7 +792,7 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 	if (AssetManager->HasStaticMeshData(Data.Name))
 	{
 		std::cout << "같은 이름의 StaticMesh가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	// MeshData 배열
@@ -827,20 +859,21 @@ void FPAssetLoader::LoadStaticMesh(std::string StaticMeshPath, AssetOwner Engine
 	Data.Owner = EngineAsset;
 
 	AssetManager->AddStaticMeshData(Data.Name, &Data);
+
+	return true;
 }
 
 //Texture
-void FPAssetLoader::LoadTexture(std::string TexturePath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadTexture(const std::string& TexturePath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Texture/" + TexturePath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Texture/" + TexturePath));
+	std::ifstream File(MakeAssetFilePath("Texture/", TexturePath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << TexturePath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonTextureData;
@@ -855,7 +888,7 @@ void FPAssetLoader::LoadTexture(std::string TexturePath, AssetOwner EngineAsset)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPTextureInfo TextureInfo;
@@ -869,24 +902,25 @@ void FPAssetLoader::LoadTexture(std::string TexturePath, AssetOwner EngineAsset)
 	if (AssetManager->HasTextureData(TextureInfo.Name))
 	{
 		std::cout << "같은 이름의 Texture가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddTextureInfoData(TextureInfo.Name, TextureInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadTexture2DArray(const std::string& Texture2DArrayPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Texture2DArray/" + Texture2DArrayPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Texture2DArray/" + Texture2DArrayPath));
+	std::ifstream File(MakeAssetFilePath("Texture2DArray/", Texture2DArrayPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << Texture2DArrayPath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonTextureArrayData;
@@ -901,7 +935,7 @@ void FPAssetLoader::LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwne
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPTextureArrayInfo TextureArrayInfo;
@@ -921,25 +955,26 @@ void FPAssetLoader::LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwne
 	if (AssetManager->HasTextureArrayInfoData(TextureArrayInfo.Name))
 	{
 		std::cout << "같은 이름의 Texture2DArray가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddTextureArrayInfoData(TextureArrayInfo.Name, TextureArrayInfo);
+
+	return true;
 }
 
 //Material Data Loader
-void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadMaterial(const std::string& MaterialPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Material/" + MaterialPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Material/" + MaterialPath));
+	std::ifstream File(MakeAssetFilePath("Material/", MaterialPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << MaterialPath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonMaterialData;
@@ -954,7 +989,7 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPMaterialData MaterialData;
@@ -1076,19 +1111,20 @@ void FPAssetLoader::LoadMaterial(std::string MaterialPath, AssetOwner EngineAsse
 	MaterialData.Owner = EngineAsset;
 
 	AssetManager->AddMaterialData(MaterialData.Name, MaterialData);
+
+	return true;
 }
 
-void FPAssetLoader::LoadRenderTargetTexture2D(std::string RenderTargetTexture2DPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadRenderTargetTexture2D(const std::string& RenderTargetTexture2DPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("RenderTarget/" + RenderTargetTexture2DPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("RenderTarget/" + RenderTargetTexture2DPath));
+	std::ifstream File(MakeAssetFilePath("RenderTarget/", RenderTargetTexture2DPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << RenderTargetTexture2DPath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonRenderTargetData;
@@ -1103,7 +1139,7 @@ void FPAssetLoader::LoadRenderTargetTexture2D(std::string RenderTargetTexture2DP
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPRenderTargetTexture2DInfo RenderTargetInfo;
@@ -1124,24 +1160,25 @@ void FPAssetLoader::LoadRenderTargetTexture2D(std::string RenderTargetTexture2DP
 	if (AssetManager->HasRenderTargetTexture2DData(RenderTargetInfo.Name))
 	{
 		std::cout << "같은 이름의 RenderTarget이 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddRenderTargetTexture2DData(RenderTargetInfo.Name, RenderTargetInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadDepthStencil(std::string DepthStencilPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadDepthStencil(const std::string& DepthStencilPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("DepthStencil/" + DepthStencilPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("DepthStencil/" + DepthStencilPath));
+	std::ifstream File(MakeAssetFilePath("DepthStencil/", DepthStencilPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << DepthStencilPath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonDepthStencilData;
@@ -1156,7 +1193,7 @@ void FPAssetLoader::LoadDepthStencil(std::string DepthStencilPath, AssetOwner En
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPDepthStencilInfo DepthStencilInfo;
@@ -1174,24 +1211,25 @@ void FPAssetLoader::LoadDepthStencil(std::string DepthStencilPath, AssetOwner En
 	if (AssetManager->HasDepthStencilInfoData(DepthStencilInfo.Name))
 	{
 		std::cout << "같은 이름의 DepthStencil이 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddDepthStencilInfoData(DepthStencilInfo.Name, DepthStencilInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadDepthStencilArray(std::string DepthStencilArrayPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadDepthStencilArray(const std::string& DepthStencilArrayPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("DepthStencilArray/" + DepthStencilArrayPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("DepthStencilArray/" + DepthStencilArrayPath));
+	std::ifstream File(MakeAssetFilePath("DepthStencilArray/", DepthStencilArrayPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << DepthStencilArrayPath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonDepthStencilArrayData;
@@ -1206,7 +1244,7 @@ void FPAssetLoader::LoadDepthStencilArray(std::string DepthStencilArrayPath, Ass
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPDepthStencilArrayInfo DepthStencilArrayInfo;
@@ -1225,24 +1263,25 @@ void FPAssetLoader::LoadDepthStencilArray(std::string DepthStencilArrayPath, Ass
 	if (AssetManager->HasDepthStencilArrayInfoData(DepthStencilArrayInfo.Name))
 	{
 		std::cout << "같은 이름의 DepthStencil Array가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddDepthStencilArrayInfoData(DepthStencilArrayInfo.Name, DepthStencilArrayInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadDepthStencilState(std::string DepthStencilStatePath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadDepthStencilState(const std::string& DepthStencilStatePath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("DepthStencilState/" + DepthStencilStatePath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("DepthStencilState/" + DepthStencilStatePath));
+	std::ifstream File(MakeAssetFilePath("DepthStencilState/", DepthStencilStatePath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << DepthStencilStatePath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonDepthStencilStateData;
@@ -1257,7 +1296,7 @@ void FPAssetLoader::LoadDepthStencilState(std::string DepthStencilStatePath, Ass
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPDepthStencilStateInfo DepthStencilStateInfo;
@@ -1289,24 +1328,25 @@ void FPAssetLoader::LoadDepthStencilState(std::string DepthStencilStatePath, Ass
 	if (AssetManager->HasDepthStencilStateInfoData(DepthStencilStateInfo.Name))
 	{
 		std::cout << "같은 이름의 DepthStencilState가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddDepthStencilStateInfoData(DepthStencilStateInfo.Name, DepthStencilStateInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadBlendState(std::string BlendStatePath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadBlendState(const std::string& BlendStatePath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("BlendState/" + BlendStatePath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("BlendState/" + BlendStatePath));
+	std::ifstream File(MakeAssetFilePath("BlendState/", BlendStatePath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << BlendStatePath << "파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonBlendStateData;
@@ -1321,7 +1361,7 @@ void FPAssetLoader::LoadBlendState(std::string BlendStatePath, AssetOwner Engine
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPBlendStateInfo BlendStateInfo;
@@ -1358,24 +1398,25 @@ void FPAssetLoader::LoadBlendState(std::string BlendStatePath, AssetOwner Engine
 	if (AssetManager->HasBlendStateInfoData(BlendStateInfo.Name))
 	{
 		std::cout << "같은 이름의 BlendState가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddBlendStateInfoData(BlendStateInfo.Name, BlendStateInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadRasterizerState(std::string RasterizerStatePath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadRasterizerState(const std::string& RasterizerStatePath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("RasterizerState/" + RasterizerStatePath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("RasterizerState/" + RasterizerStatePath));
+	std::ifstream File(MakeAssetFilePath("RasterizerState/", RasterizerStatePath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << RasterizerStatePath << " file open failed\n";
-		return;
+		return false;
 	}
 
 	json JsonRasterizerStateData;
@@ -1390,7 +1431,7 @@ void FPAssetLoader::LoadRasterizerState(std::string RasterizerStatePath, AssetOw
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPRasterizerStateInfo RasterizerStateInfo;
@@ -1415,23 +1456,24 @@ void FPAssetLoader::LoadRasterizerState(std::string RasterizerStatePath, AssetOw
 	if (AssetManager->HasRasterizerStateInfoData(RasterizerStateInfo.Name))
 	{
 		std::cout << "Duplicate RasterizerState name." << "\n";
-		return;
+		return false;
 	}
 
 	AssetManager->AddRasterizerStateInfoData(RasterizerStateInfo.Name, RasterizerStateInfo);
+
+	return true;
 }
 
-void FPAssetLoader::LoadSamplerState(std::string SamplerStatePath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadSamplerState(const std::string& SamplerStatePath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("SamplerState/" + SamplerStatePath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("SamplerState/" + SamplerStatePath));
+	std::ifstream File(MakeAssetFilePath("SamplerState/", SamplerStatePath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << SamplerStatePath << " file open failed\n";
-		return;
+		return false;
 	}
 
 	json JsonSamplerStateData;
@@ -1446,7 +1488,7 @@ void FPAssetLoader::LoadSamplerState(std::string SamplerStatePath, AssetOwner En
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	FPSamplerStateInfo SamplerStateInfo;
@@ -1480,24 +1522,25 @@ void FPAssetLoader::LoadSamplerState(std::string SamplerStatePath, AssetOwner En
 	if (AssetManager->HasSamplerStateInfoData(SamplerStateInfo.Name))
 	{
 		std::cout << "Duplicate SamplerState name." << "\n";
-		return;
+		return false;
 	}
 
 	AssetManager->AddSamplerStateInfoData(SamplerStateInfo.Name, SamplerStateInfo);
+
+	return true;
 }
 
 //Sound JSON 파일 로딩
-void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
+bool FPAssetLoader::LoadSound(const std::string& SoundPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Sound/" + SoundPath));
-	if (EngineAsset == AssetOwner::Engine) File = std::ifstream(FPPathManager::Get().GetEngineAssetPath("Sound/" + SoundPath));
+	std::ifstream File(MakeAssetFilePath("Sound/", SoundPath, EngineAsset));
 
 	if (!File.is_open())
 	{
 		std::cerr << SoundPath << " : 파일 열기 실패\n";
-		return;
+		return false;
 	}
 
 	json JsonSoundData;
@@ -1512,13 +1555,13 @@ void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 			<< Error.what()
 			<< '\n';
 
-		return;
+		return false;
 	}
 
 	if (!JsonSoundData.contains("Name") || !JsonSoundData.contains("Path"))
 	{
 		std::cerr << SoundPath << " : Name 또는 Path 필드가 없습니다.\n";
-		return;
+		return false;
 	}
 
 	FPSoundInfo SoundInfo;
@@ -1532,9 +1575,399 @@ void FPAssetLoader::LoadSound(std::string SoundPath, AssetOwner EngineAsset)
 	if (AssetManager->HasSoundInfoData(SoundInfo.Name))
 	{
 		std::cout << SoundInfo.Name << " : 같은 이름의 Sound가 존재합니다." << "\n";
-		return;
+		return false;
 	}
 
 	//AssetManager에 Load한 정보 등록
 	AssetManager->AddSoundInfoData(SoundInfo.Name, SoundInfo);
+
+	return true;
+}
+
+////////////////////////////
+//
+// Asset Manifest
+//
+////////////////////////////
+
+namespace
+{
+	//Manifest 에 쓸 수 있는 Asset Type. 처리 순서 = 이 표의 순서 (JSON 객체의 Key 순서에 의존하지 않음)
+	//Asset 설명 데이터만 등록하는 단계라 Type 사이에 의존은 없지만, 기존 EngineLoader / GameProjectLoader 의 큰 흐름
+	//(BuiltIn → Shader → RenderTarget · DepthStencil · State → Texture → StaticMesh → Material → Sound) 을 유지함
+	enum class EAssetKind
+	{
+		BuiltInStaticMesh,
+		BuiltInMaterial,
+		BuiltInVertexShader,
+		BuiltInPixelShader,
+		BuiltInRenderTargetTexture2D,
+		BuiltInDepthStencil,
+		VertexShader,
+		PixelShader,
+		GeometryShader,
+		RenderTargetTexture2D,
+		DepthStencil,
+		DepthStencilArray,
+		DepthStencilState,
+		BlendState,
+		RasterizerState,
+		SamplerState,
+		Texture,
+		Texture2DArray,
+		StaticMesh,
+		Material,
+		Sound
+	};
+
+	struct FAssetKindInfo
+	{
+		const char* Key;	//Manifest 의 JSON Key = Type 이름
+		EAssetKind Kind;
+		bool bBuiltIn;		//BuiltIn Asset 은 AssetOwner::Engine 에서만 등록 가능
+	};
+
+	const FAssetKindInfo AssetKinds[] =
+	{
+		{ "BuiltInStaticMesh",              EAssetKind::BuiltInStaticMesh,              true },
+		{ "BuiltInMaterial",                EAssetKind::BuiltInMaterial,                true },
+		{ "BuiltInVertexShader",            EAssetKind::BuiltInVertexShader,            true },
+		{ "BuiltInPixelShader",             EAssetKind::BuiltInPixelShader,             true },
+		{ "BuiltInRenderTargetTexture2D",   EAssetKind::BuiltInRenderTargetTexture2D,   true },
+		{ "BuiltInDepthStencil",            EAssetKind::BuiltInDepthStencil,            true },
+		{ "VertexShader",                   EAssetKind::VertexShader,                   false },
+		{ "PixelShader",                    EAssetKind::PixelShader,                    false },
+		{ "GeometryShader",                 EAssetKind::GeometryShader,                 false },
+		{ "RenderTargetTexture2D",          EAssetKind::RenderTargetTexture2D,          false },
+		{ "DepthStencil",                   EAssetKind::DepthStencil,                   false },
+		{ "DepthStencilArray",              EAssetKind::DepthStencilArray,              false },
+		{ "DepthStencilState",              EAssetKind::DepthStencilState,              false },
+		{ "BlendState",                     EAssetKind::BlendState,                     false },
+		{ "RasterizerState",                EAssetKind::RasterizerState,                false },
+		{ "SamplerState",                   EAssetKind::SamplerState,                   false },
+		{ "Texture",                        EAssetKind::Texture,                        false },
+		{ "Texture2DArray",                 EAssetKind::Texture2DArray,                 false },
+		{ "StaticMesh",                     EAssetKind::StaticMesh,                     false },
+		{ "Material",                       EAssetKind::Material,                       false },
+		{ "Sound",                          EAssetKind::Sound,                          false },
+	};
+
+	//Asset Type 에 맞는 기존 Load 함수를 호출 (Manifest 는 Asset 설명 데이터 등록만 요청하고 GPU Resource 는 만들지 않음)
+	bool DispatchLoad(FPAssetLoader& Loader, EAssetKind Kind, const std::string& AssetPath, AssetOwner Owner)
+	{
+		switch (Kind)
+		{
+		case EAssetKind::BuiltInStaticMesh:				return Loader.LoadBuiltInStaticMesh(AssetPath);
+		case EAssetKind::BuiltInMaterial:				return Loader.LoadBuiltInMaterial(AssetPath);
+		case EAssetKind::BuiltInVertexShader:			return Loader.LoadBuiltInVertexShader(AssetPath);
+		case EAssetKind::BuiltInPixelShader:			return Loader.LoadBuiltInPixelShader(AssetPath);
+		case EAssetKind::BuiltInRenderTargetTexture2D:	return Loader.LoadBuiltInRenderTargetTexture2D(AssetPath);
+		case EAssetKind::BuiltInDepthStencil:			return Loader.LoadBuiltInDepthStencil(AssetPath);
+		case EAssetKind::VertexShader:					return Loader.LoadVertexShader(AssetPath, Owner);
+		case EAssetKind::PixelShader:					return Loader.LoadPixelShader(AssetPath, Owner);
+		case EAssetKind::GeometryShader:				return Loader.LoadGeometryShader(AssetPath, Owner);
+		case EAssetKind::RenderTargetTexture2D:			return Loader.LoadRenderTargetTexture2D(AssetPath, Owner);
+		case EAssetKind::DepthStencil:					return Loader.LoadDepthStencil(AssetPath, Owner);
+		case EAssetKind::DepthStencilArray:				return Loader.LoadDepthStencilArray(AssetPath, Owner);
+		case EAssetKind::DepthStencilState:				return Loader.LoadDepthStencilState(AssetPath, Owner);
+		case EAssetKind::BlendState:					return Loader.LoadBlendState(AssetPath, Owner);
+		case EAssetKind::RasterizerState:				return Loader.LoadRasterizerState(AssetPath, Owner);
+		case EAssetKind::SamplerState:					return Loader.LoadSamplerState(AssetPath, Owner);
+		case EAssetKind::Texture:						return Loader.LoadTexture(AssetPath, Owner);
+		case EAssetKind::Texture2DArray:				return Loader.LoadTexture2DArray(AssetPath, Owner);
+		case EAssetKind::StaticMesh:					return Loader.LoadStaticMesh(AssetPath, Owner);
+		case EAssetKind::Material:						return Loader.LoadMaterial(AssetPath, Owner);
+		case EAssetKind::Sound:							return Loader.LoadSound(AssetPath, Owner);
+		}
+
+		return false;
+	}
+
+	const char* OwnerName(AssetOwner Owner)
+	{
+		return (Owner == AssetOwner::Engine) ? "Engine" : "User";
+	}
+
+	//Asset 상대 경로를 검사하고 정규화 (Asset Root 밖으로 나가거나 절대 경로면 false)
+	//흔한 경우("A/B.json" 처럼 이미 정규화된 경로)는 문자열을 훑기만 하고, 정규화가 필요할 때만 filesystem 을 씀
+	bool NormalizeAssetPath(const std::string& AssetPath, std::string& OutPath)
+	{
+		if (AssetPath.empty()) return false;
+
+		bool bNeedNormalize = (AssetPath.front() == '/');
+
+		for (size_t i = 0; i < AssetPath.size() && !bNeedNormalize; ++i)
+		{
+			const char C = AssetPath[i];
+
+			//역슬래시 · 드라이브(:) · "//" · "/./" · "../" 는 정규화 대상
+			if (C == '\\' || C == ':') bNeedNormalize = true;
+			else if (C == '/' && i + 1 < AssetPath.size() && AssetPath[i + 1] == '/') bNeedNormalize = true;
+			else if (C == '.' && (i == 0 || AssetPath[i - 1] == '/') && i + 1 < AssetPath.size() && (AssetPath[i + 1] == '/' || AssetPath[i + 1] == '.')) bNeedNormalize = true;
+		}
+
+		if (!bNeedNormalize)
+		{
+			OutPath = AssetPath;
+			return true;
+		}
+
+		const std::filesystem::path Path(AssetPath);
+		if (Path.is_absolute() || Path.has_root_name() || Path.has_root_directory()) return false;
+
+		const std::filesystem::path Normalized = Path.lexically_normal();
+		for (const std::filesystem::path& Part : Normalized)
+		{
+			if (Part == "..") return false;
+		}
+
+		OutPath = Normalized.generic_string();
+		return !OutPath.empty();
+	}
+}
+
+void FPAssetLoader::ResetLoadError()
+{
+	bLoadError = false;
+}
+
+void FPAssetLoader::ReportLoadError(const std::string& ManifestPath, const char* AssetType, const std::string& AssetPath, AssetOwner Owner, const char* Reason)
+{
+	bLoadError = true;
+
+	std::cerr << "[FPAssetLoader] 오류 : Manifest = " << ManifestPath
+		<< " / Type = " << AssetType
+		<< " / Path = " << AssetPath
+		<< " / Owner = " << OwnerName(Owner)
+		<< " / 원인 = " << Reason << '\n';
+}
+
+//Manifest 의 PreLoad / Load 그룹 하나 : { "<Asset Type>": [ "<Asset JSON 상대 경로>", ... ], ... }
+bool FPAssetLoader::LoadManifestGroup(const std::string& ManifestPath, const char* GroupName, const json& Group, AssetOwner Owner)
+{
+	bool bSuccess = true;
+
+	if (!Group.is_object())
+	{
+		ReportLoadError(ManifestPath, GroupName, "", Owner, "그룹이 JSON 객체가 아닙니다");
+		return false;
+	}
+
+	//지원하지 않는 Asset Type 확인
+	for (json::const_iterator It = Group.begin(); It != Group.end(); ++It)
+	{
+		bool bKnown = false;
+		for (const FAssetKindInfo& Info : AssetKinds)
+		{
+			if (It.key() == Info.Key) { bKnown = true; break; }
+		}
+
+		if (!bKnown)
+		{
+			ReportLoadError(ManifestPath, It.key().c_str(), "", Owner, "지원하지 않는 Asset Type 입니다");
+			bSuccess = false;
+		}
+	}
+
+	std::string NormalizedPath;
+	std::string RequestKey;
+
+	//코드에 정한 순서대로 Type 처리
+	for (const FAssetKindInfo& Info : AssetKinds)
+	{
+		json::const_iterator Found = Group.find(Info.Key);
+		if (Found == Group.end()) continue;
+
+		const json& List = *Found;
+		if (!List.is_array())
+		{
+			ReportLoadError(ManifestPath, Info.Key, "", Owner, "Asset 목록이 JSON 배열이 아닙니다");
+			bSuccess = false;
+			continue;
+		}
+
+		if (Info.bBuiltIn && Owner != AssetOwner::Engine)
+		{
+			ReportLoadError(ManifestPath, Info.Key, "", Owner, "BuiltIn Asset 은 AssetOwner::Engine 에서만 등록할 수 있습니다");
+			bSuccess = false;
+			continue;
+		}
+
+		for (const json& Element : List)
+		{
+			if (!Element.is_string())
+			{
+				ReportLoadError(ManifestPath, Info.Key, "", Owner, "Asset 경로가 문자열이 아닙니다");
+				bSuccess = false;
+				continue;
+			}
+
+			const std::string& AssetPath = Element.get_ref<const std::string&>();
+
+			if (!NormalizeAssetPath(AssetPath, NormalizedPath))
+			{
+				ReportLoadError(ManifestPath, Info.Key, AssetPath, Owner, "Asset 경로가 비었거나 Asset Root 를 벗어납니다");
+				bSuccess = false;
+				continue;
+			}
+
+			//같은 Owner · Type · 경로 요청은 한 번만 처리 (PreLoad 가 먼저라 Load 에서는 건너뜀)
+			RequestKey.clear();
+			RequestKey.push_back(static_cast<char>('0' + static_cast<int>(Owner)));
+			RequestKey.push_back(static_cast<char>('A' + static_cast<int>(Info.Kind)));
+			RequestKey.append(NormalizedPath);
+
+			if (!RequestedAssetKeys.insert(RequestKey).second) continue;
+
+			try
+			{
+				if (!DispatchLoad(*this, Info.Kind, NormalizedPath, Owner))
+				{
+					ReportLoadError(ManifestPath, Info.Key, NormalizedPath, Owner, "Asset 등록 실패 (파일 없음 · JSON 파싱 실패 · 이름 충돌 : 위 Log 참고)");
+					bSuccess = false;
+				}
+			}
+			catch (const json::exception& Error)
+			{
+				ReportLoadError(ManifestPath, Info.Key, NormalizedPath, Owner, Error.what());
+				bSuccess = false;
+			}
+			catch (const std::exception& Error)
+			{
+				ReportLoadError(ManifestPath, Info.Key, NormalizedPath, Owner, Error.what());
+				bSuccess = false;
+			}
+		}
+	}
+
+	return bSuccess;
+}
+
+//EngineAssets.json / GameAssets.json : { "PreLoad": { ... }, "Load": { ... } }
+bool FPAssetLoader::LoadAssetManifest(const std::string& ManifestPath, AssetOwner Owner)
+{
+	const std::string FilePath = (Owner == AssetOwner::Engine)
+		? FPPathManager::Get().GetEngineAssetPath(ManifestPath)
+		: FPPathManager::Get().GetAssetPath(ManifestPath);
+
+	std::ifstream File(FilePath);
+	if (!File.is_open())
+	{
+		ReportLoadError(ManifestPath, "Manifest", FilePath, Owner, "Manifest 파일을 열 수 없습니다");
+		return false;
+	}
+
+	json Manifest;
+
+	try
+	{
+		File >> Manifest;
+	}
+	catch (const json::parse_error& Error)
+	{
+		ReportLoadError(ManifestPath, "Manifest", FilePath, Owner, Error.what());
+		return false;
+	}
+
+	if (!Manifest.is_object())
+	{
+		ReportLoadError(ManifestPath, "Manifest", FilePath, Owner, "최상위가 JSON 객체가 아닙니다");
+		return false;
+	}
+
+	bool bSuccess = true;
+	const size_t RequestedBefore = RequestedAssetKeys.size();
+
+	//PreLoad 를 먼저, 그다음 Load (비어 있거나 없으면 건너뜀)
+	for (const char* GroupName : { "PreLoad", "Load" })
+	{
+		json::const_iterator Group = Manifest.find(GroupName);
+		if (Group == Manifest.end()) continue;
+
+		if (!LoadManifestGroup(ManifestPath, GroupName, *Group, Owner))
+		{
+			bSuccess = false;
+		}
+	}
+
+	std::cout << "[FPAssetLoader] Manifest 로드 : " << ManifestPath << " (" << OwnerName(Owner) << ") Asset "
+		<< (RequestedAssetKeys.size() - RequestedBefore) << "개 등록 요청" << (bSuccess ? "" : " / 오류 있음") << "\n";
+
+	return bSuccess;
+}
+
+//GameLevels.json : { "Levels": [ { "Name": "<LevelName>", "Path": "<Level 폴더 기준 상대 경로>" } ] }
+bool FPAssetLoader::LoadLevelManifest(const std::string& ManifestPath, AssetOwner Owner)
+{
+	const std::string FilePath = (Owner == AssetOwner::Engine)
+		? FPPathManager::Get().GetEngineAssetPath(ManifestPath)
+		: FPPathManager::Get().GetAssetPath(ManifestPath);
+
+	std::ifstream File(FilePath);
+	if (!File.is_open())
+	{
+		ReportLoadError(ManifestPath, "LevelManifest", FilePath, Owner, "Manifest 파일을 열 수 없습니다");
+		return false;
+	}
+
+	json Manifest;
+
+	try
+	{
+		File >> Manifest;
+	}
+	catch (const json::parse_error& Error)
+	{
+		ReportLoadError(ManifestPath, "LevelManifest", FilePath, Owner, Error.what());
+		return false;
+	}
+
+	json::const_iterator Levels = Manifest.is_object() ? Manifest.find("Levels") : Manifest.end();
+	if (Levels == Manifest.end() || !Levels->is_array())
+	{
+		ReportLoadError(ManifestPath, "LevelManifest", FilePath, Owner, "\"Levels\" 배열이 없습니다");
+		return false;
+	}
+
+	bool bSuccess = true;
+	std::string NormalizedPath;
+
+	for (const json& Entry : *Levels)
+	{
+		json::const_iterator Name = Entry.is_object() ? Entry.find("Name") : Entry.end();
+		json::const_iterator Path = Entry.is_object() ? Entry.find("Path") : Entry.end();
+
+		if (Name == Entry.end() || Path == Entry.end() || !Name->is_string() || !Path->is_string())
+		{
+			ReportLoadError(ManifestPath, "Level", "", Owner, "Level 항목에 문자열 Name / Path 가 없습니다");
+			bSuccess = false;
+			continue;
+		}
+
+		const std::string& LevelName = Name->get_ref<const std::string&>();
+		const std::string& LevelPath = Path->get_ref<const std::string&>();
+
+		if (!NormalizeAssetPath(LevelPath, NormalizedPath))
+		{
+			ReportLoadError(ManifestPath, "Level", LevelPath, Owner, "Level 경로가 비었거나 Asset Root 를 벗어납니다");
+			bSuccess = false;
+			continue;
+		}
+
+		try
+		{
+			if (!LoadLevelData(LevelName, NormalizedPath, Owner))
+			{
+				ReportLoadError(ManifestPath, "Level", NormalizedPath, Owner, "Level 등록 실패 (파일 없음 · JSON 파싱 실패 · 이름 충돌 : 위 Log 참고)");
+				bSuccess = false;
+			}
+		}
+		catch (const std::exception& Error)
+		{
+			ReportLoadError(ManifestPath, "Level", NormalizedPath, Owner, Error.what());
+			bSuccess = false;
+		}
+	}
+
+	return bSuccess;
 }

@@ -459,6 +459,12 @@
     <None Include="Assets\GameSetting\GameSetting.json">
       <Filter>Assets\GameSetting</Filter>
     </None>
+    <None Include="Assets\GameAssets.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\GameLevels.json">
+      <Filter>Assets</Filter>
+    </None>
     <None Include="Assets\Level\Proto2.json">
       <Filter>Assets\Level</Filter>
     </None>

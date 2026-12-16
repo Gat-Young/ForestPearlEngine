@@ -1,0 +1,22 @@
+{
+    "PreLoad": {},
+    "Load": {
+        "PixelShader": [
+            "TexturedPBRPixelShader.json"
+        ],
+        "Texture": [
+            "SubstanceSphere/SubstanceSphere_BaseColor.json",
+            "SubstanceSphere/SubstanceSphere_Metallic.json",
+            "SubstanceSphere/SubstanceSphere_Roughness.json",
+            "SubstanceSphere/SubstanceSphere_AO.json",
+            "SubstanceSphere/SubstanceSphere_Normal.json"
+        ],
+        "StaticMesh": [
+            "SubstanceSphere_StaticMesh.json"
+        ],
+        "Material": [
+            "PBRTestMaterial.json",
+            "SubstanceSphereMaterial.json"
+        ]
+    }
+}

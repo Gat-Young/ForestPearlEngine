@@ -108,23 +108,55 @@ bool ForestPearlEngine::PreInitialize()
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadEngineAssets() : ", profileID8);
 
+    //Manifest 로딩 오류 확인 : 필수 Asset 등록에 실패했으면 일부만 등록된 상태로 게임을 진행하지 않음
+    FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+    if (AssetLoader->HasLoadError())
+    {
+        std::cout << "[ForestPearlEngine] EngineAssets.json 로딩 오류로 초기화를 중단합니다." << "\n";
+        system("pause");
+        return false;
+    }
+
     unsigned int profileID9 = FPSystemTimer::Get().StartProfileTimer();
 
     LoadLevel();
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadLevel() : ", profileID9);
 
+    if (AssetLoader->HasLoadError())
+    {
+        std::cout << "[ForestPearlEngine] GameLevels.json 로딩 오류로 초기화를 중단합니다." << "\n";
+        system("pause");
+        return false;
+    }
+
     unsigned int profileID10 = FPSystemTimer::Get().StartProfileTimer();
 
     LoadClassRegist();
 
-    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadLevel() : ", profileID10);
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadClassRegist() : ", profileID10);
 
     unsigned int profileID11 = FPSystemTimer::Get().StartProfileTimer();
 
     LoadAssets();
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] LoadAssets() : ", profileID11);
+
+    if (AssetLoader->HasLoadError())
+    {
+        std::cout << "[ForestPearlEngine] GameAssets.json 로딩 오류로 초기화를 중단합니다." << "\n";
+        system("pause");
+        return false;
+    }
+
+    //시작 Level 이 GameLevels.json 에 등록되어 있어야 함
+    FPAssetManager* LevelCheckManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+    if (!LevelCheckManager->HasLevelData(ReturnStartLevel()))
+    {
+        std::cout << "[ForestPearlEngine] 시작 Level 이 등록되어 있지 않습니다 : " << ReturnStartLevel() << " (GameLevels.json 확인)" << "\n";
+        system("pause");
+        return false;
+    }
 
     unsigned int profileID12 = FPSystemTimer::Get().StartProfileTimer();
 

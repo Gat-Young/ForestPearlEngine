@@ -1,0 +1,11 @@
+{
+    "PreLoad": {},
+    "Load": {
+        "Sound": [
+            "Small_Ocean.json",
+            "Cannon1.json",
+            "Cannon2.json",
+            "Cannon_Whoosh.json"
+        ]
+    }
+}

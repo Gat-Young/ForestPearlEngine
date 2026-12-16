@@ -18,8 +18,9 @@ void RegistProjectName()
 
 void LoadLevel()
 {
+	//Level 은 Assets/GameLevels.json (Manifest) 에 이름 · 파일 경로를 적음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelData("TestDecal", "TestDecal.json", AssetOwner::User);
+	AssetLoader->LoadLevelManifest("GameLevels.json", AssetOwner::User);
 }
 
 void LoadClassRegist()
@@ -38,13 +39,9 @@ void LoadClassRegist()
 
 void LoadAssets()
 {
-	// 엔진이 기본으로 제공하는 StaticMesh(Cube_StaticMesh, Plane_StaticMesh, SkyBoxQuad_StaticMesh) ·
-	// Material(DefaultMaterial, DefaultSkyBoxMaterial) · Texture(DefaultSphereMap)는 그대로 사용하고,
-	// Decal에 사용할 Texture/Material만 프로젝트에서 직접 로드함
+	//Asset 은 Assets/GameAssets.json (Manifest) 에 Type 별 상대 경로로 적음 (Asset 추가 · 삭제 = Manifest 수정)
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-
-	AssetLoader->LoadTexture("Decal/TestDecalTexture.json", AssetOwner::User);
-	AssetLoader->LoadMaterial("TestDecalMaterial.json", AssetOwner::User);
+	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }
 
 std::string ReturnStartLevel()

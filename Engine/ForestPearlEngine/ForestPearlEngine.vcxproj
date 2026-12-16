@@ -331,6 +331,7 @@
     <ClCompile Include="Utility\FPLogSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets\EngineAssets.json" />
     <None Include="Assets\Material\DefaultMaterial.json" />
     <None Include="Assets\Material\DefaultPBRMaterial.json" />
     <None Include="Assets\Material\DefaultOceanMaterial.json" />

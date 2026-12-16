@@ -1,0 +1,12 @@
+{
+    "Levels": [
+        {
+            "Name": "TriWorld",
+            "Path": "TriWorld.json"
+        },
+        {
+            "Name": "ToonLink",
+            "Path": "ToonLink.json"
+        }
+    ]
+}

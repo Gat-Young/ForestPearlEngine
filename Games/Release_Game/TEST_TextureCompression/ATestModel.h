@@ -11,7 +11,7 @@ class FPStaticMeshComponent;
 //
 // AssetSuffix : "png"/"dxt1"~"dxt5" 중 하나로 바꾸면, 같은 이름 뒤에 그 접미사가 붙은
 //   StaticMesh/Material/Texture json 세트로 자동 교체되어 압축 포맷별 결과를 바로 비교할 수 있다
-//   (GameProjectLoader.cpp의 에셋 로딩도 이 값을 그대로 참조함)
+//   (Assets/GameAssets.json 에는 현재 AssetSuffix 와 같은 접미사 세트의 경로가 적혀 있으므로, 값을 바꾸면 GameAssets.json 도 함께 바꿔야 함)
 class ATestModel : public FPActor
 {
 private:

@@ -1,13 +1,26 @@
 #pragma once
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include "Renderers/FPRenderingCommon.h"
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPGameInstanceSubSystem.h"
+#include "Libraries/nlohmann/json_fwd.hpp"
 
 class FPAssetLoader : public FPGameInstanceSubSystem
 {
 	private:
+		//누적 로딩 오류 (Hook 이 void 이므로 PreInitialize 가 HasLoadError 로 확인)
+		bool bLoadError = false;
+
+		//이미 등록 요청한 Asset (Owner + Type + 정규화한 상대 경로). 같은 요청은 한 번만 처리
+		std::unordered_set<std::string> RequestedAssetKeys;
+
+		//Manifest 오류 한 건을 Log 로 남기고 누적 오류 상태를 켬
+		void ReportLoadError(const std::string& ManifestPath, const char* AssetType, const std::string& AssetPath, AssetOwner Owner, const char* Reason);
+
+		//Manifest 의 PreLoad / Load 그룹 하나를 처리 (Asset Type 처리 순서는 코드에서 정함 : JSON Key 순서와 무관)
+		bool LoadManifestGroup(const std::string& ManifestPath, const char* GroupName, const nlohmann::json& Group, AssetOwner Owner);
 
 	public:
 		FPAssetLoader() = default;
@@ -16,58 +29,70 @@ class FPAssetLoader : public FPGameInstanceSubSystem
 		//GameSetting
 		void LoadGameSetting(std::string GameSettingPath);
 
+		//Asset Manifest (EngineAssets.json / GameAssets.json) : Asset JSON 의 상대 경로 목록을 읽어 아래 Load 함수들로 등록
+		//  Owner = Engine 이면 Engine Asset Root, User 이면 Game Asset Root 기준. 개별 Asset JSON 의 내용만 읽고 GPU Resource 는 만들지 않음
+		//  하나라도 실패하면 false (나머지 Asset 은 계속 등록하고 누적 오류 상태를 켬)
+		bool LoadAssetManifest(const std::string& ManifestPath, AssetOwner Owner);
+
+		//Level Manifest (GameLevels.json) : { "Levels": [ { "Name", "Path" } ] } → LoadLevelData(Name, Path, Owner)
+		bool LoadLevelManifest(const std::string& ManifestPath, AssetOwner Owner);
+
+		//Manifest 로딩 중 오류가 한 번이라도 났나
+		bool HasLoadError() const { return bLoadError; }
+		void ResetLoadError();
+
 		//BuiltInAssetLoad
-		void LoadBuiltInStaticMesh(std::string BuiltInStaticMeshPath);
-		void LoadBuiltInMaterial(std::string BuiltInMaterialPath);
-		void LoadBuiltInVertexShader(std::string BuiltInVertexShaderPath);
-		void LoadBuiltInPixelShader(std::string BuiltInPixelShaderPath);
-		void LoadBuiltInRenderTargetTexture2D(std::string BuiltInRenderTargetTexture2DPath);
-		void LoadBuiltInDepthStencil(std::string BuiltInDepthStencilPath);
+		bool LoadBuiltInStaticMesh(const std::string& BuiltInStaticMeshPath);
+		bool LoadBuiltInMaterial(const std::string& BuiltInMaterialPath);
+		bool LoadBuiltInVertexShader(const std::string& BuiltInVertexShaderPath);
+		bool LoadBuiltInPixelShader(const std::string& BuiltInPixelShaderPath);
+		bool LoadBuiltInRenderTargetTexture2D(const std::string& BuiltInRenderTargetTexture2DPath);
+		bool LoadBuiltInDepthStencil(const std::string& BuiltInDepthStencilPath);
 
 
 		//Level Load
-		void LoadLevelData(std::string LevelName, std::string LevelPath, AssetOwner EngineAsset);
+		bool LoadLevelData(const std::string& LevelName, const std::string& LevelPath, AssetOwner EngineAsset);
 
 		//VertexShader
-		void LoadVertexShader(std::string ShaderPath, AssetOwner EngineAsset);
+		bool LoadVertexShader(const std::string& ShaderPath, AssetOwner EngineAsset);
 
 		//PixelShader
-		void LoadPixelShader(std::string ShaderPath, AssetOwner EngineAsset);
+		bool LoadPixelShader(const std::string& ShaderPath, AssetOwner EngineAsset);
 
 		//GeometryShader (Cascade Shadow Map Layered Rendering 전용)
-		void LoadGeometryShader(std::string ShaderPath, AssetOwner EngineAsset);
+		bool LoadGeometryShader(const std::string& ShaderPath, AssetOwner EngineAsset);
 
 		//StaticMesh Load
-		void LoadStaticMesh(std::string StaticMeshPath, AssetOwner EngineAsset);
+		bool LoadStaticMesh(const std::string& StaticMeshPath, AssetOwner EngineAsset);
 
 		//Texture Load
-		void LoadTexture(std::string TexturePath, AssetOwner EngineAsset);
+		bool LoadTexture(const std::string& TexturePath, AssetOwner EngineAsset);
 
 		//Texture 2D Array Load
-		void LoadTexture2DArray(std::string Texture2DArrayPath, AssetOwner EngineAsset);
+		bool LoadTexture2DArray(const std::string& Texture2DArrayPath, AssetOwner EngineAsset);
 
 		//Material Load
-		void LoadMaterial(std::string MaterialPath, AssetOwner EngineAsset);
+		bool LoadMaterial(const std::string& MaterialPath, AssetOwner EngineAsset);
 
 		//RenderTargetTexture2D Load
-		void LoadRenderTargetTexture2D(std::string RenderTargetTexture2DPath, AssetOwner EngineAsset);
+		bool LoadRenderTargetTexture2D(const std::string& RenderTargetTexture2DPath, AssetOwner EngineAsset);
 
 		//DepthStencil Load
-		void LoadDepthStencil(std::string DepthStencilPath, AssetOwner EngineAsset);
+		bool LoadDepthStencil(const std::string& DepthStencilPath, AssetOwner EngineAsset);
 
 		//DepthStencil Array Load
-		void LoadDepthStencilArray(std::string DepthStencilArrayPath, AssetOwner EngineAsset);
+		bool LoadDepthStencilArray(const std::string& DepthStencilArrayPath, AssetOwner EngineAsset);
 
 		//DepthStencil State Laod
-		void LoadDepthStencilState(std::string DepthStencilStatePath, AssetOwner EngineAsset);
+		bool LoadDepthStencilState(const std::string& DepthStencilStatePath, AssetOwner EngineAsset);
 
 		//BlendState Load
-		void LoadBlendState(std::string BlendStatePath, AssetOwner EngineAsset);
-		void LoadRasterizerState(std::string RasterizerStatePath, AssetOwner EngineAsset);
+		bool LoadBlendState(const std::string& BlendStatePath, AssetOwner EngineAsset);
+		bool LoadRasterizerState(const std::string& RasterizerStatePath, AssetOwner EngineAsset);
 
 		//SamplerState Load
-		void LoadSamplerState(std::string SamplerStatePath, AssetOwner EngineAsset);
+		bool LoadSamplerState(const std::string& SamplerStatePath, AssetOwner EngineAsset);
 
 		//Sound Load
-		void LoadSound(std::string SoundPath, AssetOwner EngineAsset);
+		bool LoadSound(const std::string& SoundPath, AssetOwner EngineAsset);
 };

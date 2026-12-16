@@ -70,6 +70,12 @@
     <None Include="Assets\GameSetting\GameSetting.json">
       <Filter>Assets</Filter>
     </None>
+    <None Include="Assets\GameAssets.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\GameLevels.json">
+      <Filter>Assets</Filter>
+    </None>
     <None Include="Assets\Level\UIDemo.json">
       <Filter>Assets</Filter>
     </None>

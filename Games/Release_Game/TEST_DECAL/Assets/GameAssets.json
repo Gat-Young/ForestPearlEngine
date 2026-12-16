@@ -1,0 +1,11 @@
+{
+    "PreLoad": {},
+    "Load": {
+        "Texture": [
+            "Decal/TestDecalTexture.json"
+        ],
+        "Material": [
+            "TestDecalMaterial.json"
+        ]
+    }
+}

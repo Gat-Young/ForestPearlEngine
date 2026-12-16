@@ -16,8 +16,9 @@ void RegistProjectName()
 
 void LoadLevel()
 {
+	//Level 은 Assets/GameLevels.json (Manifest) 에 이름 · 파일 경로를 적음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelData("AudioDemo", "AudioDemo.json", AssetOwner::User);
+	AssetLoader->LoadLevelManifest("GameLevels.json", AssetOwner::User);
 }
 
 void LoadClassRegist()
@@ -34,11 +35,9 @@ void LoadClassRegist()
 
 void LoadAssets()
 {
+	//Asset 은 Assets/GameAssets.json (Manifest) 에 Type 별 상대 경로로 적음 (Asset 추가 · 삭제 = Manifest 수정)
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadSound("Small_Ocean.json", AssetOwner::User);
-	AssetLoader->LoadSound("Cannon1.json", AssetOwner::User);
-	AssetLoader->LoadSound("Cannon2.json", AssetOwner::User);
-	AssetLoader->LoadSound("Cannon_Whoosh.json", AssetOwner::User);
+	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }
 
 std::string ReturnStartLevel()

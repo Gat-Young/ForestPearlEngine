@@ -1,0 +1,168 @@
+{
+    "PreLoad": {},
+    "Load": {
+        "BuiltInStaticMesh": [
+            "Quad2D_Mesh.json",
+            "DecalCube_Mesh.json"
+        ],
+        "BuiltInVertexShader": [
+            "DefaultQuad2DVertexShader.json"
+        ],
+        "BuiltInPixelShader": [
+            "DefaultQuad2DPixelShader.json",
+            "BloomExtractPixelShader.json",
+            "GaussianBlurPixelShader.json",
+            "BloomCompositePixelShader.json"
+        ],
+        "BuiltInRenderTargetTexture2D": [
+            "MeshRenderPass_RenderTargetTexture2D-BuiltIn.json",
+            "BloomRenderPass_RenderTargetTexture2D-BuiltIn.json",
+            "GizmoRenderPass_RenderTargetTexture2D-BuiltIn.json",
+            "PostProcessRenderPass_RenderTargetTexture2D-BuiltIn.json",
+            "DefaultPlanarReflectionRenderTarget.json"
+        ],
+        "BuiltInDepthStencil": [
+            "BackBufferDepthStencil.json",
+            "CustomDepthStencil.json",
+            "DefaultPlanarReflectionDepthStencil.json"
+        ],
+        "VertexShader": [
+            "DefaultVertexShader.json",
+            "DefaultGizmoVertexShader.json",
+            "NormalDebugVertexShader.json",
+            "DefaultSkyBoxQuadVertexShader.json",
+            "DefaultPlanarReflectionVertexShader.json",
+            "DefaultShadowVertexShader.json",
+            "FXParticleVertexShader.json",
+            "DefaultOceanVertexShader.json",
+            "DefaultDecalVertexShader.json"
+        ],
+        "PixelShader": [
+            "DefaultPixelShader.json",
+            "DefaultGizmoPixelShader.json",
+            "NormalDebugPixelShader.json",
+            "DefaultSkyBoxQuadPixelShader.json",
+            "DefaultPlanarReflectionPixelShader.json",
+            "FXParticlePixelShader.json",
+            "DefaultPBRPixelShader.json",
+            "DefaultOceanPixelShader.json",
+            "DefaultDecalPixelShader.json",
+            "DecalSceneDepthResolvePixelShader.json",
+            "IBLBRDFIntegrationPixelShader.json",
+            "IBLIrradianceConvolutionPixelShader.json",
+            "IBLPrefilterConvolutionPixelShader.json",
+            "DefaultUIImagePixelShader.json",
+            "DefaultUICanvasPixelShader.json"
+        ],
+        "GeometryShader": [
+            "DefaultShadowCascadeGS1.json",
+            "DefaultShadowCascadeGS2.json",
+            "DefaultShadowCascadeGS3.json",
+            "DefaultShadowCascadeGS4.json",
+            "DefaultShadowCascadeGS5.json",
+            "DefaultShadowCascadeGS6.json",
+            "DefaultShadowCascadeGS7.json",
+            "DefaultShadowCascadeGS8.json"
+        ],
+        "DepthStencilArray": [
+            "DefaultShadowMap.json"
+        ],
+        "DepthStencilState": [
+            "DS_DEPTH_ON.json",
+            "DS_DEPTH_OFF.json",
+            "DS_DEPTH_WRITE_OFF.json",
+            "DS_DEPTH_ON_STENCIL_ON.json",
+            "DS_DEPTH_OFF_STENCIL_ON.json",
+            "DS_DEPTH_WRITE_OFF_STENCIL_ON.json",
+            "DS_DEPTH_ON_STENCIL_EQUAL_KEEP.json",
+            "DS_DEPTH_ON_STENCIL_EQUAL_INCR.json",
+            "DS_DEPTH_ON_STENCIL_NOTEQUAL_KEEP.json"
+        ],
+        "BlendState": [
+            "BS_DEFAULT.json",
+            "BS_ADD.json",
+            "BS_FX_ALPHA.json",
+            "BS_PREMULT_ALPHA.json",
+            "BS_DECAL_ALPHA.json"
+        ],
+        "RasterizerState": [
+            "RS_SOLID.json",
+            "RS_WIREFRM.json",
+            "RS_CULLBACK.json",
+            "RS_CULLFRONT.json",
+            "RS_DECAL_CULLFRONT.json",
+            "RS_DECAL_CULLFRONT_FCCW.json",
+            "RS_WIRECULLBACK.json",
+            "RS_WIRECULLFRONT.json",
+            "RS_SOLID_FCCW.json",
+            "RS_WIREFRM_FCCW.json",
+            "RS_CULLBACK_FCCW.json",
+            "RS_CULLFRONT_FCCW.json",
+            "RS_WIRECULLBACK_FCCW.json",
+            "RS_WIRECULLFRONT_FCCW.json"
+        ],
+        "SamplerState": [
+            "Filter_Point_Sampler_CLAMP.json",
+            "Filter_Point_Sampler_Wrap.json",
+            "Filter_Point_Sampler_Mirror.json",
+            "Filter_Point_Sampler_Mirror_Once.json",
+            "Filter_Point_Sampler_Border.json",
+            "Filter_Point_Sampler_BorderColor_RED.json",
+            "Filter_Point_Sampler_BorderColor_BLUE.json",
+            "Filter_Point_Sampler_BorderColor_GREEN.json",
+            "Filter_Point_Sampler_BorderColor_MAGENTA.json",
+            "Filter_Bi_Linear_Sampler_CLAMP.json",
+            "Filter_Bi_Linear_Sampler_Wrap.json",
+            "Filter_Bi_Linear_Sampler_Mirror.json",
+            "Filter_Bi_Linear_Sampler_Mirror_Once.json",
+            "Filter_Bi_Linear_Sampler_Border.json",
+            "Filter_Bi_Linear_Sampler_BorderColor_RED.json",
+            "Filter_Bi_Linear_Sampler_BorderColor_BLUE.json",
+            "Filter_Bi_Linear_Sampler_BorderColor_GREEN.json",
+            "Filter_Bi_Linear_Sampler_BorderColor_MAGENTA.json",
+            "Filter_Tri_Linear_Sampler_CLAMP.json",
+            "Filter_Tri_Linear_Sampler_SphereMap.json",
+            "Filter_Tri_Linear_Sampler_Wrap.json",
+            "Filter_Tri_Linear_Sampler_Mirror.json",
+            "Filter_Tri_Linear_Sampler_Mirror_Once.json",
+            "Filter_Tri_Linear_Sampler_Border.json",
+            "Filter_Tri_Linear_Sampler_BorderColor_RED.json",
+            "Filter_Tri_Linear_Sampler_BorderColor_BLUE.json",
+            "Filter_Tri_Linear_Sampler_BorderColor_GREEN.json",
+            "Filter_Tri_Linear_Sampler_BorderColor_MAGENTA.json",
+            "Filter_Anistropy_Linear_Sampler_CLAMP.json",
+            "Filter_Anistropy_Linear_Sampler_Wrap.json",
+            "Filter_Anistropy_Linear_Sampler_Mirror.json",
+            "Filter_Anistropy_Linear_Sampler_Mirror_Once.json",
+            "Filter_Anistropy_Linear_Sampler_Border.json",
+            "Filter_Anistropy_Linear_Sampler_BorderColor_RED.json",
+            "Filter_Anistropy_Linear_Sampler_BorderColor_BLUE.json",
+            "Filter_Anistropy_Linear_Sampler_BorderColor_GREEN.json",
+            "Filter_Anistropy_Linear_Sampler_BorderColor_MAGENTA.json",
+            "Filter_Shadow_Comparison_Sampler.json"
+        ],
+        "Texture": [
+            "Default_Texture512.json",
+            "Checker_bmp.json",
+            "Checker_dds.json",
+            "DefaultSphereMap.json"
+        ],
+        "StaticMesh": [
+            "Cube_StaticMesh.json",
+            "Sphere_StaticMesh.json",
+            "Plane_StaticMesh.json",
+            "SkyBoxQuad_StaticMesh.json"
+        ],
+        "Material": [
+            "DefaultMaterial.json",
+            "DefaultSkyBoxMaterial.json",
+            "DefaultPBRMaterial.json",
+            "DefaultOceanMaterial.json",
+            "DefaultDecalMaterial.json",
+            "DefaultFXMaterial.json",
+            "DefaultUIImageMaterial.json",
+            "DefaultUICanvasMaterial.json",
+            "DefaultWidgetComponentMaterial.json"
+        ]
+    }
+}

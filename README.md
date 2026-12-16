@@ -138,6 +138,9 @@ ForestPearlEngine/
 ├── GameTemplate/
 │   ├── Readme.txt
 │   ├── ForestPearlEngineGameBase_TriWorld_Ver2.0.zip   # 새 게임 프로젝트용 템플릿 (이전 `TriWorldTemplate_Ver1.0.zip`이 교체됨)
+│   ├── GameAssets.json               # 새 게임의 Asset Manifest 샘플 (게임 `Assets/GameAssets.json`으로 복사)
+│   ├── GameLevels.json               # 새 게임의 Level Manifest 샘플 (게임 `Assets/GameLevels.json`으로 복사)
+│   ├── GameSetting.json              # 새 게임의 GameSetting 샘플 (게임 `Assets/GameSetting/GameSetting.json`으로 복사)
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
@@ -149,7 +152,7 @@ ForestPearlEngine/
 ```text
 Engine/ForestPearlEngine/
 ├── ForestPearlEngine.h / .cpp        # 엔진 싱글톤: 윈도우, 메시지 펌프, 메인 루프
-├── EngineLoader.h                    # 엔진 기본 에셋(Default Shader) 로드
+├── EngineLoader.h                    # 엔진 기본 에셋 로드 (Assets/EngineAssets.json Manifest 를 읽음)
 ├── GameProjectLoader.h               # 게임 프로젝트가 구현해야 하는 Hook 함수 선언
 ├── framework.h                       # Win32 공통 헤더
 ├── MCLOG.h                           # MCLOG(LogMC / WarningMC / ErrorMC) 로그 매크로
@@ -3823,25 +3826,31 @@ Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` 
 
 #### 로드 순서 (`LoadAssets()`)
 
+게임 에셋은 코드에 호출을 하나씩 적지 않고 **`Assets/GameAssets.json`(Manifest)** 에 Type별 상대 경로로 적습니다. `LoadAssets()`는 이 파일 하나를 읽도록 한 줄만 남습니다 ([Asset Manifest](#asset-manifest-json-기반-에셋-로딩) 참고).
+
 ```cpp
 void LoadAssets()
 {
     FPAssetLoader* L = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-
-    // 권장 순서: 셰이더 → 텍스처 → Texture2DArray → Material → StaticMesh
-    // (실제 조회는 AllAssetDataCreate / 컴포넌트 생성 이후에 일어나므로 이름만 모두 등록되어 있으면 동작함)
-    L->LoadVertexShader("TerrainVertexShader.json", AssetOwner::User);
-    L->LoadPixelShader ("TerrainPixelShader.json",  AssetOwner::User);
-
-    L->LoadTexture("Terrain/Field_micro02_dds.json", AssetOwner::User);
-    L->LoadTexture2DArray("Terrain_Texture2DArray.json", AssetOwner::User);   // SourceTextures가 가리키는 Texture2D들이 등록되어 있어야 함
-
-    L->LoadMaterial("Terrain/Terrain_Material.json", AssetOwner::User);
-    L->LoadStaticMesh("Terrain/Terrain_StaticMesh.json", AssetOwner::User);
+    L->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }   // 이 뒤 PreInitialize 끝에서 AssetManager->AllAssetDataCreate()가 GPU 리소스를 한꺼번에 생성
 ```
 
-- `LoadGameSetting`은 `RegistProjectName()`에서, `LoadLevelData`는 `LoadLevel()`에서 호출합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 미리 로드합니다.
+```json
+{
+    "PreLoad": {},
+    "Load": {
+        "VertexShader":   [ "TerrainVertexShader.json" ],
+        "PixelShader":    [ "TerrainPixelShader.json" ],
+        "Texture":        [ "Terrain/Field_micro02_dds.json" ],
+        "Texture2DArray": [ "Terrain_Texture2DArray.json" ],
+        "Material":       [ "Terrain/Terrain_Material.json" ],
+        "StaticMesh":     [ "Terrain/Terrain_StaticMesh.json" ]
+    }
+}
+```
+
+- `LoadGameSetting`은 `RegistProjectName()`에서, Level은 `LoadLevel()`의 `LoadLevelManifest("GameLevels.json", …)`로 등록합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `EngineAssets.json`을 읽어 `AssetOwner::Engine`으로 미리 로드합니다.
 - Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMesh`) 만들어집니다.
 - 같은 이름을 두 번 등록하면 콘솔 메시지만 출력하고 **뒤의 것이 무시**되는 에셋은 Level · Texture2DArray · StaticMesh · BlendState입니다. Texture · Shader · Material은 **덮어씁니다** (Texture의 중복 검사는 이미 GPU 리소스가 만들어진 뒤에만 동작하므로 로드 단계에서는 덮어쓰기).
 
@@ -4850,9 +4859,9 @@ x64/Release/
 | 함수 | 호출 시점 | 할 일 |
 |---|---|---|
 | `RegistProjectName()` | 윈도우 생성 전 | 프로젝트 이름, `GameSetting.json` 로드(창 크기 · MSAA · AF · 전체화면) |
-| `LoadLevel()` | 렌더러 초기화 후 | Level JSON 등록 |
+| `LoadLevel()` | 렌더러 초기화 후 | `GameLevels.json`(Manifest)으로 Level JSON 등록 |
 | `LoadClassRegist()` | `LoadLevel` 다음 | 클래스 등록 |
-| `LoadAssets()` | `LoadClassRegist` 다음 | FBX, StaticMesh, Shader 로드 |
+| `LoadAssets()` | `LoadClassRegist` 다음 | `GameAssets.json`(Manifest)으로 Shader · Texture · Material · StaticMesh 등 등록 |
 | `ReturnStartLevel()` | `Initialize()` | 시작 레벨 이름 반환 |
 
 ```cpp
@@ -4875,7 +4884,7 @@ void RegistProjectName()
 void LoadLevel()
 {
     FPAssetLoader* Loader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-    Loader->LoadLevelData("TriWorld", "TriWorld.json", AssetOwner::User);
+    Loader->LoadLevelManifest("GameLevels.json", AssetOwner::User);   // { "Levels": [ { "Name": "TriWorld", "Path": "TriWorld.json" } ] }
 }
 
 void LoadClassRegist()
@@ -4893,13 +4902,43 @@ void LoadAssets()
 {
     FPAssetLoader* Loader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
 
-    Loader->LoadFbxData("Windmill/Windmill_Body.fbx", AssetOwner::User);               // ① FBX
-    Loader->LoadStaticMesh("Windmill_Body_StaticMesh",
-                           "Windmill_Body_StaticMesh.json", AssetOwner::User);         // ② StaticMesh
+    Loader->LoadAssetManifest("GameAssets.json", AssetOwner::User);   // Asset 목록은 Assets/GameAssets.json 에 적음
 }
 
 std::string ReturnStartLevel() { return "TriWorld"; }
 ```
+
+#### Asset Manifest (JSON 기반 에셋 로딩)
+
+엔진 · 게임의 에셋 등록 목록은 코드가 아니라 **Manifest JSON**에 있습니다. Hook(`LoadEngineAssets` · `LoadLevel` · `LoadAssets`)은 그대로 두고, 안에서 Manifest 하나만 읽습니다. `LoadClassRegist()`와 `ReturnStartLevel()`은 JSON으로 옮기지 않았습니다.
+
+| 파일 | 위치 | 읽는 곳 | Owner |
+|---|---|---|---|
+| `EngineAssets.json` | `Engine/ForestPearlEngine/Assets/` | `EngineLoader.h`의 `LoadEngineAssets()` → `LoadAssetManifest("EngineAssets.json", AssetOwner::Engine)` | `Engine` (Engine Asset Root 기준) |
+| `GameAssets.json` | `Games/Release_Game/<Project>/Assets/` | `LoadAssets()` → `LoadAssetManifest("GameAssets.json", AssetOwner::User)` | `User` (Game Asset Root 기준) |
+| `GameLevels.json` | 〃 | `LoadLevel()` → `LoadLevelManifest("GameLevels.json", AssetOwner::User)` | `User` |
+
+```json
+{
+    "PreLoad": {},
+    "Load": {
+        "StaticMesh": [ "Terrain/Terrain_StaticMesh.json" ],
+        "Material":   [ "Terrain/Terrain_Material.json" ]
+    }
+}
+```
+
+```json
+{ "Levels": [ { "Name": "CubeField", "Path": "CubeField.json" } ] }
+```
+
+- **AssetOwner는 JSON에 적지 않습니다.** 어떤 Hook이 어떤 Manifest를 읽느냐로 정해집니다. `BuiltIn*` Type은 Engine Manifest에서만 쓸 수 있습니다 (게임 Manifest에 쓰면 오류).
+- **지원 Type 21종**: `BuiltInStaticMesh` · `BuiltInMaterial` · `BuiltInVertexShader` · `BuiltInPixelShader` · `BuiltInRenderTargetTexture2D` · `BuiltInDepthStencil` · `VertexShader` · `PixelShader` · `GeometryShader` · `RenderTargetTexture2D` · `DepthStencil` · `DepthStencilArray` · `DepthStencilState` · `BlendState` · `RasterizerState` · `SamplerState` · `Texture` · `Texture2DArray` · `StaticMesh` · `Material` · `Sound`. 쓰지 않는 Type은 생략합니다. 각 항목은 해당 `Assets/<Type>/` 폴더 기준 상대 경로이고, 개별 Asset JSON의 형식은 그대로입니다. 폴더를 자동으로 훑지 않으며, 반복문으로 만들던 경로(`Image_0 ~ Image_63` 등)도 전부 풀어서 적습니다.
+- **처리 순서**: `PreLoad` → `Load`, 그 안에서 Type 순서는 코드(`FPAssetLoader.cpp`의 표)가 정하며 JSON 키 순서와 무관합니다. `PreLoad`는 현재 전부 `{}`이고, 둘 다 **설명 데이터 등록**까지만 하며 GPU 리소스는 여전히 `AllAssetDataCreate()`가 만듭니다.
+- **중복 · 오류**: 같은 (Owner · Type · 정규화한 경로)가 두 번 나오면 한 번만 처리합니다(`PreLoad`가 우선). `..`로 Asset Root를 벗어나는 경로, 지원하지 않는 Type, 열 수 없거나 파싱에 실패하는 파일은 오류입니다. 서로 다른 JSON이 **같은 에셋 이름**을 등록하는 것도 오류로 취급하므로, 게임이 엔진과 이름이 같은 에셋(예: `BS_FX_ALPHA`)을 다시 등록하지 마세요.
+- **오류 처리**: 오류는 `[FPAssetLoader] 오류 : Manifest / Type / Path / Owner / 원인` 형태로 `std::cerr`에 남고 누적됩니다(`HasLoadError()` · `ResetLoadError()`). 하나가 실패해도 나머지는 계속 등록하며, `PreInitialize()`가 `LoadEngineAssets()` · `LoadLevel()` · `LoadAssets()` 뒤에 `HasLoadError()`를 확인해 오류가 있으면 초기화를 중단하고, 마지막으로 `ReturnStartLevel()`의 레벨이 등록돼 있는지도 확인합니다.
+- **배포**: `Build/PackageGame.ps1`이 `Assets`의 자식을 통째로 복사하므로 Manifest도 같이 배포됩니다.
+- 새 에셋 추가 = ① Asset JSON · 원본 파일 추가 ② Manifest의 해당 Type 배열에 상대 경로 한 줄 추가 (코드 수정 없음).
 
 #### 클래스 등록 규칙
 
@@ -5585,7 +5624,7 @@ flowchart LR
 | `ACannon` (`Cannon_1`, 위치 −10, 0, 30) | 좌우로 움직이는 대포. 발사 소리 · 지나가는 소리 · 위치 텍스트 |
 | `ABGMPlayer` | 배경음 `Small_Ocean` — `SetSpatial(false)`(2D) · `SetLoop(true)` · `SetVolume(0.7)`로 시작 시 재생 |
 
-Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4개(`Small_Ocean` · `Cannon1` · `Cannon2` · `Cannon_Whoosh`)를 등록하며, 원본은 `Assets/SoundResource/*.mp3`입니다.
+Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Small_Ocean` · `Cannon1` · `Cannon2` · `Cannon_Whoosh`)를 등록하며, 원본은 `Assets/SoundResource/*.mp3`입니다.
 
 ### 조작
 
@@ -5638,7 +5677,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | `<id>/Cannon_Muzzles.json` | Blender에서 내보낸 포구 원본(참고용). 실제 값은 `ShipModel_<Id>.cpp`의 `<id>_Muzzles`에 엔진 축으로 옮겨 적어 둠 |
 | `Battles.json` | 전투마다 적 배 종류 · 수(`{"Enemies": ["frigate", "frigate", "frigate"]}` 등 3전투). 적 배는 `SailToBattle` 때 이 목록의 종류로 바뀜. 파일이 없으면 레벨 그대로 |
 
-`GameProjectLoader.cpp`가 **배 모델의 클래스 등록과 에셋 로드를 전부** 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `LoadShipModelAssets()`가 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 이름을 코드에 직접 적은 표(하드 코딩)로 전부 로드**합니다. 레벨에는 배 모델을 놓지 않고, `Ship` · `EnemyShip`이 가진 `ShipModelSlot`이 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 둡니다(`Ship::NextShipType` · `EnemyShip::SetShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔). `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
+`GameProjectLoader.cpp`가 **배 모델의 클래스 등록**을, `Assets/GameAssets.json`이 **에셋 등록**을 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `GameAssets.json`에 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 경로가 전부 적혀** 있습니다(코드에 이름 표 없음). 레벨에는 배 모델을 놓지 않고, `Ship` · `EnemyShip`이 가진 `ShipModelSlot`이 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 둡니다(`Ship::NextShipType` · `EnemyShip::SetShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔). `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
 
 ### 게임 흐름 — `KMGameMode`
 
@@ -5740,7 +5779,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 ### Frigate · Cannon · 발사 이펙트
 
-`frigate.fbx`는 Blender에서 만든 외부 모델로, [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 노드(`Object_2`~`Object_42`, 41개) · 텍스처(`Image_0`~`Image_63`, 64장) · Material Instance 전체를 JSON으로 뽑아낸 뒤 `GameProjectLoader::LoadAssets()`가 반복문으로 한꺼번에 로드합니다. `Frigate::Initialize()`는 같은 번호 범위로 StaticMeshComponent 41개를 만들어 한 루트(`FPSceneComponent`)에 붙입니다.
+`frigate.fbx`는 Blender에서 만든 외부 모델로, [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 노드(`Object_2`~`Object_42`, 41개) · 텍스처(`Image_0`~`Image_63`, 64장) · Material Instance 전체를 JSON으로 뽑아낸 뒤 `GameAssets.json`에 경로가 전부 풀어서 적혀 있어 한꺼번에 로드됩니다. `Frigate::Initialize()`는 같은 번호 범위로 StaticMeshComponent 41개를 만들어 한 루트(`FPSceneComponent`)에 붙입니다.
 
 | 항목 | 내용 |
 |---|---|

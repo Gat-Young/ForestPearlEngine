@@ -745,6 +745,9 @@
     <None Include="Assets\Texture\Default_Texture512.json">
       <Filter>Assets\Texture</Filter>
     </None>
+    <None Include="Assets\EngineAssets.json">
+      <Filter>Assets</Filter>
+    </None>
     <None Include="Assets\Material\DefaultMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>

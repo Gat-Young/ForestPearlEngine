@@ -1,6 +1,6 @@
 {
     "Name": "Image_53",
-    "Path": "KM/frigate/T_Ship01B_Spyglass_Normal.png",
-    "Type": "WIC",
+    "Path": "KM/frigate/T_Ship01B_Spyglass_Normal.dds",
+    "Type": "DDS",
     "CubeMap": false
 }

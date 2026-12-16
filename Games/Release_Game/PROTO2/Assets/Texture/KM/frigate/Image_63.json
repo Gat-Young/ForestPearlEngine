@@ -1,6 +1,6 @@
 {
     "Name": "Image_63",
-    "Path": "KM/frigate/T_Ship01B_WoodPlain_03_Normal.png",
-    "Type": "WIC",
+    "Path": "KM/frigate/T_Ship01B_WoodPlain_03_Normal.dds",
+    "Type": "DDS",
     "CubeMap": false
 }

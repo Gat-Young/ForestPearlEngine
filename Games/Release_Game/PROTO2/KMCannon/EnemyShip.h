@@ -59,14 +59,14 @@ protected:
 
 	//공격 (m) : 모든 적 배가 같은 규칙 (EnemyShip 공통 값. 자식 Actor 에서 다르게 정하지 않음)
 	//  AttackRange 는 플레이어와의 중심 거리 상한 (AI 판단용). 포구별 실제 사거리는 ShipModel::Solve (포구별 MaxRange · 탄도) 가 검사
-	//  공격 주기마다 [MinOrbitRadius, MaxOrbitRadius] 에서 궤도 반경을 뽑아 플레이어 둘레를 돌고 (EnemyAI), 궤도에 들어온 뒤 [1초, MaxAttackDelay] 초 안에 쏨
+	//  공격 주기마다 [MinOrbitRadius, MaxOrbitRadius] 에서 궤도 반경을 뽑아 플레이어 둘레를 돌고 (EnemyAI), 궤도에 들어온 뒤 [0.3초, MaxAttackDelay] 초 안에 쏨
 	float AttackRange = ShipMaxFireRange;	//이보다 멀면 쏘지 않음
 	float MinOrbitRadius = 100.0f;			//선택할 수 있는 궤도 반경의 최솟값 (플레이어와 너무 가까워지지 않는 안전 거리)
 	float MaxOrbitRadius = ShipMaxFireRange;	//선택할 수 있는 궤도 반경의 최댓값 (포 최대 사거리 ShipMaxFireRange 이하)
 
 	//사격 (초)
-	float MaxAttackDelay = 10.0f;			//궤도에 진입한 뒤 실제로 쏘기까지의 최대 시간 (발포 예고 포함)
-	float ChargeTime = 2.0f;				//발포 예고 : 쏠 포 자리가 이만큼 서서히 빨개진 뒤 발사
+	float MaxAttackDelay = 1.0f;			//궤도에 진입한 뒤 실제로 쏘기까지의 최대 시간 (발포 예고 포함). 발사 시점은 0.3초 ~ 이 값 사이에서 무작위
+	float ChargeTime = 1.0f;				//발포 예고 : 쏠 포 자리가 이만큼 서서히 빨개진 뒤 발사 (MaxAttackDelay 이하)
 
 	float CurrentSpeed = 0.0f;				//지금 속도 (m/s)
 

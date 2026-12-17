@@ -150,7 +150,7 @@ private:
 	//공격 주기 (Combat 에 처음 들어갈 때 BeginAttackCycle · 포탄을 쏘면 다시 · Combat 을 나가면 EndAttackCycle)
 	EEnemyAttackPhase AttackPhase = EEnemyAttackPhase::None;
 	float RandomOrbitRadius = 0.0f;		//이번 공격 주기의 궤도 반경 (m)
-	float FireDelay = 0.0f;				//궤도에 진입한 뒤 실제로 쏘기까지 (초) : 1초부터 최대 지연 사이에서 궤도 진입 때 한 번 뽑음
+	float FireDelay = 0.0f;				//궤도에 진입한 뒤 실제로 쏘기까지 (초) : 0.3초부터 최대 지연 (MaxAttackDelay) 사이에서 궤도 진입 때 한 번 뽑음
 	float OrbitElapsedTime = 0.0f;		//궤도에 진입한 뒤 흐른 시간 (초). 궤도에 못 들어간 동안은 안 흐름
 	float ChargeBeginTime = 0.0f;		//발포 예고를 시작한 OrbitElapsedTime
 	float RetryRemaining = 0.0f;		//쏠 포가 없어 예고를 취소한 뒤 다시 궤도 진입을 확인하기까지 남은 시간 (초)

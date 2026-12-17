@@ -284,8 +284,9 @@ void EnemyAI::BeginAttackCycle()
 
 void EnemyAI::StartOrbitWaiting()
 {
-	//광역 경고 시간을 포함해 궤도 진입 후 1초부터 최대 지연 사이에서 발사한다.
-	FireDelay = RandomFloat(1.0f, (std::max)(1.0f, Owner->GetMaxAttackDelay()));
+	//광역 경고 시간을 포함해 궤도 진입 후 0.3초부터 최대 지연 (MaxAttackDelay) 사이에서 발사한다. (피할 시간을 최소한 보장)
+	constexpr float MIN_FIRE_DELAY = 0.3f;
+	FireDelay = RandomFloat(MIN_FIRE_DELAY, (std::max)(MIN_FIRE_DELAY, Owner->GetMaxAttackDelay()));
 	OrbitElapsedTime = 0.0f;
 	ChargeBeginTime = 0.0f;
 	AttackPhase = EEnemyAttackPhase::Waiting;

@@ -21,7 +21,7 @@ public:
 		ReturnSpeed = 4.0f;
 		TurnSpeed = 25.0f;
 		Acceleration = 1.5f;
-		ChargeTime = 2.0f;
+		ChargeTime = 1.0f;
 	}
 
 protected:

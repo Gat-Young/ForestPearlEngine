@@ -11,8 +11,9 @@
 
 namespace
 {
-	const int SCARE_HITS = 3;			//이 발 수 이상을
-	const float SCARE_WINDOW = 2.0f;	//이 시간 (초) 안에 맞으면 빠르게 도망 (속도 · 시간 = EnemySteerMove.cpp SCARE_*)
+	const int SCARE_HITS = 4;			//이 횟수 이상 맞히면 (Space 한 번 = 포탄 여러 개여도 1번)
+	const float SCARE_WINDOW = 1.5f;	//이 시간 (초) 안에 → 빠르게 도망 (속도 · 시간 = EnemySteerMove.cpp SCARE_*)
+	const float SAME_VOLLEY_GAP = 0.1f;	//직전 포탄과 이 시간 (초) 안에 맞으면 같은 사격 (순차 발사 간격 0.05 보다 길고, 연타 간격 ~0.19 보다 짧게)
 
 	//앞 = (sin, cos) 이므로 배 기준 +x → (cos, -sin), +z → (sin, cos)
 	FPVector3 TurnByYaw(const FPVector3& V, float YawDeg)
@@ -116,6 +117,9 @@ void EnemyShip::BeginEntry(float Duration)
 
 void EnemyShip::OnHit()
 {
+	bool bSameVolley = Clock - LastHitClock < SAME_VOLLEY_GAP;
+	LastHitClock = Clock;
+	if (bSameVolley) return;	//같은 사격의 포탄들 = 1번만
 	HitTimes.erase(std::remove_if(HitTimes.begin(), HitTimes.end(), [this](float t) { return Clock - t > SCARE_WINDOW; }), HitTimes.end());
 	HitTimes.push_back(Clock);
 	if ((int)HitTimes.size() < SCARE_HITS) return;

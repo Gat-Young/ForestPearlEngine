@@ -40,6 +40,7 @@ class EnemyShip : public FPActor
 	EEnemyMove MoveMode = EEnemyMove::Formation;	//처음 이동 방식
 
 	float Clock = 0;						//누적 시간 (맞은 시각 기록용)
+	float LastHitClock = -100;				//직전 포탄 맞은 시각 (같은 사격 묶기)
 	std::vector<float> HitTimes;			//최근 맞은 시각
 
 	void InitSlot();

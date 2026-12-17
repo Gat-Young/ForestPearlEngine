@@ -20,6 +20,7 @@ class EnemySteerMove : public EnemyMove
 	float FleeTimer = 0;					//> 0 = 도망 중
 	FPVector3 FleeAway = { 0, 0, 1 };		//도망 방향 (플레이어 → 나)
 	float ScareTimer = 0;					//> 0 = 맞아서 빠르게 도망 중 (Scare)
+	bool bScareReturn = false;				//맞아서 도망친 뒤 자리로 돌아오는 중 (RETURN_SPEED 로 조금 빠르게)
 	float BurstTimer = 0;					//> 0 = 충돌 피해 빠르게 지나가는 중
 	float UTurnSide = 0;					//U턴 중 도는 방향 (+1 오른쪽 · -1 왼쪽 · 0 = U턴 아님)
 	bool bAvoidBrake = false;				//이번 프레임 : 앞에 부딪칠 상대 → 감속

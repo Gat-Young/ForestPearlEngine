@@ -48,6 +48,7 @@ namespace
 	const float SCARE_SPEED = 12.0f;		//플레이어보다 이만큼까지 빠르게 (m/초)
 	const float SCARE_TIME = 5.0f;			//(초)
 	const float SCARE_TURN_MUL = 1.5f;		//도는 속도 배수 (빨리 등 돌리게)
+	const float RETURN_SPEED = 6.0f;		//도망 끝나고 자리로 돌아올 때 플레이어보다 이만큼까지 빠르게 (m/초). 자리 ARRIVE_DIST 안에 오면 평소대로
 	const float FLEE_GRACE = 8.0f;			//등장 끝나고 이 시간 동안은 안 도망 (자리 잡으며 플레이어 곁을 지나갈 수 있어서) (초)
 
 	//등장
@@ -93,6 +94,7 @@ void EnemySteerMove::RollVariation(EnemyShip& Ship)
 	RadiusPhase = RandRange(0.0f, 2.0f * PI);
 	SwingTime = 0;
 	FleeTimer = ScareTimer = 0;
+	bScareReturn = false;
 }
 
 void EnemySteerMove::ResetToSlot(EnemyShip& Ship)
@@ -226,7 +228,8 @@ void EnemySteerMove::Steer(EnemyShip& Ship, float dt)
 	FPVector3 Forward(sinf(r), 0.0f, cosf(r));
 	bool bFast = EntryBoost > 0 || Speed > LeaderSpeed + CATCHUP_SPEED + 1.0f || BurstTimer > 0 || bAvoidBrake || ScareTimer > 0;	//등장 · 등장 속도가 남았을 때 · 피하기 = 세게 가감속 (안 그러면 자리를 지나침)
 	float Accel = bFast ? FAST_ACCEL : ACCEL;
-	float Up = (EntryBoost > 0) ? EntryBoost : (FleeTimer > 0 ? (ScareTimer > 0 ? SCARE_SPEED : FLEE_SPEED) : (Dist > CATCHUP_DIST ? CATCHUP_SPEED : SPEED_VAR));
+	if (bScareReturn && FleeTimer <= 0 && Dist < ARRIVE_DIST) bScareReturn = false;	//자리에 다 돌아옴
+	float Up = (EntryBoost > 0) ? EntryBoost : (FleeTimer > 0 ? (ScareTimer > 0 ? SCARE_SPEED : FLEE_SPEED) : (bScareReturn ? RETURN_SPEED : (Dist > CATCHUP_DIST ? CATCHUP_SPEED : SPEED_VAR)));
 	if (FleeTimer <= 0) Up = (std::min)(Up, sqrtf(1.6f * Accel * Dist));	//남은 거리 안에 멈출 수 있는 속도까지만 (v² = 2·a·d, 여유 0.8)
 	float PullLen = (FleeTimer > 0) ? Up : (std::min)(Dist * SPEED_GAIN, Up);
 	FPVector3 Pull = (Dist > 0.01f) ? To * (PullLen / Dist) : FPVector3(0, 0, 0);
@@ -254,7 +257,8 @@ void EnemySteerMove::Scare(EnemyShip& Ship)
 	FPVector3 Away = Ship.GetActorLocation() - Ship.GetLeader()->GetActorLocation(); Away.y = 0;
 	float L = Away.Length();
 	FleeAway = (L > 0.01f) ? Away * (1.0f / L) : TurnByYaw({ 0, 0, 1 }, Yaw);
-	FleeTimer = ScareTimer = SCARE_TIME;	//기존 도망 길을 그대로 쓰고 속도 · 회전만 더 빠르게
+	FleeTimer = ScareTimer = SCARE_TIME;
+	bScareReturn = true;	//기존 도망 길을 그대로 쓰고 속도 · 회전만 더 빠르게
 	UTurnSide = 0;
 }
 

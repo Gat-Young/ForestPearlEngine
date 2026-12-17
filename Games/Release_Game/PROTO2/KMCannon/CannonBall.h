@@ -9,6 +9,7 @@ class FPSceneComponent;
 class FPStaticMeshComponent;
 class FPMaterialInterface;
 class CannonFireFX;
+class FPRibbonMeshComponent;
 class ShipModel;
 class KMSound;
 
@@ -39,6 +40,7 @@ private:
 	struct Ball
 	{
 		FPStaticMeshComponent* Mesh = nullptr;
+		FPRibbonMeshComponent* FlameRibbon = nullptr;
 		FPMaterialInterface* Material = nullptr;	//쏠 때 타입 색으로 바꿈 (포탄마다 따로)
 		AmmoType Type = AmmoType::Round;
 		ETeam Team = ETeam::Player;
@@ -63,6 +65,7 @@ private:
 	std::vector<ShipModel*> Ships;		//맞을 수 있는 배 (플레이어 · 적 모두. 쏜 쪽 팀은 안 맞음) : EnsureShips 가 프레임마다 모음
 	float ShipsStamp = -1.0f;
 	void EnsureShips();
+	void UpdateFlightRibbons();
 	HitIndicator* Marks = nullptr;
 
 public:

@@ -202,7 +202,10 @@ bool EnemyAI::CanEngage(float AreaRadius) const
 
 bool EnemyAI::IsTargetInSearchArea() const
 {
-	return Context.bTargetValid && Context.DistanceToTarget <= Owner->GetSearchAreaRadius();
+	//내 현재 위치와 내 스폰 위치 둘 다 기준으로 검사 : 스폰 기준을 더해 다른 구역의 탐지 영역이 겹치지 않게
+	return Context.bTargetValid
+		&& Context.DistanceToTarget <= Owner->GetSearchAreaRadius()
+		&& Context.TargetDistanceFromSpawn <= Owner->GetSearchAreaRadius();
 }
 
 void EnemyAI::SetMove(const FPVector3& Direction, float Speed)
@@ -260,7 +263,7 @@ void EnemyAI::UpdateStateTree(float DeltaTime)
 // 공격 주기 : 궤도 반경 뽑기 → 궤도 접근 · 진입 → 발사 시점 뽑기 → 예고 → 발사 → (쏘면) 새 주기
 void EnemyAI::CancelAttack()
 {
-	ChargeFire::Cancel(Shots);
+	ChargeFire::Cancel(Volley);
 }
 
 void EnemyAI::BeginAttackCycle()
@@ -281,9 +284,8 @@ void EnemyAI::BeginAttackCycle()
 
 void EnemyAI::StartOrbitWaiting()
 {
-	//발사 시점 : 발포 예고 (ChargeTime) 를 포함해 궤도 진입 뒤 [ChargeTime, MaxAttackDelay] 초 (예고 시작 = 발사 시점 − ChargeTime)
-	const float ChargeTotal = (std::max)(Owner->GetChargeTime(), 0.01f);
-	FireDelay = RandomFloat(ChargeTotal, (std::max)(Owner->GetMaxAttackDelay(), ChargeTotal));
+	//광역 경고 시간을 포함해 궤도 진입 후 1초부터 최대 지연 사이에서 발사한다.
+	FireDelay = RandomFloat(1.0f, (std::max)(1.0f, Owner->GetMaxAttackDelay()));
 	OrbitElapsedTime = 0.0f;
 	ChargeBeginTime = 0.0f;
 	AttackPhase = EEnemyAttackPhase::Waiting;
@@ -332,6 +334,14 @@ void EnemyAI::UpdateAttack(float DeltaTime)
 	}
 	if (AttackPhase == EEnemyAttackPhase::None) BeginAttackCycle();
 
+	//순차 발사 중 : 궤도 · 사거리를 다시 따지지 않고 남은 포를 마저 쏨 (Combat 을 벗어나면 위에서 이미 취소됨)
+	if (AttackPhase == EEnemyAttackPhase::Firing)
+	{
+		ChargeFire::UpdateFire(*Model, Volley, DeltaTime);
+		if (!ChargeFire::IsFiring(Volley)) BeginAttackCycle();		//다 쏜 뒤에만 새 반경 · 방향
+		return;
+	}
+
 	//궤도에 들어오기 전에는 시간이 흐르지 않음. 들어온 프레임에는 경과 0 으로 이어서 아래를 처리 (발사 시점 = ChargeTime 이면 바로 예고)
 	bool bEntered = false;
 	if (AttackPhase == EEnemyAttackPhase::AcquireOrbit)
@@ -350,39 +360,41 @@ void EnemyAI::UpdateAttack(float DeltaTime)
 	}
 
 	if (!bEntered) OrbitElapsedTime += DeltaTime;
-	const float ChargeTotal = (std::max)(Owner->GetChargeTime(), 0.01f);
+	const float ChargeTotal = (std::min)(Owner->GetChargeTime(), FireDelay);
 
-	//예고 시작 : 쏠 수 있는 포마다 플레이어 쪽 착탄 자리를 정해 둠 (예고 동안 원이 그 자리에 고정)
+	//예고 시작에 착탄점을 분산하고 광역 경고를 고정한다.
 	if (AttackPhase == EEnemyAttackPhase::Waiting)
 	{
 		if (OrbitElapsedTime < (std::max)(0.0f, FireDelay - ChargeTotal)) return;
 
-		const int Locked = ChargeFire::LockTowardTarget(*Model, Context.TargetLocation, Shots);
+		const int Locked = ChargeFire::LockTowardTarget(*Model, Context.TargetLocation, Volley);
 		if (Locked == 0)
 		{
 			ResetOrbitWaiting(ATTACK_RETRY);	//쏠 포 없음 (뱃전이 안 향함 · 재장전 · 못 닿음) → 같은 반경에서 다시
 			return;
 		}
 		AttackPhase = EEnemyAttackPhase::Charging;
-		ChargeBeginTime = OrbitElapsedTime;		//프레임이 늦어 예고 시작이 밀려도 예고 시간은 다 채움
+		ChargeBeginTime = OrbitElapsedTime;
 #if ENEMY_AI_DEBUG
 		std::cout << "[EnemyAI] " << Owner->GetName() << " ChargeStart Elapsed=" << OrbitElapsedTime << " ReadyMuzzles=" << Locked << std::endl;
 #endif
+		return;
 	}
 
 	//움직이는 동안 쏠 수 없게 된 포 (뱃전이 돌아감 · 정해 둔 자리까지 못 닿음) 는 예고에서도 뺌
-	if (ChargeFire::Validate(*Model, Shots) == 0)
+	if (ChargeFire::Validate(*Model, Volley) == 0)
 	{
 		ResetOrbitWaiting(ATTACK_RETRY);
 		return;
 	}
 
-	const float Progress = std::clamp((OrbitElapsedTime - ChargeBeginTime) / ChargeTotal, 0.0f, 1.0f);
-	ChargeFire::Charge(*Model, Shots, Progress);
-	if (Progress < 1.0f) return;
+	const float WarningTime = (std::max)(0.001f, FireDelay - ChargeBeginTime);
+	const float Progress = std::clamp((OrbitElapsedTime - ChargeBeginTime) / WarningTime, 0.0f, 1.0f);
+	ChargeFire::Charge(Volley, Progress);
+	if (OrbitElapsedTime < FireDelay) return;
 
-	//발사 : 쏘는 순간 포구 위치로 다시 확인해서 쏠 수 있는 포만 (ChargeFire::Fire)
-	const int Fired = ChargeFire::Fire(*Model, Shots);
+	//발사 : 무작위 순서로 한 발씩 (ChargeFire::BeginFire 가 첫 발, 나머지는 Firing 단계에서 UpdateFire)
+	const int Fired = ChargeFire::BeginFire(*Model, Volley);
 	if (Fired <= 0)
 	{
 		ResetOrbitWaiting(ATTACK_RETRY);	//한 발도 못 쏨 : 주기를 끝내지 않고 같은 반경에서 다시
@@ -394,5 +406,6 @@ void EnemyAI::UpdateAttack(float DeltaTime)
 #if ENEMY_AI_DEBUG
 	std::cout << "[EnemyAI] " << Owner->GetName() << " Fire Fired=" << Fired << " Elapsed=" << OrbitElapsedTime << std::endl;
 #endif
-	BeginAttackCycle();		//쏜 뒤에만 새 반경 · 방향
+	AttackPhase = EEnemyAttackPhase::Firing;
+	if (!ChargeFire::IsFiring(Volley)) BeginAttackCycle();		//첫 발에 다 쐈으면 바로 새 반경 · 방향
 }

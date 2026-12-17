@@ -5,7 +5,6 @@
 
 namespace
 {
-	constexpr float PANEL_TOP = 142.0f;
 	constexpr float PANEL_WIDTH = 760.0f;
 	constexpr float PANEL_HEIGHT = 116.0f;
 }
@@ -34,10 +33,11 @@ BattleAreaWarningUIWidget::~BattleAreaWarningUIWidget()
 	RemoveAllChildren();
 }
 
-void BattleAreaWarningUIWidget::UpdateLayout(const FPVector2& ScreenSize)
+void BattleAreaWarningUIWidget::UpdateLayout(const FPVector2& ScreenSize, float Top)
 {
-	if (LastSize.x == ScreenSize.x && LastSize.y == ScreenSize.y) return;
+	if (LastSize.x == ScreenSize.x && LastSize.y == ScreenSize.y && LastTop == Top) return;
 	LastSize = ScreenSize;
+	LastTop = Top;
 	SetCanvasSize(ScreenSize);
 	const float Scale = (std::min)(ScreenSize.x / 1920.0f, ScreenSize.y / 1080.0f);
 
@@ -45,7 +45,7 @@ void BattleAreaWarningUIWidget::UpdateLayout(const FPVector2& ScreenSize)
 	{
 		auto* Slot = GetSlot(&Widget);
 		Slot->AnchorMin = Slot->AnchorMax = Slot->Alignment = { 0.5f, 0.0f };
-		Slot->Position = { 0.0f, (PANEL_TOP + Y) * Scale };
+		Slot->Position = { 0.0f, Top + Y * Scale };
 		Slot->Size = { Width * Scale, Height * Scale };
 	};
 	Place(Background, 0.0f, PANEL_WIDTH, PANEL_HEIGHT);
@@ -60,7 +60,7 @@ void BattleAreaWarningUIWidget::UpdateLayout(const FPVector2& ScreenSize)
 }
 
 void BattleAreaWarningUIWidget::Update(const FPVector2& ScreenSize, EBattleAreaState AreaState,
-	float RemainingDistance, float DangerRatio)
+	float RemainingDistance, float DangerRatio, float Top)
 {
 	if (AreaState == EBattleAreaState::Safe || AreaState == EBattleAreaState::Defeated
 		|| ScreenSize.x <= 0.0f || ScreenSize.y <= 0.0f)
@@ -69,7 +69,7 @@ void BattleAreaWarningUIWidget::Update(const FPVector2& ScreenSize, EBattleAreaS
 		return;
 	}
 
-	UpdateLayout(ScreenSize);
+	UpdateLayout(ScreenSize, Top);
 	if (DisplayedState != AreaState)
 	{
 		DisplayedState = AreaState;

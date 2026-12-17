@@ -11,6 +11,7 @@
 
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
+#include "ForestPearlEngine/FPRibbonMeshComponent.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
@@ -29,7 +30,7 @@ namespace
 
 	struct AmmoDesc
 	{
-		float Radius;		//반지름 (m) : Sphere_StaticMesh 크기 1 기준으로 스케일
+		float Radius;		//충돌 반경 (m)
 		FPVector4 Color;
 		float TrailStep;	//꼬리 퍼프 간격 (m), 0 = 꼬리 없음 (모양은 CannonFireFX.cpp 의 TRAIL 표)
 	};
@@ -63,6 +64,11 @@ void CannonBall::Initialize()
 		else std::cout << "[CannonBall] MakeMaterial failed : DefaultMaterial\n";
 
 		b.Mesh->SetActive(false);
+
+		b.FlameRibbon = new FPRibbonMeshComponent(this, "CannonFlightRibbonMaterial");
+		b.FlameRibbon->SetupAttachment(Root);
+		b.FlameRibbon->SetGravity({ 0.0f, -GRAVITY, 0.0f });
+		b.FlameRibbon->SetColor({ 1.0f, 0.45f, 0.10f, 1.0f });	//불꽃 색 : 붉은 기를 줄여 주황에 가깝게
 	}
 }
 
@@ -172,16 +178,17 @@ bool CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		b.bWater = Water;
 		b.Duration = Water ? (std::min)(Time, Limit) : Limit;
 		b.Mark = Mark;
-		if (Marks && Water && Team == ETeam::Enemy)
+		if (Marks && b.Mark)
 		{
-			if (!b.Mark) b.Mark = Marks->Preview(Spot);
+			Marks->Retain(b.Mark);
 			Marks->UpdateMark(b.Mark, 0, true);
 		}
 		b.Age = 0;
 		b.TrailDist = 0;
 		b.bLive = true;
 
-		b.Mesh->SetRelativeScale3D({ A.Radius, A.Radius, A.Radius });
+		const float VisualScale = A.Radius * 2.0f;
+		b.Mesh->SetRelativeScale3D({ VisualScale, VisualScale, VisualScale });
 		if (b.Material != nullptr)
 		{
 			b.Material->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.BaseColor", A.Color);
@@ -230,6 +237,7 @@ void CannonBall::Kill(Ball& b)
 	b.Mark = 0;
 	b.bLive = false;
 	b.Mesh->SetActive(false);
+	b.FlameRibbon->SetActive(false);
 	if (b.Whoosh >= 0) Sound->StopWhoosh(b.Whoosh);
 	b.Whoosh = -1;
 }
@@ -240,10 +248,48 @@ void CannonBall::KillAll()
 		if (b.bLive) Kill(b);
 }
 
+void CannonBall::UpdateFlightRibbons()
+{
+	const auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	const Ship* Player = Mode ? Mode->GetPlayer() : nullptr;
+	for (Ball& b : Balls)
+	{
+		if (!b.bLive || b.Age <= 0.0f) continue;
+		const float Speed = b.Vel.Length();
+		if (Speed <= 0.001f)
+		{
+			b.FlameRibbon->SetActive(false);
+			continue;
+		}
+
+		//현재 위치에서 시간을 거꾸로 따라간다. 중력 가속도는 역시간에서도 동일하다.
+		constexpr float TailLength = 7.5f;
+		const float Duration = (std::min)(b.Age, TailLength / Speed);
+		const FPVector3 Back = b.Vel * -1.0f;
+		const FPVector3 View = Player && Player->GetPlayerCamera()
+			? Player->GetCameraLocation() - b.Pos : FPVector3(0.0f, 1.0f, 0.0f);
+		FPVector3 Side = Cross(b.Vel, View);
+		if (Side.Length() < 0.001f) Side = Cross(b.Vel, FPVector3(0.0f, 1.0f, 0.0f));
+		if (Side.Length() < 0.001f) Side = Cross(b.Vel, FPVector3(1.0f, 0.0f, 0.0f));
+		Side = Side.Normalize();
+		const FPVector3 HeadOffset = Side * 0.50f;
+		const FPVector3 Taper = Side * (0.45f / Duration);
+
+		b.FlameRibbon->SetWorldLocation(Position(b.Start, b.InitialVelocity, b.Age - Duration * 0.5f));
+		b.FlameRibbon->SetEdges({ b.Pos - HeadOffset, Back + Taper, Duration },
+			{ b.Pos + HeadOffset, Back - Taper, Duration });
+		b.FlameRibbon->SetActive(true);
+	}
+}
+
 void CannonBall::Tick()
 {
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
-	if (dTime <= 0.0f) return;
+	if (dTime <= 0.0f)
+	{
+		UpdateFlightRibbons();
+		return;
+	}
 
 	for (Ball& b : Balls)
 	{
@@ -294,5 +340,6 @@ void CannonBall::Tick()
 		if (b.Whoosh >= 0) Sound->MoveWhoosh(b.Whoosh, b.Pos);
 	}
 
+	UpdateFlightRibbons();
 	__super::Tick();		//위치를 바꾼 뒤 : 루트 → 자식 행렬 계산
 }

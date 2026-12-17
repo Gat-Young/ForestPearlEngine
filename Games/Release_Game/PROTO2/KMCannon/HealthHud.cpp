@@ -21,7 +21,6 @@ namespace
 
 	const float ENEMY_BAR_W = 640.0f;
 	const float ENEMY_BAR_H = 26.0f;		//바만 (이름 글자 영역 EnemyHealthBarWidget::NameHeight 는 따로)
-	const float ENEMY_TOP = 50.0f;			//화면 위에서
 	const float ENEMY_GAP = 14.0f;			//바 사이
 }
 
@@ -56,10 +55,8 @@ void HealthHud::ClearEnemyBars()
 }
 
 //레벨의 적과 바를 하나씩 짝지음. 적이 생기거나 사라져 목록이 달라지면 바를 다시 만듦 (사라진 적을 가리키지 않게)
-void HealthHud::SyncEnemyBars(FPWorld* World)
+void HealthHud::SyncEnemyBars(const std::vector<EnemyShip*>& Enemies)
 {
-	std::vector<EnemyShip*> Enemies;
-	EnemyShip::GetAll(World, Enemies);
 
 	bool bSame = Enemies.size() == EnemyBars.size();
 	for (size_t i = 0; bSame && i < Enemies.size(); ++i) bSame = (Enemies[i] == EnemyBars[i].Ship);
@@ -84,7 +81,7 @@ void HealthHud::SyncEnemyBars(FPWorld* World)
 	}
 }
 
-void HealthHud::Tick(FPWorld* World)
+float HealthHud::Tick(FPWorld* World, const std::vector<EnemyShip*>& Enemies, float EnemyTop)
 {
 	FPGameProjectSetting* Setting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	const float W = (float)Setting->GetDisplayWidth(), H = (float)Setting->GetDeisplayHeight();
@@ -108,12 +105,14 @@ void HealthHud::Tick(FPWorld* World)
 	}
 
 	//적 : 전투 상태인 적만 위에서부터 쌓아 보임
-	SyncEnemyBars(World);
+	SyncEnemyBars(Enemies);
 	const float BarHeight = EnemyHealthBarWidget::NameHeight + ENEMY_BAR_H * Scale;	//이름 글자 영역은 해상도 비율로 안 바뀜
-	float Y = ENEMY_TOP * Scale;
+	float Y = EnemyTop;
+	float Bottom = 0.0f;
 	for (EnemyBar& E : EnemyBars)
 	{
-		const bool bCombat = bPlaying && IsCombatState(E.Ship->GetAI().GetState());
+		const bool bCombat = bPlaying && !E.Ship->GetHealth().IsDead() && !E.Ship->IsSinking()
+			&& IsCombatState(E.Ship->GetAI().GetState());
 		E.Bar->SetVisibility(bCombat);
 		if (!bCombat) continue;
 
@@ -124,8 +123,10 @@ void HealthHud::Tick(FPWorld* World)
 			Slot->Size = { ENEMY_BAR_W * Scale, BarHeight };
 			Slot->Position = { 0.0f, Y };
 		}
-		Y += BarHeight + ENEMY_GAP * Scale;
+		Bottom = Y + BarHeight;
+		Y = Bottom + ENEMY_GAP * Scale;
 	}
+	return Bottom;
 }
 
 void HealthHud::SetHidden(bool bHide)

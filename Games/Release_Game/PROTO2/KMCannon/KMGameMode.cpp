@@ -98,7 +98,7 @@ void KMGameMode::RespawnEnemies()
 //GetAllActorsOfClass 는 클래스 이름이 정확히 같은 것만 찾아서 자식 EnemyShip 을 못 찾음 → EnemyShip::GetAll (dynamic_cast)
 void KMGameMode::RefreshEnemies()
 {
-	KnownActorCount = GetWorld()->GetGameActorList().size();
+	KnownActorListVersion = GetWorld()->GetActorListVersion();
 	EnemyShip::GetAll(GetWorld(), Enemies);
 }
 
@@ -210,15 +210,17 @@ void KMGameMode::Tick()
 
 	// 타이머가 멈춰도 컨트롤러는 메뉴와 자유 카메라를 처리한다.
 	__super::Tick();
-	if (IsPaused()) return;
 
 	//적 배가 새로 생기거나 사라졌으면 목록을 다시 모으고 지금 상태의 보임 · AI 를 맞춤
-	if (GetWorld()->GetGameActorList().size() != KnownActorCount)
+	//  일시정지 중에도 해야 함 : 삭제된 적의 포인터가 Enemies 에 남은 채로 멈추지 않게 (Actor 개수가 아니라 목록 버전으로 비교)
+	if (GetWorld()->GetActorListVersion() != KnownActorListVersion)
 	{
 		RefreshEnemies();
 		const PhaseDesc& Desc = PHASE[(int)State.Phase];
 		for (EnemyShip* e : Enemies) { e->SetShown(Desc.bEnemyShown); e->SetAIActive(Desc.bEnemyAI); }
 	}
+	if (IsPaused()) return;
+
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	const PhaseDesc& d = PHASE[(int)State.Phase];
 	State.PhaseTime += dt;

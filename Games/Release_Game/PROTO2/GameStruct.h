@@ -9,9 +9,9 @@
 struct FBattleAreaConfig
 {
 	FPVector2 CenterXZ = { 0.0f, 0.0f };
-	float HalfExtent = 3000.0f;		//작전 구역 경계 (6000 x 6000m 맵의 절반). 이 안쪽은 경고 없음
-	float WarningStart = 3100.0f;	//경고 시작 거리 : 경계를 100m 넘은 곳부터 "작전 구역을 벗어났습니다"
-	float DefeatExtent = 3700.0f;	//이 거리에 닿으면 패배
+	float HalfExtent = 1500.0f;		//작전 구역 경계 (3000 x 3000m 맵의 절반). 이 안쪽은 경고 없음
+	float WarningStart = 1600.0f;	//경고 시작 거리 : 경계를 100m 넘은 곳부터 "작전 구역을 벗어났습니다"
+	float DefeatExtent = 2000.0f;	//이 거리에 닿으면 패배
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -42,15 +42,16 @@ struct FShipHitResult
 
 // 모든 배 · 모든 방향 포의 최대 사격 사거리 (m)
 // 실제로 닿는 거리는 이 값과 포탄 속도(ProjectileSpeed)로 정해지는 물리 사거리(약 V²/G) 중 더 짧은 쪽임
-constexpr float ShipMaxFireRange = 400.0f;
+constexpr float ShipMaxFireRange = 200.0f;
 
 // 플레이어를 포함한 모든 배의 최대 체력 (선박 종류와 무관하게 같음)
-constexpr float ShipMaxHealth = 19200.0f;
+constexpr float ShipMaxHealth = 1000.0f;
 
 // 모든 배 · 모든 방향 포의 포탄 속도 (m/s)
-// 45° 로 쐈을 때 물리 사거리 = V²/G (G = 9.8) 이므로, 최대 사거리(400m)에 닿으려면 V >= 약 62.6 이 필요함 (65 → 약 431m)
-// 포탄은 10초(CannonBall.cpp 의 LIFE) 뒤에 회수되는데, 65 m/s 로 쏜 포탄이 45° 로 최대 사거리까지 날아가는 시간은 약 9.4초라 안에 들어옴
-constexpr float ShipProjectileSpeed = 65.0f;
+// 45° 로 쐈을 때 물리 사거리 = V²/G (G = 9.8) 이므로, 최대 사거리(200m)에 닿으려면 V >= 약 44.3 이 필요함 (45 → 약 207m : 여유가 거의 없음)
+// 사거리 끝(수평 · 포구 높이가 같을 때)은 거의 45° 고각으로만 닿고, 포구가 수면보다 높으면 조금 더 멀리, 낮으면 덜 닿음
+// 포탄은 10초(CannonBall.cpp 의 LIFE) 뒤에 회수되는데, 45 m/s 로 45° 로 쏜 포탄의 비행 시간은 약 6.5초라 안에 들어옴
+constexpr float ShipProjectileSpeed = 45.0f;
 
 struct FShipCannonConfig
 {

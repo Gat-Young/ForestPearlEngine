@@ -543,9 +543,9 @@ void GameController::OnTeleportToBattleZone(FInputValue)
 	}
 	if (Zone < 0) return;
 
-	//각 구역은 2000 x 2000m. 구역 중심에서 Z가 650m (적 탐지 반경) 작은 곳에 배치
-	constexpr float ZoneSize = 2000.0f;
-	constexpr float SouthOffset = 650.0f;
+	//각 구역은 1000 x 1000m. 구역 중심에서 Z가 350m 작은 곳에 배치 (적 탐지 반경 450m 안쪽)
+	constexpr float ZoneSize = 1000.0f;
+	constexpr float SouthOffset = 350.0f;
 	Player->DebugTeleportTo({ (Zone % 3 - 1) * ZoneSize, (1 - Zone / 3) * ZoneSize - SouthOffset });
 }
 #endif

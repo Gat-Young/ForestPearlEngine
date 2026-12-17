@@ -2,6 +2,7 @@
 #include "ShipModel.h"
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 float TargetFire::AimLimit(ShipModel& Self)
 {
@@ -138,6 +139,40 @@ bool TargetFire::GetPreview(ShipModel& Self, const FPVector3& Target, const std:
 	});
 	Out.OutOfRange = Ready && (!LeftValid || !RightValid || (!Out.HasShots && Out.OutOfRange));
 	return true;
+}
+
+void TargetFire::CollectShots(ShipModel& Self, const FPVector3& Target, std::vector<PlannedShot>& Out, bool bRequireSpread)
+{
+	Out.clear();
+	auto AddShot = [&](int Index, const FPVector3& Point)
+	{
+		FPVector3 Pos, Dir;
+		if (Self.Solve(Index, Point, Pos, Dir)) Out.push_back({ Index, Point });
+	};
+
+	Broadside Area;
+	if (Area.Setup(Self, Target))
+	{
+		ForEachMuzzle(Self, Area, [&](int Index, const FPVector3&, const FPVector3& Point)
+		{
+			AddShot(Index, Point);
+		});
+		return;
+	}
+
+	if (bRequireSpread) return;
+	const auto Side = Self.GetAttackDirection(Target - Self.GetActorLocation());
+	const auto& Muzzles = Self.GetMuzzles();
+	for (int i = 0; i < static_cast<int>(Muzzles.size()); ++i)
+	{
+		if (Self.GetMuzzleAttackDirection(Muzzles[i]) == Side) AddShot(i, Target);
+	}
+}
+
+void TargetFire::ShuffleShots(std::vector<PlannedShot>& Shots)
+{
+	static std::mt19937 Engine{ std::random_device{}() };
+	std::shuffle(Shots.begin(), Shots.end(), Engine);
 }
 
 int TargetFire::Fire(ShipModel& Self, const FPVector3& Target)

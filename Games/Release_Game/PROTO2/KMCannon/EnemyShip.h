@@ -44,9 +44,9 @@ protected:
 	FPVector3 SpawnRotation = { 0.0f, 0.0f, 0.0f };
 
 	//영역 (m)
-	float MoveAreaRadius = 300.0f;
-	float SearchAreaRadius = 650.0f;
-	float LimitAreaRadius = 1000.0f;
+	float MoveAreaRadius = 150.0f;
+	float SearchAreaRadius = 450.0f;		//플레이어가 내 위치 · 내 스폰 위치 둘 다 기준으로 이 안에 있어야 탐지 (다른 구역의 탐지 영역이 겹치지 않게)
+	float LimitAreaRadius = 900.0f;
 	float ReengageMargin = 30.0f;			//LimitArea 가장자리에서 Chase ↔ Return 이 반복되지 않게 : 다시 쫓으려면 (LimitArea − 이 값) 안으로
 
 	//속도 (m/s) · 회전 (도/초) · 가속 (m/s²)
@@ -59,10 +59,10 @@ protected:
 
 	//공격 (m) : 모든 적 배가 같은 규칙 (EnemyShip 공통 값. 자식 Actor 에서 다르게 정하지 않음)
 	//  AttackRange 는 플레이어와의 중심 거리 상한 (AI 판단용). 포구별 실제 사거리는 ShipModel::Solve (포구별 MaxRange · 탄도) 가 검사
-	//  공격 주기마다 [MinOrbitRadius, MaxOrbitRadius] 에서 궤도 반경을 뽑아 플레이어 둘레를 돌고 (EnemyAI), 궤도에 들어온 뒤 [ChargeTime, MaxAttackDelay] 초 안에 쏨
-	float AttackRange = 400.0f;				//이보다 멀면 쏘지 않음
+	//  공격 주기마다 [MinOrbitRadius, MaxOrbitRadius] 에서 궤도 반경을 뽑아 플레이어 둘레를 돌고 (EnemyAI), 궤도에 들어온 뒤 [1초, MaxAttackDelay] 초 안에 쏨
+	float AttackRange = ShipMaxFireRange;	//이보다 멀면 쏘지 않음
 	float MinOrbitRadius = 100.0f;			//선택할 수 있는 궤도 반경의 최솟값 (플레이어와 너무 가까워지지 않는 안전 거리)
-	float MaxOrbitRadius = 400.0f;			//선택할 수 있는 궤도 반경의 최댓값 (포 최대 사거리 ShipMaxFireRange 이하)
+	float MaxOrbitRadius = ShipMaxFireRange;	//선택할 수 있는 궤도 반경의 최댓값 (포 최대 사거리 ShipMaxFireRange 이하)
 
 	//사격 (초)
 	float MaxAttackDelay = 10.0f;			//궤도에 진입한 뒤 실제로 쏘기까지의 최대 시간 (발포 예고 포함)

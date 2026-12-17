@@ -38,7 +38,7 @@ void HitIndicator::Expand()
 	}
 }
 
-unsigned HitIndicator::Preview(const FPVector3& Spot)
+unsigned HitIndicator::PreviewArea(const FPVector3& Center, const FPVector2& Size)
 {
 	if (!Material) return 0;
 	size_t i = 0;
@@ -52,7 +52,9 @@ unsigned HitIndicator::Preview(const FPVector3& Spot)
 	if (++Serial == 0) ++Serial;
 	S.Id = Serial;
 	S.Phase = State::Preview;
-	S.Decal->SetRelativeLocation(Spot);
+	S.References = 1;
+	S.Decal->SetRelativeLocation(Center);
+	S.Decal->SetDecalSize({ Size.x, Size.y, 16.0f });
 	UpdateMark(S.Id, 0, false);
 	S.Decal->SetActive(true);
 	return S.Id;
@@ -67,9 +69,18 @@ void HitIndicator::UpdateMark(unsigned Id, float Progress, bool Flying)
 		if (Flying) S.Phase = State::Flying;
 		float K = std::clamp(Progress, 0.0f, 1.0f);
 		K = S.Phase == State::Flying ? 0.5f + K * 0.5f : K * 0.5f;
-		float Size = 6 - 3 * K;
-		S.Decal->SetDecalSize({ Size, Size, 16 });
 		S.Decal->SetOpacity(0.3f + 0.7f * K);
+		return;
+	}
+}
+
+void HitIndicator::Retain(unsigned Id)
+{
+	if (!Id) return;
+	for (auto& S : Pool)
+	{
+		if (S.Id != Id) continue;
+		++S.References;
 		return;
 	}
 }
@@ -80,6 +91,7 @@ void HitIndicator::Release(unsigned Id)
 	for (auto& S : Pool)
 		if (S.Id == Id)
 		{
+			if (--S.References > 0) return;
 			S.Id = 0;
 			S.Phase = State::Inactive;
 			S.Decal->SetActive(false);
@@ -89,5 +101,10 @@ void HitIndicator::Release(unsigned Id)
 
 void HitIndicator::Reset()
 {
-	for (auto& S : Pool) Release(S.Id);
+	for (auto& S : Pool)
+	{
+		if (!S.Id) continue;
+		S.References = 1;
+		Release(S.Id);
+	}
 }

@@ -4,7 +4,7 @@
 
 namespace
 {
-	const float SEQUENCE_INTERVAL = 0.05f;	//★ 순차 발사 간격 (초)
+	const float SEQUENCE_INTERVAL = TargetFire::SequenceInterval;	//★ 순차 발사 간격 (초) : 값은 TargetFire.h 의 SequenceInterval
 }
 
 int SequenceFire::Start(ShipModel& Self, EPlayerAttackDirection Direction)
@@ -15,10 +15,29 @@ int SequenceFire::Start(ShipModel& Self, EPlayerAttackDirection Direction)
 	Order.clear();
 	for (int i = 0; i < (int)Muzzles.size(); i++)
 	{
-		if (Self.GetMuzzleAttackDirection(Muzzles[i]) == Direction && Self.Reserve(i)) Order.push_back(i);
+		if (Self.GetMuzzleAttackDirection(Muzzles[i]) == Direction && Self.Reserve(i)) Order.push_back({ i, {} });
 	}
-	//모델의 -Z 쪽인 선수부터 쏜다.
-	std::sort(Order.begin(), Order.end(), [&](int A, int B) { return Muzzles[A].Pos.z < Muzzles[B].Pos.z; });
+	bTargeted = false;
+	return Begin(Self);
+}
+
+int SequenceFire::StartTargeted(ShipModel& Self, const FPVector3& Target)
+{
+	if (IsFiring()) return 0;
+
+	TargetFire::CollectShots(Self, Target, Order);
+	Order.erase(std::remove_if(Order.begin(), Order.end(), [&](const TargetFire::PlannedShot& Shot)
+	{
+		return !Self.Reserve(Shot.Index);
+	}), Order.end());
+	bTargeted = true;
+	return Begin(Self);
+}
+
+int SequenceFire::Begin(ShipModel& Self)
+{
+	//쏘는 순서는 매번 무작위 (일렬로 훑지 않음)
+	TargetFire::ShuffleShots(Order);
 	ActiveModel = &Self;
 	Next = 0;
 	Wait = 0.0f;
@@ -38,8 +57,9 @@ int SequenceFire::Update(ShipModel& Self, float DeltaTime)
 	Wait -= DeltaTime;
 	while (IsFiring() && Wait <= 0.0f)
 	{
-		int i = Order[Next++];
-		if (!Self.TryFireMuzzle(i, nullptr, true)) continue;
+		const auto& Shot = Order[Next++];
+		const FPVector3* Target = bTargeted ? &Shot.LandingPoint : nullptr;
+		if (!Self.TryFireMuzzle(Shot.Index, Target, true)) continue;
 		Wait += SEQUENCE_INTERVAL;
 		++Count;
 	}
@@ -48,7 +68,7 @@ int SequenceFire::Update(ShipModel& Self, float DeltaTime)
 
 void SequenceFire::Cancel()
 {
-	while (ActiveModel && IsFiring()) ActiveModel->Release(Order[Next++]);
+	while (ActiveModel && IsFiring()) ActiveModel->Release(Order[Next++].Index);
 	ActiveModel = nullptr;
 	Order.clear();
 	Next = 0;

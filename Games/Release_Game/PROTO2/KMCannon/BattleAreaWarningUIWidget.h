@@ -15,11 +15,12 @@ private:
 	FPTextBlock WarningMessage;
 	FPTextBlock RemainingDistanceText;
 	FPVector2 LastSize = {};
+	float LastTop = -1.0f;
 	EBattleAreaState DisplayedState = EBattleAreaState::Safe;
 	int DisplayedDistance = -1;
 	bool bShown = false;
 
-	void UpdateLayout(const FPVector2& ScreenSize);
+	void UpdateLayout(const FPVector2& ScreenSize, float Top);
 
 public:
 	BattleAreaWarningUIWidget();
@@ -27,6 +28,6 @@ public:
 	BattleAreaWarningUIWidget(const BattleAreaWarningUIWidget&) = delete;
 	BattleAreaWarningUIWidget& operator=(const BattleAreaWarningUIWidget&) = delete;
 
-	void Update(const FPVector2& ScreenSize, EBattleAreaState AreaState, float RemainingDistance, float DangerRatio);
+	void Update(const FPVector2& ScreenSize, EBattleAreaState AreaState, float RemainingDistance, float DangerRatio, float Top);
 	void Hide();
 };

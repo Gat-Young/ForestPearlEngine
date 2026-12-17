@@ -31,7 +31,8 @@ enum class EEnemyAttackPhase
 	None,			//활성 공격 주기 없음 (Combat 이 아님)
 	AcquireOrbit,	//뽑은 궤도 반경으로 접근 · 정렬 중 (타이머 안 흐름)
 	Waiting,		//궤도에 들어온 뒤 발사 시점을 기다리는 중
-	Charging		//발포 예고 중 (쏠 포 · 착탄 자리 고정)
+	Charging,		//발포 예고 중 (쏠 포 · 착탄 자리 고정)
+	Firing			//순차 발사 중 (무작위 순서로 한 발씩. 다 쏘면 새 공격 주기)
 };
 
 //State Tree 의 잎 상태 (상위 묶음 : Inactive / Active { Patrol · Combat { Chase · OrbitAttack · KeepDistance } · Return })
@@ -149,11 +150,11 @@ private:
 	//공격 주기 (Combat 에 처음 들어갈 때 BeginAttackCycle · 포탄을 쏘면 다시 · Combat 을 나가면 EndAttackCycle)
 	EEnemyAttackPhase AttackPhase = EEnemyAttackPhase::None;
 	float RandomOrbitRadius = 0.0f;		//이번 공격 주기의 궤도 반경 (m)
-	float FireDelay = 0.0f;				//궤도에 진입한 뒤 실제로 쏘기까지 (초) : ChargeTime ~ MaxAttackDelay 에서 궤도 진입 때 한 번 뽑음
+	float FireDelay = 0.0f;				//궤도에 진입한 뒤 실제로 쏘기까지 (초) : 1초부터 최대 지연 사이에서 궤도 진입 때 한 번 뽑음
 	float OrbitElapsedTime = 0.0f;		//궤도에 진입한 뒤 흐른 시간 (초). 궤도에 못 들어간 동안은 안 흐름
-	float ChargeBeginTime = 0.0f;		//발포 예고를 시작한 OrbitElapsedTime (프레임이 늦어도 예고 시간 ChargeTime 은 다 채우고 쏨)
+	float ChargeBeginTime = 0.0f;		//발포 예고를 시작한 OrbitElapsedTime
 	float RetryRemaining = 0.0f;		//쏠 포가 없어 예고를 취소한 뒤 다시 궤도 진입을 확인하기까지 남은 시간 (초)
-	std::vector<ChargeFire::Shot> Shots;	//예고 시작에 정한 쏠 포 · 떨어질 자리
+	ChargeFire::Volley Volley;	//예고 시작에 정한 쏠 포 · 떨어질 자리
 
 	void RefreshSpatial();				//위치 · 거리만 다시 계산 (UpdateContext · UpdateAttack 이 같이 씀)
 	void ResolveTarget();				//목표가 살아 있는지 확인하고 없으면 다시 찾음

@@ -67,6 +67,7 @@
     <ClInclude Include="KMCannon\AimHud.h" />
     <ClInclude Include="KMCannon\GameResultUIWidget.h" />
     <ClInclude Include="KMCannon\TimerUIWidget.h" />
+    <ClInclude Include="KMCannon\CompassUIWidget.h" />
     <ClInclude Include="KMCannon\BattleAreaWarningUIWidget.h" />
     <ClInclude Include="KMCannon\SailSpeedUIWidget.h" />
     <ClInclude Include="KMCannon\PlayerAttackUIWidget.h" />
@@ -123,6 +124,7 @@
     <ClCompile Include="KMCannon\AimHud.cpp" />
     <ClCompile Include="KMCannon\GameResultUIWidget.cpp" />
     <ClCompile Include="KMCannon\TimerUIWidget.cpp" />
+    <ClCompile Include="KMCannon\CompassUIWidget.cpp" />
     <ClCompile Include="KMCannon\BattleAreaWarningUIWidget.cpp" />
     <ClCompile Include="KMCannon\SailSpeedUIWidget.cpp" />
     <ClCompile Include="KMCannon\PlayerAttackUIWidget.cpp" />
@@ -136,6 +138,16 @@
   <ItemGroup>
     <None Include="Assets\GameProject.json" />
     <None Include="Assets\GameAssets.json" />
+    <None Include="Assets\Texture\KM\UI\CompassShip_Frigate.json" />
+    <None Include="Assets\Texture\KM\UI\CompassShip_Panokseon.json" />
+    <None Include="Assets\Texture\KM\UI\CompassShip_Pinnace.json" />
+    <None Include="Assets\Texture\KM\UI\CompassShip_TurtleShip.json" />
+    <None Include="Assets\Texture\KM\UI\CompassShip_TurtleShipHD.json" />
+    <None Include="Assets\TextureResource\UI\CompassShip_Frigate.dds" />
+    <None Include="Assets\TextureResource\UI\CompassShip_Panokseon.dds" />
+    <None Include="Assets\TextureResource\UI\CompassShip_Pinnace.dds" />
+    <None Include="Assets\TextureResource\UI\CompassShip_TurtleShip.dds" />
+    <None Include="Assets\TextureResource\UI\CompassShip_TurtleShipHD.dds" />
     <None Include="Assets\Level\Proto2.json" />
     <None Include="Assets\Font\JeonjuBold.json" />
     <None Include="Assets\RenderTarget\Ocean_RenderTarget.json" />
@@ -157,6 +169,7 @@
     <None Include="Assets\Shader\KM\AimMarkPixelShader.json" />
     <None Include="Assets\Material\KM\AimMarkMaterial.json" />
     <None Include="Assets\Material\KM\AimRibbonMaterial.json" />
+    <None Include="Assets\Material\KM\CannonFlightRibbonMaterial.json" />
     <None Include="Assets\Shader\KM\FXGlowFrontPixelShader.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleGlow_Material.json" />
     <None Include="Assets\Material\KM\HitMark_Material.json" />

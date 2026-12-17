@@ -6,6 +6,7 @@
 #include "PlayerAttackUIWidget.h"
 #include "GameResultUIWidget.h"
 #include "TimerUIWidget.h"
+#include "CompassUIWidget.h"
 #include "SailSpeedUIWidget.h"
 #include "BattleAreaWarningUIWidget.h"
 class KMGameMode;
@@ -23,10 +24,11 @@ private:
 	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P1 ~ P7 · ESC 설정창)
 	PlayerAttackUIWidget AttackWheel;
 	TimerUIWidget BattleTimer;
+	CompassUIWidget Compass;
 	SailSpeedUIWidget SailSpeedWidget;
 	BattleAreaWarningUIWidget BattleAreaWarning;
 	GameWinUIWidget GameWin;
 	GameLoseUIWidget GameLose;
 
-	void UpdateMatchWidgets(KMGameMode* Mode, const FPVector2& ScreenSize);
+	void UpdateMatchWidgets(KMGameMode* Mode, const FPVector2& ScreenSize, float WarningTop);
 };

@@ -1,67 +1,92 @@
 ﻿#include "ChargeFire.h"
 #include "ShipModel.h"
-#include "ForestPearlEngine/FTransform.h"
 #include "HitIndicator.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include <algorithm>
 
-void ChargeFire::Cancel(std::vector<Shot>& Shots)
+void ChargeFire::Cancel(Volley& V)
 {
-	for (auto& S : Shots) if (S.Marks) S.Marks->Release(S.Id);
-	Shots.clear();
+	if (V.Marks) V.Marks->Release(V.AreaId);
+	V.Marks = nullptr;
+	V.AreaId = 0;
+	V.Shots.clear();
+	V.Next = 0;
+	V.Wait = 0.0f;
+	V.bFiring = false;
 }
 
-int ChargeFire::LockTowardTarget(ShipModel& Self, const FPVector3& Target, std::vector<Shot>& Out)
+int ChargeFire::LockTowardTarget(ShipModel& Self, const FPVector3& Target, Volley& V)
 {
-	Cancel(Out);
+	Cancel(V);
 	auto* Marks = static_cast<HitIndicator*>(FPGameplayStatics::GetActorOfClass(Self.GetWorld(), "HitIndicator"));
+	if (!Marks) return 0;
 
-	//착탄 자리 = 예고를 시작한 순간 목표의 XZ (수면 높이). 예고 동안 이 자리를 고정해서 피할 수 있게 함 (선행 조준 · 확산 없음)
-	const FPVector3 Spot(Target.x, CannonBall::GetWaterY(), Target.z);
+	TargetFire::CollectShots(Self, { Target.x, CannonBall::GetWaterY(), Target.z }, V.Shots, true);
+	if (V.Shots.empty()) return 0;
 
-	const auto& All = Self.GetMuzzles();
-	for (int i = 0; i < (int)All.size(); ++i)
+	FPVector3 Min = V.Shots.front().LandingPoint;
+	FPVector3 Max = Min;
+	for (const auto& Shot : V.Shots)
 	{
-		//재장전 · 뱃전이 향한 방향 (FireArc) · 포구별 최대 사거리 · 탄도 (CanReach) 를 ShipModel::Solve 가 모두 검사 : 못 쏘는 포는 뺌
-		FPVector3 Pos, Dir;
-		if (!Self.Solve(i, Spot, Pos, Dir)) continue;
-		Out.push_back({ i, Spot, Marks, Marks ? Marks->Preview(Spot) : 0 });
+		const auto& P = Shot.LandingPoint;
+		Min.x = (std::min)(Min.x, P.x);
+		Min.z = (std::min)(Min.z, P.z);
+		Max.x = (std::max)(Max.x, P.x);
+		Max.z = (std::max)(Max.z, P.z);
 	}
-	return (int)Out.size();
-}
 
-void ChargeFire::Charge(ShipModel& Self, const std::vector<Shot>& Shots, float k)
-{
-	for (const Shot& S : Shots)
+	//착탄점의 범위를 타원형 경고 하나로 감싸며 가장자리에도 여유를 둔다.
+	constexpr float CornerScale = 1.414214f / 0.92f;
+	const FPVector2 Size = { (Max.x - Min.x) * CornerScale + 6.0f, (Max.z - Min.z) * CornerScale + 6.0f };
+	V.AreaId = Marks->PreviewArea((Min + Max) * 0.5f, Size);
+	if (!V.AreaId)
 	{
-		FPVector3 Pos, Dir;
-		if (!Self.Solve(S.Muzzle, S.Spot, Pos, Dir)) continue;
-		Self.ChargeGlow(Pos, k);
-		if (S.Marks) S.Marks->UpdateMark(S.Id, k, false);
+		Cancel(V);
+		return 0;
 	}
+	V.Marks = Marks;
+	return static_cast<int>(V.Shots.size());
 }
 
-int ChargeFire::Validate(ShipModel& Self, std::vector<Shot>& Shots)
+void ChargeFire::Charge(const Volley& V, float Progress)
 {
-	Shots.erase(std::remove_if(Shots.begin(), Shots.end(), [&](const Shot& S)
+	if (V.Marks) V.Marks->UpdateMark(V.AreaId, Progress, false);
+}
+
+int ChargeFire::Validate(ShipModel& Self, Volley& V)
+{
+	V.Shots.erase(std::remove_if(V.Shots.begin(), V.Shots.end(), [&](const auto& Shot)
 	{
 		FPVector3 Pos, Dir;
-		if (Self.Solve(S.Muzzle, S.Spot, Pos, Dir)) return false;
-		if (S.Marks) S.Marks->Release(S.Id);
-		return true;
-	}), Shots.end());
-	return (int)Shots.size();
+		return !Self.Solve(Shot.Index, Shot.LandingPoint, Pos, Dir);
+	}), V.Shots.end());
+	return static_cast<int>(V.Shots.size());
 }
 
-int ChargeFire::Fire(ShipModel& Self, std::vector<Shot>& Shots)
+int ChargeFire::BeginFire(ShipModel& Self, Volley& V)
 {
+	//쏘는 순서는 무작위. 포탄이 날아가는 동안에도 예고 원이 남도록 다 쏠 때까지 원을 쥐고 있음
+	TargetFire::ShuffleShots(V.Shots);
+	V.Next = 0;
+	V.Wait = 0.0f;
+	V.bFiring = true;
+	return UpdateFire(Self, V, 0.0f);
+}
+
+int ChargeFire::UpdateFire(ShipModel& Self, Volley& V, float DeltaTime)
+{
+	if (!V.bFiring) return 0;
+
 	int Count = 0;
-	for (auto& S : Shots)
-		if (Self.TryFireMuzzle(S.Muzzle, &S.Spot, false, S.Id))
-		{
-			S.Id = 0;
-			++Count;
-		}
-	Cancel(Shots);
+	V.Wait -= DeltaTime;
+	//쏘는 순간 포구 위치로 다시 확인해서 쏠 수 없게 된 포는 건너뜀 (간격도 안 씀)
+	while (V.Next < V.Shots.size() && V.Wait <= 0.0f)
+	{
+		const auto& Shot = V.Shots[V.Next++];
+		if (!Self.TryFireMuzzle(Shot.Index, &Shot.LandingPoint, false, V.AreaId)) continue;
+		V.Wait += TargetFire::SequenceInterval;
+		++Count;
+	}
+	if (V.Next >= V.Shots.size()) Cancel(V);
 	return Count;
 }

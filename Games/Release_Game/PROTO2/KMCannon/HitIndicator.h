@@ -14,6 +14,7 @@ class HitIndicator : public FPActor
 		FPDecalComponent* Decal;
 		unsigned Id = 0;
 		State Phase = State::Inactive;
+		unsigned References = 0;
 	};
 	std::vector<Slot> Pool;
 	unsigned Serial = 0;
@@ -24,7 +25,8 @@ public:
 	~HitIndicator() override;
 	void Initialize() override;
 	void BeginPlay() override {}
-	unsigned Preview(const FPVector3& Spot);
+	unsigned PreviewArea(const FPVector3& Center, const FPVector2& Size);
+	void Retain(unsigned Id);
 	void UpdateMark(unsigned Id, float Progress, bool Flying);
 	void Release(unsigned Id);
 	void Reset();

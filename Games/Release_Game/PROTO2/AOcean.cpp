@@ -41,7 +41,9 @@ void AOcean::Initialize()
 	OceanComponent->SetStencilMask(OCEAN_STENCIL_MASK);
 
 	// Cells/OceanPlaneSize를 함께 설정해 공용 Grid Mesh 를 한 번만 생성 (기본값 0이면 비어있는 Mesh). Plane 크기는 Ocean Tile 하나의 한 변(m)이며 3 x 3 Tile 이 이 Mesh 를 공유함
-	OceanComponent->SetOceanGrid(500, 1000.0f);
+	constexpr float TileSize = 1000.0f;
+	constexpr float CellSize = 1.0f;
+	OceanComponent->SetOceanGrid(static_cast<uint32_t>(TileSize / CellSize), TileSize);
 
 	// Mesh 가 만들어진 뒤 Wave Mode 의 JSON 으로 만든 런타임 Material 을 넘김 (소유는 OceanComponent, 없으면 Ocean 은 그려지지 않음)
 	OceanComponent->SetOceanMaterial(AssetManager->MakeOceanMaterial(GetWaveModeMaterialName(WaveMode)));

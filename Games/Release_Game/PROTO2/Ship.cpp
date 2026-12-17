@@ -856,8 +856,9 @@ void Ship::FireNormal()
 
 void Ship::FireAtTarget()
 {
+	//모든 선박 · 모든 방향이 순차 발사 (순서는 무작위)
 	if (ShipModel* Model = GetModel(); Model && !Volley.IsFiring())
-		FinishFire(TargetFire::Fire(*Model, Aim.GetTarget()), false);
+		FinishFire(Volley.StartTargeted(*Model, Aim.GetTarget()), true);
 }
 
 void Ship::FinishFire(int Count, bool bSequence)

@@ -17,7 +17,7 @@ class HealthHud
 public:
 	~HealthHud();
 	void Initialize();
-	void Tick(FPWorld* World);
+	float Tick(FPWorld* World, const std::vector<EnemyShip*>& Enemies, float EnemyTop);
 	void SetHidden(bool bHide);	//UI 전체 끄기 : Canvas 등록 해제 (안 그림)
 
 private:
@@ -31,6 +31,6 @@ private:
 	PlayerHealthBarWidget* PlayerBar = nullptr;
 	std::vector<EnemyBar> EnemyBars;	//레벨의 적마다 하나 (적이 생기거나 사라지면 다시 만듦)
 
-	void SyncEnemyBars(FPWorld* World);
+	void SyncEnemyBars(const std::vector<EnemyShip*>& Enemies);
 	void ClearEnemyBars();
 };

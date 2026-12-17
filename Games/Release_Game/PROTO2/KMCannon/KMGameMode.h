@@ -27,10 +27,10 @@ class KMGameMode : public GameMode
 	KMGameState State;
 	FBattleAreaConfig BattleArea;
 	Ship* Player = nullptr;
-	std::vector<EnemyShip*> Enemies;		//레벨의 모든 적 배 (EnemyShip 자식 전부). Actor 수가 바뀌면 다시 모음
+	std::vector<EnemyShip*> Enemies;		//레벨의 모든 적 배 (EnemyShip 자식 전부). Actor 목록 구성이 바뀌면 다시 모음
 	struct EnemySpawn { std::string ClassName, Name; FPVector3 Location, Rotation; };
 	std::vector<EnemySpawn> EnemySpawns;	//레벨에 처음 놓였던 적 (Start 때 기억) : 침몰해서 삭제된 적을 처음부터 할 때 다시 만들기 위해
-	size_t KnownActorCount = 0;			//Enemies 를 모을 때의 World Actor 수 (달라졌으면 적이 생기거나 사라진 것)
+	unsigned KnownActorListVersion = 0;	//Enemies 를 모을 때의 World Actor 목록 버전 (달라졌으면 Actor 가 생기거나 사라진 것 : 개수가 같아도 알아챔)
 	bool bStarted = false;
 	bool bTimerFrozen = false;		//디버그 : 전투 타이머 멈춤 (F3)
 	bool bMenuOpen = false;

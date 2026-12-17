@@ -240,6 +240,9 @@
     <ClInclude Include="KMCannon\TimerUIWidget.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\CompassUIWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\BattleAreaWarningUIWidget.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -404,6 +407,9 @@
     <ClCompile Include="KMCannon\TimerUIWidget.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\CompassUIWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\BattleAreaWarningUIWidget.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -501,6 +507,36 @@
     <None Include="Assets\GameAssets.json">
       <Filter>Assets</Filter>
     </None>
+    <None Include="Assets\Texture\KM\UI\CompassShip_Frigate.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\KM\UI\CompassShip_Panokseon.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\KM\UI\CompassShip_Pinnace.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\KM\UI\CompassShip_TurtleShip.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\Texture\KM\UI\CompassShip_TurtleShipHD.json">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\UI\CompassShip_Frigate.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\UI\CompassShip_Panokseon.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\UI\CompassShip_Pinnace.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\UI\CompassShip_TurtleShip.dds">
+      <Filter>Assets</Filter>
+    </None>
+    <None Include="Assets\TextureResource\UI\CompassShip_TurtleShipHD.dds">
+      <Filter>Assets</Filter>
+    </None>
     <None Include="Assets\Level\Proto2.json">
       <Filter>Assets\Level</Filter>
     </None>
@@ -523,6 +559,9 @@
       <Filter>Assets\Material\KM</Filter>
     </None>
     <None Include="Assets\Material\KM\AimRibbonMaterial.json">
+      <Filter>Assets\Material\KM</Filter>
+    </None>
+    <None Include="Assets\Material\KM\CannonFlightRibbonMaterial.json">
       <Filter>Assets\Material\KM</Filter>
     </None>
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json">

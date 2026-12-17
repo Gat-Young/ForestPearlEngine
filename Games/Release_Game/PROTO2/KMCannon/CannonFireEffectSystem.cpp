@@ -58,8 +58,8 @@ namespace
 			/*Water*/  { { { 8, 0.5f, 0.9f, 1.0f, 1.4f, WATER_A, WATER_B, 9.8f, 0.1f, 0.6f },	10.0f, 0.6f },	//물기둥 : 위로 빠르게 솟고 떨어짐
 			{ {  3, 0.6f, 1.0f, 1.8f, 2.6f, MIST_A, MIST_B, 0.0f, 0.6f, 0.25f },		1.5f, 0.8f } },	//옅은 연기
 			/*Air*/    { {}, {} },
-			/*Ship*/   { { {  4, 0.4f, 0.7f, 0.5f, 0.9f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f },		//불
-						 { { 10, 0.7f, 1.2f, 3.0f, 4.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f } },	//검은 연기 (오래 남음)
+			/*Ship*/   { { {  4, 1.0f, 1.2f, 1.0f, 1.8f, FIRE_A, FIRE_B, 0.0f, 0.2f, 0.9f },		2.0f, 1.2f },		//불 (크기 0.4 ~ 0.7 → 1.0 ~ 1.2, 수명 0.5 ~ 0.9 → 2 배)
+						 { { 10, 0.7f, 1.2f, 6.0f, 9.0f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.6f },		1.2f, 0.8f } },	//검은 연기 (오래 남음, 수명 3.0 ~ 4.5 → 2 배)
 			},
 	};
 
@@ -110,8 +110,9 @@ void CannonFireEffectSystem::Fire(const FPVector3& Pos, const FPVector3& Dir)
 
 	for (int i = 0; i < MUZZLE_SMOKE.Count; i++)
 	{
-		Puff* p = EmitSmoke(Pos + Dir * Rand(0.0f, 0.5f), MUZZLE_SMOKE);
-		p->Vel = Dir * Rand(1.5f, 5.0f) + FPVector3(Rand(-0.4f, 0.4f), Rand(0.2f, 0.8f), Rand(-0.4f, 0.4f));
+		FPVector3 Spread(Rand(-0.6f, 0.6f), Rand(-0.3f, 0.3f), Rand(-0.6f, 0.6f));	//처음부터 옆으로 흩어 놓아 한 덩어리로 안 보이게
+		Puff* p = EmitSmoke(Pos + Dir * Rand(0.0f, 1.5f) + Spread, MUZZLE_SMOKE);
+		p->Vel = Dir * Rand(1.5f, 5.0f) + FPVector3(Rand(-1.0f, 1.0f), Rand(0.2f, 0.8f), Rand(-1.0f, 1.0f));	//옆 속도 ±1.0 : 처음 1초에 더 빨리 벌어짐
 	}
 }
 

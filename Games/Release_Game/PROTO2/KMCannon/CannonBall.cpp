@@ -43,6 +43,10 @@ namespace
 		//{ 16.0f, 0.18f, { 0.20f, 0.05f, 0.02f, 1.0f }, 1.0f },	//Shell : 작렬탄 (크고 붉음)
 	};
 	static_assert(sizeof(AMMO) / sizeof(AMMO[0]) == (int)AmmoType::COUNT, "AMMO 표 줄 수 = AmmoType 개수");
+
+	//보이는 크기 배율 (맞는 판정 · 물 닿는 반지름 · 이펙트 크기는 AMMO 의 Radius 그대로)
+	const float PLAYER_BALL_SCALE = 2.0f;	//내 포탄
+	const float ENEMY_BALL_SCALE = 2.0f;	//적 포탄
 }
 
 void CannonBall::Initialize()
@@ -138,7 +142,8 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		b.TrailDist = 0;
 		b.bLive = true;
 
-		b.Mesh->SetRelativeScale3D({ A.Radius, A.Radius, A.Radius });
+		float R = A.Radius * (Team == ETeam::Player ? PLAYER_BALL_SCALE : ENEMY_BALL_SCALE);	//보이는 크기만 (판정은 A.Radius)
+		b.Mesh->SetRelativeScale3D({ R, R, R });
 		if (b.Material != nullptr)
 		{
 			b.Material->SetParameter(FPShaderType::PS, "MaterialConstBuffer", "Material.BaseColor", A.Color);

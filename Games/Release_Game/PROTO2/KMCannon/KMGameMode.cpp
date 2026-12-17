@@ -345,7 +345,8 @@ bool KMGameMode::CanFire() const { return PHASE[(int)State.Phase].bCanFire; }
 
 void KMGameMode::OnShot(int Count)
 {
-	if (Player != nullptr) Player->PlayerState.Shots += Count;
+	if (Player == nullptr || State.Phase != EPhase::Battle) return;	//전투 때만 (결과 화면에서 쏴도 기록 그대로)
+	Player->PlayerState.Shots += Count;
 }
 
 void KMGameMode::OnHit(ETeam Shooter, bool bCritical)

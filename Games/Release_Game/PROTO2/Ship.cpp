@@ -303,10 +303,10 @@ void Ship::UpdateShipSwitch()
 	if (Dir == 0 || bPrev || Model == nullptr)
 		return;
 
-	// 로비 · 항해 · 전투에서만 (카메라 이동 페이즈는 Camera.json 이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
+	// 카메라 이동 페이즈만 빼고 다 (카메라 이동 페이즈는 Camera.json 이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 	EPhase Phase = Mode != nullptr ? Mode->GetState().Phase : EPhase::Lobby;
-	if (IsTransition(Phase) || Phase == EPhase::Result)
+	if (IsTransition(Phase))
 		return;
 
 	Model->NextShipType(Dir);	// 메쉬 · 포구 · Camera.json 함께 바뀜

@@ -4,7 +4,6 @@
 #include "ADirectionalLight.h"
 #include "ASkyLight.h"
 #include "ASkyBox.h"
-#include "AWater.h"
 #include "AOcean.h"
 #include "Axis.h"
 #include "Grid.h"
@@ -58,7 +57,6 @@ void LoadClassRegist()
 	ClassRegistry->Register<ADirectionalLight>("ADirectionalLight");
 	ClassRegistry->Register<ASkyLight>("ASkyLight");
 	ClassRegistry->Register<ASkyBox>("ASkyBox");
-	ClassRegistry->Register<AWater>("AWater");
 	ClassRegistry->Register<AOcean>("AOcean");
 
 	//KM_Cannon

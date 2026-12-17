@@ -634,6 +634,7 @@ void Renderer::CreateOceanRenderList()
 
 		//Ocean 전용 Wave/WaterBump/Grid 파라미터
 		OceanRenderData.OceanBuffer = *(RenderItemData.OceanBuffer);
+		OceanRenderData.StencilMask = *(RenderItemData.StencilMask);
 
 		//Light / SkyLight 는 Frame 공용 데이터를 OceanRenderPass 가 바인딩
 
@@ -685,6 +686,14 @@ void Renderer::CreateDecalRenderList()
 		DecalRenderData.Opacity = *(RenderItemData.Opacity);
 		DecalRenderData.MinFacing = *(RenderItemData.MinFacing);
 		DecalRenderData.MaxFacing = *(RenderItemData.MaxFacing);
+
+		//Stencil Test 조건 : ReadMask 범위 밖 Bit 는 비교에 의미가 없으므로 Ref 를 ReadMask 로 정규화해 Batch 비교 · DepthStencilState 캐시를 단순하게 함
+		DecalRenderData.bStencilTest = (RenderItemData.bStencilTest != nullptr) && *(RenderItemData.bStencilTest);
+		if (DecalRenderData.bStencilTest)
+		{
+			DecalRenderData.StencilReadMask = *(RenderItemData.StencilReadMask);
+			DecalRenderData.StencilRef = *(RenderItemData.StencilRef) & DecalRenderData.StencilReadMask;
+		}
 
 		DecalRenderData.VertexShaderPath = *(DecalMaterial->GetVertexShader());
 		DecalRenderData.PixelShaderPath = *(DecalMaterial->GetPixelShader());
@@ -2801,12 +2810,16 @@ void Renderer::ResolveDecalSceneDepth()
 	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(ResolveRTName);
 	FPDepthStencilData& BackBufferDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
 
+	//Resolve 는 Geometry Shader 를 쓰지 않으므로 Cascade Shadow Pass 가 남긴 GS 를 해제
+	Device.ResetGeometryShader();
+
 	for (int i = 0; i < 14; ++i)
 	{
 		Device.VSSetConstantBuffers(i, 1);
 		Device.PSSetConstantBuffers(i, 1);
 	}
 
+	//Scene Depth 를 SRV 로 읽기 전에 같은 Resource 의 DSV 바인딩을 해제 (RTV 는 Resolve 결과 RT 하나만)
 	Device.OMSetRenderTargets(1, RTData.RenderTargetView, nullptr);
 
 	SetRasterizerState(AssetManager, true, false);
@@ -2977,8 +2990,17 @@ void Renderer::DrawDecalBatch(const std::vector<const RenderingData::DecalRender
 	Device.RSSetState(RasterizerStateData.RasterizerStateData);
 
 	//DepthStencilState : Depth Test/Write 모두 끔 (Decal은 실제 Geometry를 변경하지 않음)
-	FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOff);
-	Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData);
+	//Stencil Test 를 쓰는 Batch 는 ReadMask 별 State(EQUAL, WriteMask 0)와 StencilRef 를, 아니면 Stencil 을 끈 기존 State 를 바인딩함 (이전 Batch 의 Stencil 조건이 남지 않도록 매번 설정)
+	if (FirstItem.bStencilTest)
+	{
+		FPDepthStencilStateData& StencilStateData = AssetManager->GetDecalStencilState(FirstItem.StencilReadMask);
+		Device.OMSetDepthStencilState(StencilStateData.DepthStencilData, FirstItem.StencilRef);
+	}
+	else
+	{
+		FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOff);
+		Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData, 0);
+	}
 
 	//BlendState : Decal 전용 Straight Alpha 고정 (Material이 지정한 BlendState를 사용하지 않음)
 	FPBlendStateData& BlendStateData = AssetManager->GetBlendStateData(FPDefaultAssetName::BlendState_DecalAlpha);
@@ -3024,11 +3046,15 @@ void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 
 	Device.SetCurrentRenderPass(FPRenderPassName::DecalRenderPass);
 
+	//Decal 은 Geometry Shader 를 쓰지 않으므로 Cascade Shadow Pass 가 남긴 GS 를 해제
+	Device.ResetGeometryShader();
+
 	//Decal 도 Frame 공용 Light / SkyLight 를 사용
 	BindGlobalLightingResources();
 
-	//1. 기존 Scene Color RTV를 유지한 채 DSV만 해제 (Scene Depth를 SRV로 읽어야 하므로 DSV로 동시에 바인딩할 수 없음)
-	Device.OMSetRenderTargets(1, SceneColor.RenderTargetView, nullptr);
+	//1. 기존 Scene Color RTV 와 Scene DepthStencil 의 읽기 전용 DSV(Depth · Stencil 모두 ReadOnly)를 바인딩 : Hardware Stencil Test 가 원본 DepthStencil 의 Stencil 을 직접 읽음
+	//   Decal 은 Scene Depth · Stencil 을 수정하지 않으며, Scene Depth 를 SRV 로 읽는 경우(MSAA 1 · Reflection View)에도 읽기 전용 DSV 라 같은 Resource 의 SRV 와 동시에 바인딩할 수 있음
+	Device.OMSetRenderTargets(1, SceneColor.RenderTargetView, SceneDepth.ReadOnlyDepthStencilView);
 	Device.SetViewPort(ViewportX, ViewportY, ViewportWidth, ViewportHeight, 0.0f, 1.0f);
 	Device.IASetPrimitiveTopology(Topology::TRIANGLELIST);
 
@@ -3038,7 +3064,10 @@ void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 	//리스트 순서(Alpha Blending 순서)를 유지한 채, 연속된 같은 Material(Shader · Texture · Sampler)의 Decal 을 한 Batch 로 묶어 GPU Instancing 으로 그림
 	auto IsSameDecalBatch = [](const RenderingData::DecalRenderItem& A, const RenderingData::DecalRenderItem& B)
 	{
-		return A.VertexShaderPath == B.VertexShaderPath && A.PixelShaderPath == B.PixelShaderPath && A.Resources == B.Resources && A.Samplers == B.Samplers;
+		if (A.VertexShaderPath != B.VertexShaderPath || A.PixelShaderPath != B.PixelShaderPath || A.Resources != B.Resources || A.Samplers != B.Samplers) return false;
+		//Stencil 조건(RenderState)도 같아야 한 번의 DrawIndexedInstanced 로 묶임 (Stencil Test 가 꺼져 있으면 ReadMask · Ref 는 비교하지 않음)
+		if (A.bStencilTest != B.bStencilTest) return false;
+		return !A.bStencilTest || (A.StencilReadMask == B.StencilReadMask && A.StencilRef == B.StencilRef);
 	};
 
 	std::vector<const RenderingData::DecalRenderItem*> Run;
@@ -3068,6 +3097,13 @@ void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 
 	//기존 Scene Color RTV와 DSV를 복원 (다음 RenderPass, 특히 Translucent가 Depth Test를 사용함)
 	Device.OMSetRenderTargets(1, SceneColor.RenderTargetView, SceneDepth.DepthStencilView);
+
+	//Decal 이 바꿔 둔 RenderState 가 다음 Pass(Translucent)에 남지 않도록 기본 상태로 되돌림 (RasterizerState · BlendState · DepthStencilState · StencilRef · Viewport · Topology)
+	SetRasterizerState(AssetManager, true, true);
+	Device.OMSetBlendState(AssetManager->GetBlendStateData(FPDefaultAssetName::BlendState_Default).BlendStateData);
+	Device.OMSetDepthStencilState(AssetManager->GetDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOn).DepthStencilData, 0);
+	Device.SetViewPort(ViewportX, ViewportY, ViewportWidth, ViewportHeight, 0.0f, 1.0f);
+	Device.IASetPrimitiveTopology(Topology::TRIANGLELIST);
 }
 
 FPMatrix Renderer::ComputePlanarReflectionViewProj(const std::vector<FPReflectionResourceInfo>& Resources, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, float& OutReflectionWeight, float& OutFresnelBias)
@@ -3272,9 +3308,16 @@ void Renderer::MeshRenderPass()
 			MaskedRenderPass(CamItem, AssetManager, ShadowItem, (unsigned int)ShadowIndex);
 		}
 
-		//Decal : View당 1회만, Masked 이후 Translucent 이전에 Scene Color에 합성
+		//Ocean : Opaque · Masked 가 끝난 뒤, Decal 이전에 그림 (Gerstner Wave 로 변형된 표면의 Depth 와 Water Stencil 을 Scene DepthStencil 에 남겨야 Decal 이 실제 수면에 투영됨)
+		//Camera 당 1회, Shadow 는 첫 번째 항목 (별도 Depth PrePass 없음). Planar Reflection Capture 안에서는 Ocean 을 그리지 않음
+		{
+			RenderingData::CascadeShadowConstBuffer OceanShadowItem = ShadowList.empty() ? RenderingData::CascadeShadowConstBuffer() : ShadowList[0];
+			OceanRenderPass(CamItem, AssetManager, OceanShadowItem, 0);
+		}
+
+		//Decal : View당 1회만, 수면 이후 Translucent 이전에 Scene Color에 합성
 		//Decal은 View당 1회만 그려지므로, CSM Shadow는 첫 번째 Shadow 항목(Ocean과 동일한 방식)을 사용함
-		//MSAA 프로젝트는 BackBuffer Depth가 Texture2DMS라 Decal이 그대로 읽으면 안 되므로, 먼저 1-Sample로 Resolve해 둠
+		//MSAA 프로젝트는 BackBuffer Depth가 Texture2DMS라 Decal이 그대로 읽으면 안 되므로, 먼저 1-Sample로 Resolve해 둠 (Stencil 은 Resolve 하지 않고 DecalRenderPass 의 Hardware Stencil Test 가 원본 DepthStencil 을 직접 사용)
 		bool bDecalUseResolvedSceneDepth = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting())->GetMSAA() > 1;
 		if (bDecalUseResolvedSceneDepth)
 		{
@@ -3283,7 +3326,7 @@ void Renderer::MeshRenderPass()
 		DecalRenderPass(CamItem, AssetManager, RTData, BackBufferDepthStencilData, ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight, false, ShadowList[0], 0, nullptr, bDecalUseResolvedSceneDepth);
 
 		//ResolveDecalSceneDepth가 RT/Viewport/Topology를 Scene Color가 아닌 곳으로 바꿔 두는데, Decal이 하나도 없으면
-		//DecalRenderPass가 맨 앞의 "return"으로 끝나 버려 복원하지 못한다. 그 상태로 Translucent/Ocean/Effect를 그리면
+		//DecalRenderPass가 맨 앞의 "return"으로 끝나 버려 복원하지 못한다. 그 상태로 Translucent/Effect를 그리면
 		//화면에 보이지 않는 엉뚱한 RT에 그리게 되므로, Decal 유무와 무관하게 항상 Scene Color로 명시적으로 복원한다.
 		Device.OMSetRenderTargets(1, RTData.RenderTargetView, BackBufferDepthStencilData.DepthStencilView);
 		Device.SetViewPort(ViewPortTopLeftX, ViewPortTopLeftY, ViewPortWidth, ViewPortHeight, 0.0f, 1.0f);
@@ -3296,12 +3339,6 @@ void Renderer::MeshRenderPass()
 
 			PlanarReflectionmTranslucentRenderPass(CamItem, AssetManager, ShadowItem, (unsigned int)ShadowIndex);
 			TranslucentRenderPass(CamItem, AssetManager, ShadowItem, (unsigned int)ShadowIndex);
-		}
-
-		//Ocean은 기존 Mesh들이 모두 그려진 뒤 1회만 수행 (PlanarReflectionRenderPass에서는 호출하지 않음)
-		{
-			RenderingData::CascadeShadowConstBuffer OceanShadowItem = ShadowList.empty() ? RenderingData::CascadeShadowConstBuffer() : ShadowList[0];
-			OceanRenderPass(CamItem, AssetManager, OceanShadowItem, 0);
 		}
 
 		//Effect(빌보드) : 카메라당 1회만 수행 (Cascade/Shadow 당 중복 그리지 않음)
@@ -3464,8 +3501,18 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	//SetRasterizerState(AssetManager, false, !(RenderItem.TwoSided));
 
 	//Material이 정의한 DepthStencilState/BlendState 적용 (ZEnable이 꺼져있으면 디버그용으로 Depth Test 끔)
-	FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData(ZEnable ? FPDefaultAssetName::DepthStencilState_DepthOn : FPDefaultAssetName::DepthStencilState_DepthOff);
-	Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData);
+	//Ocean Component 에 StencilMask 가 지정돼 있으면 Depth 를 기록하면서 그 Bit 만 Stencil 에 기록 (Depth Test 를 통과한 Pixel 만. Front · Back Face 모두 같은 규칙. 다른 Bit 는 보존)
+	//StencilMask 가 0 이면 Stencil 을 기록하지 않는 기존 State 를 사용
+	if (ZEnable && RenderItem.StencilMask != 0)
+	{
+		FPDepthStencilStateData& StencilWriteStateData = AssetManager->GetDepthOnStencilWriteState(RenderItem.StencilMask);
+		Device.OMSetDepthStencilState(StencilWriteStateData.DepthStencilData, RenderItem.StencilMask);
+	}
+	else
+	{
+		FPDepthStencilStateData& DepthStencilStateData = AssetManager->GetDepthStencilStateData(ZEnable ? FPDefaultAssetName::DepthStencilState_DepthOn : FPDefaultAssetName::DepthStencilState_DepthOff);
+		Device.OMSetDepthStencilState(DepthStencilStateData.DepthStencilData, 0);
+	}
 
 	FPBlendStateData& BlendStateData = AssetManager->GetBlendStateData(RenderItem.BlendState);
 	Device.OMSetBlendState(BlendStateData.BlendStateData);
@@ -3642,6 +3689,9 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
 	Device.SetCurrentRenderPass(FPRenderPassName::OceanRenderPass);
+
+	//Ocean 은 Geometry Shader 를 쓰지 않으므로 Cascade Shadow Pass 가 남긴 GS 를 해제
+	Device.ResetGeometryShader();
 
 	//Ocean 도 Frame 공용 Light / SkyLight 를 사용
 	if (!OceanRenderList.empty()) BindGlobalLightingResources();

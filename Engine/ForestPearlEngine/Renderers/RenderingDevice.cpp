@@ -757,6 +757,32 @@ HRESULT RenderingDevice::CreateDepthStencilView(FPDepthStencilFormat& DepthStenc
 	return hr;
 }
 
+HRESULT RenderingDevice::CreateReadOnlyDepthStencilView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, void* InDSTex, void** OutDSView)
+{
+	HRESULT hr = S_OK;
+
+	D3D11_DEPTH_STENCIL_VIEW_DESC DSVDesc = {};
+	DSVDesc.Format = FPDepthStencilFormatToDXGI_FORMAT(DepthStencilFormat);
+	DSVDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL;
+	DSVDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	DSVDesc.Texture2D.MipSlice = 0;
+
+	if (MSAA > 1)
+	{
+		DSVDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2DMS;
+		DSVDesc.Texture2DMS.UnusedField_NothingToDefine = 0;
+	}
+
+	ID3D11DepthStencilView* DSV = nullptr;
+	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
+
+	hr = Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV);
+	if (FAILED(hr)) { std::cout << "ReadOnly DSV Create Fail!" << "\n"; return hr; }
+
+	*OutDSView = DSV;
+	return hr;
+}
+
 HRESULT RenderingDevice::CreateDepthStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView)
 {
 	HRESULT hr = S_OK;

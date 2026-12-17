@@ -1,8 +1,8 @@
 {
   "Name": "Ocean_RenderTarget",
   "Type": "Texture2D",
-  "SizeX": 1024,
-  "SizeY": 1024,
+  "SizeX": 1280,
+  "SizeY": 720,
   "RenderTargetFormat": "RGBA8",
   "ClearColor": [ 1.0, 0.0, 1.0, 1.0 ],
   "MSAA": 1,

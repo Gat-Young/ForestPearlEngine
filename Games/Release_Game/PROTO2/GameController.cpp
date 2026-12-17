@@ -17,8 +17,7 @@
 //Directional Light 변경
 #include "ADirectionalLight.h"
 
-//BumpWater(AWater) <-> Ocean(AOcean) 토글, Ocean 평평화 토글
-#include "AWater.h"
+//Ocean 파도 모드 변경, Ocean 평평화 토글
 #include "AOcean.h"
 
 //KM
@@ -57,7 +56,7 @@ void GameController::Initialize()
 	GetInputComponent().AddMappingKey("IA_SetDepthStencilBuffer", VK_F5, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetNormalLine", VK_F6, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10/F11은 Ocean/BumpWater 토글·평평화용으로 써서 F12 로 옮김
+	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10은 Ocean 평평화용으로 써서 F12 로 옮김
 #endif
 
 	GetInputComponent().AddMappingKey("IA_ToggleBloom", 'B', ModifyInfoTriger);
@@ -65,10 +64,6 @@ void GameController::Initialize()
 
 	GetInputComponent().AddMappingKey("IA_CycleWaveMode", 'U', ModifyInfoTriger);
 	GetInputComponent().BindMethod("IA_CycleWaveMode", this, EKeyState::Down, &GameController::CycleWaveMode);
-
-	// F11 : 현재 BumpWater(AWater) <-> Ocean(AOcean) 토글 (전시 중에도 쓰는 기능이라 Debug 전용이 아님)
-	GetInputComponent().AddMappingKey("IA_ToggleWaterOcean", VK_F11, ModifyInfoTriger);
-	GetInputComponent().BindMethod("IA_ToggleWaterOcean", this, EKeyState::Down, &GameController::ToggleWaterOcean);
 
 	// F10 : Ocean을 평평하게(Bump/Wave Off) 토글
 	GetInputComponent().AddMappingKey("IA_ToggleOceanFlat", VK_F10, ModifyInfoTriger);
@@ -105,23 +100,6 @@ void GameController::BeginPlay()
 	__super::BeginPlay();
 	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
 	ControllPawnSize = static_cast<int>(ControllPawn.size());
-
-	// 시작 상태 : Ocean(AOcean)을 보여주고, BumpWater(AWater)는 숨김 (F11로 토글)
-	std::vector<FPActor*> WaterActors;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AWater", WaterActors);
-	for (FPActor* Actor : WaterActors)
-	{
-		static_cast<AWater*>(Actor)->SetWaterVisible(!bShowOcean);
-	}
-	WaterActors.clear();
-
-	std::vector<FPActor*> OceanActors;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", OceanActors);
-	for (FPActor* Actor : OceanActors)
-	{
-		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
-	}
-	OceanActors.clear();
 }
 
 void GameController::Tick()
@@ -286,41 +264,15 @@ void GameController::SetNormalLine(FInputValue Value)
 	ActorList.clear();
 }
 
-void GameController::ToggleWaterOcean(FInputValue Value)
-{
-	bShowOcean = !bShowOcean;
-
-	std::vector<FPActor*> WaterActors;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AWater", WaterActors);
-	for (FPActor* Actor : WaterActors)
-	{
-		static_cast<AWater*>(Actor)->SetWaterVisible(!bShowOcean);
-	}
-	WaterActors.clear();
-
-	std::vector<FPActor*> OceanActors;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", OceanActors);
-	for (FPActor* Actor : OceanActors)
-	{
-		static_cast<AOcean*>(Actor)->SetOceanVisible(bShowOcean);
-	}
-	OceanActors.clear();
-}
-
 void GameController::CycleWaveMode(FInputValue Value)
 {
 	if ((GetAsyncKeyState(VK_RSHIFT) & 0x8000) == 0) return;
 
-	if (!bShowOcean)
-		ToggleWaterOcean(Value);
-	else
+	switch (WaveMode)
 	{
-		switch (WaveMode)
-		{
-		case EOceanWaveMode::Rough: WaveMode = EOceanWaveMode::Medium; break;
-		case EOceanWaveMode::Medium: WaveMode = EOceanWaveMode::Calm; break;
-		case EOceanWaveMode::Calm: WaveMode = EOceanWaveMode::Rough; break;
-		}
+	case EOceanWaveMode::Rough: WaveMode = EOceanWaveMode::Medium; break;
+	case EOceanWaveMode::Medium: WaveMode = EOceanWaveMode::Calm; break;
+	case EOceanWaveMode::Calm: WaveMode = EOceanWaveMode::Rough; break;
 	}
 	bOceanFlat = false;
 	std::vector<FPActor*> Oceans;

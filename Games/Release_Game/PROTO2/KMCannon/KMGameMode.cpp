@@ -4,6 +4,7 @@
 #include "HitIndicator.h"
 #include "KMSound.h"
 #include "CannonFireEffectSystem.h"
+#include "ShipWakeFX.h"
 #include "ForestPearlEngine/FPEffectSystemManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPCameraComponent.h"
@@ -305,6 +306,9 @@ void KMGameMode::Restart()
 	FPEffectSystemManager* Effects = static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager());
 	Effects->GetOrCreate<HitIndicator>()->Reset();				//착탄 예고 원
 	Effects->GetOrCreate<CannonFireEffectSystem>()->Reset();	//이미 뿜은 연기 · 섬광 · 포구 빛 (불은 위에서 지웠지만 연기는 남아 있음)
+
+	//고물 거품(Decal Pool) : EffectSystem Reset 과 별개로 ShipWakeFX 가 들고 있으므로 이전 전투 자리에 남지 않게 함께 지움
+	if (FPActor* WakeActor = FPGameplayStatics::GetActorOfClass(GetWorld(), "ShipWakeFX")) static_cast<ShipWakeFX*>(WakeActor)->ResetSternFoams();
 
 	SetPhase(EPhase::Lobby);		//기록 · 결과 초기화, 적 숨김 (적 불 · 흔들림도 정리), 로비 카메라로 이동
 	std::cout << "[GameMode] 처음부터 : 배 모델 " << Models.size() << " 척 불 정리" << std::endl;

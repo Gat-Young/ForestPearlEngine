@@ -356,6 +356,7 @@ struct FPDepthStencilData
 {
 	void* Texture = nullptr;
 	void* DepthStencilView = nullptr;
+	void* ReadOnlyDepthStencilView = nullptr;		//Depth · Stencil 을 읽기 전용으로 바인딩하는 DSV (DecalRenderPass 의 Hardware Stencil Test 용. 같은 Resource 를 SRV 로 읽는 Pass 와 동시에 바인딩 가능)
 	void* ShaderResourceView = nullptr;
 	void* StencilShaderResourceView = nullptr;
 };
@@ -977,6 +978,9 @@ struct OceanRenderProxy
 
 	//Ocean 전용 Wave/WaterBump/Grid 파라미터
 	OceanConstructBuffer* OceanBuffer = nullptr;
+
+	//Ocean 이 Depth Test 를 통과한 Pixel 에 Stencil 로 기록할 Bit (0 이면 Stencil 을 기록하지 않음. Engine 은 Stencil Bit 를 예약하지 않고 Component 를 쓰는 Game 이 정함)
+	uint8_t* StencilMask = nullptr;
 };
 
 class FPMaterialInterface;
@@ -1003,6 +1007,11 @@ struct FPDecalRenderProxy
 	//Projection Angle Fade 범위 (Facing이 MinFacing 이하면 0, MaxFacing 이상이면 1, 그 사이는 smoothstep)
 	float* MinFacing = nullptr;
 	float* MaxFacing = nullptr;
+
+	//Hardware Stencil Test 조건 (RenderState. GPU InstanceData 에는 넣지 않음)
+	bool* bStencilTest = nullptr;
+	uint8_t* StencilReadMask = nullptr;
+	uint8_t* StencilRef = nullptr;
 
 	//Component가 다른 Material로 변경하더라도 최신 값을 참조할 수 있도록 이중 포인터로 구성
 	FPMaterialInterface** Material = nullptr;
@@ -1655,6 +1664,9 @@ namespace RenderingData
 
 		//Ocean 전용 Wave/WaterBump/Grid 파라미터
 		OceanConstructBuffer OceanBuffer;
+
+		//Depth Test 를 통과한 Pixel 에 Stencil 로 기록할 Bit (0 이면 기록하지 않음)
+		uint8_t StencilMask = 0;
 	};
 
 	//Decal Component : CreateDecalRenderList가 매 프레임 수집하는 Draw 단위 데이터
@@ -1674,6 +1686,11 @@ namespace RenderingData
 		//Projection Angle Fade 범위 (MinFacing >= MaxFacing이면 비활성화로 간주해 항상 Fade 없음)
 		float MinFacing;
 		float MaxFacing;
+
+		//Hardware Stencil Test 조건 : DecalRenderPass 가 DepthStencilState · StencilRef 로 설정함 (Stencil Test 가 꺼져 있으면 ReadMask · Ref 는 Batch 비교에 영향 없음)
+		bool bStencilTest = false;
+		uint8_t StencilReadMask = 0xFF;
+		uint8_t StencilRef = 0;
 
 		std::string VertexShaderPath;
 		std::string PixelShaderPath;
@@ -1861,6 +1878,7 @@ namespace RenderingData
 	};
 
 }
+
 //Renderer에서 임시 문자열로 사용하던 기본(Built-In) 애셋 이름들을 모아둔 Namespace
 namespace FPDefaultAssetName
 {

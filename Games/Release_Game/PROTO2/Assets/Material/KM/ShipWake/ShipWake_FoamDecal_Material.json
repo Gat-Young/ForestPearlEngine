@@ -1,0 +1,50 @@
+{
+    "Material": {
+        "Name": "ShipWake_FoamDecal_Material",
+        "VertexShader": "DefaultDecalVertexShader",
+        "PixelShader": "ShipWakeFoamDecalPixelShader",
+        "TwoSided": false,
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": false,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.9,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 1.0,
+                    "Material.Emissive": [
+                        0.35,
+                        0.38,
+                        0.4
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.2
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "BaseColorTexture",
+                "Asset": "SeaFoamParticle_png",
+                "TextureType": "Texture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "DecalSampler",
+                "SamplerType": "Filter_Tri_Linear_Sampler_CLAMP"
+            }
+        ]
+    }
+}

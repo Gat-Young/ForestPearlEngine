@@ -681,6 +681,7 @@ void FPAssetManager::ReleaseDepthStencilData()
 		ReleaseVoidCOM(Pair.second.ShaderResourceView);
 		ReleaseVoidCOM(Pair.second.StencilShaderResourceView);
 		ReleaseVoidCOM(Pair.second.DepthStencilView);
+		ReleaseVoidCOM(Pair.second.ReadOnlyDepthStencilView);
 		ReleaseVoidCOM(Pair.second.Texture);
 	}
 
@@ -2791,12 +2792,14 @@ void FPAssetManager::MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 		if (OldDepthStencilResource.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.ShaderResourceView)->Release();
 		if (OldDepthStencilResource.StencilShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.StencilShaderResourceView)->Release();
 		if (OldDepthStencilResource.DepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.DepthStencilView)->Release();
+		if (OldDepthStencilResource.ReadOnlyDepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.ReadOnlyDepthStencilView)->Release();
 		if (OldDepthStencilResource.Texture) static_cast<ID3D11Texture2D*>(OldDepthStencilResource.Texture)->Release();
 	}
 
 	FPDepthStencilData DepthStencilResource;
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilTexture(DepthStecilInfo.SizeX, DepthStecilInfo.SizeY, DepthStecilInfo.MSAA, DepthStecilInfo.ShaderResource, DepthStecilInfo.DepthStencilFormat, &DepthStencilResource.Texture);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
+	RenderingDevice::GetRenderingDevice().CreateReadOnlyDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.ReadOnlyDepthStencilView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
 
@@ -3023,6 +3026,60 @@ void FPAssetManager::MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencil
 
 	RenderingDevice::GetRenderingDevice().CreateDepthStencilState(DepthStencilStateInfo, &DSStateData.DepthStencilData);
 	DepthStencilStateData[DepthStencilStateInfo.Name] = DSStateData;
+}
+
+FPDepthStencilStateData& FPAssetManager::GetDecalStencilState(uint8_t StencilReadMask)
+{
+	const std::string StateName = "DS_DECAL_STENCIL_EQUAL_READ_" + std::to_string((unsigned int)StencilReadMask) + "-BuiltIn";
+	if (!HasDepthStencilStateData(StateName))
+	{
+		FPDepthStencilStateInfo Info = {};
+		Info.Name = StateName;
+		Info.DepthEnable = false;
+		Info.DepthWriteMask = FPDepthWriteMask::ZERO;
+		Info.DepthFunc = FPCompraisonFunc::ALWAYS;
+		Info.StencilEnable = true;
+		Info.StencilReadMask = StencilReadMask;
+		Info.StencilWriteMask = 0x00;
+		Info.FrontFaceStencilFailOp = FPStencilOP::KEEP;
+		Info.FrontStencilDepthFailOp = FPStencilOP::KEEP;
+		Info.FrontStencilPassOp = FPStencilOP::KEEP;
+		Info.FrontStencilFunc = FPCompraisonFunc::EQUAL;
+		Info.BackFaceStencilFailOp = FPStencilOP::KEEP;
+		Info.BackStencilDepthFailOp = FPStencilOP::KEEP;
+		Info.BackStencilPassOp = FPStencilOP::KEEP;
+		Info.BackStencilFunc = FPCompraisonFunc::EQUAL;
+		Info.Owner = AssetOwner::Engine;
+		MakeDepthStencilState(Info);
+	}
+	return GetDepthStencilStateData(StateName);
+}
+
+FPDepthStencilStateData& FPAssetManager::GetDepthOnStencilWriteState(uint8_t StencilWriteMask)
+{
+	const std::string StateName = "DS_DEPTH_ON_STENCIL_WRITE_" + std::to_string((unsigned int)StencilWriteMask) + "-BuiltIn";
+	if (!HasDepthStencilStateData(StateName))
+	{
+		FPDepthStencilStateInfo Info = {};
+		Info.Name = StateName;
+		Info.DepthEnable = true;
+		Info.DepthWriteMask = FPDepthWriteMask::ALL;
+		Info.DepthFunc = FPCompraisonFunc::LESS_EQUAL;
+		Info.StencilEnable = true;
+		Info.StencilReadMask = StencilWriteMask;
+		Info.StencilWriteMask = StencilWriteMask;
+		Info.FrontFaceStencilFailOp = FPStencilOP::KEEP;
+		Info.FrontStencilDepthFailOp = FPStencilOP::KEEP;
+		Info.FrontStencilPassOp = FPStencilOP::REPLACE;
+		Info.FrontStencilFunc = FPCompraisonFunc::ALWAYS;
+		Info.BackFaceStencilFailOp = FPStencilOP::KEEP;
+		Info.BackStencilDepthFailOp = FPStencilOP::KEEP;
+		Info.BackStencilPassOp = FPStencilOP::REPLACE;
+		Info.BackStencilFunc = FPCompraisonFunc::ALWAYS;
+		Info.Owner = AssetOwner::Engine;
+		MakeDepthStencilState(Info);
+	}
+	return GetDepthStencilStateData(StateName);
 }
 
 FPBlendStateInfo& FPAssetManager::GetBlendStateInfoData(const std::string& BlendStateName)

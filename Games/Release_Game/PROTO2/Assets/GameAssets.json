@@ -8,11 +8,10 @@
     "PreLoad": {},
     "Load": {
         "VertexShader": [
-            "WaterVertexShader.json",
             "KM/ShipWakeVertexShader.json"
         ],
         "PixelShader": [
-            "WaterPixelShader.json",
+            "KM/ShipWakeFoamDecalPixelShader.json",
             "BumpWaterPixelShader.json",
             "CinemaLetterboxPixelShader.json",
             "KM/BlenderCannonPixelShader.json",
@@ -26,18 +25,15 @@
             "KM/ShipORMPBRPixelShader.json"
         ],
         "RenderTargetTexture2D": [
-            "Water_RenderTarget.json",
             "Ocean_RenderTarget.json"
         ],
         "DepthStencil": [
-            "Water_DepthStencil.json",
             "Ocean_DepthStencil.json"
         ],
         "BlendState": [
             "KM/BS_FX_ADD.json"
         ],
         "Texture": [
-            "Water/WaterBump.json",
             "OceanBump.json",
             "KM/Canon_T2/Canon_Low_Canon_BaseColor_png.json",
             "KM/Canon_T2/Canon_Low_Canon_Normal_png.json",
@@ -1312,7 +1308,6 @@
             "KM/EasternCannon/EasternCannon_Rope_StaticMesh.json"
         ],
         "Material": [
-            "Water/Water_Material.json",
             "BumpWaterMaterial.json",
             "PostProcess/Cinema_Letterbox_Material.json",
             "KM/Canon_T2/Canon_Canon_1_StaticMesh_MaterialInstance.json",
@@ -1321,7 +1316,7 @@
             "KM/FX/FX_MuzzleSide_Material.json",
             "KM/FX/FX_MuzzleGlow_Material.json",
             "KM/ShipWake/ShipWake_Bow_Material.json",
-            "KM/ShipWake/ShipWake_Foam_Material.json",
+            "KM/ShipWake/ShipWake_FoamDecal_Material.json",
             "KM/Sky/Sky_Trapdoor_Material.json",
             "KM/AimMarkMaterial.json",
             "KM/HitMark_Material.json",

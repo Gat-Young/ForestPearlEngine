@@ -21,7 +21,7 @@ namespace
 {
 	const float GRAVITY = 9.8f;		//중력 (m/s²)
 	const float GROUND_Y = -2.5f;	//땅 높이 : 지금 레벨엔 땅이 없음 → 수면(WATER_Y) 아래로 둬서 물에 먼저 닿게
-	const float WATER_Y = 0.0f;		//물 높이 (레벨의 AWater y) : 땅보다 높아 먼저 닿음 → 물보라
+	const float WATER_Y = 0.0f;		//물 높이 (레벨의 AOcean y) : 땅보다 높아 먼저 닿음 → 물보라
 	const float LIFE = 10.0f;		//땅에 안 닿아도 이 시간 지나면 회수 (초)
 
 	struct AmmoDesc

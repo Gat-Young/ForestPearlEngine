@@ -3,16 +3,6 @@
 
   "actors": [
     {
-      "class": "AWater",
-      "name": "Water_1",
-      "transform": {
-        "location": { "x": 0.0, "y": 0.0, "z": 0.0 },
-        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
-        "scale": { "x": 250.0, "y": 250.0, "z": 250.0 }
-      }
-    },
-
-    {
       "class": "AOcean",
       "name": "Ocean_1",
       "transform": {

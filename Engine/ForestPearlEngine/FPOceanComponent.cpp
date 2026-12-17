@@ -75,6 +75,7 @@ void FPOceanComponent::SetRenderItemData()
 
 	//Ocean 전용 Wave/WaterBump/Grid 파라미터
 	RenderItem->OceanBuffer = &(this->ConstructBuffer);
+	RenderItem->StencilMask = &(this->StencilMask);
 }
 
 void FPOceanComponent::Tick()
@@ -238,6 +239,16 @@ void FPOceanComponent::SetIsActive(bool bInActive)
 bool FPOceanComponent::GetCastShadow() const
 {
 	return bCastShadow;
+}
+
+uint8_t FPOceanComponent::GetStencilMask() const
+{
+	return StencilMask;
+}
+
+void FPOceanComponent::SetStencilMask(uint8_t InStencilMask)
+{
+	StencilMask = InStencilMask;
 }
 
 void FPOceanComponent::SetCastShadow(bool bInCastShadow)

@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_3F_INT_Pavilion_1F_Column_StaticMesh",
+    "NodeName": "panokseon_3F_INT_Pavilion_1F_Column",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_3F_INT_Pavilion_1F_Column_3F_INT_Pavilion_1F_Column_StaticMesh_MaterialInstance"
+    }
+}

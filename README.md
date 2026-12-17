@@ -63,8 +63,9 @@
 | 🧪 | **[PBR (Metallic / Roughness)](#pbr-metallic--roughness)** | Blinn-Phong 경로(`PixelLight.hlsli`)와 **별개의** 물리 기반 셰이딩 경로. `PBR.hlsli::CalculatePBR`은 Lambert Diffuse + Cook-Torrance Specular(GGX D · Schlick-GGX G · UE 방식 Fresnel) + Directional · Point 라이트 + 노멀 맵 세기(`NormalStrength`) + CSM 그림자로 **직접광만** 계산하고, 간접광(아래 IBL · [Planar Reflection과 연동](#pbr-연동--planarreflectionhlsli--reflectionweight))은 `IBL.hlsli`의 `CalculatePBRIBL`과 `PlanarReflection.hlsli`의 `CalculatePBRPlanarReflection`이 따로 계산해 셰이더가 `ReflectionWeight`로 직접 `lerp`합니다(*파일까지 분리*, Planar Reflection의 Fresnel은 `FresnelBias`로 보정 가능). 엔진 기본 셰이더 `DefaultPBRPixelShader`(텍스처 없이 Material 상수만), DEMO_WATER_SHIP의 `FrigatePBRPixelShader`(Albedo · Normal 텍스처), TEST_PBR의 `TexturedPBRPixelShader`(Substance Painter 텍스처 5장)가 사용 |
 | ☀️ | **[IBL (Image Based Lighting)](#ibl-image-based-lighting)** | `FPSkyLightComponent`의 SphereMap에서 **Irradiance Map(128×64) · Prefiltered Map(1024×512, Mip 6단계)** 을 GPU로 구워(새 `IBLBakeRenderPass`) PBR의 간접광으로 사용. **BRDF LUT(512×512, `RG16F`)** 는 부팅 때 한 번만 구움. PS `t124 ~ t127` · `s14` · `s15`를 엔진이 사용 |
 | 🎯 | **[Screen Space Decal](#screen-space-decal)** *(신규)* | `FPDecalComponent`가 공용 Cube 1개(FBX 없음, Local -0.5~0.5)의 Transform만으로 투영 영역을 정의. `DecalRenderPass`가 **Scene Depth에서 World Position · Geometry Normal을 역산**해 Cube 내부인 Pixel만 PBR로 라이팅하고 Scene Color에 Alpha Blend — 기존 Mesh의 정점 · UV는 전혀 건드리지 않음. `LifeTime` · `FadeIn/Out` · 투영 각도 Fade 지원, `FPGameplayStatics::SpawnDecalAtLocation`으로 1회성 Decal도 생성 가능. Demo: **[TEST_DECAL](#-dev-테스트-프로젝트--test_decal)** |
-| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금은 솔루션에서 빠져 있어 실행하려면 프로젝트를 다시 추가하고 엔진 참조를 바꿔야 함). **[PROTO2](#-demo-프로젝트--proto2)** 의 `AOcean`도 같은 Ocean을 쓰며 F11로 기존 평면 물(`AWater`)과 전환, F10으로 평평하게 만듦 |
-| ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`EffectBatchingKey`) 구간을 GPU Instancing(`DrawIndexedInstancedMeshRenderItem`)으로 묶어 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
+| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 공용 격자 Mesh를 만들고 플레이어 중심 **3 x 3 Tile(9개) Pooling**으로 끝없는 바다를 구성하며(Tile은 WorldMatrix만 다른 GPU Instance, 공용 Frustum Culling으로 화면 밖 Tile 제외), VS가 World 기준 좌표로 **Gerstner Wave**(최대 8개)를 계산해 정점을 움직이고 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금은 솔루션에서 빠져 있어 실행하려면 프로젝트를 다시 추가하고 엔진 참조를 바꿔야 함). **[PROTO2](#-demo-프로젝트--proto2)** 의 `AOcean`도 같은 Ocean을 쓰며(수면 Wave 데이터는 `Assets/Material/Ocean/*.json`의 `OceanMaterial`), F10으로 평평하게 만듦 |
+| ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`MeshBatchingKey`) 구간을 GPU Instancing(`DrawIndexedInstancedMeshRenderItem`)으로 묶어 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
+| 🧊 | **[Mesh GPU Instancing](#mesh-gpu-instancing)** *(신규)* | 일반 Mesh(Opaque · Masked · Translucent · PreDepth · CustomDepth · Cascade Shadow · Planar Reflection · SceneCapture)도 Renderer가 **같은 Mesh · Shader · Material 상태(`MeshBatchingKey`)끼리 자동으로 묶어 `DrawIndexedInstanced` 한 번**으로 그립니다. Instance별 MVP · Material(PBR/PixelLight) · 사용자 정의 Parameter는 **StructuredBuffer**(`t120` · `t121` · `t119` · `t112 ~ t118`)로 올리고, **Instance가 1개여도 항상 `DrawIndexedInstanced`** 로 그립니다(`UseInstancing` · Shader Variant · 일반 Draw Fallback 없음). Shader Resource Layout을 Shader Asset이 한 번만 Reflection하고 Material은 Instance 데이터만 보관하며, Light · SkyLight · IBL은 Frame 공용 Resource로 한 번만 바인딩. 새 공용 Register 규약은 `ShaderSlot.hlsli` / `FPShaderSlot.h` |
 | 🧮 | **[GPU Instancing](#effect-system-fpeffectsystem) · DrawCall 카운터** *(신규)* | `Renderer::EffectRenderPass`가 뒤→앞 정렬 순서를 지키면서 같은 모양의 Effect를 묶어 **`DrawIndexedInstanced` 한 번**(Batch당 최대 100개)으로 그립니다. Instance별 MVP와 `Axis`/`Size`/`Color`는 **StructuredBuffer**로 올립니다. `RenderingDevice`는 프레임마다 Draw Call 횟수를 콘솔에 출력하고, 이어서 **Render Pass별 내역**(`SetCurrentRenderPass`)도 한 줄씩 출력합니다. 확인용 프로젝트는 [CubeField](#-dev-테스트-프로젝트--cubefield) |
 | 🔁 | **[Device Lost 복구](#device-lost-복구)** *(신규)* | `Present`가 `DXGI_ERROR_DEVICE_REMOVED` / `DEVICE_RESET`을 돌려주면 `RenderingDevice`가 소실을 기록하고, 다음 프레임 앞에서 `ForestPearlEngine::RecoverDevice()`가 GPU 에셋 해제 → Device · SwapChain 재생성 → 에셋 재생성 → BRDF LUT 재굽기를 수행합니다. 실패하면 0.1초 쉬고 다시 시도합니다. |
 | 🌐 | **[Environment Mapping (Sky Light · Sphere Map)](#environment-mapping-sky-light--sphere-map)** | `FPSkyLightComponent`가 지정한 **SphereMap(Equirectangular, 가로:세로 2:1 위경도) 2D 텍스처** 하나를 **모든 메시의 PS에 전역으로**(`EnvTex` **`Texture2D`** t127 · `EnvSampler` s15 = `Filter_Tri_Linear_Sampler_SphereMap`, Material JSON과 무관) 바인딩. `PixelLight.hlsli::EnvLight(posv, mInverseView, nrm, OutAmbient)`가 View 공간 **반사 벡터**(`reflect(normalize(posv), N)`)를 `mInverseView`로 월드 방향으로 되돌린 뒤 `atan2` · `acos`로 **위경도 UV**로 바꿔 `SampleLevel`로 읽고, `CalculateLight`의 4번째 `out`(`OutAmbient`)으로 돌려줌. 커밋 `669a7bc`에서 **큐브맵(`TextureCube`) → SphereMap(`Texture2D`)** 으로 바뀌었고 예전 MatCap 주석 블록은 삭제됨. 기본 환경맵은 엔진 에셋 **`DefaultSphereMap`**(8192×4096 JPG, WIC 로드 시 Mip 자동 생성)이며, 거칠기(`Material.Roughness.r`)가 클수록 **더 낮은 Mip**을 읽어 반사가 흐려짐. 데모: `AUtaTeapot` + `ASkyLight`(`DefaultSphereMap`). 컴포넌트의 함수 · 필드 이름은 `SetCubeMap` / `CubeMap`에서 **`SetSphereMap` / `SphereMap`** (기본값 `DefaultSphereMap`)으로 바뀌었고, 같은 SphereMap에서 [IBL](#ibl-image-based-lighting) 텍스처도 구움. 실행 중 교체는 `ASkyLight::SetEnvironmentMap(이름)`(Tri_World). 예전 <kbd>F9</kbd> 환경맵 토글과 엔진 기본 큐브맵 `rustig_koppie_puresky_2k`는 **삭제됨** |
@@ -73,7 +74,7 @@
 | 🖥️ | **RenderTarget 합성 (Quad2D) · Built-In 에셋** | `MeshRenderPass` · `GizmoRenderPass`가 백버퍼 대신 **Built-In RenderTarget**(`MeshRenderPass-RT-BuiltIn`, 크기 = GameSetting 해상도 × Scale)에 Letterbox 뷰포트로 그리고 MSAA Resolve 후, `Quad2DRenderPass`가 `Quad2D_Mesh` + `DefaultQuad2D` 셰이더로 전체 화면에 출력. 이를 위해 `Assets/BuiltIn/`(StaticMesh · Shader · RenderTarget · DepthStencil)과 `LoadBuiltIn*` 로더가 추가되고, **`FPViewPortClient`(뷰포트 · 3분할)와 카메라의 RenderTarget 지정 기능은 제거** |
 | 🖼️ | **Texture** | `LoadTexture`(JSON → WIC / DDS, **Mipmap 자동 생성**) → Material **텍스처 슬롯**(PS `t#`) + 필터(Point/Bi-Linear/Tri-Linear/Anisotropic) × 주소모드 **SamplerState JSON 에셋** 38종([SamplerState JSON 에셋](#samplerstate-json-에셋) — 이름은 예전 36개 열거형 이름 그대로 + 그림자용 비교 샘플러 1개 + SphereMap용 1개). 기본 PS가 정점 색 × 텍스처를 출력. `Tool/DXTexViewer`로 DDS 변환. 슬롯마다 `FPTextureType`(`Texture2D` / `Texture2DArray` / `RenderTargetTexture2D` / `DepthStencilTexture2D` / `StencilTexture2D` / `CubeMap`)을 함께 지정. 큐브맵은 Texture JSON에 `"CubeMap": true`(DDS)를 적어 로드 |
 | 🗂️ | **Texture2DArray** *(실험적)* | `LoadTexture2DArray`가 JSON(`Width/Height/ArraySize/SourceTextures[]`)을 읽어 이미 로드된 Texture2D들을 **`RenderingDevice::CheckTextureArrayData`로 포맷·해상도 검증 후 `CreateTextureArray2D`로 한 장의 `Texture2DArray` SRV로 합침**. `MeshRenderPass`는 Material 텍스처 슬롯의 `FPTextureType`에 따라 `GetTextureData`(Texture2D) 또는 `GetTextureArrayData`(Texture2DArray)에서 바인딩할 SRV를 고름. 아직 어떤 게임의 `LoadAssets()`에서도 호출되지 않는 템플릿 단계 |
-| ⚙️ | **GameSetting** | `Assets/GameSetting/GameSetting.json` → `FPAssetLoader::LoadGameSetting`이 읽어 `FPGameSettingData`로 저장 → `FPGameProjectSetting::ProjectSetting()`이 창 크기 · MSAA · AF · 전체화면 값을 반영, `RenderingDevice::SetMSAA/SetAF`로 렌더러에 전달 |
+| ⚙️ | **GameSetting** | `Assets/GameProject.json`의 `GameSetting` 항목 → `FPAssetLoader::LoadGameProject`가 읽어 `FPGameSettingData`로 저장 → `FPGameProjectSetting::ProjectSetting()`이 창 크기 · MSAA · AF · 전체화면 값을 반영, `RenderingDevice::SetMSAA/SetAF`로 렌더러에 전달 |
 | 🎭 | **데이터 기반 Material (Shader Reflection)** | Material JSON(`LoadMaterial`)이 셰이더의 **cbuffer 변수 · 텍스처 · 샘플러를 이름으로** 지정. `MakeMaterial`이 컴파일된 셰이더를 `D3DReflect`로 읽어 오프셋 · 슬롯(`b#` / `t#` / `s#`)을 자동 계산하고, 런타임에는 `SetParameter` / `SetNamedTexture` / `SetNamedSampler`로 이름을 통해 값을 바꿈. 재질 1개당 **기본 Material** + 메시마다 **Material Instance** 두 단계로 저장 (없으면 `DefaultPBRMaterial` 사용). 계절 전환 예제(`Terrain`/`Tree`/`Windmill`/`ABox`, [F8](#계절-전환-season)) |
 | 🔍 | **Shader Reflection** | `RenderingDevice::ReflectionShader`가 VS · PS 바이트코드에서 JSON에 적힌 cbuffer의 변수 레이아웃(`float`~`float4`, 배열, `구조체.멤버`)과 PS의 `Texture2D` / `Texture2DArray` · `SamplerState` 바인딩을 수집해 `FPShaderReflectionData`로 보관. Mesh Pass는 이 정보로 **셰이더 레지스터 번호 그대로** 상수 버퍼 · 텍스처 · 샘플러를 바인딩 |
 | 🪟 | **Two Sided Material** | Material JSON의 `"TwoSided"`(기본 `false`)로 메시별 양면 렌더링 지정. `MeshRenderPass`가 **메시마다** Rasterizer State의 Cull을 `!TwoSided`로 결정하고, 기본 PS는 `SV_IsFrontFace`를 입력으로 받음. Normal Line은 뒷면 노멀(주황)도 함께 표시 |
@@ -138,6 +139,8 @@ ForestPearlEngine/
 ├── GameTemplate/
 │   ├── Readme.txt
 │   ├── ForestPearlEngineGameBase_TriWorld_Ver2.0.zip   # 새 게임 프로젝트용 템플릿 (이전 `TriWorldTemplate_Ver1.0.zip`이 교체됨)
+│   ├── GameAssets.json               # 새 게임의 Asset Manifest 샘플 (게임 `Assets/GameAssets.json`으로 복사)
+│   ├── GameProject.json              # 새 게임의 GameProject 샘플 — ProjectName · StartLevel · GameSetting (게임 `Assets/GameProject.json`으로 복사)
 │   └── SampleMaterial.json           # Material JSON 샘플
 └── x64/                           # 빌드 산출물 (git 미추적)
     ├── Debug/
@@ -149,7 +152,7 @@ ForestPearlEngine/
 ```text
 Engine/ForestPearlEngine/
 ├── ForestPearlEngine.h / .cpp        # 엔진 싱글톤: 윈도우, 메시지 펌프, 메인 루프
-├── EngineLoader.h                    # 엔진 기본 에셋(Default Shader) 로드
+├── EngineLoader.h                    # 엔진 기본 에셋 로드 (Assets/EngineAssets.json Manifest 를 읽음)
 ├── GameProjectLoader.h               # 게임 프로젝트가 구현해야 하는 Hook 함수 선언
 ├── framework.h                       # Win32 공통 헤더
 ├── MCLOG.h                           # MCLOG(LogMC / WarningMC / ErrorMC) 로그 매크로
@@ -210,7 +213,7 @@ Engine/ForestPearlEngine/
 ├── FPPointLightComponent.h / .cpp    # Point Light (Range / Attenuation)
 ├── FP{Spot,Rect}LightComponent.h     # 선언만 있는 골격
 ├── FPSkyLightComponent.h / .cpp      # 환경맵 라이트 — 실제로 동작(SphereMap · LightColor · LightIntensity. `SetSphereMap`이 IBL 굽기도 요청). FPLightComponentBase를 직접 상속([Environment Mapping](#environment-mapping-sky-light--sphere-map) 참고)
-├── FPOceanComponent.h / .cpp         # 바다 표면 — 격자 Mesh 생성 + Gerstner Wave 파라미터 ([Ocean](#ocean-gerstner-wave))
+├── FPOceanComponent.h / .cpp         # 바다 표면 — 공용 격자 Mesh + 3 x 3 Tile Pooling · GPU Instancing + Gerstner Wave 파라미터 ([Ocean](#ocean-gerstner-wave))
 ├── FPOceanRenderProxyList.h / .cpp   # [SubSystem] `OceanRenderProxy` 목록 (`GetOceanRenderList()`)
 ├── FPVisual.h                        # [신규] UI 최상위 베이스 (FPWidget의 부모)
 ├── FPWidget.h                        # [신규] Widget 베이스 — Parent · RenderTransform · bVisible · RenderOpacity · Material · Layout 결과, 순수 가상 `CreateRenderData()` ([UI 시스템](#ui-시스템-widget))
@@ -252,6 +255,8 @@ Engine/ForestPearlEngine/
 │   ├── Renderer.h / .cpp             # Render List 생성 + Render Pass (SceneCapture / Mesh / Gizmo / Normal / UI) + Quad2DRenderPass + CalculateViewPortSize
 │   ├── RenderingDevice.h / .cpp      # D3D11 Device 래퍼
 │   ├── FPRenderingCommon.h           # RenderProxy / GizmoRenderProxy / CameraProxy / UIContextProxy + RenderingData 값 복사본
+│   ├── FPEngineMaterial.h / .cpp      # `FPPBRMaterialData` · `FPPixelLightMaterialData`(HLSL과 Layout 동일, static_assert) + Engine Material Layout(Parameter 이름 · Offset)
+│   ├── FPShaderSlot.h                # Shader Register Slot 상수(`FPShaderSlot::CB_* / SB_* / SRV_* / SAMPLER_*`) — `Assets/ShaderResource/ShaderSlot.hlsli`와 값이 항상 같아야 함
 │   ├── FPConstantBufferCommon.h/.cpp # 상수 버퍼 데이터 + AddConstantBuffer / UpdateConstantBuffer + GetConstantBufferOffset(리플렉션 변수 오프셋 계산)
 │   └── Legacy/                       # 이전 세대 렌더러 (솔루션 미포함)
 │       ├── Legacy_Renderer.h / .cpp  #   FPRHI 기반 렌더러
@@ -268,7 +273,7 @@ Engine/ForestPearlEngine/
 ├── Assets/
 │   ├── Model/Primitive_Model/        # Cube / Sphere / Plane / SkyBoxQuad .fbx
 │   ├── StaticMesh/                   # Cube / Sphere / Plane / SkyBoxQuad _StaticMesh.json
-│   ├── Material/                     # DefaultMaterial.json · DefaultPBRMaterial.json (**Material JSON 미지정 시 fallback은 DefaultPBRMaterial**) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용) · DefaultPBRMaterial.json · DefaultOceanMaterial.json · DefaultUIImageMaterial.json · DefaultUICanvasMaterial.json (+ DefaultWidgetComponentMaterial — [UI 시스템](#ui-시스템-widget))
+│   ├── Material/                     # DefaultMaterial.json · DefaultPBRMaterial.json (**Material JSON 미지정 시 fallback은 DefaultPBRMaterial**) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용) · DefaultPBRMaterial.json · DefaultUIImageMaterial.json · DefaultUICanvasMaterial.json (+ DefaultWidgetComponentMaterial — [UI 시스템](#ui-시스템-widget))
 │   ├── Texture/                      # 텍스처 JSON (Default_Texture512 · Checker_bmp · Checker_dds · DefaultSphereMap(SphereMap, 기본 환경맵). 예전 기본 큐브맵 rustig_koppie_puresky_2k는 삭제됨)
 │   ├── Texture2DArray/               # Texture2DArray JSON (Texture2DArrayTemplate.json — 샘플 템플릿)
 │   ├── TextureResource/              # 이미지 원본 (*.dds · checker.bmp · DefaultSphereMap.jpg — 8192×4096, 약 21MB)
@@ -296,6 +301,8 @@ Engine/ForestPearlEngine/
 │       ├── BumpMapping.hlsli         # CalculateBumpNormal() — Tangent Space 노멀 맵을 View 공간 노멀로 변환 (`NormalStrength` 인자)
 │       ├── CascadeShadow.hlsli       # CalculateShadow() — Cascade Shadow Map 샘플링 (PS `b13` · `t123` · `s13`) + Shadow Position Distortion 4종 · CalculateHeightMapSelfShadow() ([셰이더](#셰이더--cascadeshadowhlsli))
 │       ├── LightData.hlsli           # LIGHT 구조체 · LightConstBuffer(b2) — PixelLight.hlsli와 PBR.hlsli가 공유
+│       ├── ShaderSlot.hlsli          # 엔진 예약 Register Slot 매크로(`CB_OBJECT` · `CB_INSTANCING` · `SB_MESH_MVP` · `SB_PBR_MATERIAL` …). C++ `FPShaderSlot.h`와 한 쌍
+│       ├── MVPData.hlsli             # `MVPConstBuffer` 구조체 · `MeshMVPBuffer`(`t120`) · `FP_MVP_GLOBALS` 호환 전역(`LoadMVPGlobals`)
 │       ├── PixelLightMaterialData.hlsli # MATERIAL 구조체 · MaterialConstBuffer(b3) — PixelLight.hlsli 전용 (LightData.hlsli와 같은 분리 패턴)
 │       ├── PBR.hlsli                 # CalculatePBR() — **직접광만** 계산 (IBL · Planar Reflection은 IBL.hlsli · PlanarReflection.hlsli로 이동, include도 하지 않음). `LightData.hlsli` · `PBRMaterialData.hlsli`를 include ([PBR](#pbr-metallic--roughness))
 │       ├── PBRMaterialData.hlsli     # PBR 공통 기반 계층 — MATERIAL 구조체 · MaterialConstBuffer(b3) · PBRSurfaceData · CalculateMaterialSurfaceData() · PBRWorldData/CalculatePBRWorldData()(F0 · 월드 노멀 · 뷰 방향). BumpMapping.hlsli를 include하며 PBR.hlsli · IBL.hlsli · PlanarReflection.hlsli가 공유 (PixelLightMaterialData.hlsli와는 멤버가 달라 별개 파일)
@@ -533,15 +540,16 @@ void Runner::Run()
 {
     ForestPearlEngine& FPEngine = ForestPearlEngine::GetGameEngine();
 
-    if (!FPEngine.PreInitialize()) return;   // 부팅
-    if (!FPEngine.Initialize())    return;   // 레벨 시작
-    FPEngine.GameLoop();                     // 메인 루프
+    if (!FPEngine.PreInitialize())    return;   // 부팅 (PreLoad 까지)
+    if (!FPEngine.AssetLoadingLoop()) return;   // 비동기 Asset Loading + Loading Screen
+    if (!FPEngine.Initialize())       return;   // 레벨 시작
+    FPEngine.GameLoop();                        // 메인 루프
     FPEngine.Finalize();                     // 종료
 }
 ```
 
 > [!NOTE]
-> 실제 `Runner.cpp`는 `PreInitialize()` 호출 구간을 `FPSystemTimer::StartProfileTimer()` / `EndProfileTimer("[Runner] 엔진 PreInitializer Time : ", ProfileID)`로 감싸 걸린 시간(ms)을 `std::cout`에 출력합니다. `PreInitialize()` 내부도 `FPGameInstance::Get()` · `RegistProjectName()` · `ProjectSetting()` · `CreateFPEWindow` · `RegisterFPRawInputDevices` · `RenderDevice` 생성 · `Render` 생성 · `LoadEngineAssets()` · `LoadLevel()` · `LoadClassRegist()` · `LoadAssets()` · `AllAssetDataCreate()` 각 단계를 `"[ForestPearlEngine] 단계 : "` 꼴로 개별 프로파일링합니다. `AllAssetDataCreate()`도 Mesh Buffer · Vertex/Pixel Shader · RenderTarget · DepthStencil · Texture · (Texture Array) · BlendState · RasterizerState · SamplerState · FBX Load(`LoadFbxData` 호출마다 1개씩 추가) 등 자산 종류별로 `"[FPAssetManager] 단계 : "`로 나눠 찍습니다 — 모두 부팅 과정을 프로파일링하기 위한 로그이며 엔진의 부팅 순서나 동작에는 영향을 주지 않습니다 ([`FPSystemTimer`](#엔진-구성-요소-전체-목록)).
+> 실제 `Runner.cpp`는 `PreInitialize()` 호출 구간을 `FPSystemTimer::StartProfileTimer()` / `EndProfileTimer("[Runner] 엔진 PreInitializer Time : ", ProfileID)`로 감싸 걸린 시간(ms)을 `std::cout`에 출력합니다. `PreInitialize()` 내부도 `FPGameInstance::Get()` · `RegistProjectName()` · `ProjectSetting()` · `CreateFPEWindow` · `RegisterFPRawInputDevices` · `RenderDevice` 생성 · `Render` 생성 · `RegistProjectName()` · `LoadEngineAssets()` · `LoadClassRegist()` · `LoadAssets()` · `AllAssetDataCreate()` 각 단계를 `"[ForestPearlEngine] 단계 : "` 꼴로 개별 프로파일링합니다. `AllAssetDataCreate()`도 Mesh Buffer · Vertex/Pixel Shader · RenderTarget · DepthStencil · Texture · (Texture Array) · BlendState · RasterizerState · SamplerState · FBX Load(`LoadFbxData` 호출마다 1개씩 추가) 등 자산 종류별로 `"[FPAssetManager] 단계 : "`로 나눠 찍습니다 — 모두 부팅 과정을 프로파일링하기 위한 로그이며 엔진의 부팅 순서나 동작에는 영향을 주지 않습니다 ([`FPSystemTimer`](#엔진-구성-요소-전체-목록)).
 
 ### 부팅 순서
 
@@ -555,20 +563,22 @@ sequenceDiagram
 
     Run->>Eng: PreInitialize()
     Eng->>GI: Get() - SubSystem 23개 생성
-    Eng->>GI: FPAudioSystem::Initialize() - FMOD 초기화 (에셋 생성보다 먼저)
-    Eng->>Game: RegistProjectName()
+    Eng->>Game: RegistProjectName() - Project 이름 하드코딩(FPPathManager) + GameProject.json 로드 (GameSetting · StartLevel)
     Note over Eng: CreateFPEWindow()<br/>Raw Input 등록
     Eng->>Ren: InitializeRenderer(hwnd)
     Note over Eng: LoadEngineAssets() - Default Shader / Texture / Material(SkyBox · PBR · Ocean 포함) / DepthStencilState / BlendState / RasterizerState / SamplerState(38종) / Built-In(Quad2D · RenderTarget · BackBufferDepthStencil)
-    Eng->>Game: LoadLevel()
     Eng->>Game: LoadClassRegist()
-    Eng->>Game: LoadAssets()
-    Note over Eng: AssetManager->AllAssetDataCreate()<br/>Texture·FBX·Mesh Buffer·Shader를 GPU 리소스로 일괄 생성
-    Eng->>Ren: BakeBRDFLUT() - IBL용 BRDF LUT를 한 번만 구움
+    Eng->>Game: LoadAssets() - GameAssets.json 은 읽어서 보관만 함 (Asset 등록 X)
+    Eng->>GI: FPAudioSystem::Initialize() - FMOD 초기화 (Sound Asset 생성보다 먼저)
+    Eng->>GI: FPAssetLoadingSystem::Initialize() - GameProject.json 의 Loading 설정
+    Note over Eng: PreLoad() - Engine · Game PreLoad 그룹 등록 + GPU Resource 동기 생성<br/>(Loading Screen 에 필요한 Quad2D · Shader · State · Material)
+
+    Run->>Eng: AssetLoadingLoop()
+    Note over Eng: Main : MessagePump · Tick(Manifest 등록 · FBX 수신 · GPU 생성, 프레임당 제한 시간) · LoadingScreenRenderPass · Present<br/>Worker : FBX 읽기 · 삼각형화 · Tangent · 중복 정점 제거 · BoundingBox
+    Eng->>Ren: BakeBRDFLUT() - Loading 완료 뒤 IBL용 BRDF LUT를 한 번만 구움
 
     Run->>Eng: Initialize()
-    Eng->>Game: ReturnStartLevel()
-    Eng->>GI: OpenLevel(이름) - GameMode / Actor 생성
+    Eng->>GI: OpenLevel(StartLevel) - GameProject.json 의 StartLevel - GameMode / Actor 생성
     Eng->>GI: Initialize() - GameMode, Actor 순
     Eng->>GI: BeginPlay() - GameMode, Actor 순
 
@@ -578,8 +588,9 @@ sequenceDiagram
 
 | 단계 | 함수 | 내용 |
 |:-:|---|---|
-| 1 | `PreInitialize()` | GameInstance 생성 → `RegistProjectName()`(`LoadGameSetting("GameSetting.json")`) → `GameProjectSetting->ProjectSetting()`(창 크기/MSAA/AF/전체화면 반영) → 윈도우 생성 → Raw Input 등록 → `RenderDevice->SetMSAA/SetAF()` → Renderer 초기화(스왑체인·깊이버퍼가 이 MSAA 값으로 생성) → 엔진 에셋 로드(`BlendState` JSON 포함 — Blend State 객체는 `AllAssetDataCreate()`가 만듦) → `LoadLevel()` → `LoadClassRegist()` → `LoadAssets()` → `AssetManager->AllAssetDataCreate()` → `Render->BakeBRDFLUT()`([IBL](#ibl-image-based-lighting)) |
-| 2 | `Initialize()` | `OpenLevel(ReturnStartLevel())` → `World::Initialize()` → `World::BeginPlay()` |
+| 1 | `PreInitialize()` | GameInstance 생성 → `RegistProjectName()`(`FPPathManager::Initialize("<이름>")` + `LoadGameProject("GameProject.json")` — GameSetting · StartLevel) → `GameProjectSetting->ProjectSetting()`(창 크기/MSAA/AF/전체화면 반영) → 윈도우 생성 → Raw Input 등록 → `RenderDevice->SetMSAA/SetAF()` → Renderer 초기화(스왑체인·깊이버퍼가 이 MSAA 값으로 생성) → 엔진 에셋 로드(`BlendState` JSON 포함 — Blend State 객체는 `AllAssetDataCreate()`가 만듦) → `LoadClassRegist()` → `LoadAssets()` → `AssetManager->AllAssetDataCreate()` → `Render->BakeBRDFLUT()`([IBL](#ibl-image-based-lighting)) |
+| 1.5 | `AssetLoadingLoop()` | PreLoad 이후 나머지 Asset 을 비동기로 Loading 하는 동안 Loading Screen 을 반복 출력. 완료되면 `BakeBRDFLUT()`. 실패 · 취소(창 닫기) 시 `false` 를 돌려 `Initialize()` / `GameLoop()` 를 실행하지 않음 ([비동기 Asset Loading](#비동기-asset-loading)) |
+| 2 | `Initialize()` | `OpenLevel(FPAssetManager::GetStartLevelName())`(`GameProject.json`의 `StartLevel`) → `World::Initialize()` → `World::BeginPlay()` |
 | 3 | `GameLoop()` | 아래 프레임 루프 |
 | 4 | `Finalize()` | `World::Finalize()`(Actor 삭제) → `Renderer::Finalize()` |
 
@@ -840,7 +851,7 @@ flowchart LR
 | `MeshRenderPass` | Sky · Opaque · Masked · Translucent 목록 | `TRIANGLELIST` | 카메라 → 메시 → 서브 메시 (RenderTarget **하나**에 그림, 카메라마다 Resolve) | Object · **Light · Material** (Renderer가 구성, [Light · Normal](#per-pixel-light--normal-line)) | **서브 패스 순서(Sky → Opaque → Masked → Translucent)** 안에서 **카메라 거리 정렬**(Opaque · Masked 앞→뒤, Translucent 뒤→앞, Sky는 정렬 없음 — [Mesh 정렬](#mesh-정렬-카메라-거리)). Blend는 메시마다 Material의 [BlendState](#alpha-blend--blendstate), 끝에서 `BS_DEFAULT`로 복원. Rasterizer는 **메시마다** `SetRasterizerState(true, !TwoSided)` ([Two Sided](#two-sided-material)). 끝에서 `Quad2DRenderPass` 호출 ([RenderTarget 합성](#rendertarget-합성-quad2d--letterbox)) 카메라마다 `PlanarReflectionRenderPass` → **`UpdateCascadeShadowMaps`** 다음, Sky 뒤의 Opaque ~ Translucent를 **그림자를 지는 Directional Light 수만큼 반복**합니다([Cascade Shadow Map](#cascade-shadow-map-csm)) |
 | `DecalRenderPass` *(신규, `MeshRenderPass` · `PlanarReflectionRenderPass` 안에서 호출)* | `DecalRenderList` | 공용 `DecalCube_Mesh`(Position 스트림만), `TRIANGLELIST` | 카메라(반사 View)마다 **Masked 이후 Translucent 이전에 1회만**(Shadow List 반복과 무관) → Decal 항목마다 `DrawDecalRenderItem` | Object(`b0`) · Light(PS `b2`) · SkyLight(PS `b1`) · Material(텍스처만, `Parameters`는 보통 비어 있음) · **Decal 전용(PS `b11`)** · Scene Depth(`t122`, MSAA면 `ResolveDecalSceneDepth`가 미리 1-Sample로 복사) · CSM(PS `b13`, Ocean과 같은 방식으로 Shadow List 첫 항목만 사용) | `RS_DECAL_CULLFRONT`(앞면 컬링 + `DepthClipEnable:false`) · `DS_DEPTH_OFF`(Depth Test/Write 모두 끔) · `BS_DECAL_ALPHA`(Straight Alpha 고정, Material의 BlendState 무시) — 목록이 비면 리소스 바인딩 없이 즉시 return ([Screen Space Decal](#screen-space-decal)) |
 | `OceanRenderPass` *(신규, Mesh · SceneCapture Pass 안에서 호출)* | `OceanRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라(캡처)마다 Mesh 서브 패스가 모두 끝난 뒤 1회 → Ocean 항목마다 `DrawIndexed` | Object(VS · PS `b0`) · Light(PS `b2`) · SkyLight(PS `b1`) · Material · **Ocean(VS · PS `b4`)** · CSM(PS `b13`) | 없음 ([Ocean](#ocean-gerstner-wave)) |
-| `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`EffectBatchingKey`)이 연속으로 나오는 구간을 모아 `DrawIndexedInstancedMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 한 번에 그림 (GPU Instancing) | Instance별 `MVPConstBuffer` 배열(`t0`)과 `FXInstanceItem`(`Axis`/`Size`/`Color`) 배열(`t10`)을 StructuredBuffer로 VS · PS에 바인딩 (Batch당 최대 100개) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
+| `EffectRenderPass` *(신규, `MeshRenderPass` 안에서 호출)* | `FPEffectRenderList` | `TRIANGLELIST`(앞 서브 패스의 설정을 이어 씀) | 카메라마다 Ocean 뒤에 1회 → 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`MeshBatchingKey`)이 연속으로 나오는 구간을 모아 `DrawIndexedInstancedMeshRenderItem`(`DS_DEPTH_WRITE_OFF`)으로 한 번에 그림 (GPU Instancing) | Instance별 `MVPConstBuffer` 배열(`t0`)과 `FXInstanceItem`(`Axis`/`Size`/`Color`) 배열(`t10`)을 StructuredBuffer로 VS · PS에 바인딩 (Batch당 최대 100개) | 카메라 거리 **뒤→앞**(`DistSq` 내림차순). Cascade Shadow · SceneCapture · 평면 반사에는 없음 ([Effect System](#effect-system-fpeffectsystem)) |
 | `PlanarReflectionRenderPass(CamItem)` | `PlanarReflectionList` × Sky · Opaque · Masked · Translucent 목록(**`bUsePlanarForwardReflections`가 아닌** 메시) | `TRIANGLELIST` | 반사 항목 → 메시 → 서브 메시. `MeshRenderPass`의 **카메라마다 맨 앞**과 `SceneCaptureRenderPass`의 **캡처마다 맨 앞**에서 호출 | Object(반사 카메라 View로 재계산) · Light · Material, **VS `b13`에 Clip Plane 활성** | Sky → Opaque → Masked → Translucent (반사 카메라 기준 거리 정렬 — Opaque · Masked 앞→뒤, Translucent 뒤→앞). 끝에서 `Resolve`. [Planar Reflection](#planar-reflection-평면-반사) |
 | `CascadeShadowMapRenderPass` (`UpdateCascadeShadowMaps`가 **Light마다 1번** 호출) | Opaque · Masked · Translucent 목록 중 `bCastShadow` 메시 | `TRIANGLELIST` | Light → 메시 (`CascadeShadowMap_N` **전체 슬라이스를 덮는 DSV 1개**(`ArrayDepthStencilView`)에, 컬러 RT 없이 · **PS 없음** · `DS_DEPTH_ON`, 뷰포트 = `ShadowResolution`²). VS `DefaultShadowVertexShader` → GS `DefaultShadowCascadeGS<CascadeCount>`가 삼각형을 Cascade 수만큼 복제 | Object(`FPShadowObjectConstBuffer`: `WorldMatrix` 64B, VS `b0`) · Cascade(`FPShadowCascadeConstBuffer`: `LightViewProj[8]` + `CascadeCount`, 528B, **GS `b0`**) | 없음. `MeshRenderPass`(카메라마다) · `PlanarReflectionRenderPass`(반사 항목마다) · `SceneCaptureRenderPass`(캡처마다)에서 매번 다시 그리고, 그 시점의 그리기가 끝나면 `ClearCascadeShadowMaps()`로 비움. 캐스터는 Light 위치(가장 가까운 Cascade 기준) 앞→뒤로 정렬해 그림 |
 | `WorldSpaceWidgetRenderPass` *(신규)* | `WidgetComponentRenderList` (활성 `FPWidgetComponent`) × `CameraList` | `TRIANGLESTRIP` | ① 컴포넌트마다 `SetCanvasSize(DrawSize)` → `ArrangeChildren` → `CreateRenderData` → 자기 Canvas RT에 그림 ② 카메라마다 컴포넌트 Quad 1장 | Object(월드 행렬 · 카메라 View/Proj) · Material(`TexDiff` = Canvas RT) | **`SceneRenderTarget` + 백버퍼 DepthStencil**에 `DS_DEPTH_ON` · Cull 끔 · Letterbox 뷰포트로 그림(Quad2D 합성 없음 — 뒤이은 Pass의 Quad2D 합성에 실림). 목록이나 카메라가 비면 즉시 return |
@@ -1104,6 +1115,9 @@ namespace FPConstantBufferRenderDataUtil
 
 #### 슬롯 규약
 
+> [!IMPORTANT]
+> **일반 Mesh(`MeshRenderPass` 계열)는 이 표의 Object(`b0`) · Material(`b3`) · 사용자 `b4 ~ b11` ConstantBuffer를 더 이상 쓰지 않습니다.** MVP · Material · 사용자 Parameter는 StructuredBuffer(`t112 ~ t121`)로 전달되고, Light(`b2`) · SkyLight(`b1`)는 Frame 공용으로 한 번만 바인딩됩니다([Mesh GPU Instancing](#mesh-gpu-instancing)). 아래 표의 해당 행은 Ocean · Decal · UI · Effect · Gizmo 같은 **Mesh가 아닌 Pass**와 이전 설명 용도로만 유효합니다.
+
 | 셰이더 | 레지스터 | 소유 | 내용 | 갱신 단위 |
 |:-:|:-:|---|---|---|
 | VS | `b0` | **엔진 예약** (Object) | `World` · `View` · `Proj` · `WV` · `WVP` 5종 각각에 대해 **원본 · Inverse · Transpose · InverseTranspose** 4개씩 = 행렬 20개 (20 × 64 = **1280 byte**, `MVPConstBuffer`) | 오브젝트 × 카메라 |
@@ -1117,7 +1131,7 @@ namespace FPConstantBufferRenderDataUtil
 | PS | `b1, b3 ~ b11` | **Material** (Mesh) | Material JSON `Parameters`에 `"Type": "PS"`로 적은 cbuffer. `register(b#)` 번호 그대로. 기본 `MaterialConstBuffer`(`b3`)가 여기 포함 — `PixelLight.hlsli` / `PBR.hlsli`가 PS에 포함되므로. **`b12` · `b13`은 아래처럼 엔진이 예약**하므로 Material cbuffer로 쓰지 마세요 | 오브젝트 |
 | PS | `b12` | **엔진 예약** (Renderer) | VS `b13`과 **같은 `ClipPlanarReflectionConstBuffer`**를 `DrawMeshRenderItem` · `DrawSceneCaptureMeshItem`이 PS `b12`에도 그대로 복사(CSM이 이미 PS `b13`을 쓰고 있어 슬롯을 피함). `PlanarReflection.hlsli`가 이 cbuffer를 선언하고, **`ReflectionWeight`** · **`FresnelBias`**(둘 다 Material이 아니라 `FPPlanarReflectionComponent`가 공급, cbuffer 끝은 `ReflectionWeight` · `FresnelBias` · 패딩 `float2`)를 담음 — `ReflectionWeight`는 PBR의 IBL과 Planar Reflection을 섞는 데, `FresnelBias`는 Planar Reflection의 Fresnel 보정에 씀. 평면 반사를 안 쓰는 메시는 `ReflectionWeight = 0`이라 `lerp(IBL, PlanarReflection, 0) = IBL` ([PBR 연동](#pbr-연동--planarreflectionhlsli--reflectionweight)) | 그리기 호출 |
 | PS | `b13` | **엔진 예약** (Renderer) | `CascadeShadowConstBuffer`(`CascadeShadow.hlsli`) — Cascade별 `mLightViewProj[8]` · `CascadeNear/Far/DepthRange[8]` · `CascadeCount` · `DynamicShadowDistance` · `CascadeTransitionFraction` · `ShadowDistanceFadeoutFraction` · `ShadowBias` · `ShadowSlopeBias` · `CastShadow` · `LightDirectionView`. `DrawMeshRenderItem` · `DrawSceneCaptureMeshItem` · `DrawOceanRenderItem`이 **매 그리기마다** 덮어씀(그림자가 없으면 0으로 채운 값 → `CalculateShadow`가 1 반환). 함께 PS **`t123`**(`CascadeShadowMap`, `Texture2DArray<float>`)과 **`s13`**(`Filter_Shadow_Comparison_Sampler`)도 엔진이 바인딩하므로 Material이 쓰면 안 됩니다(IBL 추가 전에는 `t126` · `s14`). **그림자를 그리는 Light가 전혀 없어 `t123`에 바인딩할 CascadeShadowMap 자체가 없는 경우**, 엔진이 로드해 둔 더미 **`DefaultShadowMap`**(Engine 리소스, `4×4` `D32F` DepthStencilArray 1장)으로 대신 바인딩해 Null SRV가 올라가지 않도록 보장합니다 ([Cascade Shadow Map](#cascade-shadow-map-csm)) | 오브젝트마다 |
-| VS | `b0` | **Shadow 전용** (`DefaultShadowVertexShader`) | `FPShadowObjectConstBuffer`: `matrix WorldMatrix`(64B). `DrawShadowMeshRenderItem`이 메시마다 갱신. 일반 Mesh VS의 `b0`과는 **다른 셰이더**라 겹치지 않음 | 오브젝트마다 |
+| VS | `t120` | **Shadow 전용** (`DefaultShadowVertexShader`) | `ShadowWorldBuffer`(`StructuredBuffer<matrix>`, Element 64B). Object 상수 버퍼(`b0`)와 `UseInstancing` 분기 없이 **이 Buffer 하나로 통합** — `DrawShadowMeshRenderItem`이 일반 Draw는 1개짜리, Instancing Draw는 Instance 수만큼 채워 `SV_InstanceID`로 읽음 |
 | GS | `b0` | **Shadow 전용** (`DefaultShadowCascadeGS1 ~ 8`) | `FPShadowCascadeConstBuffer`: `matrix LightViewProj[8]` + `uint CascadeCount` + `float3 Padding`(528B). Cascade Shadow를 그리는 동안만 `GSSetConstantBuffers`로 바인딩 | Light마다 |
 | PS | `t123 ~ t127` · `s13 ~ s15` | **엔진 예약** (Renderer) | `t127` 원본 SphereMap(`EnvTex` / `EnvironmentMap`) · `t126` Irradiance Map · `t125` Prefiltered Map · `t124` BRDF LUT · `t123` Cascade Shadow Map<br/>`s15` SphereMap 샘플러 · `s14` `Filter_Tri_Linear_Sampler_CLAMP`(BRDF LUT) · `s13` 그림자 비교 샘플러. Material의 텍스처 · 샘플러를 바인딩한 **뒤에** 엔진이 덮어씀 ([IBL](#ibl-image-based-lighting)) | 그리기 호출 |
 | PS | `b11` · `t122` (**`DecalRenderPass`에서만** 예약) | **엔진 예약** (Renderer) | `DrawDecalRenderItem`이 Decal을 그릴 때만 `FPDecalConstantBuffer`(`DecalColor` · `Viewport` · `Opacity` · `MinFacing` · `MaxFacing`)를 PS `b11`에, Scene Depth(또는 MSAA Resolve 결과)를 `t122`에 덮어씀. 일반 Mesh Pass에서는 `b11`이 여전히 보통의 Material 슬롯이라 위 `b1, b3~b11` 범위에 포함되지만, **Decal Material**(`DefaultDecalPixelShader`를 쓰는 Material)은 이 두 슬롯을 피해야 합니다 ([Screen Space Decal](#screen-space-decal)) | Decal 항목마다 |
@@ -1150,6 +1164,38 @@ flowchart TD
 > 값을 바꾸는 `SetParameter`는 Material의 **CPU 버퍼**만 갱신하고, GPU로의 복사는 Pass가 합니다. `UpdateMaterial()`은 이제 비어 있어 호출할 필요가 없습니다.
 
 Material 값을 다루는 방법은 [커스텀 Material과 상수 버퍼](#8-커스텀-material과-상수-버퍼)를 참고하세요.
+
+### Mesh GPU Instancing
+
+일반 Mesh는 **Instance가 1개여도 항상 `DrawIndexedInstanced`** 로 그립니다. 같은 Mesh · Shader · 상태(`MeshBatchingKey`)의 항목은 Renderer가 자동으로 한 Draw로 묶고, Instance별 데이터(MVP · Material · 사용자 정의 Parameter)는 **StructuredBuffer** 로 전달합니다. `UseInstancing` Flag도, Instancing용 Shader Variant도, 일반 Draw Fallback도 없습니다.
+
+| 구분 | 내용 |
+|---|---|
+| 데이터 전달 | **ConstantBuffer는 Engine 공용 데이터만**(Light `b2` · SkyLight `b1` · ClipPlane/PlanarReflection `b13`/`b12` · CascadeShadow `b13`). Instance 데이터는 StructuredBuffer: MVP `MeshMVPBuffer`(`t120`, 1280B) · PBR `PBRMaterialBuffer`(`t121`, 64B) · PixelLight `PixelLightMaterialBuffer`(`t119`, 96B) · Shadow `ShadowWorldBuffer`(`t120`, 64B) · **사용자 정의 Buffer**(`t112 ~ t118` 권장) |
+| Register Slot | `Assets/ShaderResource/ShaderSlot.hlsli` ↔ `Renderers/FPShaderSlot.h`. Material Texture는 `t119 ~ t121`을 쓰지 말 것 |
+| Engine Material | C++ `FPPBRMaterialData`(64B) · `FPPixelLightMaterialData`(96B)(`Renderers/FPEngineMaterial.h`, `sizeof`/`offsetof` static_assert로 HLSL Layout 검증). **Shader Reflection으로 분석하지 않음**. 기존 Material JSON의 `"ConstantBuffer": "MaterialConstBuffer"` + `"Material.BaseColor"` 형식은 Engine Material의 **별칭**으로 인식되어 그대로 동작 |
+| Shader Resource Layout | Shader Asset을 만들 때(`MakeVertexShader`/`MakePixelShader`) `RenderingDevice::ReflectShaderResources`가 Texture · Sampler · StructuredBuffer(`D3D_SIT_STRUCTURED`) · ConstantBuffer 이름을 **한 번만** 분석해 `FPShaderResourceLayout`로 Shader Asset에 보관하고, 같은 Shader를 쓰는 Material은 이를 공유(Material마다 Reflection을 반복하지 않음). Engine StructuredBuffer는 이름 · Slot · Stride가 Engine 정의와 같은지 검증하고, 사용자 Buffer가 Engine 예약 Slot(`t119 ~ t127`)을 쓰면 오류를 기록 |
+| 사용자 정의 StructuredBuffer | HLSL에서 `struct`와 `StructuredBuffer<T> 이름 : register(t112)`를 선언하고, **Shader Asset JSON**(`Assets/Shader/*.json`)에 `"InstanceBuffers": [{ "Name", "StructureByteStride", "Members": [{ "Name", "Type"(float~float4 · int/uint 계열 · float4x4), "Offset", "ArrayCount" }] }]`를 등록(Slot은 Reflection이 확인, `Offset`/`StructureByteStride`를 생략하면 앞 Member 뒤에 이어 붙여 자동 계산). Layout의 Stride가 Shader와 다르거나 Member가 Element 범위를 벗어나면 Shader 등록 시 오류. 예: `Tri_World`의 `SeasonConstBuffer`, `PROTO2`의 `WaterSettings` |
+| Material | `FPMaterial`은 Layout만 참조하고 **Instance 하나의 CPU 데이터**(`std::vector<FPInstanceBufferData>`)만 보관(GPU Buffer는 Renderer가 Batch 단위로 생성). 기존 `SetParameter(Type, "버퍼 이름", "Member 이름", 값)` · `SetParameterElement`/`GetParameter`가 Instance Buffer를 먼저 찾아 같은 이름으로 동작하므로 게임 코드 수정이 없음. C++ 구조체째 전달: `SetStructuredBufferData("WindBuffer", WindData)`(`sizeof`가 등록된 Stride와 다르면 거부, 데이터는 복사해 보관), 멤버 단위: `SetStructuredBufferParameter("WindBuffer", "WindStrength", 1.5f)` |
+| Shader 작성 | VS: `uint InstanceID : SV_InstanceID` → `MeshMVPBuffer[InstanceID]`, `VSOutput`에 `nointerpolation uint InstanceID : TEXCOORD7`. PS: 같은 `InstanceID` 입력(**`SV_*` 입력보다 앞에**) → `PBRMaterialBuffer[InstanceID]` 등. 기존 코드를 거의 안 고치려면 `#define FP_MVP_GLOBALS` 후 `MVPData.hlsli`를 include하고 진입 함수 맨 앞에서 `LoadMVPGlobals(InstanceID)`(`mWorld` · `mView` … 전역 변수를 채움)와 `Material = PBRMaterialBuffer[InstanceID];`(`PBR.hlsli`/`PixelLight.hlsli`의 기존 시그니처가 쓰는 전역 `Material`)를 호출 |
+| 변환되지 않은 Shader | MeshMVPBuffer를 읽지 않는 VS, 또는 `b0`/`b3 ~ b11` ConstantBuffer를 읽는 PS를 쓰는 Mesh는 **오류를 한 번 Log로 남기고 그리지 않음**(이전 ConstantBuffer 방식으로 잘못 그리지 않음). Ocean · Decal · UI · Effect · Gizmo · PostProcess는 Mesh Pass가 아니므로 기존 ConstantBuffer 방식 유지(`PBR.hlsli`는 `#define FP_MATERIAL_CBUFFER`를 먼저 쓰면 `MaterialConstBuffer(b3)`를 선언) |
+| Batch 기준 | `MeshBatchingKey`(NodeName · VS/PS · BlendState · Detail · TwoSided · bIsSky · bUsePlanarForwardReflections · bCustomDepthStencil · StencilRefValue · Texture/Sampler 목록)와 같은 항목을 **제자리 비교**(`IsSameMeshBatch`, 매 프레임 Key 복사 없음). Instance별 값(Transform · Material · 사용자 Buffer 값)은 제외 |
+| 정렬 · 묶는 방식 | **Opaque · PreDepth · CustomDepth · Planar Opaque**: 같은 Key를 떨어져 있어도 한 Group으로 모으고 Group의 가장 가까운 항목 거리로 Front to Back(`Grouped`). **Masked(Front to Back) · Translucent(Back to Front) · SkyBox · Effect**: 정렬 순서를 유지한 채 연속된 같은 Key만(`Consecutive`). Batch당 최대 2048 Instance, 넘으면 나눔. Depth만 그릴 때는 PS용 Buffer(Material 등)를 만들지 않고 VS의 사용자 Buffer만 전달 |
+| Cascade Shadow | `ShadowBatchingKey`(NodeName · TwoSided)로 Group → `DrawShadowMeshRenderItem`이 Instance별 World Matrix를 `ShadowWorldBuffer`(`t120`)로 올려 **항상** `DrawIndexedInstanced`(GS Instancing · Layered Rendering 그대로). Object ConstantBuffer(`b0`)와 `UseInstancing` 분기 없음 |
+| Planar Reflection · SceneCapture | `ReflectedCamera` / Capture Camera 기준으로 Instance별 MVP를 계산. HiddenActors 제외 · Clip Plane · `bFlipCull`은 Batch 전체에 적용. 반사 Texture · ReflectionViewProj · Weight · FresnelBias는 Engine 공용 ConstantBuffer 방식 유지(같은 Resource인 항목만 같은 Batch) |
+| Decal | Decal Pass 도 GPU Instancing : `DefaultDecalVertexShader`가 `MeshMVPBuffer`를 읽고, `DefaultDecalPixelShader`는 Instance별 `DecalDataBuffer`(`t118`, `FPDecalInstanceData` 32B : Color · Opacity · MinFacing · MaxFacing) + `PBRMaterialBuffer`(`t121`)를 읽음. Pass 공용 Viewport만 ConstantBuffer(`DecalViewConstBuffer`, `b11`). Alpha Blending 순서가 있으므로 **리스트 순서를 유지한 채 연속된 같은 Material(Shader · Texture · Sampler)** 만 한 Batch로 묶음(`DrawDecalBatch`, 최대 2048). World 역행렬이 유효하지 않은 Decal은 Batch 구성 전에 제외 |
+| Global Lighting | Mesh · Ocean · Decal `RenderItem`마다 만들어 복사하던 Light(최대 64개, 9232B) · SkyLight를 `UpdateGlobalLightingData()`가 Frame당 한 번만 만들고 `BindGlobalLightingResources()`(Light `b2` · SkyLight `b1`)와 `BindGlobalIBLResources()`(`t124 ~ t127` · `s14` · `s15`)로 Pass 단위 바인딩(Material의 빈 Texture 항목이 덮어쓰지 않도록 IBL Slot은 Material 바인딩에서 제외) |
+| StructuredBuffer 재사용 | `FPAssetManager::MakeStructuredBuffer`가 같은 이름의 Dynamic Buffer를 Capacity(2의 거듭제곱)로 재사용하고 `Map(WRITE_DISCARD)`로 갱신(Draw에는 실제 Instance 수 전달). 이름은 `MeshInstance|Stage|BufferName`으로 Stage · Layout별로 구분. 사용 후 이번 Batch가 바인딩한 Slot만 해제. Device Lost 때는 `ReleaseStructuredBufferData`로 사라지고 자동 재생성 |
+
+**측정 결과** (Release, TEST_CubeField 큐브 N개 · 같은 Mesh/Material · VSync Off). 첫 열은 Instancing 도입 전(Draw마다 `DrawIndexed`):
+
+| N | DrawCall (PreDepth + Shadow + Opaque) | 프레임 시간 (도입 전 → 현재) |
+|--:|:-:|:-:|
+| 169 | 507 → **3** | 4.23 ms → **2.38 ms** |
+| 1,000 | 3,000 → **3** | 26.5 ms → **11.6 ms** |
+| 10,000 | 30,000 → **15** (2048 단위 Batch) | 246 ms → **105 ms** |
+
+RenderItem마다 Light 블록(9KB)을 복사하던 비용이 Global Lighting으로 사라져 10,000개 구간이 크게 줄었습니다. PROTO2 타이틀 장면은 전체 510 → **118** (Opaque 216 → 20 · Planar 217 → 21 · Shadow 432 → 40 · PreDepth 216 → 20).
 
 ### 메시 · 기즈모 렌더링 (`MeshRenderPass` / `GizmoRenderPass`)
 
@@ -1285,7 +1331,7 @@ flowchart TD
 | `ClearDepthStencil` | 백버퍼 외 등록된 모든 DepthStencil을 Clear하는데, 이제 Built-In 에셋(`CustomDepthStencil`)도 `HasDepthStencilInfoData`로 먼저 일반 Info를 찾고 없으면 `GetBuiltInDepthStencilInfoData`로 찾아 Clear합니다 |
 | 함수 시그니처 변경 | `DrawMeshRenderItem(RenderItem, CamItem, AssetManager, DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false)`, `RenderingDevice::OMSetDepthStencilState(void*, UINT StencilRef = 0)` (이전엔 StencilRef가 항상 `0`) |
 
-**메시별 값의 전달 경로** — `FPStaticMeshData`(`StencilRefValue`, `bCustomDepthStencil`) → `FPAssetManager::GetStaticMeshData`가 `FPStaticMesh::SetStencilRefValue` / `SetCustomDepthStencil`로 복사 → `FPStaticMeshComponent`가 생성자 · `SetStaticMesh`에서 `FPStaticMesh`의 값을 받아 보관 → `SetRenderItemData`가 `RenderItem`에 **포인터**로 넘김 → `CreateMeshRenderList`가 `MeshRenderItem`에 **값으로 복사**.
+**메시별 값의 전달 경로** — `FPStaticMeshData`(`StencilRefValue`, `bCustomDepthStencil`) → `FPAssetManager::GetStaticMesh`가 `FPStaticMesh::SetStencilRefValue` / `SetCustomDepthStencil`로 복사 → `FPStaticMeshComponent`가 생성자 · `SetStaticMesh`에서 `FPStaticMesh`의 값을 받아 보관 → `SetRenderItemData`가 `RenderItem`에 **포인터**로 넘김 → `CreateMeshRenderList`가 `MeshRenderItem`에 **값으로 복사**.
 
 > [!WARNING]
 > - **메시에 켜는 방법**: `FPStaticMeshComponent`의 Setter를 호출합니다. 값은 `RenderProxy`이 **포인터**로 들고 있어 다음 프레임부터 바로 반영됩니다.
@@ -2021,7 +2067,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    C["FPOceanComponent<br/>격자 Mesh 생성 · Wave 파라미터 보관<br/>Tick에서 ElapsedTime 갱신"] --> P["FPOceanRenderProxyList<br/>OceanRenderProxy (포인터 묶음)"]
+    C["FPOceanComponent<br/>격자 Mesh 생성 · 렌더링<br/>Tick에서 FPOceanMaterial의 Wave를 복사 · ElapsedTime 갱신"] --> P["FPOceanRenderProxyList<br/>OceanRenderProxy (포인터 묶음)"]
     P --> L["Renderer::CreateOceanRenderList<br/>값 복사 + Light(b2) · SkyLight(b1) 추가"]
     L --> R["Renderer::OceanRenderPass<br/>Mesh · SceneCapture 서브 패스가 끝난 뒤"]
     R --> VS["DefaultOceanVertexShader<br/>OceanWave.hlsli (b4): 변위 + 접선 편미분"]
@@ -2033,12 +2079,31 @@ flowchart TD
 
 | 추가된 코드 | 내용 |
 |---|---|
-| `FPOceanComponent` (`FPPrimitiveComponent` 상속) | 생성자에서 `DefaultOceanMaterial`로 Material을 만들고 Render List에 등록. `Tick()`이 `DeltaTime` · `ElapsedTime`(`FPGameTimer::TotalTime()`)을 갱신 |
+| `FPOceanComponent` (`FPPrimitiveComponent` 상속) | **Geometry(격자 Mesh)와 렌더링 담당.** `SetOceanMaterial()`로 `FPOceanMaterial`의 소유권을 넘겨받으면 Render List에 등록하고(받기 전에는 그리지 않음), `Tick()`이 그 Material을 갱신한 뒤 Wave · WaterBump를 `OceanConstructBuffer`로 복사하고 `DeltaTime` · `ElapsedTime`(`FPGameTimer::TotalTime()`)을 갱신. Wave 값은 Material이 가지며 `GetOceanMaterial()`로 꺼내 쓸 수 있음 |
+| `FPOceanMaterial` (`FPMaterial` 상속) | **수면 데이터의 단일 원천.** Wave · WaterBump · 진폭 변화(`WaveVariation`)의 실행 중 값과 수면 기준(`FPOceanSurfaceReference`: `SurfaceLevel` · `WaveOrigin`)을 가짐. `FPOceanComponent`가 이 Instance를 **소유**하고 `Tick`에서 `UpdateMaterial`로 진폭 변화를 갱신하며, `FPBuoyancyComponent`는 `FPOceanComponent::GetOceanMaterial()`로 받은 **같은 Instance**를 참조함(갱신 시점과 약간 어긋날 수 있음) |
+| `FPOceanMath` | CPU 수면 샘플링(`SampleOceanHeight` · `SampleWaveHeight` · `SampleSurfaceHeight`). `OceanWave.hlsli`의 높이 계산과 같은 수식이므로 한쪽을 바꾸면 다른 쪽도 바꿈 |
 | `FPOceanRenderProxyList` | 새 SubSystem (`FPGameInstance::GetOceanRenderList()`) |
-| `FPAssetManager` | `MakeOceanMeshBuffer` · `Add` / `Get` / `Has` / `RemoveOceanMeshData`. Mesh 이름은 `OceanGrid_<번호>` |
-| `FPRenderingCommon.h` | `WaveParameter` · `WaterBumpParameter` · `OceanConstructBuffer` · `OceanRenderProxy` · `RenderingData::OceanRenderItem` |
+| `FPAssetManager` | `MakeOceanMeshBuffer` · `Add` / `Get` / `Has` / `RemoveOceanMeshData`. Mesh 이름은 `OceanGrid_<번호>`. `Add` / `Get` / `HasOceanMaterialData` · `MakeOceanMaterial`은 Material JSON의 `OceanMaterial` 항목(아래)을 관리하고 실행 중 `FPOceanMaterial`을 만듦 |
+| `FPRenderingCommon.h` | `WaveParameter` · `WaterBumpParameter` · `OceanConstructBuffer` · `FPOceanMaterialData` · `FPOceanWaveVariationData` · `OceanRenderProxy` · `RenderingData::OceanRenderItem` |
 | `Renderer` | `CreateOceanRenderList` · `OceanRenderPass` · `DrawOceanRenderItem` |
-| 엔진 에셋 | `DefaultOceanVertexShader` · `DefaultOceanPixelShader` · `OceanWave.hlsli` · `DefaultOceanMaterial`(`TwoSided`, `BaseColor (0.02, 0.22, 0.30)` · `Roughness 0.08` · `Specular 0.25`) |
+| 엔진 에셋 | `DefaultOceanVertexShader` · `DefaultOceanPixelShader` · `OceanWave.hlsli`. 엔진 기본 Ocean Material은 없음 — 게임이 `OceanMaterial` JSON을 만들어야 함 |
+
+**OceanMaterial JSON** — Wave · WaterBump · 진폭 변화는 일반 Material JSON에 **`OceanMaterial` 항목을 추가**해 적습니다. `OceanMaterial` 항목이 있는 JSON은 Ocean 전용 Asset으로만 등록되어(`MakeMaterial`로는 만들 수 없음) `FPAssetManager::MakeOceanMaterial(이름)`으로 실행 중 Instance를 만듭니다. 값이 잘못되면(개수 초과 · `Direction (0, 0)` · 음수 `Amplitude` · 범위를 벗어난 `WaveVariation` 등) 이유를 출력하고 등록하지 않습니다.
+
+```json
+{
+    "Material": { "Name": "BumpWaterMaterial", "VertexShader": "DefaultOceanVertexShader", "PixelShader": "BumpWaterPixelShader", "...": "일반 Material 항목과 같음" },
+    "OceanMaterial": {
+        "Waves": [
+            { "Direction": [0.958, 0.287], "Amplitude": 0.6, "Wavelength": 25.0, "Steepness": 0.6, "Phase": 0.0 }
+        ],
+        "WaterBumpParameters": [ { "RepeatCount": 6.0, "ScrollSpeedU": 0.03, "ScrollSpeedV": 0.02 } ],
+        "WaveVariation": { "Enabled": false }
+    }
+}
+```
+
+`Waves`는 1~8개(`MaxOceanWaves`), `WaterBumpParameters`는 1~4개(`MaxBumpTexSize`)입니다. `WaveVariation`은 선택 항목이며 `Enabled: true`일 때 `WaveIndices` · `MinAmplitudeScale` · `MaxAmplitudeScale` · `MinChangeInterval` · `MaxChangeInterval` · `TransitionTime` · `InitialIntervalStep` · `RandomSeed`가 필요합니다.
 
 **사용 방법** — `Cells`(한 변의 칸 수)와 `OceanPlaneSize`(한 변의 길이)는 **기본값이 `0`이라 둘 다 설정해야 Mesh가 만들어집니다.**
 
@@ -2050,21 +2115,17 @@ OceanComponent->SetupAttachment(RootComponent);
 OceanComponent->SetCells(100);                 // 101 × 101 정점, 삼각형 20,000개
 OceanComponent->SetOceanPlaneSize(1000.0f);    // 원점 중심의 1000 × 1000 평면
 
-OceanComponent->SetWaveCount(1);               // 기본 0 = 평평한 면
-WaveParameter Wave;
-Wave.dx = 0.958f;  Wave.dz = 0.287f;           // 진행 방향 (XZ)
-Wave.Amplitude = 0.6f;  Wave.Wavelength = 25.0f;
-Wave.Steepness = 0.6f;  Wave.Phase = 0.0f;
-OceanComponent->SetWave(0, Wave);
+// 수면 Material : 소유권이 Component로 넘어감 (Mesh를 만든 뒤 연결). 부력 등은 OceanComponent->GetOceanMaterial()로 같은 Instance를 받음
+OceanComponent->SetOceanMaterial(AssetManager->MakeOceanMaterial("BumpWaterMaterial"));
 ```
 
 | 설정 | 함수 | 기본값 | 설명 |
 |---|---|---|---|
 | 격자 | `SetCells` · `SetOceanPlaneSize` | `0` · `0` | 값이 바뀌면 Mesh를 다시 만듦. `Cells`가 `0`이거나 `16384`를 넘거나, 크기가 유한한 양수가 아니면 만들지 않음 |
-| 파도 | `SetWaveCount` · `SetWave(i, WaveParameter)` | `0` | 최대 8개(`MaxOceanWaves`). `dx` · `dz` · `Amplitude` · `Wavelength` · `Steepness` · `Phase` |
-| Bump UV | `SetWaterBumpParam(i, WaterBumpParameter)` | 모두 `0` | 최대 4개. `RepeatCount` · `ScrollSpeedU/V` — 커스텀 PS가 읽음 |
-| Material | `SetMaterial(FPMaterialInterface*)` | `DefaultOceanMaterial` | 텍스처 · 셰이더를 바꾸려면 Material을 교체 |
-| 표시 · 그림자 | `SetIsActive` · `SetCastShadow` | `true` · `true` | `CastShadow`는 아래 참고 |
+| 수면 Material | `SetOceanMaterial(FPOceanMaterial*)` · `GetOceanMaterial()` | 없음 | Wave · WaterBump · Shader · Texture를 모두 이 Material이 가지며 Component가 소유. 다시 설정하면 이전 Material은 해제됨. 없으면 그리지 않음(Mesh는 다시 만들지 않음) |
+| 수면 기준 | `FPOceanMaterial::SetSurfaceReference` | `SurfaceLevel 0` · `WaveOrigin (0, 0)` | 부력이 읽는 수면 높이 · 좌표 기준. Ocean의 월드 위치로 맞춰 두면 Mesh 로컬 XZ(= 월드 XZ − Ocean 위치 XZ)와 같은 좌표로 Wave를 계산함 |
+| 파도 바꾸기 | `FPOceanMaterial::ApplyOceanMaterialData(원본 Data)` | — | 다른 `OceanMaterial` JSON의 Wave · WaterBump · 진폭 변화를 실행 중 Instance에 적용. Instance는 그대로라 참조하는 곳이 유지됨 |
+| 표시 · 그림자 | `SetIsActive` · `SetCastShadow` | `true` · `true` | `CastShadow`는 아래 참고. `SetIsActive(false)`는 **렌더링만** 끄고 부력 계산에는 영향 없음 |
 
 ```text
 파도 하나 (k = 2π / Wavelength,  ω = √(9.81·k),  D = normalize(dx, dz))
@@ -2088,8 +2149,8 @@ OceanComponent->SetWave(0, Wave);
 > - **수면 앞의 반투명 메시가 가려질 수 있습니다.** Translucent는 깊이를 쓰지 않는데 Ocean이 그 뒤에 그려지기 때문입니다.
 > - **`SetCells` · `SetOceanPlaneSize`를 실행 중에 바꿀 때마다 GPU 버퍼가 남습니다.** `RemoveOceanMeshData`는 CPU 쪽 Mesh 데이터만 지웁니다. 컴포넌트가 사라질 때도 Mesh와 Material은 해제하지 않습니다.
 > - **격자보다 짧은 파장은 제대로 표현되지 않습니다.** 정점 간격은 `OceanPlaneSize / Cells`이고, 파장이 그 두 배보다 짧으면 모양이 깨집니다(계산상 DEMO_WATER는 간격 10인데 파장 14 · 7인 파도를 씀).
-> - `SetWave` · `SetWaterBumpParam`은 **인덱스 범위를 검사하지 않습니다.** `WaveCount` 안에 방향이 `(0, 0)`인 파도가 있으면 `normalize` 결과가 유효하지 않습니다.
-> - `SetWaterBumpTex` / `GetWaterBumpTex`로 저장한 이름은 **렌더러가 읽지 않습니다**(텍스처는 Material `Textures`로 지정). `DeltaTime`을 읽는 셰이더도 아직 없습니다.
+> - `DeltaTime`을 읽는 셰이더는 아직 없습니다. Material 텍스처는 Material JSON의 `Textures`로 지정합니다.
+> - 수면 기준은 **수평한 단일 해수면**을 가정합니다. Ocean을 회전 · 비균등 스케일하면 부력 계산(`FPOceanMath`)과 렌더링의 수면이 어긋납니다. Mesh 로컬 좌표를 쓰는 현재 셰이더는 월드 좌표 기준 Wave(타일 여러 장)에는 아직 대응하지 않습니다.
 
 #### Effect System (FPEffectSystem)
 
@@ -2112,7 +2173,7 @@ flowchart TD
 | `FPEffectRenderList` | `Submit(const FPEffectRenderData&)` · `GetRenderList()` · `Clear()`(`vector::clear`라 메모리는 재사용). 기존 `*RenderProxyList`(컴포넌트가 영구 등록)와 달리 **매 프레임 채우고 비우는** 목록 |
 | `FPGameProjectClassRegistry` | `RegisterEffectSystem<T>("이름")`(Instance는 만들지 않고 Factory만 등록, 중복 이름 · 중복 타입은 `assert` — **Debug 빌드에서만** 멈추고 Release에서는 나중 등록이 덮어씀) · `CreateEffectSystem(이름)` · `CreateEffectSystem<T>()`(타입 → 이름 역조회) · `HasEffectSystemFactory` · `GetEffectSystemClassType` |
 | `FPEffectRenderData` (`FPRenderingCommon.h`) | `Position`(`FPVector3`) · `Axis` · `Size` · `Color`(`FPVector4`) · `Material`(`FPMaterialInterface*`) — 아래 표 |
-| `RenderingData::EffectBatchingKey` / `EffectBatchingKeyHash` (`FPRenderingCommon.h`) | 한 Draw Call로 묶을 수 있는지 판정하는 Key. Material **포인터가 아니라 내용**을 비교합니다: `NodeName` · VS/PS 이름 · `BlendState` · `Detail` · `TwoSided` · `bIsSky` · `bUsePlanarForwardReflections` · 텍스처 목록(`Resources`) · `Samplers`. Hash는 앞의 문자열 4개만 섞고 나머지는 `operator==`로 가립니다 |
+| `RenderingData::MeshBatchingKey` / `MeshBatchingKeyHash` (`FPRenderingCommon.h`) | 한 Draw Call로 묶을 수 있는지 판정하는 Key. Material **포인터가 아니라 내용**을 비교합니다: `NodeName` · VS/PS 이름 · `BlendState` · `Detail` · `TwoSided` · `bIsSky` · `bUsePlanarForwardReflections` · 텍스처 목록(`Resources`) · `Samplers`. Hash는 앞의 문자열 4개만 섞고 나머지는 `operator==`로 가립니다 |
 | `RenderingData::FXInstanceItem` (`FPRenderingCommon.h`) | `Axis` · `Size` · `Color`(`float4`) — Effect 1개 = 원소 1개. 위치는 여기에 없고, `Position`으로 계산한 **Instance별 `MVPConstBuffer`**(별도 StructuredBuffer)에 담깁니다. `FXParticleVertexShader` / `FXParticlePixelShader`의 같은 이름 struct와 레이아웃이 맞아야 함 |
 | 엔진 에셋 (`LoadEngineAssets()`가 `AssetOwner::Engine`으로 로드) | `FXParticleVertexShader` · `FXParticlePixelShader` · `DefaultFXMaterial`(`TwoSided`, `Details: "Translucent"`, `BS_FX_ALPHA`) · `BS_FX_ALPHA`(표준 알파 블렌드 `SRC_ALPHA / INV_SRC_ALPHA`). 이전에는 DEMO_WATER_SHIP의 `KM/` 폴더에 있던 셰이더를 **엔진 공용으로 옮긴 것**입니다(데모의 `KM/FXParticle*` 4개 파일 — Shader JSON 2 · `.vsh` · `.psh` — 은 삭제되고 `GameProjectLoader`의 로드 호출도 제거됨. 데모 Material은 같은 이름의 엔진 셰이더를 그대로 참조) |
 
@@ -2134,7 +2195,7 @@ flowchart TD
 |---|---|
 | 그리는 시점 | `MeshRenderPass`에서 카메라마다 Sky · Opaque · Masked · Translucent · Ocean이 끝난 뒤 1회, `Resolve` 직전. SceneCapture · 평면 반사 · Cascade Shadow · PostProcess · Gizmo에는 그리지 않음 |
 | 정렬 | 모든 Effect를 카메라 위치와의 **거리 제곱 내림차순**(뒤→앞)으로 정렬. 서로 다른 EffectSystem의 Effect도 한 목록에서 섞여 정렬됨 |
-| Instance Batching | 정렬된 순서를 그대로 둔 채, 같은 `EffectBatchingKey`가 **연속으로** 나오는 동안만 Batch에 쌓습니다. 다른 Key가 나오거나 Batch가 **100개**(`MaxEffectInstanceCount`)에 차면 바로 그리고 새 Batch를 시작합니다. 떨어져 있는 같은 Key 구간은 합치지 않습니다(뒤→앞 순서 보존) |
+| Instance Batching | 정렬된 순서를 그대로 둔 채, 같은 `MeshBatchingKey`가 **연속으로** 나오는 동안만 Batch에 쌓습니다. 다른 Key가 나오거나 Batch가 **100개**(`MaxEffectInstanceCount`)에 차면 바로 그리고 새 Batch를 시작합니다. 떨어져 있는 같은 Key 구간은 합치지 않습니다(뒤→앞 순서 보존) |
 | 그리는 방식 | Batch마다 `FPAssetManager::MakeStructuredBuffer`로 StructuredBuffer 2개(`StructuredBuffer_FXEffectMVPCB` · `StructuredBuffer_FXEffectInstance`, 같은 이름의 이전 버퍼와 SRV는 해제 후 재생성)를 만든 뒤 `DrawIndexedInstancedMeshRenderItem(…, InstanceCount, DS_DEPTH_WRITE_OFF)`로 **Draw Call 한 번**에 그립니다. CPU에서 Material에 값을 쓰는 과정(`SetParameter`)은 없습니다 |
 | Material 설정 | `TwoSided` · `BlendState` · `Detail` · `bIsSky` · `bUsePlanarForwardReflections`와 셰이더 · 리소스 · 샘플러를 Batch의 대표 Material에서 읽음(Batch 안에서는 모두 같은 Material). `Material == nullptr`인 항목은 건너뜀. 그림자는 드리우지 않음(`bCastShadow = false`) |
 | Quad Mesh | 엔진 에셋 `Plane_StaticMesh` 하나를 모든 Effect가 공유 (대표 `MeshRenderItem`의 `Location/Rotation/Scale`은 Identity — Instance별 위치는 `MVPConstBuffer`로 전달) |
@@ -2554,7 +2615,7 @@ flowchart LR
 | 대상 | 동작 |
 |---|---|
 | FBX | `FPAssetManager::ConvertUfbxMesh`가 `Position_Vertices`의 최소 · 최대로 **`FPMeshData::BoundingBox`(`FPAABB`, 메시 로컬 공간)**를 계산 |
-| `FPStaticMesh` | `GetStaticMeshData`가 같은 이름의 `FPMeshData` AABB를 `SetBoundingBox(AABB)`로 넣고, `BoundsFromAABB`로 `Bounds`도 함께 만듦. `GetBoundingBox()` · `GetBounds()` |
+| `FPStaticMesh` | `GetStaticMesh`가 같은 이름의 `FPMeshData` AABB를 `SetBoundingBox(AABB)`로 넣고, `BoundsFromAABB`로 `Bounds`도 함께 만듦. `GetBoundingBox()` · `GetBounds()` |
 | `FPSceneComponent` | `GetBounds()` = `UpdateBounds()` 후 반환. `UpdateBounds()`는 `CalculateBounds()`(로컬, 가상 함수)를 `Scale × Rotation × Location` 행렬로 `TransformBounds`. 기본 `CalculateBounds()`는 **원점 · 반지름 1 상자** |
 | `FPStaticMeshComponent` | `CalculateBounds()`를 재정의해 `StaticMesh->GetBounds()` 사용 |
 | `FPActor` | `GetBounds()` = RootComponent의 Bounds에 **모든 하위 SceneComponent**(`GetChildComponents()`, 새로 추가된 공개 함수)를 재귀로 `CombineBounds` |
@@ -3119,7 +3180,7 @@ float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0, float4 posv : TEXC
 
 Material은 **셰이더 변수 이름**으로 값을 연결하는 JSON 에셋입니다. 엔진이 셰이더를 컴파일된 바이트코드에서 **Shader Reflection**(`D3DReflect`)으로 읽어, JSON에 적은 상수 버퍼 변수 · 텍스처 · 샘플러를 이름으로 찾아 채웁니다. 슬롯 번호(`b#` / `t#` / `s#`)를 코드나 JSON에 직접 적지 않습니다.
 
-`FPAssetLoader::LoadMaterial(file, owner)`가 `Material/<file>`을 읽어 `FPMaterialData`(설명 데이터)로 등록해 두면, `AllAssetDataCreate()` 이후 **StaticMesh가 실제로 생성되는 시점**(`FPAssetManager::GetStaticMeshData`)에 `MakeMaterial(이름)`이 실제 `FPMaterial`로 변환합니다. 등록된 이름이 없으면 엔진 에셋 `DefaultPBRMaterial`로 대체됩니다(예전에는 `DefaultMaterial`).
+`FPAssetLoader::LoadMaterial(file, owner)`가 `Material/<file>`을 읽어 `FPMaterialData`(설명 데이터)로 등록해 두면, `AllAssetDataCreate()` 이후 **StaticMesh가 실제로 생성되는 시점**(`FPAssetManager::GetStaticMesh`)에 `MakeMaterial(이름)`이 실제 `FPMaterial`로 변환합니다. 등록된 이름이 없으면 엔진 에셋 `DefaultPBRMaterial`로 대체됩니다(예전에는 `DefaultMaterial`).
 
 ```mermaid
 flowchart TD
@@ -3258,7 +3319,7 @@ struct FPShaderReflectionData { std::vector<FPReflectionParameterInfo> Parameter
 
 ```mermaid
 sequenceDiagram
-    participant SM as GetStaticMeshData
+    participant SM as GetStaticMesh
     participant AM as FPAssetManager::MakeMaterial
     participant RD as RenderingDevice::ReflectionShader
     participant D3D as D3DReflect
@@ -3403,7 +3464,7 @@ flowchart LR
 
 - 리플렉션 대상은 **JSON에 적은 cbuffer뿐**이므로, 엔진이 관리하는 Object(`b0`) · ViewPort(`b1`) · Light(`b2`)와 Material cbuffer의 `register(b#)`가 겹치지 않게 선언해야 합니다.
 - 슬롯은 **절대 번호**이므로 같은 슬롯을 쓰는 서로 다른 Material cbuffer가 한 셰이더 안에 있으면 안 됩니다 (VS와 PS는 서로 다른 번호 체계라 같은 번호를 써도 됩니다).
-- Material 인스턴스마다 리플렉션을 **다시 수행**하고 CPU 버퍼 · `ReflectionData`를 따로 가집니다. 같은 JSON에서 여러 메시를 만들면 그만큼 반복됩니다 (`GetStaticMeshData`가 불릴 때마다).
+- Material 인스턴스마다 리플렉션을 **다시 수행**하고 CPU 버퍼 · `ReflectionData`를 따로 가집니다. 같은 JSON에서 여러 메시를 만들면 그만큼 반복됩니다 (`GetStaticMesh`가 불릴 때마다).
 - 컴파일러가 사용하지 않는 변수를 제거하면 리플렉션에도 나타나지 않습니다. 그 변수를 JSON에서 지정하면 `Material parameter missing`이 되므로, 쓰지 않는 변수는 HLSL과 JSON 양쪽에서 함께 지웁니다.
 
 ### Legacy 렌더러
@@ -3616,7 +3677,7 @@ Debug 경로는 작업 디렉터리(`Runners/Runner`) 기준 상대 경로이고
 
 ```text
 Assets/
-├── GameSetting/   GameSetting.json       창 크기 · MSAA · AF · 전체화면 (게임 에셋 루트 고정, `AssetOwner` 구분 없음)
+├── GameProject.json                      ProjectName · StartLevel · GameSetting(창 크기 · MSAA · AF · 전체화면) (게임 에셋 루트 고정, `AssetOwner` 구분 없음)
 ├── Font/          *.sfont               DirectXTK SpriteFont (굴림9k.sfont 필수)
 ├── Level/         *.json                레벨 = GameMode + Actor 배치
 ├── Model/         <모델>/*.fbx          원본 메시 (StaticMesh JSON이 Name/NodeName으로 참조)
@@ -3635,7 +3696,7 @@ Assets/
 
 | 로더 함수 | 기준 폴더 | 예 |
 |---|---|---|
-| `LoadGameSetting(file)` | `GameSetting/` | `"GameSetting.json"`. `AssetOwner` 인자가 없고 항상 게임 에셋 루트에서 읽음. `RegistProjectName()`에서 다른 `Load*()`보다 먼저 호출 ([GameSetting](#gamesetting) 참고) |
+| `LoadGameProject(file)` | `Assets/` (게임 에셋 루트) | `"GameProject.json"`. `AssetOwner` 인자가 없고 항상 게임 에셋 루트에서 읽음. `RegistProjectName()`에서 다른 `Load*()`보다 먼저 호출. GameSetting · Level 목록 · StartLevel을 한 번에 등록 ([GameSetting](#gamesetting) · [GameProject JSON](#1-gameproject-json) 참고) |
 | `LoadStaticMesh(file, owner)` | `StaticMesh/` | `"Tree_StaticMesh.json"` (FBX는 JSON의 `NodeName`으로 `AllAssetDataCreate()`가 자동으로 찾아 로드) |
 | `LoadMaterial(file, owner)` | `Material/` | `"hair.002_Material.json"` ([Material JSON](#material-json)) |
 | `LoadLevelData(name, file, owner)` | `Level/` | `"TriWorld", "TriWorld.json"` |
@@ -3647,10 +3708,10 @@ Assets/
 
 ### GameSetting
 
-다른 `Load*()`보다 먼저, `RegistProjectName()`에서 `FPAssetLoader::LoadGameSetting("GameSetting.json")`으로 읽습니다. `AssetOwner`가 없고 항상 게임 에셋 루트(`Assets/GameSetting/`)에서 찾습니다.
+다른 `Load*()`보다 먼저, `RegistProjectName()`에서 `FPAssetLoader::LoadGameProject("GameProject.json")`으로 읽습니다. GameSetting은 이 JSON의 `GameSetting` 항목이고, 같은 파일에 ProjectName · StartLevel도 함께 들어 있습니다 (Level 목록은 `GameAssets.json`의 `Levels`) ([GameProject JSON](#1-gameproject-json)). `AssetOwner`가 없고 항상 게임 에셋 루트(`Assets/`)에서 찾습니다. 예전 `LoadGameSetting("GameSetting.json")`(`Assets/GameSetting/`)도 같은 형식을 읽도록 남아 있습니다.
 
 ```json
-// Assets/GameSetting/GameSetting.json (Tri_World)
+// GameSetting 항목의 형식 (Tri_World). GameProject.json에서는 이 객체 안의 "GameSetting" 값으로 들어감
 {
   "GameSetting": {
     "GameName": "Tri_World",
@@ -3685,7 +3746,7 @@ Assets/
 
 ```mermaid
 flowchart LR
-    GSJ["GameSetting/GameSetting.json"] -->|"LoadGameSetting"| GSD["FPAssetManager<br/>FPGameSettingData"]
+    GSJ["GameProject.json<br/>(GameSetting 항목)"] -->|"LoadGameProject"| GSD["FPAssetManager<br/>FPGameSettingData"]
     GSD -->|"GetGameSettingData"| PS["FPGameProjectSetting::ProjectSetting()<br/>창 크기 · MSAA · AF · FullScreen"]
     PS -->|"GetMSAA / GetAF"| RD["RenderingDevice::SetMSAA / SetAF<br/>(dwAA · dwAF)"]
     RD -->|"CreateSwapChain / CreateDepthStencil"| SC["SwapChain · DepthStencil<br/>SampleDesc = dwAA"]
@@ -3710,7 +3771,7 @@ flowchart LR
     TXI --> AM
     SHD --> AM
     AM -->|"AllAssetDataCreate()"| CREATE["FBX(ufbx, NodeName 매칭) → Mesh Buffer<br/>Texture → SRV<br/>Shader → 바이트코드/오브젝트"]
-    CREATE -->|"GetStaticMeshData"| SMO["FPStaticMesh<br/>+ MakeMaterial(Material.Name)"] --> SMC["FPStaticMeshComponent"]
+    CREATE -->|"GetStaticMesh"| SMO["FPStaticMesh<br/>+ MakeMaterial(Material.Name)"] --> SMC["FPStaticMeshComponent"]
     CREATE -->|"GetLevelData"| W["FPWorld::OpenLevel"]
     CREATE -->|"GetTextureData<br/>MeshRenderPass"| TXR["PS t# 바인딩"]
 ```
@@ -3803,7 +3864,7 @@ Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` 
 
 | 종류 | 폴더 | 로더 함수 | 한 파일에 담는 것 |
 |---|---|---|---|
-| [GameSetting](#1-gamesetting-json) | `GameSetting/` | `LoadGameSetting(file)` | 게임 설정 1개 |
+| [GameProject](#1-gameproject-json) | (게임 에셋 루트) | `LoadGameProject(file)` | ProjectName · StartLevel · GameSetting 한 파일 (Level 목록은 `GameAssets.json`의 `Levels`) |
 | [Level](#2-level-json) | `Level/` | `LoadLevelData(name, file, owner)` | 레벨 1개 (GameMode + 액터 목록) |
 | [Shader](#3-shader-json) | `Shader/` | `LoadVertexShader(file, owner)` · `LoadPixelShader(file, owner)` | 셰이더 1개 |
 | [Texture](#4-texture-json) | `Texture/` | `LoadTexture(file, owner)` | 텍스처 1개 |
@@ -3823,33 +3884,49 @@ Material JSON의 `TwoSided`는 `FPMaterialData` → `FPMaterial::SetTwoSided()` 
 
 #### 로드 순서 (`LoadAssets()`)
 
+게임 에셋은 코드에 호출을 하나씩 적지 않고 **`Assets/GameAssets.json`(Manifest)** 에 Type별 상대 경로로 적습니다. `LoadAssets()`는 이 파일 하나를 읽도록 한 줄만 남습니다 ([Asset Manifest](#asset-manifest-json-기반-에셋-로딩) 참고).
+
 ```cpp
 void LoadAssets()
 {
     FPAssetLoader* L = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-
-    // 권장 순서: 셰이더 → 텍스처 → Texture2DArray → Material → StaticMesh
-    // (실제 조회는 AllAssetDataCreate / 컴포넌트 생성 이후에 일어나므로 이름만 모두 등록되어 있으면 동작함)
-    L->LoadVertexShader("TerrainVertexShader.json", AssetOwner::User);
-    L->LoadPixelShader ("TerrainPixelShader.json",  AssetOwner::User);
-
-    L->LoadTexture("Terrain/Field_micro02_dds.json", AssetOwner::User);
-    L->LoadTexture2DArray("Terrain_Texture2DArray.json", AssetOwner::User);   // SourceTextures가 가리키는 Texture2D들이 등록되어 있어야 함
-
-    L->LoadMaterial("Terrain/Terrain_Material.json", AssetOwner::User);
-    L->LoadStaticMesh("Terrain/Terrain_StaticMesh.json", AssetOwner::User);
+    L->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }   // 이 뒤 PreInitialize 끝에서 AssetManager->AllAssetDataCreate()가 GPU 리소스를 한꺼번에 생성
 ```
 
-- `LoadGameSetting`은 `RegistProjectName()`에서, `LoadLevelData`는 `LoadLevel()`에서 호출합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `AssetOwner::Engine`으로 미리 로드합니다.
-- Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMeshData`) 만들어집니다.
+```json
+{
+    "PreLoad": {},
+    "Load": {
+        "VertexShader":   [ "TerrainVertexShader.json" ],
+        "PixelShader":    [ "TerrainPixelShader.json" ],
+        "Texture":        [ "Terrain/Field_micro02_dds.json" ],
+        "Texture2DArray": [ "Terrain_Texture2DArray.json" ],
+        "Material":       [ "Terrain/Terrain_Material.json" ],
+        "StaticMesh":     [ "Terrain/Terrain_StaticMesh.json" ]
+    }
+}
+```
+
+- GameSetting · 시작 Level 이름은 `RegistProjectName()`의 `LoadGameProject("GameProject.json")` 하나로, Level 목록은 `LoadAssets()`의 `LoadAssetManifest("GameAssets.json", …)`가 `Levels`로 등록합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial`은 `LoadEngineAssets()`가 `EngineAssets.json`을 읽어 `AssetOwner::Engine`으로 미리 로드합니다.
+- Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMesh`) 만들어집니다.
 - 같은 이름을 두 번 등록하면 콘솔 메시지만 출력하고 **뒤의 것이 무시**되는 에셋은 Level · Texture2DArray · StaticMesh · BlendState입니다. Texture · Shader · Material은 **덮어씁니다** (Texture의 중복 검사는 이미 GPU 리소스가 만들어진 뒤에만 동작하므로 로드 단계에서는 덮어쓰기).
 
 ---
 
-#### 1. GameSetting JSON
+#### 1. GameProject JSON
 
-`Assets/GameSetting/GameSetting.json` — 호출: `LoadGameSetting("GameSetting.json")` (소유자 인자 없음, 게임 폴더)
+`Assets/GameProject.json` — 호출: `LoadGameProject("GameProject.json")` (소유자 인자 없음, 게임 폴더). 예전 `GameSetting/GameSetting.json` + 코드의 `ReturnStartLevel()` + `ProjectName`을 한 파일로 합친 것입니다. (Level 목록은 이 파일이 아니라 `GameAssets.json`의 `Levels`에서 읽습니다.) 이 파일을 찾으려면 Asset Root가 먼저 정해져야 하므로, **Project 이름만 `RegistProjectName()`에서 `FPPathManager::Initialize("<이름>")`로 코드에 하드코딩**합니다.
+
+| 최상위 키 | 필수 | 허용 값 |
+|---|:-:|---|
+| `ProjectName` | ✔ | 문자열. `FPPathManager::Initialize`에 적은 이름과 달라도 Asset Root는 이미 정해졌으므로 **경고만** 출력 (다른 Project에서 JSON을 복사해 온 실수를 알리는 용도) |
+| `StartLevel` | ✔ | 문자열. `GameAssets.json`의 `Levels`에 등록된 Level 이름이어야 함 (Asset을 모두 읽은 뒤 `PreInitialize()`가 확인하고, 없으면 부팅 중단). `ForestPearlEngine::Initialize()`가 `FPAssetManager::GetStartLevelName()`으로 읽어 `OpenLevel` |
+| `GameSetting` | ✔ | 객체 — 아래 표 |
+
+하나라도 실패하면 `GameProject.json 로딩 오류로 초기화를 중단합니다.`를 출력하고 부팅을 멈춥니다 (`FPAssetLoader::HasLoadError()`).
+
+`GameSetting` 객체의 키:
 
 | 키 | 필수 | 허용 값 |
 |---|:-:|---|
@@ -3862,11 +3939,15 @@ void LoadAssets()
 
 ```json
 {
+  "ProjectName": "Tri_World",
+  "StartLevel": "TriWorld",
   "GameSetting": {
     "GameName": "Tri_World",
     "Graphics": {
       "MSAA": 4,
       "AnisotropicFiltering": 16,
+      "VSync": true,
+      "Hz": 60,
       "Resolution": { "Width": 960, "Height": 600 },
       "FullScreen": false
     }
@@ -3874,7 +3955,7 @@ void LoadAssets()
 }
 ```
 
-`Input.ShowCursor`를 제외한 모든 키가 `at`으로 읽히므로 하나라도 빠지면 읽기가 중단되고 `GameSetting JSON 읽기 실패` 메시지가 출력됩니다. (`Input`은 선택 항목이라 기존 GameSetting.json은 수정 없이 그대로 동작합니다.)
+`Input.ShowCursor`를 제외한 `GameSetting`의 모든 키가 `at`으로 읽히므로 하나라도 빠지면 `GameSetting` 항목 읽기가 실패해 로딩 오류로 처리됩니다. (`Input`은 선택 항목입니다. 예전 `LoadGameSetting("GameSetting.json")`은 같은 형식을 읽되 실패해도 메시지(`GameSetting JSON 읽기 실패`)만 출력합니다.)
 
 ---
 
@@ -4823,7 +4904,7 @@ x64/Release/
 1. 게임 프로젝트를 `Games/Release_Game/<이름>/`에 두고 솔루션에 추가합니다.
 2. `ForestPearlEngine` 프로젝트의 **참조**를 해당 게임 프로젝트 하나로 교체합니다.
 3. 게임의 `RegistProjectName()`에서 `FPPathManager::Get().Initialize("<이름>")`을 폴더 이름과 같게 지정합니다.
-4. `Assets/GameSetting/GameSetting.json`을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameSetting("GameSetting.json")`을 호출합니다 ([GameSetting](#gamesetting) 참고). 파일이 없으면 `FPGameProjectSetting::ProjectSetting()`이 `nullptr`인 `FPGameSettingData`를 참조해 죽습니다.
+4. `Assets/GameProject.json`(ProjectName · StartLevel · GameSetting)을 반드시 추가하고 `RegistProjectName()`에서 `LoadGameProject("GameProject.json")`을 호출합니다 ([GameProject JSON](#1-gameproject-json) 참고). 파일이 없거나 형식이 틀리면 엔진이 `GameProject.json 로딩 오류`를 출력하고 부팅을 멈춥니다.
 
 > `Runners/Runner/ReleaseGameProject.props`에는 `GameProjectName`, `GameAssetDir` 매크로가 정의되어 있으나, `GameProjectName`은 `DEMO_WATER`로 남아 있어 엔진이 참조하는 `TEST_Panokseon`과 **값이 다릅니다**. 이 매크로를 읽는 다른 프로젝트 파일은 저장소에서 찾지 못했고, 현재 패키징은 엔진 프로젝트의 참조를 기준으로 동작합니다(`.props` 값은 그대로 두었으니 필요하면 직접 맞추세요).
 
@@ -4845,15 +4926,13 @@ x64/Release/
 
 ### 1. GameProjectLoader.cpp — 엔진 Hook 구현
 
-엔진이 부팅 중 호출하는 함수 5개를 구현합니다.
+엔진이 부팅 중 호출하는 함수 3개를 구현합니다. (예전의 `LoadLevel()` · `ReturnStartLevel()`은 사라졌습니다 — Level 목록은 `GameAssets.json`의 `Levels`, 시작 Level은 `GameProject.json`의 `StartLevel`)
 
 | 함수 | 호출 시점 | 할 일 |
 |---|---|---|
-| `RegistProjectName()` | 윈도우 생성 전 | 프로젝트 이름, `GameSetting.json` 로드(창 크기 · MSAA · AF · 전체화면) |
-| `LoadLevel()` | 렌더러 초기화 후 | Level JSON 등록 |
-| `LoadClassRegist()` | `LoadLevel` 다음 | 클래스 등록 |
-| `LoadAssets()` | `LoadClassRegist` 다음 | FBX, StaticMesh, Shader 로드 |
-| `ReturnStartLevel()` | `Initialize()` | 시작 레벨 이름 반환 |
+| `RegistProjectName()` | 윈도우 생성 전 | Project 이름만 하드코딩(`FPPathManager::Initialize`) + `GameProject.json` 로드 (ProjectName · StartLevel · 창 크기 · MSAA · AF · 전체화면) |
+| `LoadClassRegist()` | 엔진 에셋 로드 다음 | 클래스 등록 |
+| `LoadAssets()` | `LoadClassRegist` 다음 | `GameAssets.json`(Manifest)으로 Shader · Texture · Material · StaticMesh 등 등록 |
 
 ```cpp
 #include "ForestPearlEngine/GameProjectLoader.h"
@@ -4864,18 +4943,13 @@ x64/Release/
 
 void RegistProjectName()
 {
-    FPPathManager::Get().Initialize("Tri_World");          // 폴더 이름과 동일
+    // Asset Root를 정해야 JSON을 읽을 수 있으므로 Project 이름만 코드에 하드코딩 (폴더 이름과 동일)
+    FPPathManager::Get().Initialize("Tri_World");
 
-    // Assets/GameSetting/GameSetting.json → FPGameSettingData로 로드
-    // (창 크기 · MSAA · AF · 전체화면. ProjectSetting()은 엔진이 나중에 직접 호출)
+    // Assets/GameProject.json 하나로 ProjectName · StartLevel · GameSetting을 로드
+    // (GameSetting = 창 크기 · MSAA · AF · 전체화면. ProjectSetting()은 엔진이 나중에 직접 호출)
     FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-    AssetLoader->LoadGameSetting("GameSetting.json");
-}
-
-void LoadLevel()
-{
-    FPAssetLoader* Loader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-    Loader->LoadLevelData("TriWorld", "TriWorld.json", AssetOwner::User);
+    AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
@@ -4893,12 +4967,108 @@ void LoadAssets()
 {
     FPAssetLoader* Loader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
 
-    Loader->LoadFbxData("Windmill/Windmill_Body.fbx", AssetOwner::User);               // ① FBX
-    Loader->LoadStaticMesh("Windmill_Body_StaticMesh",
-                           "Windmill_Body_StaticMesh.json", AssetOwner::User);         // ② StaticMesh
+    Loader->LoadAssetManifest("GameAssets.json", AssetOwner::User);   // Asset 목록은 Assets/GameAssets.json 에 적음
 }
+```
 
-std::string ReturnStartLevel() { return "TriWorld"; }
+#### Asset Manifest (JSON 기반 에셋 로딩)
+
+엔진 · 게임의 에셋 등록 목록은 코드가 아니라 **Manifest JSON**에 있습니다. Hook(`LoadEngineAssets` · `RegistProjectName` · `LoadAssets`)은 그대로 두고, 안에서 JSON 하나만 읽습니다. `LoadClassRegist()`는 JSON으로 옮기지 않았습니다. (ProjectName · StartLevel · GameSetting은 `GameProject.json` 한 파일, Level 목록은 `GameAssets.json`의 `Levels`입니다.)
+
+| 파일 | 위치 | 읽는 곳 | Owner |
+|---|---|---|---|
+| `EngineAssets.json` | `Engine/ForestPearlEngine/Assets/` | `EngineLoader.h`의 `LoadEngineAssets()` → `LoadAssetManifest("EngineAssets.json", AssetOwner::Engine)` | `Engine` (Engine Asset Root 기준) |
+| `GameAssets.json` | `Games/Release_Game/<Project>/Assets/` | `LoadAssets()` → `LoadAssetManifest("GameAssets.json", AssetOwner::User)` | `User` (Game Asset Root 기준) |
+| `GameProject.json` | 〃 | `RegistProjectName()` → `LoadGameProject("GameProject.json")` (ProjectName · StartLevel · GameSetting) | `User` |
+
+```json
+{
+    "Levels": [ { "Name": "TriWorld", "Path": "TriWorld.json" } ],
+    "PreLoad": {},
+    "Load": {
+        "StaticMesh": [ "Terrain/Terrain_StaticMesh.json" ],
+        "Material":   [ "Terrain/Terrain_Material.json" ]
+    }
+}
+```
+
+`Levels`(선택)는 `[ { "Name": "<LevelName>", "Path": "<Level/ 폴더 기준 경로>" } ]` 배열이고, `LoadAssetManifest`가 `PreLoad` · `Load` 뒤에 `LoadLevelData(Name, Path, Owner)`로 등록합니다. 경로가 Asset Root를 벗어나거나 이름이 겹치면 다른 Asset과 같은 방식으로 로딩 오류가 됩니다. `GameProject.json`의 `StartLevel`은 여기 등록된 이름이어야 합니다.
+
+- **AssetOwner는 JSON에 적지 않습니다.** 어떤 Hook이 어떤 Manifest를 읽느냐로 정해집니다. `BuiltIn*` Type은 Engine Manifest에서만 쓸 수 있습니다 (게임 Manifest에 쓰면 오류).
+- **지원 Type 21종**: `BuiltInStaticMesh` · `BuiltInMaterial` · `BuiltInVertexShader` · `BuiltInPixelShader` · `BuiltInRenderTargetTexture2D` · `BuiltInDepthStencil` · `VertexShader` · `PixelShader` · `GeometryShader` · `RenderTargetTexture2D` · `DepthStencil` · `DepthStencilArray` · `DepthStencilState` · `BlendState` · `RasterizerState` · `SamplerState` · `Texture` · `Texture2DArray` · `StaticMesh` · `Material` · `Sound`. 쓰지 않는 Type은 생략합니다. 각 항목은 해당 `Assets/<Type>/` 폴더 기준 상대 경로이고, 개별 Asset JSON의 형식은 그대로입니다. 폴더를 자동으로 훑지 않으며, 반복문으로 만들던 경로(`Image_0 ~ Image_63` 등)도 전부 풀어서 적습니다.
+- **처리 순서**: `LoadAssetManifest`는 Manifest를 **한 번만 읽고 Parsing · 형식 검증**해서 PreLoad / Load / Levels 항목을 문자열로 보관할 뿐 Asset을 등록하지 않습니다. 등록은 `PreLoad` 그룹 전부(`RegisterPreLoadAssets`, Engine → Game 순) → `Load` 그룹 + `Levels`(`RegisterLoadAssets`, Loading Loop에서 프레임마다 제한된 개수 · 시간씩)입니다. 그 안에서 Type 순서는 코드(`FPAssetLoader.cpp`의 표)가 정하며 JSON 키 순서와 무관합니다. `PreLoad`는 Loading Screen이 쓰는 Asset만 담고(엔진 쪽은 `EngineAssets.json`에 있음), 같은 항목을 `Load`에 또 적을 필요가 없습니다 (적어도 한 번만 처리).
+- **중복 · 오류**: 같은 (Owner · Type · 정규화한 경로)가 두 번 나오면 한 번만 처리합니다(`PreLoad`가 우선). `..`로 Asset Root를 벗어나는 경로, 지원하지 않는 Type, 열 수 없거나 파싱에 실패하는 파일은 오류입니다. 서로 다른 JSON이 **같은 에셋 이름**을 등록하는 것도 오류로 취급하므로, 게임이 엔진과 이름이 같은 에셋(예: `BS_FX_ALPHA`)을 다시 등록하지 마세요.
+- **오류 처리**: 오류는 `[FPAssetLoader] 오류 : Manifest / Type / Path / Owner / 원인` 형태로 `std::cerr`에 남고 누적됩니다(`HasLoadError()` · `ResetLoadError()`). 하나가 실패해도 나머지는 계속 등록하며, `PreInitialize()`가 `RegistProjectName()`(`GameProject.json`) · `LoadEngineAssets()` · `LoadAssets()`(= Manifest 읽기) · `PreLoad()` 뒤에 `HasLoadError()`를 확인해 오류가 있으면 초기화를 중단하고, `Load` 그룹 등록 중 오류는 `AssetLoadingLoop()`가 중단합니다. 등록에 실패한 Asset은 요청 상태(`RequestedAssetKeys`)에서 빼고 실패 상태(`FailedAssetKeys`)로 따로 기록해 다시 시도할 수 있습니다. `StartLevel`이 `Levels`에 등록돼 있는지는 모든 Level이 등록된 Loading 완료 시점에 확인합니다.
+- **배포**: `Build/PackageGame.ps1`이 `Assets`의 자식을 통째로 복사하므로 Manifest도 같이 배포됩니다.
+- 새 에셋 추가 = ① Asset JSON · 원본 파일 추가 ② Manifest의 해당 Type 배열에 상대 경로 한 줄 추가 (코드 수정 없음).
+
+#### 비동기 Asset Loading
+
+`AllAssetDataCreate()`가 Main Thread에서 FBX 읽기 · Tangent 계산 · GPU Resource 생성을 한꺼번에 하느라 화면이 멈추던 문제를 해결하는 구조입니다. **기존 JSON Manifest · Hook · 개별 Asset JSON 형식은 그대로**이고, 새 `FPAssetLoadingSystem`(SubSystem)이 Loading 작업과 Thread를 관리합니다.
+
+| 클래스 | 역할 |
+|---|---|
+| `FPAssetLoader` | Manifest 읽기 · Parsing · 보관, PreLoad / Load / Levels 등록 (`RegisterPreLoadAssets` · `RegisterLoadAssets`) |
+| `FPAssetManager` | Asset 데이터 보관, **GPU Resource 생성 작업**(`FPAssetCreateJob`)의 목록 만들기 · 실행 (`CollectAssetCreateJobs` · `ExecuteAssetCreateJob` · `CreatePreLoadAssets`), FBX CPU 변환(`LoadFbxCPUData`, static) |
+| `FPAssetLoadingSystem` | Worker Thread · PendingTaskQueue · CompletedTaskQueue · Loading 상태 · 진행률 · 완료 판단 · 종료 (FBX Task + Texture Task) |
+| `Renderer` | `LoadingScreenRenderPass()` : Quad2D + Material로 Loading Screen 출력 |
+| `ForestPearlEngine` | `PreLoad()` · `AssetLoadingLoop()` · Device 복구 연동 |
+
+```text
+PreInitialize : ... LoadEngineAssets / LoadAssets (Manifest 읽기만) -> PreLoad() (등록 + GPU 동기 생성)
+AssetLoadingLoop :
+  Main   : MessagePump -> (Device 소실이면 RecoverDevice) -> FPAssetLoadingSystem::Tick(프레임 Budget 안에서)
+             1) 완료된 FBX CPU 데이터 수신 -> AddMeshData(이동) -> MeshBuffer 생성 작업 추가
+             2) Manifest Asset 등록 (프레임당 MaxRegisterPerTick 개 · FrameBudgetMs) -> 새 StaticMesh 의 FBX Task 생성
+             3) 등록이 끝나면 GPU Resource 생성 작업 목록을 만들고 남은 시간만큼 실행
+           -> LoadingScreenRenderPass -> Present
+  Worker : FBX 읽기(ufbx) -> 삼각형화 -> Tangent -> 중복 정점 제거 -> BoundingBox -> CompletedTaskQueue
+완료 : BakeBRDFLUT -> Initialize(OpenLevel · BeginPlay) -> GameLoop
+```
+
+- **PreLoad** : `EngineAssets.json`의 `PreLoad`에 Loading Screen이 쓰는 Quad2D Mesh · `DefaultQuad2DVertexShader` · `DefaultUIImagePixelShader` · BackBufferDepthStencil · State · `LoadingWhite` 텍스처 · `DefaultLoadingScreenMaterial` / `DefaultLoadingBarMaterial`을 두었습니다. `GameAssets.json`의 `PreLoad`에는 프로젝트의 Loading Screen용 Texture · Material을 넣을 수 있습니다. PreLoad로 만든 Asset은 `CreatedAssetKeys`에 기록되어 일반 Load 과정에서 다시 만들지 않습니다.
+- **Texture는 기존 DDS 생성 방식 그대로 Worker가 만듭니다** : `ID3D11Device`의 리소스 생성 함수는 멀티스레드에서 호출해도 안전하므로, Worker가 `CreateDDSTextureFromFileEx`를 **Immediate Context 없이**(`RenderingDevice::CreateDDSTextureFromFileNoContext`) 호출해 파일 읽기 · 헤더 해석 · GPU Texture 생성까지 하고, Main Thread는 완성된 SRV를 넘겨받아 등록만 합니다(`AddPrecreatedTexture` → `MakeTexture`). Immediate Context가 필요한 경우는 Worker가 만들지 않고 Main Thread가 기존 `Create*FromFile`로 만듭니다(`Main 직접 생성 N개`로 집계) : **WIC(PNG · JPG · BMP)** 와 **Mip이 1개뿐인 무압축 DDS**(DirectXTK가 `GenerateMips`로 Mip을 자동 생성). `FPAssetManager.cpp`의 내부 함수 `DdsNeedsImmediateContext`가 DDS 헤더만 읽어 판별합니다. **Device 소실 복구**는 `RecoverDevice()`가 먼저 Worker를 정지(`PauseWorkers`, 실행 중 Task가 끝날 때까지 대기)하고 옛 Device로 만든 GPU Texture를 모두 버린 뒤(`DiscardWorkerGpuResults`) Device를 교체하며, 버려진 Texture는 `MakeTexture`가 파일에서 다시 만듭니다. Texture Array는 모든 Texture가 만들어진 뒤 작업이 추가됩니다.
+- **FBX는 파일 단위 Task** : 같은 FBX(Owner + 정규화한 경로)는 StaticMesh JSON이 여러 개여도 한 번만 읽고, 필요한 `NodeName`만 기록해 두었다가 결과가 오면 존재 여부를 확인합니다.
+- **Thread 경계** : Worker Thread는 CPU 데이터(`FPMeshData`, `ufbx_scene` 주소는 담지 않음)만 만들고, `FPAssetManager`의 공유 Map · `RenderingDevice` · `Renderer`에는 접근하지 않습니다. 등록과 GPU Resource 생성은 모두 Main Thread입니다. Queue 접근에만 Mutex를 쓰고 FBX 변환 중에는 풀어 둡니다. 완료 Queue의 개수 · 크기가 한도(`MaxCompletedCount` · `MaxCompletedMegabytes`)에 닿으면 Worker가 `condition_variable`로 대기합니다.
+- **완료 조건** : Manifest 등록 완료 · Pending / Running / Completed Queue 비어 있음 · FBX Task 모두 처리 · GPU 작업 모두 실행 · 오류 없음 · `StartLevel` 등록 확인. Pending Queue가 비었다는 이유만으로 완료로 보지 않습니다.
+- **오류 · 종료** : Worker의 예외는 `try/catch`로 잡아 결과(`FPFbxLoadResult::Error`)로 전달합니다. 창을 닫으면 `RequestCancel()` → ufbx `progress_cb`로 실행 중 FBX 읽기도 중단 → `Finalize()`가 모든 Worker를 `join()`합니다(정상 Loading 중 프레임마다 join하지 않음).
+- **Device 소실** : Loading 중에는 `RecoverDevice()`가 이미 만들어 둔 Asset(`CreatedAssetKeys`)만 다시 만들고, 아직 만들지 않은 Asset은 작업 Queue가 이어서 만듭니다. BRDF LUT는 Loading이 끝난 뒤에만 다시 굽습니다.
+- **`FPSystemTimer`** 는 `std::mutex`로 보호되어 Thread에서 호출해도 안전합니다 (Worker는 경과 시간만 계산해 결과로 넘기고 로그는 Main Thread가 남깁니다).
+- **`AllAssetDataCreate()`** 는 일반 초기화에서 더 이상 호출하지 않습니다. 동기 모드(`Async: false`)와 Device 소실 복구(Loading 완료 후)에서만 쓰입니다.
+
+**측정 (PROTO2 · Release x64 · VSync 끔 · FBX 6개 / StaticMesh 648개 / Texture 757개 / Sound 16개, 한 번씩 측정한 값이라 오차가 있음)**
+
+| 방식 | Asset Loading 전체 | Loading 중 화면 | FBX 읽기 (Worker 누적) | 첫 Loading Screen 출력 | 최대 Loading Frame |
+|---|--:|---|--:|--:|--:|
+| 동기 (`Async: false`) | 8.0초 | **멈춤** (Frame 0개) | — | — | — |
+| 비동기 Worker 1개 | 7.0초 | 갱신 | 6.6초 | 19.6ms | 162ms |
+| 비동기 Worker 2개 | 5.6초 | 갱신 | 7.0초 | 16.9ms | 159ms |
+| 비동기 Worker 4개 | 4.7초 | 갱신 | 7.9초 | 17.5ms | 165ms |
+
+- 동기 첫 실행(디스크 캐시 없음)은 24초였고 위 표는 캐시가 데워진 뒤 값입니다. 최대 Frame 160ms 안팎은 Texture · Sound 하나를 만드는 단일 GPU/FMOD 작업이 길어서이며, Asset 작업 사이에서만 시간을 검사하므로 이런 작업은 더 나눌 수 없으면 한도를 넘습니다.
+- **기존 동기 `LoadFbxData`는 같은 FBX를 반복해서 읽었습니다** : StaticMesh의 `NodeName`이 FBX 노드와 다르면(PROTO2 `turtleshipHD`의 532개) "이미 읽었는지"를 알 수 없어 StaticMesh마다 10MB FBX를 통째로 다시 읽었고, 이 경우 Loading이 5분 넘게 걸렸습니다. 지금은 동기 경로도 FBX 파일 단위로 한 번만 읽습니다 (위 동기 값은 이 수정 후).
+- **Texture Worker 효과 (PROTO2 · Release · DDS 761개, 켬 / 끔)** : Main Thread의 Texture 생성 시간이 **1.2초 → 약 0.01초**로 사라졌습니다(Worker 2개 : 1.28 → 0.015초, 4개 : 1.17 → 0.010초). Texture 작업은 Worker가 대신 하며 CPU 시간으로 1.5 ~ 2.1초가 듭니다. 반면 **Loading 전체 시간은 같습니다**(Worker 2개 6.6초 / 6.7초, 4개 5.3초 / 5.2초) : 전체 시간은 가장 큰 FBX 변환이 정하는 경로(critical path)라 Texture를 병렬로 돌려도 줄지 않습니다. 이득은 Main Thread가 Texture 업로드에서 해방되어 프레임당 Asset 작업 여유가 늘고 Loading 화면이 더 부드러워지는 쪽입니다(최대 프레임 160 ~ 190ms는 그대로 : Sound 등 다른 단일 작업이 원인).
+- **데이터 정리** : PROTO2의 `turtleshipHD` 165개 · `panokseon` 367개 StaticMesh의 `NodeName` 접두어가 FBX 파일 이름(`turtleshipHD_` · `panokseon_`)과 달라 메시를 못 찾던 문제를 JSON에서 고쳤습니다(FBX 실제 노드 목록과 대조해 532개 모두 일치 확인). `Icosphere_StaticMesh.json`의 FBX 경로(`turtleship/…` → `KM/turtleship/…`)도 바로잡았습니다. `muzzlef1sq0.dds`(557×335) · `P1_1_Title.dds`(1024×579)는 BC3(DXT5)인데 크기가 4의 배수가 아니라 D3D11이 거부하던 파일이라, 4의 배수 크기(556×336 · 1024×580)의 무압축 DDS(Mip 포함)로 다시 만들었습니다. **BC 압축 DDS는 가로 · 세로가 4의 배수여야 합니다.**
+- Debug 빌드는 STL 검사 때문에 FBX 변환이 Release의 수십 배 느려 성능 비교에 쓸 수 없습니다.
+
+`GameProject.json`의 선택 항목 `Loading` (없으면 기본값) :
+
+| 키 | 기본 | 설명 |
+|---|:-:|---|
+| `Async` | `true` | `false`면 기존처럼 Loading Screen 없이 모두 등록하고 동기로 생성 (성능 비교용) |
+| `WorkerThreadCount` | `2` | FBX Worker Thread 개수. 코어 수 · FBX 크기 · 메모리를 보고 정하며 늘린다고 항상 빨라지지는 않음 (PROTO2 Release 측정은 아래 참고) |
+| `FrameBudgetMs` | `8` | Main Thread가 한 Tick에서 등록 · GPU 생성에 쓰는 최대 시간(ms). Asset 작업 사이에서 검사 |
+| `MaxRegisterPerTick` | `64` | 한 Tick에서 등록하는 Manifest 항목 최대 개수 |
+| `MaxCompletedCount` / `MaxCompletedMegabytes` | `8` / `256` | 완료 Queue에 쌓아둘 FBX 결과의 개수 · CPU 데이터 크기 한도 |
+| `TextureWorker` | `true` | `false`면 Texture 파일 읽기 · 디코딩을 Main Thread에서 함 (FBX는 그대로 Worker). 성능 비교 · 문제 확인용 |
+| `StrictAssetCheck` | `false` | `true`면 FBX에 없는 Mesh Node · 중복 NodeName · 읽지 못한 FBX를 Loading 오류로 처리. 기본은 경고만 출력 (NodeName 접두어가 FBX와 맞지 않는 기존 데이터도 기존 동기 방식처럼 계속 실행됨) |
+| `LoadingMaterial` | (엔진 기본) | PreLoad에 등록한 Material 이름. Vertex Shader는 `DefaultQuad2DVertexShader`로 고정됨 |
+| `ShowProgressBar` | `true` | 진행률 Bar · 문구 표시 |
+| `BarColor` / `BarBackColor` / `BackgroundColor` | — | `[r, g, b, a]`. `BackgroundColor`는 엔진 기본 배경 Material의 Tint |
+
+```json
+{ "ProjectName": "PROTO2", "StartLevel": "Proto2", "GameSetting": { ... },
+  "Loading": { "WorkerThreadCount": 2, "FrameBudgetMs": 8, "LoadingMaterial": "LoadingScreen_Material" } }
 ```
 
 #### 클래스 등록 규칙
@@ -5358,7 +5528,7 @@ SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 �
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
 > [!NOTE]
-> `GameProjectLoader.cpp`의 `ReturnStartLevel()`은 다시 **`"TriWorld"`**를 반환합니다 (`//return "ToonLink";`은 주석 처리). ToonLink 캐릭터 단독 데모(`Assets/Level/ToonLink.json` — `Terrain` · `Axis` · `Grid` · `UI` · `ADirectionalLight` + `Link`)를 보려면 두 줄의 주석을 바꾸면 됩니다. `Player`는 `BodyAndHat` · `Hair` · `Face` · `Eye` · `EyeBrow` · `Mouth` · `Hand` · `Buckle` · `MasterSword_*`(4개) · `Shield_*`(2개) 등 StaticMeshComponent 15개로 구성되며, 각 서브메시는 [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 만든 StaticMesh + Material Instance + Texture JSON을 사용합니다 ([Material JSON](#material-json), [Alpha Blend](#alpha-blend--blendstate) 참고).
+> `Assets/GameProject.json`의 `StartLevel`은 **`"TriWorld"`**입니다 (`Levels`에는 `ToonLink`도 등록되어 있음). ToonLink 캐릭터 단독 데모(`Assets/Level/ToonLink.json` — `Terrain` · `Axis` · `Grid` · `UI` · `ADirectionalLight` + `Link`)를 보려면 `StartLevel`을 `"ToonLink"`로 바꾸면 됩니다. `Player`는 `BodyAndHat` · `Hair` · `Face` · `Eye` · `EyeBrow` · `Mouth` · `Hand` · `Buckle` · `MasterSword_*`(4개) · `Shield_*`(2개) 등 StaticMeshComponent 15개로 구성되며, 각 서브메시는 [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 만든 StaticMesh + Material Instance + Texture JSON을 사용합니다 ([Material JSON](#material-json), [Alpha Blend](#alpha-blend--blendstate) 참고).
 
 ### 씬 구성 (`Assets/Level/TriWorld.json`, 액터 319개)
 
@@ -5404,7 +5574,7 @@ SpringArm 카메라, Possess 전환, Socket 부착, 계층 트랜스폼을 한 �
 - 에셋은 모델별 폴더(`Terrain/` · `Tree/` · `Windmill/` · `ToonLink/`)로 정리되었고, 로더 호출도 `"Terrain/Terrain_Material.json"`처럼 하위 폴더 경로를 포함합니다.
 - `Windmill_Body.fbx` / `Windmill_Wing.fbx`는 `Windmill.fbx` 하나로 합쳐졌고 StaticMesh JSON의 `NodeName`(`Windmill_Body` · `Windmill_Wing`)으로 각각 찾습니다.
 - `Player`의 SpringArm 길이는 `50`으로 복원되었습니다.
-- 모든 텍스처는 필터가 `Filter_Tri_Linear`(기본값)이고 주소 모드만 위 표의 값을 씁니다. 그래픽 옵션은 `Assets/GameSetting/GameSetting.json`에서 `MSAA: 8`, `AnisotropicFiltering: 16`, `Resolution: 960×600`으로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
+- 모든 텍스처는 필터가 `Filter_Tri_Linear`(기본값)이고 주소 모드만 위 표의 값을 씁니다. 그래픽 옵션은 `Assets/GameProject.json`의 `GameSetting`에서 `MSAA: 8`, `AnisotropicFiltering: 16`, `Resolution: 960×600`으로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
 
 > `ATorchLight`는 Level JSON에는 없고, `Player`가 <kbd>1</kbd> 키를 처음 누를 때 `SpawnActor`로 생성해 손의 `TorchPoint` Socket에 붙입니다 ([Light](#light-directional--point) 참고). 배경색은 라이트 색에 따라 바뀌지 않습니다 (논리적으로 맞지 않는다는 판단 — 커밋 메모).
 
@@ -5561,7 +5731,7 @@ flowchart LR
 | <kbd>F3</kbd> | 붉은 사각형 `ZOrder` 2 ↔ 0 (로고보다 앞/뒤) |
 | <kbd>F4</kbd> | World Space 라벨 On/Off (`FPWidgetComponent::SetActive`) |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `GameName: DEMO_UI`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행으로 확인하지는 못했습니다.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `GameName: DEMO_UI`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행으로 확인하지는 못했습니다.
 
 ---
 
@@ -5585,7 +5755,7 @@ flowchart LR
 | `ACannon` (`Cannon_1`, 위치 −10, 0, 30) | 좌우로 움직이는 대포. 발사 소리 · 지나가는 소리 · 위치 텍스트 |
 | `ABGMPlayer` | 배경음 `Small_Ocean` — `SetSpatial(false)`(2D) · `SetLoop(true)` · `SetVolume(0.7)`로 시작 시 재생 |
 
-Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4개(`Small_Ocean` · `Cannon1` · `Cannon2` · `Cannon_Whoosh`)를 등록하며, 원본은 `Assets/SoundResource/*.mp3`입니다.
+Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Small_Ocean` · `Cannon1` · `Cannon2` · `Cannon_Whoosh`)를 등록하며, 원본은 `Assets/SoundResource/*.mp3`입니다.
 
 ### 조작
 
@@ -5596,13 +5766,13 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 발사 방향은 Cannon이 원점(x = 0) 기준 어느 쪽에 있는지로 정해지며(x ≥ 0이면 음의 방향, x < 0이면 양의 방향), 원점을 지나면 자동으로 반대가 됩니다. 소리가 좌우 스피커에서 어떻게 들리는지로 3D 공간음을 확인합니다.
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `GameName: DEMO_Audio`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행 · 청취로 확인하지는 못했습니다.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `GameName: DEMO_Audio`, `MSAA: 4`, `Resolution: 1280×800`. 이 데모는 소스를 읽고 정리한 것이며 실행 · 청취로 확인하지는 못했습니다.
 
 ---
 
 ## 🎬 Demo 프로젝트 — PROTO2
 
-> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_Panokseon](#-dev-테스트-프로젝트--panokseon--turtleship--texturecompression)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel` 하나로 통합됐습니다.
+> 위치: [`Games/Release_Game/PROTO2`](Games/Release_Game/PROTO2) · **지금은 솔루션과 엔진 참조에서 빠져 있어**(엔진 참조는 [TEST_Panokseon](#-dev-테스트-프로젝트--panokseon--turtleship--texturecompression)) 실행하려면 프로젝트를 솔루션에 다시 추가하고 참조를 바꿔야 합니다([실행할 게임 바꾸기](#실행할-게임-바꾸기)). 외부 개발자의 대포 게임(`KM_Cannon`)을 엔진 규칙에 맞게 포팅해 `KMCannon/` 모듈로 두고, 그 위에 DEMO_WATER의 [Ocean](#ocean-gerstner-wave)과 평면 물(`AWater`)을 올린 프로토타입입니다. 이전 [DEMO_WATER_SHIP](#-demo-프로젝트--demo_water_ship)의 `Frigate` · `Cannon` 코드는 `ShipModel`(+ 배 종류별 자식 Actor)로 통합됐습니다.
 
 플레이어 배(`Ship`)를 조종해 항해하며 적 배와 포격전을 벌이는 한 판(**Lobby → 항해 → 전투 → 결과**)이 `KMGameMode`의 상태 머신으로 진행됩니다. 배 종류 · 전투 구성은 코드가 아니라 **JSON 데이터**로 정합니다.
 
@@ -5615,7 +5785,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/PROTO2.exe` |
 | 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`, `Hz: 60`, `FullScreen: false` ([GameSetting](#gamesetting) 참고).
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`, `Hz: 60`, `FullScreen: false` ([GameSetting](#gamesetting) 참고).
 
 ### 씬 구성 (`Assets/Level/Proto2.json`, `"gamemode": "KMGameMode"`)
 
@@ -5624,9 +5794,8 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | `AWater` | 1 | `FPActor` | `y = 2.5`, Scale 250의 평면 물. `Water_Material`(`WaterPixelShader`) + `FPPlanarReflectionComponent`. **시작할 때 보이는 쪽** (`SetWaterVisible`) |
 | `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 1000 · `OceanPlaneSize` 1000, Gerstner Wave 2개 — 파장 30 · 진폭 1.0/0.5 · 방향 +X / −Z) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
 | `ADirectionalLight` · `ASkyLight` · `ASkyBox` | 1 | `FPActor` | 빛 방향 `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`, `SetStrength(3.0f)`. `ASkyBox`는 <kbd>F8</kbd>로 기본 하늘(`DefaultSkyBoxMaterial` · `DefaultSphereMap`) ↔ **Trapdoor 360° 이미지**(`Sky_Trapdoor_Material` · `Sky_Trapdoor_jpg`)를 바꾸며 `ASkyLight`의 SphereMap도 함께 교체 |
-| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. 모델은 `ShipModel`이 이름 규칙으로 와서 붙음 |
-| `ShipModel` × 4 | 4 | `FPActor` | 배 **모델**. `Frigate01`(플레이어), `EnemyShip01_Frigate` · `EnemyShip02_Frigate` · `EnemyShip03_Frigate`(적). 이름이 `"<EnemyShip 이름>_..."`이면 그 `EnemyShip`에, 아니면 `Ship`에 붙음 |
-| `EnemyShip` × 3 | 3 | `FPActor` | 적 배 **몸통**. 자리는 `플레이어 배 위치 + 레벨에서의 상대 위치`를 매 프레임 따라가고(진형 유지, 회전은 따라가지 않음), `EnemyAI`를 가짐. 전투 때만 보이고 AI가 켜짐 |
+| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. BeginPlay에서 `Ship`이 직접(`InitializeShipModels`) 등록한 모든 종류의 `ShipModel` 자식을 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고(`Models` + `CurrentModelIndex`), 종류를 바꿀 때(`SetShipType` · `NextShipType`)는 메쉬 `Active`만 켜고 끄며 카메라 위치표와 부력 설정을 새 모델 것으로 갱신함 |
+| `EnemyShip_<배 종류>` × 3 | 3 | `FPActor` | 적 배 **몸통**(`EnemyShip_Frigate` · `_Turtleship` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon` 중 레벨에 `EnemyShip01~03`으로 배치). 공통 부모 `EnemyShip`이 자기 종류의 `ShipModel` **하나만** BeginPlay에서 만들어 붙이고(바꾸지 않음), 자식은 모델 종류와 설정값(영역 · 속도 · 사거리 · 사격 간격)만 줌. 레벨 `location` · `rotation.y` = 처음 자리(`SpawnLocation`) · 항해 방향이며 이후 **플레이어와 상관없이 독립 항해**. `EnemyAI`(State Tree : `Patrol` → `Chase` → `OrbitAttack` ↔ `KeepDistance`, `Return`)가 방향 · 속도를 정하고 `EnemyShip::UpdateMovement`가 `TurnSpeed`로 회전하며 항해. 영역은 `MoveArea`(순찰, `SpawnLocation` 중심) · `SearchArea`(탐색, 내 위치 중심) · `LimitArea`(추적 한계, `SpawnLocation` 중심). Debug 빌드에서 오른 <kbd>Shift</kbd> + <kbd>N</kbd>으로 영역 원 표시 |
 | `Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` | 각 1 | `FPActor` | 별도 대포 1정과 소켓(`Cannon01_Muzzle`), 점광원 풀, 포탄 풀. DEMO_WATER_SHIP과 같은 구조 — 연기 · 섬광은 `CannonFireEffectSystem`([Effect System](#effect-system-fpeffectsystem)) |
 | `UI` · `Grid` · `Axis` | 각 1 | `FPActor` | 화면 텍스트(FPS · 카메라 숫자 · 상태 · 전투 시간 · 결과 점수) 와 디버그용 Grid · Axis |
 
@@ -5634,31 +5803,37 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 | 파일 | 내용 |
 |---|---|
-| `Ships.json` | `{"Ships": ["turtleship", "frigate"]}` — **배 종류 목록**이자 선택 순서. 종류마다 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`). **배를 추가하려면 폴더를 넣고 이 파일에 한 줄 추가**하며 코드는 고치지 않음 |
-| `<id>/Cannon_Muzzles.json` | 종류마다 다른 포구 위치 · 회전(배 모델 기준 로컬)과 사격 각도(`FireArc`) |
-| `<id>/Camera.json` | 종류마다 다른 카메라 프리셋 표. 오른쪽 <kbd>Shift</kbd> + <kbd>V</kbd>로 지금 카메라를 덮어써 저장 |
-| `Battles.json` | 전투마다 적 배 종류 · 수(`{"Enemies": ["frigate", "frigate", "frigate"]}` 등 3전투). 적 배는 `SailToBattle` 때 이 목록의 종류로 바뀜. 파일이 없으면 레벨 그대로 |
+| `KMCannon/ShipModel_<Id>.h/.cpp` (`ShipModel_Turtleship` · `_Frigate` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon`) | `ShipModel`을 상속한 **배 종류(ID)별 Actor**. 종류마다 에셋 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`)와 **코드에 적은 메쉬 이름 목록** · 포구 위치 · 회전 · 카메라 프리셋 · 뱃머리 물결 값을 `Type()`으로 가짐. **json은 읽지 않음**. 배를 추가하려면 폴더를 넣고 `ShipModel_Frigate`를 본떠 한 쌍을 만든 뒤 `GameProjectLoader.cpp`에 등록 한 줄과 에셋 로드 함수를 추가 |
+| `<id>/Cannon_Muzzles.json` | Blender에서 내보낸 포구 원본(참고용). 실제 값은 `ShipModel_<Id>.cpp`의 `<id>_Muzzles`에 엔진 축으로 옮겨 적어 둠 |
 
-`Loader_KMCannon::LoadAssets()`가 `ShipModel::GetShipTypes()`(= `Ships.json` + 메쉬 폴더)로 **종류별 Texture · `*_MaterialInstance.json` · StaticMesh를 폴더째 자동 로드**하고, `ShipModel::Initialize()`가 **모든 종류의 메쉬를 미리 만들어 두되 지금 종류만 보이게** 합니다(`SetShipType` / `NextShipType`로 교체 — 종류 × 배 수만큼 메쉬 컴포넌트가 생김). `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `ShipModel` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
+`GameProjectLoader.cpp`가 **배 모델의 클래스 등록**을, `Assets/GameAssets.json`이 **에셋 등록**을 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `GameAssets.json`에 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 경로가 전부 적혀** 있습니다(코드에 이름 표 없음). 레벨에는 배 모델을 놓지 않고, `Ship`이 직접 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고(`Ship::NextShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔), 적은 `EnemyShip_<Id>`가 자기 종류 하나만 만듭니다. `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip_<배 종류>` 5개 · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
 
 ### 게임 흐름 — `KMGameMode`
 
-`EPhase`(`Lobby` · `LobbyToSail` · `Sail` · `SailToBattle` · `Battle` · `Result` · `ResultToLobby`)를 표(`PHASE[]`)로 정의하고, 상태마다 카메라 프리셋 · 이동 시간 · 요 회전 속도 · 항해 속도 · 적 표시 여부 · 적 AI 여부를 정합니다. 레벨의 `GameMode`는 액터보다 먼저 `BeginPlay`하므로 **첫 `Tick`에서 `Start()`**(플레이어 · 적 수집, `Battles.json` 로드, `Lobby` 진입)가 실행됩니다.
+`EPhase`(`Lobby` · `LobbyToSail` · `Sail` · `SailToBattle` · `Battle` · `Result` · `ResultToLobby`)를 표(`PHASE[]`)로 정의하고, 상태마다 카메라 프리셋 · 이동 시간 · 요 회전 속도 · 항해 속도 · 적 표시 여부 · 적 AI 여부를 정합니다. 레벨의 `GameMode`는 액터보다 먼저 `BeginPlay`하므로 **첫 `Tick`에서 `Start()`**(플레이어 · 적 수집, `Lobby` 진입)가 실행됩니다.
 
 | 상태 | 키 | 카메라 | 배 | 적 |
 |---|:-:|---|---|---|
 | `Lobby` | P+1 | V+4 위치로 2초 이동 후 요 회전 10°/초 | 정지 | 숨김 |
 | `LobbyToSail` | P+2 | V+2 위치로 2초 이동, 2초 뒤 `Sail` | 정지 | 숨김 |
-| `Sail` | P+3 | V+2 | 5 m/s 항해 | 숨김 |
-| `SailToBattle` | P+4 | V+2 | 5 m/s | 4초 동안 등장 이동(`BeginEntry`) 후 `Battle` |
+| `Sail` | P+3 | V+2 | 5 m/s 항해 | 보임 + AI(순찰 · 탐색 · 추적, 사거리 안이면 사격) |
+| `SailToBattle` | P+4 | V+2 | 5 m/s | 보임 + AI(카메라만 이동, 4초 후 `Battle`) |
 | `Battle` | P+5 | V+2 | 5 m/s | 보임 + AI 사격, **120초** 뒤 `Result`(현재 판정은 **무승부**만) |
 | `Result` | P+6 | V+2 | 정지 | 보임, 결과 화면(점수 · 쏜 수 · 맞힌 수 · 크리티컬 · 명중률) |
 | `ResultToLobby` | P+7 | V+3 위치로 1초 이동 | 정지 | 숨김 |
 
-- <kbd>Enter</kbd>만: `Lobby` → `LobbyToSail`, `Result` → `ResultToLobby`(= P+7과 같음). <kbd>P</kbd>를 누른 채 <kbd>1</kbd>~<kbd>7</kbd>은 **그 상태로 강제 이동**(초기값으로), <kbd>P</kbd>+<kbd>8</kbd>은 **다음 전투**(`Battles.json` 순환)로 바로 등장.
+- <kbd>Enter</kbd>만: `Lobby` → `LobbyToSail`, `Result` → `ResultToLobby`(= P+7과 같음). <kbd>P</kbd>를 누른 채 <kbd>1</kbd>~<kbd>7</kbd>은 **그 상태로 강제 이동**(초기값으로), 적 배는 상태가 바뀔 때 위치를 건드리지 않고, 처음부터 하기(`Lobby` 진입)에서만 처음 자리로 되돌립니다(`ResetToSpawn`).
 - 카메라 이동은 **지금 보이는 카메라(사용자가 돌리고 옮긴 그대로)에서 목표 프리셋까지** smoothstep(`t²(3−2t)`)으로 보간(`Ship::BlendCamera`)하고, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 돌린 화살표 회전량도 0으로 되돌립니다.
 - 점수는 `OnHit(Shooter, bCritical)`에서 **명중 100점, 크리티컬은 +200점**이며 플레이어가 `Battle` 중에 맞힌 것만 셉니다. 격침 판정이 아직 없어 `Win` / `Lose`는 쓰이지 않고(코드에 `ponytail` 주석), 시간이 끝나면 `Draw`입니다.
 - 표의 `ResultToLobby`는 `Duration`이 `0`이라 코드상 시간이 지나도 자동으로 `Lobby`로 넘어가지 않습니다(주석은 "시간 끝 = 로비"). P+1로 돌아가야 합니다.
+
+### 체력 바
+
+- 체력은 `ShipHealth`(최대 · 현재)로 `Ship`(플레이어, 기본 100)과 `EnemyShip`(배 종류별 `MaxHealth`)이 같은 방식으로 가집니다. 포탄이 배에 맞으면 `CannonBall::Impact` → `KMGameMode::ApplyHitDamage`가 **적 AI가 켜진 상태**(`Sail` · `SailToBattle` · `Battle`)에서 한 발당 10을 깎습니다(초기 테스트 값). 0이 돼도 침몰 · 승패 판정은 아직 없습니다.
+- 위젯은 `HealthBarWidget`(배경 + 채움, 비율만 받음) → `PlayerHealthBarWidget` · `EnemyHealthBarWidget`(이름 글자 포함, 이름 = **Actor 이름**)로 나뉘고, `HealthHud`가 둘을 화면에 놓습니다.
+- 플레이어 바 : 시작(`LobbyToSail`)부터 `Battle`까지 화면 왼쪽 아래. 적 바 : 그 적이 **전투 상태**(`Chase` · `OrbitAttack` · `KeepDistance`)인 동안만 화면 위 가운데(여럿이면 위에서부터 쌓음). 복귀 · 순찰 · AI 꺼짐이 되면 사라집니다.
+- 적은 `Return`에서 처음 자리에 돌아와 나갈 때(`ReturnState::Exit`) 체력이 가득 차고, 처음부터 하기(`ResetToSpawn`)에서도 가득 찹니다.
+- 적 체력이 0이 되면 `EnemyShip`이 AI를 끄고 **침몰**합니다. 몸체 상자 안 무작위 7곳에서 검은 연기(`CannonFireEffectSystem::SinkSmoke`)를 뿜으며 14초 동안 모델을 수면 아래로 내린 뒤(`ShipModel::SetDepthOffset`, 시작은 느리고 점점 빠르게) 모델과 자신을 `DestroyActor`로 지웁니다. 수면 밑으로 잠긴 자리는 연기를 내지 않고, 진행 60% 이후 연기가 잦아듭니다. 침몰해서 지워진 적은 처음부터 하기(로비 진입)에서 `KMGameMode::RespawnEnemies`가 시작 때 기억해 둔 클래스 · 이름 · 처음 자리로 다시 만듭니다.
 
 ### 조작법
 
@@ -5669,18 +5844,16 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> · 마우스 | 카메라 회전(Yaw · Pitch). 마우스는 기본적으로 **움직이면 항상 회전**하고 <kbd>;</kbd>로 "오른쪽 버튼 누른 동안만" ↔ "항상" 토글. 오른쪽 스틱도 회전 |
 | 마우스 휠 | 카메라 줌(SpringArm 길이, 최소 1 ~ 최대 42) |
 | <kbd>Tab</kbd> | 3인칭 ↔ 1인칭(화살표 회전 방향 부호만 바뀌고 위치는 그대로) |
-| <kbd>V</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 카메라 프리셋 위치로 이동(현재 4개: V+1 ~ V+4, 배 종류의 `Camera.json`이 우선) |
+| <kbd>V</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 카메라 프리셋 위치로 이동(현재 4개: V+1 ~ V+4, 배 종류의 `Camera` 프리셋이 우선) |
 | 왼 <kbd>Shift</kbd> + <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Q</kbd><kbd>E</kbd> / + <kbd>↑</kbd><kbd>↓</kbd> | 카메라 회전 중심(`CameraPivot`) 이동 / 스프링암 길이 조절(UI 숫자를 보며 프리셋 값을 찾는 용도). 이 동안엔 배가 움직이지 않음 |
-| 오른 <kbd>Shift</kbd> + <kbd>V</kbd> | 지금 카메라를 마지막으로 고른 프리셋 자리에 덮어쓰고 `Camera.json`에 저장 |
+| 오른 <kbd>Shift</kbd> + <kbd>V</kbd> | 지금 카메라를 마지막으로 고른 프리셋 자리에 덮어쓰고, 콘솔에 `ShipModel_<Id>.cpp`의 `<id>_Camera`에 붙여넣을 코드를 출력(파일은 쓰지 않음) |
 | 왼 <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> | 플레이어 배 종류 이전 / 다음(**`Lobby`에서만**) |
-| 왼 <kbd>Shift</kbd> + <kbd>,</kbd> <kbd>.</kbd> | 적 배 종류 이전 / 다음(테스트용, 상태 상관없이 적 전부) |
 | <kbd>Enter</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 사격(`Sail` · `Battle`에서만): 1 = 전체, 2 = 왼쪽 뱃전, 3 = 오른쪽 뱃전(**빛 켬**), 4 · 5 · 6 = 같은 뱃전을 빛 없이 |
 | <kbd>Space</kbd> | 카메라가 보는 쪽을 볼 수 있는 포만 발사(빛 없음, `FireAt`) |
 | <kbd>F8</kbd> | 하늘(스카이박스 + 스카이라이트) 교체 |
 | <kbd>F9</kbd> | 배 · 카메라를 처음 상태로(`ResetView`) |
 | <kbd>F10</kbd> | Ocean을 평평하게(Bump · Wave 끔) ↔ 원래대로 (`AOcean::SetBumpEnabled`). 단, Bump 텍스처를 `OceanBump` ↔ `Default_Texture512`로 바꾸는 코드(`SetBumpTextureEnabled`)는 주석 처리돼 있어 지금은 **텍스처 교체 없이** Bump 파라미터 · Wave 설정만 바뀜 |
-| <kbd>F11</kbd> | 평면 물(`AWater`) ↔ Ocean(`AOcean`) 전환 (Debug 전용이 아님) |
-| **Debug 빌드 전용** <kbd>F1</kbd>~<kbd>F7</kbd> · <kbd>F12</kbd> | F1 도움말 UI · F2 Grid · F3 Axis · F4 Cull · F5 DepthStencil 확인 · F6 노멀 선 · F7 빛 색 변경 · F12 와이어프레임(F10 · F11을 물 토글에 쓰면서 F12로 이동). Release(전시) 빌드에는 등록되지 않음 |
+| **Debug 빌드 전용** <kbd>F1</kbd>~<kbd>F7</kbd> · <kbd>F12</kbd> | F1 도움말 UI · F2 Grid · F3 Axis · F4 Cull · F5 DepthStencil 확인 · F6 노멀 선 · F7 빛 색 변경 · F12 와이어프레임(F10을 물 토글에 쓰면서 F12로 이동). Release(전시) 빌드에는 등록되지 않음 |
 | 게임패드 D-PAD ← → | `ControllPawn` 전환(`Possess`, 지금은 `Ship` 하나뿐) |
 
 ### 물 셰이더 — `WaterPixelShader` · `BumpWaterPixelShader`
@@ -5692,8 +5865,6 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | 노멀 세기 | 높이 기울기 `(right − center, down − center)`를 **`Texel` 크기로 나눈 도함수**(`NormalDerivative = NormalSlope / Texel`)로 Tangent Space 노멀을 만들어 **텍스처 해상도와 무관**하게 함. 반사 왜곡에 쓰는 raw 기울기는 `ReflectionDistortionScale`(0.8) 등이 이 스케일 기준이라 그대로 둠. 세기는 Material의 `NormalStrength`로(`BumpWaterMaterial` · `Water_Material` 모두 현재 `0.05`) |
 | 그림자 | `CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength)`로 `WorldPos`를 미리 밀고(`WaterPixelShader` `0.5`, `BumpWaterPixelShader` `1.5`), `CalculateShadow`의 Slope-Scaled Bias는 정점 노멀이 아니라 **Bump 노멀**로 계산. ② · ③ · `CalculateHeightMapSelfShadow`는 주석으로 남음 ([셰이더 — CascadeShadow.hlsli](#셰이더--cascadeshadowhlsli)) |
 | 반사 | `CalculatePBRPlanarReflection(..., DistortedReflectionClip)` — `ReflectionClip.xy`에 `2 · w · (Offset.x, −Offset.y)`를 더해 반사 UV를 흔든 뒤 IBL과 `ReflectionWeight`로 섞음([PBR 연동](#pbr-연동--planarreflectionhlsli--reflectionweight)) |
-
-> `GameController`는 시작할 때 `BumpWater`(`AWater`)만 켜 두고 `Ocean`(`AOcean`)은 숨긴 채, <kbd>F11</kbd>로 맞바꿉니다.
 
 ---
 
@@ -5710,7 +5881,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | 패키지 실행 | `DEMO_WATER_SHIP`을 솔루션에 추가하고 엔진의 `ProjectReference`를 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER_SHIP.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션은 `Assets/GameSetting/GameSetting.json`에서 `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
+> 그래픽 옵션은 `Assets/GameProject.json`의 `GameSetting`에서 `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`로 설정되어 있습니다 ([GameSetting](#gamesetting) 참고).
 
 ### 씬 구성 (`Assets/Level/DemoWaterShip.json`)
 
@@ -5741,7 +5912,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 
 ### Frigate · Cannon · 발사 이펙트
 
-`frigate.fbx`는 Blender에서 만든 외부 모델로, [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 노드(`Object_2`~`Object_42`, 41개) · 텍스처(`Image_0`~`Image_63`, 64장) · Material Instance 전체를 JSON으로 뽑아낸 뒤 `GameProjectLoader::LoadAssets()`가 반복문으로 한꺼번에 로드합니다. `Frigate::Initialize()`는 같은 번호 범위로 StaticMeshComponent 41개를 만들어 한 루트(`FPSceneComponent`)에 붙입니다.
+`frigate.fbx`는 Blender에서 만든 외부 모델로, [FBX 변환 도구](#fbx-변환-도구-fbxtostaticmeshjsontranslator)가 노드(`Object_2`~`Object_42`, 41개) · 텍스처(`Image_0`~`Image_63`, 64장) · Material Instance 전체를 JSON으로 뽑아낸 뒤 `GameAssets.json`에 경로가 전부 풀어서 적혀 있어 한꺼번에 로드됩니다. `Frigate::Initialize()`는 같은 번호 범위로 StaticMeshComponent 41개를 만들어 한 루트(`FPSceneComponent`)에 붙입니다.
 
 | 항목 | 내용 |
 |---|---|
@@ -5784,7 +5955,7 @@ Sound 에셋은 `GameProjectLoader.cpp`의 `LoadAssets()`에서 `LoadSound`로 4
 | 패키지 실행 | `DEMO_WATER`를 솔루션에 추가하고 엔진의 `ProjectReference`를 `DEMO_WATER`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/DEMO_WATER.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
 
 ### 씬 구성 (`Assets/Level/DemoWater.json`)
 
@@ -5857,7 +6028,7 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 | 패키지 실행 | 엔진의 `ProjectReference`를 `TEST_PBR`로 바꾼 뒤([실행할 게임 바꾸기](#실행할-게임-바꾸기)) `Release\|x64` 빌드 → `x64/Release/TEST_PBR.exe` |
 | 디버그 실행 | 위와 같이 참조를 바꾼 뒤 `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`.
 
 ### 씬 구성 (`Assets/Level/TestPBR.json`)
 
@@ -5909,7 +6080,7 @@ VS는 엔진의 `DefaultOceanVertexShader`를 그대로 쓰고 PS만 교체합�
 | 패키지 실행 | `Release\|x64` 빌드 → `x64/Release/TEST_DECAL.exe` |
 | 디버그 실행 | `Debug\|x64`, 시작 프로젝트 **Runner** → F5 |
 
-> 그래픽 옵션(`Assets/GameSetting/GameSetting.json`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`. **MSAA가 4라서 Decal의 `ResolveDecalSceneDepth` 경로(Scene Depth MSAA 대응)가 실제로 동작하는 것을 확인할 수 있습니다.**
+> 그래픽 옵션(`Assets/GameProject.json`의 `GameSetting`): `MSAA: 4`, `AnisotropicFiltering: 16`, `Resolution: 1280×800`, `VSync: true`. **MSAA가 4라서 Decal의 `ResolveDecalSceneDepth` 경로(Scene Depth MSAA 대응)가 실제로 동작하는 것을 확인할 수 있습니다.**
 
 ### 씬 구성 (`Assets/Level/TestDecal.json`)
 

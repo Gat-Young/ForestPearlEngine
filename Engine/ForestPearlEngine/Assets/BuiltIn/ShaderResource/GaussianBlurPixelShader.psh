@@ -1,0 +1,18 @@
+#include "BloomCommon.hlsli"
+
+// Match the first four outputs of DefaultQuad2DVertexShader.
+float4 PS_Main(float4 pos : SV_POSITION, float4 col : COLOR0,
+               float4 posv : TEXCOORD1, float2 uv : TEXCOORD0) : SV_TARGET
+{
+    // 가중치는 BloomComponent에서 상수 버퍼로 전달받는다.
+    const float weights[5] = { BlurWeightsA.x, BlurWeightsA.y, BlurWeightsA.z, BlurWeightsA.w, BlurWeight4 };
+    float3 sum = Source.SampleLevel(LinearClamp, uv, 0).rgb * weights[0];
+    [unroll]
+    for (int i = 1; i <= 4; ++i)
+    {
+        float2 offset = StepUV * i;
+        sum += weights[i] * (Source.SampleLevel(LinearClamp, uv + offset, 0).rgb
+                           + Source.SampleLevel(LinearClamp, uv - offset, 0).rgb);
+    }
+    return float4(sum, 1.0);
+}

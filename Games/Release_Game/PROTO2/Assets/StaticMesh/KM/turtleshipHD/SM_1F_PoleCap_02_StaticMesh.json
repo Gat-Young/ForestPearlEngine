@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SM_1F_PoleCap_02_StaticMesh",
+    "NodeName": "turtleshipHD_SM_1F_PoleCap_02",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_1F_PoleCap_02_SM_1F_PoleCap_02_StaticMesh_MaterialInstance"
+    }
+}

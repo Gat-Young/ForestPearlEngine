@@ -1,0 +1,30 @@
+{
+    "Levels": [
+        {
+            "Name": "DemoWater",
+            "Path": "DemoWater.json"
+        }
+    ],
+    "PreLoad": {},
+    "Load": {
+        "PixelShader": [
+            "BumpWaterPixelShader.json",
+            "DebugBRDFLUTPixelShader.json"
+        ],
+        "RenderTargetTexture2D": [
+            "Ocean_RenderTarget.json"
+        ],
+        "DepthStencil": [
+            "Ocean_DepthStencil.json"
+        ],
+        "Texture": [
+            "OceanBump.json",
+            "DemoWaterSphereMap.json"
+        ],
+        "Material": [
+            "BumpWaterMaterial.json",
+            "FlatWaterMaterial.json",
+            "DebugBRDFLUTMaterial.json"
+        ]
+    }
+}

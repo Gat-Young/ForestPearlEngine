@@ -10,15 +10,12 @@
 
 void RegistProjectName()
 {
+	//Asset 을 읽으려면 Asset Root 가 먼저 정해져야 하므로, Project 이름만 여기에 하드코딩함
 	FPPathManager::Get().Initialize("TEST_CubeField");
-	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadGameSetting("GameSetting.json");
-}
 
-void LoadLevel()
-{
+	//ProjectName · StartLevel · GameSetting · Levels 는 Assets/GameProject.json 하나로 읽음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelData("CubeField", "CubeField.json", AssetOwner::User);
+	AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
@@ -36,15 +33,7 @@ void LoadClassRegist()
 
 void LoadAssets()
 {
-	// SkyBoxQuad / Cube_StaticMesh / DefaultMaterial / DefaultSphereMap 모두 엔진 기본 제공 에셋이라
-	// 이 프로젝트에서 별도로 로드할 에셋이 없음.
-	// CubeField169_StaticMesh(169개 Cube를 합친 Mesh)와 그 빨간색 Material만 이 프로젝트 전용 에셋이라 직접 로드함
+	//Asset 은 Assets/GameAssets.json (Manifest) 에 Type 별 상대 경로로 적음 (Asset 추가 · 삭제 = Manifest 수정)
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadMaterial("CubeField_Red_Material.json", AssetOwner::User);
-	AssetLoader->LoadStaticMesh("CubeField169_StaticMesh.json", AssetOwner::User);
-}
-
-std::string ReturnStartLevel()
-{
-	return "CubeField";
+	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }

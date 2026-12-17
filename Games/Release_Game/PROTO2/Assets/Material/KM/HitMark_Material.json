@@ -1,0 +1,9 @@
+{
+    "Material": {
+        "Name": "HitMark_Material",
+        "VertexShader": "DefaultDecalVertexShader",
+        "PixelShader": "HitMarkPixelShader",
+        "TwoSided": false,
+        "Parameters": []
+    }
+}

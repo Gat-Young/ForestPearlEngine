@@ -19,6 +19,9 @@ class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 		//CalculatePlanarReflectionColor의 pow(1-NdotV, 5) 항에 더해져서, 0보다 크면 정면에서도 반사가 더 강하게 보이도록 끌어올린다
 		float FresnelBias = 0.0f;
 
+		//Frustum Culling 설정 : false = 반사를 그리는 원본 View(Camera · SceneCapture)의 설정을 상속 / true = 이 Component 의 FrustumCullingSettings 를 씀
+		bool bOverrideSourceCullingSettings = false;
+
 		virtual void CalculateTransformBranch() override;
 
 		//현재 위치 / Forward 방향을 기준으로 Plane, ReflectionMatrix 갱신
@@ -47,4 +50,8 @@ class FPPlanarReflectionComponent : public FPSceneCaptureComponent
 		//Planar Reflection Fresnel 보정값 (0 = 보정 없음)
 		void SetFresnelBias(float InFresnelBias) { FresnelBias = InFresnelBias; }
 		float GetFresnelBias() const { return FresnelBias; }
+
+		//Frustum Culling 설정 상속 여부 (기본 false = 원본 View 의 설정 상속)
+		void SetOverrideSourceCullingSettings(bool bOverride) { bOverrideSourceCullingSettings = bOverride; }
+		bool GetOverrideSourceCullingSettings() const { return bOverrideSourceCullingSettings; }
 };

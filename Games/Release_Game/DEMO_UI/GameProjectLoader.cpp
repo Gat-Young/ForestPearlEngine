@@ -10,15 +10,12 @@
 
 void RegistProjectName()
 {
+	//Asset 을 읽으려면 Asset Root 가 먼저 정해져야 하므로, Project 이름만 여기에 하드코딩함
 	FPPathManager::Get().Initialize("DEMO_UI");
-	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadGameSetting("GameSetting.json");
-}
 
-void LoadLevel()
-{
+	//ProjectName · StartLevel · GameSetting · Levels 는 Assets/GameProject.json 하나로 읽음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelData("UIDemo", "UIDemo.json", AssetOwner::User);
+	AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
@@ -36,11 +33,7 @@ void LoadClassRegist()
 
 void LoadAssets()
 {
-	// UI 기능 테스트 : FPImage는 Texture를 지정하지 않으면 Engine의 DefaultUIImageMaterial(Default_Texture512)을
-	// 그대로 사용하므로, 이 데모는 별도의 User Texture/Material 자산을 로드하지 않는다
-}
-
-std::string ReturnStartLevel()
-{
-	return "UIDemo";
+	//Asset 은 Assets/GameAssets.json (Manifest) 에 Type 별 상대 경로로 적음 (Asset 추가 · 삭제 = Manifest 수정)
+	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
+	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }

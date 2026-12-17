@@ -40,7 +40,8 @@ cbuffer UIConstantBuffer : register(b1)
 {
     float4 TintColor;
     float Opacity;
-    float3 Padding;
+    float CropRight;
+    float2 Padding;
 };
 
 //텍스처 객체 변수 : 기본값은 t0
@@ -65,6 +66,10 @@ float4 PS_Main(
                 bool IsFrontFace : SV_IsFrontFace
                 ) : SV_TARGET
 {
+    //UV를 다시 매핑하지 않고 오른쪽부터 픽셀을 잘라낸다.
+    if (CropRight > 0.0f)
+        clip(1.0f - CropRight - uv.x);
+
     float4 tex = TexDiff.Sample(Smpler, uv);
 
     col = tex * TintColor;

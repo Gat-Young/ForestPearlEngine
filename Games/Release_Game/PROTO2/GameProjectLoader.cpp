@@ -1,83 +1,75 @@
-#include "ForestPearlEngine/GameProjectLoader.h"
+﻿#include "ForestPearlEngine/GameProjectLoader.h"
 #include "GameMode.h"
 #include "GameController.h"
+#include "FreeCamPawn.h"
 #include "ADirectionalLight.h"
 #include "ASkyLight.h"
 #include "ASkyBox.h"
-#include "AWater.h"
 #include "AOcean.h"
-#include "Axis.h"
-#include "Grid.h"
 #include "Ship.h"
-#include "UI.h"
+#include "KMCannon/KMHud.h"
 #include "KMCannon/Loader_KMCannon.h"
+#include "KMCannon/ShipModel_Turtleship.h"
+#include "KMCannon/ShipModel_Frigate.h"
+#include "KMCannon/ShipModel_ShipPinnacePBR.h"
+#include "KMCannon/ShipModel_TurtleshipHD.h"
+#include "KMCannon/ShipModel_Panokseon.h"
+
+//////////////////////////////////////////////////////////////////////////////
+// 배 모델 (ShipModel 자식 · 배 종류(ID)마다 하나) : 클래스 등록 (에셋은 Assets/GameAssets.json)
+//   - 등록 순서 = 선택 순서 (플레이어 LShift + ← → · 처음 보이는 배 = 첫 번째)
+//   - 배 추가 = KMCannon/ShipModel_<Id>.h / .cpp 를 만들고 (ShipModel_Frigate 를 본뜸) 여기 등록 한 줄 + Assets/GameAssets.json 에 그 배의 Texture · Material · StaticMesh 경로
+//   - 레벨 JSON 에는 안 놓음 : 플레이어 Ship 은 자기 안에서 모든 종류를 SpawnActor 로 미리 만들어 Active 만 바꾸고, 적은 EnemyShip_<Id> 가 자기 종류 하나만 만듦
+//////////////////////////////////////////////////////////////////////////////
+
+template <typename T>
+static void RegisterShipModel(FPGameProjectClassRegistry* ClassRegistry, const char* ClassName)
+{
+	ClassRegistry->Register<T>(ClassName);
+	ShipModel::RegisterType(T::Type());
+}
+
+static void RegisterShipModels(FPGameProjectClassRegistry* ClassRegistry)
+{
+	RegisterShipModel<ShipModel_Turtleship>(ClassRegistry, "ShipModel_Turtleship");
+	RegisterShipModel<ShipModel_Frigate>(ClassRegistry, "ShipModel_Frigate");
+	RegisterShipModel<ShipModel_ShipPinnacePBR>(ClassRegistry, "ShipModel_ShipPinnacePBR");
+	RegisterShipModel<ShipModel_TurtleshipHD>(ClassRegistry, "ShipModel_TurtleshipHD");
+	RegisterShipModel<ShipModel_Panokseon>(ClassRegistry, "ShipModel_Panokseon");
+}
 
 void RegistProjectName()
 {
+	//Asset 을 읽으려면 Asset Root 가 먼저 정해져야 하므로, Project 이름만 여기에 하드코딩함
 	FPPathManager::Get().Initialize("PROTO2");
-	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadGameSetting("GameSetting.json");
-}
 
-void LoadLevel()
-{
+	//ProjectName · StartLevel · GameSetting · Levels 는 Assets/GameProject.json 하나로 읽음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelData("Proto2", "Proto2.json", AssetOwner::User);
+	AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
 {
 	FPGameProjectClassRegistry* ClassRegistry = static_cast<FPGameProjectClassRegistry*>(FPGameInstance::Get().GetClassRegister());
 
+	ClassRegistry->Register<FreeCamPawn>("FreeCamPawn");
 	ClassRegistry->Register<GameController>("GameController");
 	ClassRegistry->Register<ADirectionalLight>("ADirectionalLight");
 	ClassRegistry->Register<ASkyLight>("ASkyLight");
 	ClassRegistry->Register<ASkyBox>("ASkyBox");
-	ClassRegistry->Register<AWater>("AWater");
 	ClassRegistry->Register<AOcean>("AOcean");
 
 	//KM_Cannon
-	ClassRegistry->Register<UI>("UI");
-	ClassRegistry->Register<Grid>("Grid");
-	ClassRegistry->Register<Axis>("Axis");
+	ClassRegistry->Register<KMHud>("KMHud");
 
-	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · ShipModel · EnemyShip · KMGameMode · CannonFireEffectSystem
+	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · EnemyShip_<배 종류> · KMGameMode · CannonFireEffectSystem
+	RegisterShipModels(ClassRegistry);	//배 모델 : ShipModel_<Id> (배 종류마다 Actor 하나)
 }
 
 void LoadAssets()
 {
+	//Asset 은 Assets/GameAssets.json (Manifest) 에 Type 별 상대 경로로 적음
+	//  Water · Ocean · 대포 모듈(KMCannon) · 배 모델(ShipModel_<Id>) 의 Shader · Texture · Material · StaticMesh · Sound 전부 포함
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-
-	//Water Shader Load
-	AssetLoader->LoadVertexShader("WaterVertexShader.json", AssetOwner::User);
-	AssetLoader->LoadPixelShader("WaterPixelShader.json", AssetOwner::User);
-
-	//Water RenderTarget / DepthStencil Load
-	AssetLoader->LoadRenderTargetTexture2D("Water_RenderTarget.json", AssetOwner::User);
-	AssetLoader->LoadDepthStencil("Water_DepthStencil.json", AssetOwner::User);
-
-	//Water Texture Load
-	AssetLoader->LoadTexture("Water/WaterBump.json", AssetOwner::User);
-
-	//Water Material Load
-	AssetLoader->LoadMaterial("Water/Water_Material.json", AssetOwner::User);
-
-	// Ocean Planar Reflection : Ocean이 반사면으로서 주변 장면을 캡처하는 RenderTarget / DepthStencil
-	// (BumpWaterMaterial이 PlanarReflectionTex로 참조하므로 Material보다 먼저 로드)
-	AssetLoader->LoadRenderTargetTexture2D("Ocean_RenderTarget.json", AssetOwner::User);
-	AssetLoader->LoadDepthStencil("Ocean_DepthStencil.json", AssetOwner::User);
-
-	// Bump Water : Ocean에 Bump 텍스처를 적용하기 위한 전용 Pixel Shader/Texture/Material
-	// (Vertex Shader는 Engine의 DefaultOceanVertexShader를 그대로 재사용)
-	AssetLoader->LoadPixelShader("BumpWaterPixelShader.json", AssetOwner::User);
-	AssetLoader->LoadTexture("OceanBump.json", AssetOwner::User);
-	AssetLoader->LoadMaterial("BumpWaterMaterial.json", AssetOwner::User);
-
-	Loader_KMCannon::LoadAssets();	//대포 모듈 : 대포 메쉬 + 발사 FX + 배 (Ships.json 의 종류들, PBR)
-
-}
-
-std::string ReturnStartLevel()
-{
-	return "Proto2";
+	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }

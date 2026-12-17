@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_2F_EXT_ACC_L_StaticMesh",
+    "NodeName": "panokseon_2F_EXT_ACC_L",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_2F_EXT_ACC_L_2F_EXT_ACC_L_StaticMesh_MaterialInstance"
+    }
+}

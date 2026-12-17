@@ -1,0 +1,45 @@
+{
+    "Name": "AimRibbonVertexShader",
+    "Path": "AimRibbonVertexShader.vso",
+    "InputLayout": "Default",
+    "InstanceBuffers": [
+        {
+            "Name": "RibbonData",
+            "StructureByteStride": 84,
+            "Members": [
+                {
+                    "Name": "StartLeft",
+                    "Type": "float3"
+                },
+                {
+                    "Name": "LeftDuration",
+                    "Type": "float"
+                },
+                {
+                    "Name": "StartRight",
+                    "Type": "float3"
+                },
+                {
+                    "Name": "RightDuration",
+                    "Type": "float"
+                },
+                {
+                    "Name": "LeftInitialVelocity",
+                    "Type": "float3"
+                },
+                {
+                    "Name": "RightInitialVelocity",
+                    "Type": "float3"
+                },
+                {
+                    "Name": "Gravity",
+                    "Type": "float3"
+                },
+                {
+                    "Name": "Color",
+                    "Type": "float4"
+                }
+            ]
+        }
+    ]
+}

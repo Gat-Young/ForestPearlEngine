@@ -5,6 +5,7 @@
 
 //PBR 연산 전체 (내부적으로 LightData.hlsli/PBRMaterialData.hlsli를 include함)
 //b1 : SkyLight, b2 : Light, b3 : Material(MaterialConstBuffer)
+//Material 은 Instance 별 PBRMaterialBuffer(t121) : PS_Main 에서 Material = PBRMaterialBuffer[InstanceID] 로 채움
 #include "PBR.hlsli"
 
 //IBL 전용 (PBR.hlsli는 IBL.hlsli를 모르므로 Pixel Shader가 직접 include) : t124~t127, s14~s15
@@ -13,42 +14,15 @@
 //Shadow 연산 (CascadeShadowConstBuffer : b13-PS, CascadeShadowMap : t123, ShadowSampler : s13)
 #include "CascadeShadow.hlsli"
 
-//기존 Object 상수 버퍼 규약 그대로 사용 (World 역행렬은 DrawDecalRenderItem에서 계산되어 올라옴)
-cbuffer ObejctConstBuffer : register(b0)
-{
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
+//Decal 도 GPU Instancing : Instance 별 MVP 는 MeshMVPBuffer(t120)에서 읽음 (World 역행렬은 ComputeMVPConstBuffer 가 계산해 올림)
+//기존 코드(mWorld · mInverseWorld ...)를 그대로 쓰도록 호환 전역 변수를 사용
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
 
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
-};
-
-//Decal 전용 Property / Viewport 정보 (Material Parameter가 아니라 Renderer가 매 Draw마다 직접 채워 올림)
-cbuffer FPDecalConstantBuffer : register(b11)
+//Instance 별 Decal Property : Material 마다 다른 값이라 StructuredBuffer 로 전달 (Engine 이 직접 관리, C++ FPDecalInstanceData 32 Byte)
+struct DECAL_DATA
 {
     float4 DecalColor;
-
-    //x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
-    float4 Viewport;
 
     float Opacity;
 
@@ -56,7 +30,21 @@ cbuffer FPDecalConstantBuffer : register(b11)
     float MinFacing;
     float MaxFacing;
 
-    float PaddingDecalConstantBuffer;
+    float PaddingDecalData;
+};
+StructuredBuffer<DECAL_DATA> DecalDataBuffer : register(SB_DECAL_DATA);
+
+//기존 코드(DecalColor 등을 전역 변수처럼 사용)를 유지하기 위한 전역 변수. PS_Main 맨 앞에서 이 Instance 의 값을 채움
+static float4 DecalColor;
+static float Opacity;
+static float MinFacing;
+static float MaxFacing;
+
+//Pass 공용 Viewport 정보 (Decal Pass 에서 한 번만 설정하는 Engine 공용 ConstantBuffer)
+cbuffer DecalViewConstBuffer : register(CB_DECAL_VIEW)
+{
+    //x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
+    float4 Viewport;
 };
 
 //Scene Depth (MSAA 1 기준. Texture2DMS 대응은 추후 확장)
@@ -74,8 +62,19 @@ SamplerState DecalSampler : register(s0);
 //
 //////////////////////////////////////////////////////////////////////////////
 
-float4 PS_Main(float4 Position : SV_POSITION) : SV_TARGET
+float4 PS_Main(float4 Position : SV_POSITION, nointerpolation uint InstanceID : TEXCOORD7) : SV_TARGET
 {
+    //이 Instance 의 MVP / Material / Decal Property 를 전역 변수에 채움 (GPU Instancing : StructuredBuffer)
+    LoadMVPGlobals(InstanceID);
+    Material = PBRMaterialBuffer[InstanceID];
+    {
+        DECAL_DATA DecalData = DecalDataBuffer[InstanceID];
+        DecalColor = DecalData.DecalColor;
+        Opacity = DecalData.Opacity;
+        MinFacing = DecalData.MinFacing;
+        MaxFacing = DecalData.MaxFacing;
+    }
+
     float Depth = SceneDepth.Load(int3(Position.xy, 0)).r;
 
     float4 ViewPosition = ReconstructViewPosition(Position.xy, Depth, Viewport, mInverseProj);

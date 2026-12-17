@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_Prop_Paddle_Back_Cylinder_StaticMesh",
+    "NodeName": "panokseon_Prop_Paddle_Back_Cylinder",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_Prop_Padde_Back_Cylinder_Prop_Paddle_Back_Cylinder_StaticMesh_MaterialInstance"
+    }
+}

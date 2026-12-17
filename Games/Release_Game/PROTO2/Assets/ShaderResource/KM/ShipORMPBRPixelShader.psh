@@ -1,0 +1,84 @@
+//배 PBR Pixel Shader : DiffuseColor / NormalMap / TransparencyFactor / OcclusionRoughnessMetallic (TurtleShip · Panokseon 공용)
+//PBR.hlsli(CalculatePBR)을 사용하며, FBXToStaticMeshPBRJsonTranslator 툴이 Material json에 뽑아주는
+//Parameter 이름(DiffuseColor/NormalMap/TransparencyFactor)에 더해, Occlusion/Roughness/Metallic을 한 장에 담은
+//OcclusionRoughnessMetallic 텍스처를 추가로 샘플링한다 (R=Occlusion, G=Roughness, B=Metallic)
+
+//PBR 라이팅 연산 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
+//b1 : SkyLight, b2 : Light, b3 : Material
+#include "PBR.hlsli"
+
+//IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)
+#include "IBL.hlsli"
+#include "PlanarReflection.hlsli"
+
+//Shadow 운용
+#include "CascadeShadow.hlsli"
+
+//상수 버퍼
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
+
+//PBR 머티리얼 텍스처 (FBXToStaticMeshPBRJsonTranslator가 뽑아주는 Material json의 Parameter 이름과 동일하게 선언)
+Texture2D DiffuseColor                 : register(t0);  //BaseColor
+Texture2D NormalMap                    : register(t1);  //Tangent Space Normal Map
+Texture2D TransparencyFactor           : register(t2);  //번역기가 항상 BaseColor와 같은 맵을 지정 : 알파를 투명도로 사용
+Texture2D OcclusionRoughnessMetallic   : register(t3);  //R=Occlusion, G=Roughness, B=Metallic (한 장에 패킹된 맵)
+
+//4개 텍스처 모두 같은 필터링(Filter_Tri_Linear_Sampler_Wrap)을 쓰므로 샘플러 하나를 공유
+SamplerState Smpler : register(s0);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+//! Pixel Shader Main : 픽셀 셰이더 메인 함수.
+//
+//////////////////////////////////////////////////////////////////////////////
+
+float4 PS_Main(
+                float4 pos  : SV_POSITION,  //[입력] 정점좌표. Vertex Position(Model Space, 3D)
+                float4 col  : COLOR0,       //[입력] 정점색. Vertex Color
+                float4 posv : TEXCOORD1,    //[입력] WorldView 변환된 pos
+                float2 uv   : TEXCOORD0,    //[입력] uv
+                float4 T    : TEXCOORD2,    //[입력] WV변환된 Tangent
+                float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 normal
+                nointerpolation uint InstanceID : TEXCOORD7,  //[입력] GPU Instancing Instance 번호 (VS 가 전달). 시스템 값(SV_) 입력보다 앞에 와야 함
+                bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 앞 뒷면 판단
+                ) : SV_TARGET
+{
+    //이 Instance 의 MVP / Material 을 전역 변수에 채움 (GPU Instancing : StructuredBuffer)
+    LoadMVPGlobals(InstanceID);
+    Material = PBRMaterialBuffer[InstanceID];
+
+    if (!IsFrontFace)
+    {
+        N = -N;
+    }
+
+    //OcclusionRoughnessMetallic은 한 장에 세 값을 패킹한 맵이라 한 번만 샘플링해서 채널별로 나눠 쓴다
+    float3 ORM = OcclusionRoughnessMetallic.Sample(Smpler, uv).rgb;
+
+    //텍스처 샘플링 : PBR.hlsli의 PBRSurfaceData 규칙대로 채운다
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = DiffuseColor.Sample(Smpler, uv) * col;
+    SurfaceData.Normal = NormalMap.Sample(Smpler, uv);
+    SurfaceData.AmbientOcclusion = ORM.r;
+    SurfaceData.Roughness = ORM.g;
+    SurfaceData.Metallic = ORM.b;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    //Cascade Shadow : DirectLighting에만 곱해지도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
+    float Shadow = CalculateShadow(mul(mInverseView, posv), posv.z, N.xyz);
+
+    float3 DirectLighting, Emissive;
+    float Alpha;
+    CalculatePBR(SurfaceData, posv, N, T, mWV, mView, mInverseView, Shadow, DirectLighting, Emissive, Alpha);
+
+    //IBL과 Planar Reflection은 CalculatePBR과 동일한 원본 Surface 데이터를 그대로 넘겨받아서 각각 독립적으로 계산
+    float3 IBL = CalculatePBRIBL(SurfaceData, posv, N, T, mWV, mView, mInverseView);
+    float3 PlanarReflection = CalculatePBRPlanarReflection(SurfaceData, posv, N, T, mWV, mView, mInverseView, float4(0.0f, 0.0f, 0.0f, 1.0f));
+
+    float3 IndirectLighting = lerp(IBL, PlanarReflection, saturate(ReflectionWeight)) * LightColor.rgb * LightIntensity;
+
+    //TransparencyFactor의 알파값과 Vertex Color Alpha를 곱해서 최종 투명도로 사용
+    float TransparencyAlpha = TransparencyFactor.Sample(Smpler, uv).a;
+    return float4(DirectLighting + IndirectLighting + Emissive, TransparencyAlpha * col.a);
+}

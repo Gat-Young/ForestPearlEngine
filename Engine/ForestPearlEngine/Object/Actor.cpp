@@ -1,5 +1,6 @@
 ﻿#include "Actor.h"
 #include "../FPSceneComponent.h"
+#include "../Systems/InputSystem.h"
 #include <typeinfo>
 
 FPActor::FPActor()
@@ -11,6 +12,12 @@ FPActor::FPActor()
 //RootComponent의 하위 Component(ChildComponent)는 FPSceneComponent 소멸자에서 재귀적으로 정리됨
 FPActor::~FPActor()
 {
+    //이 Actor 에 걸린 입력 바인딩을 모든 InputComponent 에서 해제 (소멸된 Actor 의 함수가 나중에 실행되지 않게 함)
+    if (FPInputSystem* InputSystem = FPInputSystem::TryGet())
+    {
+        InputSystem->UnbindObject(this);
+    }
+
     delete RootComponent;
 }
 

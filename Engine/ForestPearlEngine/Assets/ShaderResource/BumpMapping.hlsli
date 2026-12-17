@@ -11,12 +11,8 @@ void CalculateBumpNormal(float4 texNorm, float4 T, float3 N, matrix mWV, float N
 
     //탄젠트 기저, 정규 직교화
     float3 Tangent = normalize(T.xyz - (dot(NormalVS, T.xyz) * NormalVS));
+    //음수 행렬식(Mirror)에 따른 방향 반전 보정은 Vertex Shader에서 T.w에 이미 반영되어 있으므로 여기서는 하지 않는다
     float H = T.w < 0.0f ? -1.0f : 1.0f;
-    
-    if (determinant((float3x3) mWV) < 0.0f)
-    {
-        H = -H;
-    }
     
     float3 BiTangent = H * cross(NormalVS, Tangent);
     
@@ -28,7 +24,7 @@ void CalculateBumpNormal(float4 texNorm, float4 T, float3 N, matrix mWV, float N
     
     
     float3 NormalTS = normalize((texNorm * 2 - 1).xyz);
-    NormalTS.xy *= NormalStrength;
+    NormalTS.xy *= NormalStrength;  // BumpScale과 곱해지는 순간 (x, y, 1)
     NormalTS = normalize(NormalTS);
     
     NormalVS = normalize(mul(TBN, NormalTS));

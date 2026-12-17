@@ -218,13 +218,16 @@ void FPAudioSystem::UpdateSoundProperties(FPAudioComponent* Component)
 
 	FMOD::Channel* Channel = It->second;
 
-	Channel->setLoopCount(Component->IsLoop() ? -1 : 0);
+	//반복 : setMode 는 Channel 의 모드 전체를 덮어쓰므로 반복 플래그(FMOD_LOOP_NORMAL)를 매번 같이 넣어야 함
+	//  (빼면 setLoopCount(-1) 만으로는 반복되지 않고 한 번 재생하고 끝남)
+	const FMOD_MODE LoopMode = Component->IsLoop() ? FMOD_LOOP_NORMAL : FMOD_LOOP_OFF;
+
 	Channel->setVolume(Component->GetVolume());
 	Channel->setPitch(Component->GetPitch());
 
 	if (Component->IsSpatial())
 	{
-		Channel->setMode(FMOD_3D | ToFMODRolloffMode(Component->GetAttenuationModel()));
+		Channel->setMode(FMOD_3D | ToFMODRolloffMode(Component->GetAttenuationModel()) | LoopMode);
 
 		float MinDistance = Component->GetAudioRadius();
 		float MaxDistance = Component->GetAudioRadius() + Component->GetFalloffDistance();
@@ -247,8 +250,10 @@ void FPAudioSystem::UpdateSoundProperties(FPAudioComponent* Component)
 	}
 	else
 	{
-		Channel->setMode(FMOD_2D);
+		Channel->setMode(FMOD_2D | LoopMode);
 	}
+
+	Channel->setLoopCount(Component->IsLoop() ? -1 : 0);	//모드를 정한 뒤에 횟수를 정함 (-1 = 무한 반복)
 }
 
 bool FPAudioSystem::IsPlaying(FPAudioComponent* Component) const

@@ -1,0 +1,35 @@
+{
+    "Name": "EasternCannon_StaticMesh",
+    "NodeName": "EasternCannon_Body",
+    "MeshData": [
+        {
+            "Path": "KM/EasternCannon/EasternCannon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [
+        {
+            "Name": "MuzzlePoint",
+            "Transform": {
+                "Location": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.805
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        }
+    ],
+    "Material": {
+        "Name": "EasternCannon_StaticMesh_MaterialInstance"
+    }
+}

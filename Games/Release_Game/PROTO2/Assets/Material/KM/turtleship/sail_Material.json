@@ -2,8 +2,8 @@
     "Material": {
         "Name": "sail_Material",
         "VertexShader": "DefaultVertexShader",
-        "PixelShader": "FrigatePBRPixelShader",
-        "TwoSided": false,
+        "PixelShader": "TurtlePBRPixelShader",
+        "TwoSided": true,
         "BlendState": "BS_ADD",
         "Details": "Opaque",
         "bIsSky": false,

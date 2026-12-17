@@ -1,4 +1,5 @@
 ﻿#include "FPSceneComponent.h"
+#include "Object/Actor.h"
 #include <algorithm>
 #include <iostream>
 
@@ -8,9 +9,30 @@ FPSceneComponent::FPSceneComponent(FPActor* Owner) : FPActorComponent(Owner)
 
 FPSceneComponent::~FPSceneComponent()
 {
-	//남아있는 하위 Component를 재귀적으로 정리 (Parent인 자신의 ChildComponent는 이미 소멸 중이므로 별도 Detach 불필요)
-	for (FPSceneComponent* Child : ChildComponent)
+	//부모가 계속 살아 있다면 부모의 ChildComponent 에서 자신을 뺌 (해제된 포인터가 남아 부모 소멸 때 다시 delete 되는 것을 막음)
+	//  DetachFromComponent 와 달리 소멸 중에는 Transform 을 다시 계산하지 않음
+	if (ParentComponent != nullptr)
 	{
+		auto& Siblings = ParentComponent->ChildComponent;
+		Siblings.erase(std::remove(Siblings.begin(), Siblings.end(), this), Siblings.end());
+		ParentComponent = nullptr;
+	}
+
+	//남아있는 하위 Component를 재귀적으로 정리
+	//  자식 소멸자가 이 목록에서 스스로 빠지므로, 순회 중에 바뀌지 않게 목록을 먼저 비워서 가져옴
+	std::vector<FPSceneComponent*> Children;
+	Children.swap(ChildComponent);
+
+	for (FPSceneComponent* Child : Children)
+	{
+		Child->ParentComponent = nullptr;
+
+		//자식이 다른 Actor 의 RootComponent 라면 (예 : 배에 붙은 모델) 그 Actor 가 나중에 같은 Component 를 다시 delete 하지 않게 참조를 비움
+		if (FPActor* ChildOwner = Child->GetOwner(); ChildOwner != nullptr)
+		{
+			ChildOwner->ClearRootComponent(Child);
+		}
+
 		delete Child;
 	}
 }

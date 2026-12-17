@@ -354,3 +354,4 @@ FPMaterialDetail StringToFPMaterialDetail(const std::string& Name)
 
 	return FPMaterialDetail::Opaque;
 }
+

@@ -4,34 +4,8 @@
 //#include "Light.hlsli"
 
 //상수 버퍼
-cbuffer ObejctConstBuffer : register(b0)
-{
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
-    
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-    
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-    
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-    
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
-    
-};
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
 
 cbuffer ClipPlanarReflectionConstantBuffer : register(b13)
 {
@@ -49,6 +23,8 @@ struct VSOutput
     float2 uv   : TEXCOORD0;
     float4 T    : TEXCOORD2;
     float4 N    : TEXCOORD3;
+    //GPU Instancing : PS 가 같은 Instance 의 MVP / Material 을 참조하도록 전달 (보간하지 않음)
+    nointerpolation uint InstanceID : TEXCOORD7;
     float ClipDistance : SV_ClipDistance0;
 };
  
@@ -65,8 +41,13 @@ VSOutput VS_Main(
                 float4 col : COLOR0, //[입력] 정점색. Vertex Color : "Diffuse"
                 float2 uv : TEXCOORD0, //[입력] UVs
                 float4 T : TANGENT //[입력] 탄젠트 노멀 Tangent Normal
+                ,
+                uint InstanceID : SV_InstanceID  //[입력] GPU Instancing Instance 번호
                 )
 {
+    //이 Instance 의 MVP 를 전역 변수에 채움 (GPU Instancing : StructuredBuffer)
+    LoadMVPGlobals(InstanceID);
+
     float4 VSpos = pos;
     float4 VScol = col;
     float4 VSposv = mul(mWV, pos);
@@ -129,5 +110,6 @@ VSOutput VS_Main(
         o.ClipDistance = dot(WorldPos, GlobalClipPlane);
     }
     
+    o.InstanceID = InstanceID;
     return o;
 }

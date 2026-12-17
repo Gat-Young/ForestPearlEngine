@@ -1,0 +1,35 @@
+{
+    "Levels": [
+        {
+            "Name": "CubeField",
+            "Path": "CubeField.json"
+        }
+    ],
+    "PreLoad": {},
+    "Load": {
+        "RenderTargetTexture2D": [
+            "ReflectionFloor_RenderTarget.json"
+        ],
+        "DepthStencil": [
+            "ReflectionFloor_DepthStencil.json"
+        ],
+        "BlendState": [
+            "KM/BS_FX_ADD.json"
+        ],
+        "Texture": [
+            "KM/FX/FX_Smoke_dds.json",
+            "KM/FX/FX_MuzzleFront_jpg.json",
+            "KM/FX/FX_MuzzleSide_jpg.json"
+        ],
+        "StaticMesh": [
+            "CubeField169_StaticMesh.json"
+        ],
+        "Material": [
+            "CubeField_Red_Material.json",
+            "ReflectionFloor_Material.json",
+            "KM/FX/FX_Smoke_Material.json",
+            "KM/FX/FX_MuzzleFront_Material.json",
+            "KM/FX/FX_MuzzleSide_Material.json"
+        ]
+    }
+}

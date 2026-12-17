@@ -1,0 +1,17 @@
+{
+    "Levels": [
+        {
+            "Name": "CubeField",
+            "Path": "CubeField.json"
+        }
+    ],
+    "PreLoad": {},
+    "Load": {
+        "StaticMesh": [
+            "CubeField169_StaticMesh.json"
+        ],
+        "Material": [
+            "CubeField_Red_Material.json"
+        ]
+    }
+}

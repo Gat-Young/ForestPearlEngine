@@ -3,6 +3,8 @@
 #include "FPGameProjectSetting.h"
 #include "FPAssetManager.h"
 #include "FPMaterialInterface.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 
@@ -21,6 +23,10 @@ FPCameraComponent::~FPCameraComponent()
 	//PostProcess Material 해제
 	delete PostProcessMaterial;
 	PostProcessMaterial = nullptr;
+
+	//BloomComponent 해제 (BloomProxy 해제는 BloomComponent 소멸자에서 처리)
+	delete BloomComponent;
+	BloomComponent = nullptr;
 }
 
 void FPCameraComponent::RegistCamera()
@@ -44,6 +50,8 @@ void FPCameraComponent::RegistCamera()
 	CamItem->Zf = &(this->Zf);
 	CamItem->ProjectionMode = &(this->ProjectionMode);
 	CamItem->OrthoWidth = &(this->OrthoWidth);
+
+	CamItem->FrustumCullingSettings = &(this->FrustumCullingSettings);
 }
 
 void FPCameraComponent::Tick()
@@ -55,6 +63,30 @@ void FPCameraComponent::Tick()
 	ViewMatrix = MatrtixTranslation(-WorldTransform.Location) * Transpose(WorldTransform.RotationMatrix);
 	RecalculateProjectionMatrix();
 	
+}
+
+void FPCameraComponent::BloomON()
+{
+	if (!BloomComponent)
+	{
+		//Camera의 Active 주소를 넘겨, Camera가 비활성인 동안에는 Bloom이 적용되지 않도록 함
+		BloomComponent = new FPBloomComponent(Owner, &Active);
+	}
+
+	BloomComponent->SetEnabled(true);
+}
+
+void FPCameraComponent::BloomOFF()
+{
+	if (BloomComponent)
+	{
+		BloomComponent->SetEnabled(false);
+	}
+}
+
+bool FPCameraComponent::IsBloomOn() const
+{
+	return BloomComponent && BloomComponent->IsEnabled();
 }
 
 void FPCameraComponent::SetPostProcessMaterial(std::string MaterialName)
@@ -95,6 +127,36 @@ void FPCameraComponent::RecalculateProjectionMatrix()
 		float HalfHeight = HalfWidth / Aspect;
 		ProjectionMatrix = MatrixOrthographicOffCenterLH(-HalfWidth, HalfWidth, -HalfHeight, HalfHeight, Zn, Zf);
 	}
+}
+
+void FPCameraComponent::SetFov(float FovDegree)
+{
+	this->Fov = DegToRad(FovDegree);
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetAspect(float InAspect)
+{
+	this->Aspect = InAspect;
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetZn(float InZn)
+{
+	this->Zn = InZn;
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetZf(float InZf)
+{
+	this->Zf = InZf;
+	RecalculateProjectionMatrix();
+}
+
+void FPCameraComponent::SetOrthoWidth(float InOrthoWidth)
+{
+	this->OrthoWidth = InOrthoWidth;
+	RecalculateProjectionMatrix();
 }
 
 void FPCameraComponent::SetProjectionMode(FPProjectionMode Mode)

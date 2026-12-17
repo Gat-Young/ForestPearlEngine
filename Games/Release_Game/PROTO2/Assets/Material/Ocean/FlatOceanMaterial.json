@@ -1,0 +1,87 @@
+{
+    "Material": {
+        "Name": "FlatOceanMaterial",
+        "VertexShader": "DefaultOceanVertexShader",
+        "PixelShader": "BumpWaterPixelShader",
+        "TwoSided": true,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": true,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        0.16,
+                        0.27,
+                        0.4,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.18,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 0.0015,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.5
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "BumpTex",
+                "Asset": "OceanBump",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "PlanarReflectionTex",
+                "Asset": "Ocean_RenderTarget",
+                "TextureType": "RenderTargetTexture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "BumpWrap",
+                "SamplerType": "Filter_Bi_Linear_Sampler_Mirror"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "PlanarReflectionSampler",
+                "SamplerType": "Filter_Bi_Linear_Sampler_Clamp"
+            }
+        ]
+    },
+    "OceanMaterial": {
+        "Waves": [
+            {
+                "Direction": [
+                    0.0,
+                    0.287
+                ],
+                "Amplitude": 0.0,
+                "Wavelength": 25.0,
+                "Steepness": 0.6,
+                "Phase": 0.0
+            }
+        ],
+        "WaterBumpParameters": [
+            {
+                "RepeatCount": 1.0,
+                "ScrollSpeedU": 0.0,
+                "ScrollSpeedV": 0.0
+            }
+        ],
+        "WaveVariation": {
+            "Enabled": false
+        }
+    }
+}

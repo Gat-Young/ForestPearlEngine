@@ -34,6 +34,8 @@ enum class GameInstanceSubSystemName : size_t
 	EffectSystemManager,
 	EffectRenderList,
 	AudioSystem,
+	BloomRenderList,
+	AssetLoadingSystem,
 
 	GameInstanceSubSystemList_MAX
 };
@@ -78,6 +80,7 @@ class FPGameInstance : public FPObject
 		FPGameInstanceSubSystem* GetInputSystem();
 		FPGameInstanceSubSystem* GetTextRenderList();
 		FPGameInstanceSubSystem* GetCameraList();
+		FPGameInstanceSubSystem* GetBloomRenderList();
 		FPGameInstanceSubSystem* GetMeshRenderList();
 		FPGameInstanceSubSystem* GetGameProjectSetting();
 		FPGameInstanceSubSystem* GetViewPortClient();
@@ -95,6 +98,7 @@ class FPGameInstance : public FPObject
 		FPGameInstanceSubSystem* GetEffectSystemManager();
 		FPGameInstanceSubSystem* GetEffectRenderList();
 		FPGameInstanceSubSystem* GetAudioSystem();
+		FPGameInstanceSubSystem* GetAssetLoadingSystem();
 	
 
 		void Initialize();

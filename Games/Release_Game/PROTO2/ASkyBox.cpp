@@ -1,8 +1,10 @@
-#include "ASkyBox.h"
+﻿#include "ASkyBox.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "ForestPearlEngine/FPWorld.h"
+#include "KMCannon/KMGameMode.h"
 #include "ASkyLight.h"
 #include <Windows.h>
 #include <iostream>
@@ -26,22 +28,6 @@ void ASkyBox::Initialize()
 	}
 }
 
-void ASkyBox::UpdateSkySwap()
-{
-	bool bDown = (GetAsyncKeyState(VK_F8) & 0x8000) != 0;
-	bool bPrev = bSwapHeld; bSwapHeld = bDown;
-	if (!bDown || bPrev) return;		// 누른 순간만
-
-	int Next = 1 - SkyIndex;
-	if (SkyMaterials[Next] == nullptr) { std::cout << "[SkyBox] material not found : " << SKY_MATERIAL[Next] << std::endl; return; }
-	SkyIndex = Next;
-	SkyBoxMesh->SetMaterial(SkyMaterials[SkyIndex]);
-
-	ASkyLight* Light = static_cast<ASkyLight*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "ASkyLight"));
-	if (Light != nullptr) Light->SetSphereMap(SKY_SPHEREMAP[SkyIndex]);
-	std::cout << "[SkyBox] sky : " << SKY_SPHEREMAP[SkyIndex] << std::endl;
-}
-
 void ASkyBox::BeginPlay()
 {
 }
@@ -49,5 +35,5 @@ void ASkyBox::BeginPlay()
 void ASkyBox::Tick()
 {
 	__super::Tick();
-	UpdateSkySwap();
+
 }

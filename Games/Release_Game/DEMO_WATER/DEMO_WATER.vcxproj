@@ -38,9 +38,11 @@
     <ClCompile Include="GameProjectLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Assets\GameSetting\GameSetting.json" />
+    <None Include="Assets\GameProject.json" />
+    <None Include="Assets\GameAssets.json" />
     <None Include="Assets\Level\DemoWater.json" />
     <None Include="Assets\Material\BumpWaterMaterial.json" />
+    <None Include="Assets\Material\FlatWaterMaterial.json" />
     <None Include="Assets\Shader\BumpWaterPixelShader.json" />
     <None Include="Assets\Material\DebugBRDFLUTMaterial.json" />
     <None Include="Assets\Shader\DebugBRDFLUTPixelShader.json" />

@@ -171,6 +171,7 @@ class RenderingDevice
 		//Depth Stencil Create
 		HRESULT CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT MSAA, bool ShaderResource ,FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex);
 		HRESULT CreateDepthStencilView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, void* InDSTex, void** OutDSView);
+		HRESULT CreateReadOnlyDepthStencilView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, void* InDSTex, void** OutDSView);	//D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL
 		HRESULT CreateDepthStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView);
 		HRESULT CreateDepthStencilStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView);
 
@@ -243,6 +244,12 @@ class RenderingDevice
 		HRESULT CreateWICCubeTextureFromFile(std::string& FilePath, void** TextureResourceView);
 		HRESULT CreateDDSCubeTextureFromFile(std::string& FilePath, void** TextureResourceView);
 
+		//Worker Thread 용 DDS Texture 생성 : CreateDDSTextureFromFile / CreateDDSCubeTextureFromFile 와 같은 옵션이지만 Immediate Context 를 쓰지 않음
+		//  ID3D11Device 의 리소스 생성만 호출하므로 여러 Thread 에서 호출해도 안전 (Device 를 교체하는 Device 복구 중에는 호출하면 안 됨)
+		//  Mip 자동 생성이 필요한 DDS 는 만들 수 없으므로 호출하는 쪽(FPAssetManager::CreateTextureOnWorker)이 DDS 헤더로 미리 걸러야 함
+		//  실패해도 Log 를 출력하지 않음 (Worker 는 Console 에 쓰지 않음)
+		HRESULT CreateDDSTextureFromFileNoContext(const std::string& FilePath, bool bCubeMap, void** TextureResourceView);
+
 		HRESULT GetTextureDesc(void* TextureResourceView, void** Desc);
 
 		//TextureArray용
@@ -263,6 +270,14 @@ class RenderingDevice
 		HRESULT CreateStructuredBuffer(void* BufferData, UINT StructureByteStride, UINT ElementCount, void** OutBuffer);
 		//StructuredBuffer SRV 만들기
 		HRESULT CreateStructuredBufferSRV(void* InBuffer, UINT ElementCount, void** OutSRV);
+
+		//StructuredBuffer 내용 갱신 (Dynamic Buffer 의 Map(WRITE_DISCARD)). 이전 Draw 가 참조 중인 내용은 Driver 가 새 메모리로 바꿔 주므로 덮어쓰이지 않음
+		//ByteSize 는 Buffer 전체 크기(Capacity)를 넘으면 안 됨 : 실제 Instance 개수만큼만 복사하고 나머지는 갱신하지 않음
+		HRESULT UpdateStructuredBuffer(void* InBuffer, const void* Data, UINT ByteSize);
+
+		//Shader Asset 하나(VS 또는 PS)의 Resource Binding(Texture / Sampler / StructuredBuffer / ConstantBuffer 이름)을 분석 (Material ConstantBuffer 의 Parameter 는 분석하지 않음)
+		//StructuredBuffer 의 Member Layout 은 여기서 알 수 없으므로 비워 두며, Engine 정의 또는 Shader Asset JSON 의 Layout 을 호출한 쪽이 합친다
+		bool ReflectShaderResources(void* ShaderByteCode, FPShaderType Stage, FPShaderResourceLayout& OutLayout);
 
 		//CB 만들기
 		HRESULT CreateVertexShaderConstBuffer(UINT Size);
@@ -310,8 +325,8 @@ class RenderingDevice
 		//GetDXDeviceContext
 		ID3D11DeviceContext* GetDXDeviceContext() { return DeviceContext.Get(); };
 
-		//폰트 생성
-		SpriteFont* CreateSpriteFont();
+		//폰트 생성 : 지정한 .sfont 파일(전체 경로)로 SpriteFont 를 만듦. 실패하면 nullptr (LineSpacing · DefaultCharacter 는 FPAssetManager 가 FPFontInfo 로 설정)
+		SpriteFont* CreateSpriteFont(const std::wstring& FilePath);
 
 		SpriteBatch* CreateSpriteBatch();
 

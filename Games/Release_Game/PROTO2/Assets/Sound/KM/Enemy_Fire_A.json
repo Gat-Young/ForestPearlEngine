@@ -1,0 +1,6 @@
+{
+  "Name": "Enemy_Fire_A",
+  "Path": "Enemy_Fire_onshot_SW_Explosion02.WAV",
+  "Streaming": false,
+  "Spatial": true
+}

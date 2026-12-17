@@ -47,6 +47,7 @@ class FPSceneComponent : public FPActorComponent
 		FPSceneComponent(FPActor* Owner);
 
 		//ChildComponent에 남아있는 하위 Component를 재귀적으로 delete (소유권을 가짐)
+		//부모가 살아 있는 채로 소멸하면 부모의 ChildComponent 에서 스스로 빠짐. 자식이 다른 Actor 의 RootComponent 였다면 그 Actor 의 RootComponent 참조도 비움
 		virtual ~FPSceneComponent();
 
 		void SetupAttachment(FPSceneComponent* Parent, std::string SocketName = "");

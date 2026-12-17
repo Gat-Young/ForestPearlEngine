@@ -16,6 +16,9 @@ class FPWorld : public FPObject
 {
 	protected:
 		std::vector<FPActor*> GameActorList;
+		unsigned ActorListVersion = 0;				//GameActorList 에 Actor 가 들어오거나 빠질 때마다 올라감 (개수가 같아도 구성이 바뀐 것을 알아채기 위함)
+		bool bTicking = false;						//Tick() 순회 중 (이때 DestroyActor 는 delete 를 순회가 끝난 뒤로 미룸)
+		std::vector<FPActor*> PendingDestroy;		//순회 중 제거된 Actor (순회가 끝나면 delete)
 		std::unique_ptr<FPAGameMode> GameMode;
 		std::unordered_map<std::string, int> ActorNameCounterMap;
 
@@ -61,8 +64,11 @@ class FPWorld : public FPObject
 		//ActorList 참조 전달
 		std::vector<FPActor*>& GetGameActorList();
 
+		//GameActorList 구성이 바뀔 때마다 올라가는 값 : Actor 포인터를 모아 둔 쪽이 이 값이 달라졌는지로 목록을 다시 모음
+		unsigned GetActorListVersion() const { return ActorListVersion; }
+
 		//런타임에 생성된 Actor 하나를 GameActorList에서 제거하고 delete함
-		//(Actor 자신의 Tick 도중 호출되어도 안전: Tick()은 GameActorList의 복사본을 순회함)
+		//(Tick 도중 호출되어도 안전: 다른 Actor 를 제거해도 delete 는 Tick 순회가 끝난 뒤에 하고, 제거된 Actor 의 Tick 은 건너뜀)
 		void DestroyActor(FPActor* Actor);
 
 		//가장 최신의 World Bounds 정보를 가져옴 (즉시 재계산)

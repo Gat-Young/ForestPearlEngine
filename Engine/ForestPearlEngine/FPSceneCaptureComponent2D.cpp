@@ -40,6 +40,8 @@ void FPSceneCaptureComponent2D::RegistSceneCaptureComponent()
 	SceneCaptureItem->Zf = &(this->Zf);
 	SceneCaptureItem->ProjectionMode = &(this->ProjectionMode);
 	SceneCaptureItem->OrthoWidth = &(this->OrthoWidth);
+
+	SceneCaptureItem->FrustumCullingSettings = &(this->FrustumCullingSettings);
 }
 
 void FPSceneCaptureComponent2D::SetActive(bool Active)

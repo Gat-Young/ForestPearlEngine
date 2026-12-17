@@ -11,7 +11,9 @@ class FPTextBlock : public FPWidget
 	protected:
 		std::basic_string<TCHAR> Text;
 		FPVector4 Color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		std::string FontName = "DefaultFont";	//사용할 Font Asset 이름 (지정하지 않으면 DefaultFont)
 		float FontScale = 1.0f;
+		bool bCenterHorizontally = false;
 
 		//CreateRenderData에서 갱신되는, 이번 프레임에 그릴 Canvas 좌상단 기준 Pixel 좌표
 		FPVector2 CachedScreenPosition = { 0.0f, 0.0f };
@@ -26,8 +28,13 @@ class FPTextBlock : public FPWidget
 		void SetColor(const FPVector4& InColor) { Color = InColor; }
 		FPVector4 GetColor() const { return Color; }
 
+		void SetFont(const std::string& InFontName) { FontName = InFontName; }
+		const std::string& GetFontName() const { return FontName; }
+
 		void SetFontScale(float InScale) { FontScale = InScale; }
 		float GetFontScale() const { return FontScale; }
+
+		void SetCenterHorizontally(bool bCentered) { bCenterHorizontally = bCentered; }
 
 		const FPVector2& GetCachedScreenPosition() const { return CachedScreenPosition; }
 

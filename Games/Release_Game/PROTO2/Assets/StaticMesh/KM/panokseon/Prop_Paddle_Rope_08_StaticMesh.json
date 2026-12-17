@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_Prop_Paddle_Rope_08_StaticMesh",
+    "NodeName": "panokseon_Prop_Paddle_Rope_08",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_Prop_Paddle_Rope_Prop_Paddle_Rope_08_StaticMesh_MaterialInstance"
+    }
+}

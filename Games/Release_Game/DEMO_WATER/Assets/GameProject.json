@@ -1,0 +1,18 @@
+{
+  "ProjectName": "DEMO_WATER",
+  "StartLevel": "DemoWater",
+  "GameSetting": {
+    "GameName": "DEMO_WATER",
+    "Graphics": {
+      "MSAA": 4,
+      "AnisotropicFiltering": 16,
+      "VSync": true,
+      "Hz": 60,
+      "Resolution": {
+        "Width": 1280,
+        "Height": 800
+      },
+      "FullScreen": false
+    }
+  }
+}

@@ -11,15 +11,12 @@
 
 void RegistProjectName()
 {
+	//Asset 을 읽으려면 Asset Root 가 먼저 정해져야 하므로, Project 이름만 여기에 하드코딩함
 	FPPathManager::Get().Initialize("TEST_PBR");
-	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadGameSetting("GameSetting.json");
-}
 
-void LoadLevel()
-{
+	//ProjectName · StartLevel · GameSetting · Levels 는 Assets/GameProject.json 하나로 읽음
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadLevelData("TestPBR", "TestPBR.json", AssetOwner::User);
+	AssetLoader->LoadGameProject("GameProject.json");
 }
 
 void LoadClassRegist()
@@ -38,27 +35,7 @@ void LoadClassRegist()
 
 void LoadAssets()
 {
-	// 엔진이 기본으로 제공하는 StaticMesh(SkyBoxQuad) · Material(DefaultSkyBoxMaterial) ·
-	// Texture(DefaultSphereMap)는 그대로 사용하고, PBRTestMaterial(편집용)만 프로젝트에서 직접 로드함
+	//Asset 은 Assets/GameAssets.json (Manifest) 에 Type 별 상대 경로로 적음 (Asset 추가 · 삭제 = Manifest 수정)
 	FPAssetLoader* AssetLoader = static_cast<FPAssetLoader*>(FPGameInstance::Get().GetAssetLoader());
-	AssetLoader->LoadMaterial("PBRTestMaterial.json", AssetOwner::User);
-
-	// Sphere를 대체할 SubstanceSphere(텍스처 기반 PBR) 모델 로드
-	// : BaseColor/Metallic/Roughness/AmbientOcclusion/Normal을 샘플링하는 전용 PixelShader + Texture 5종 + Material + StaticMesh
-	AssetLoader->LoadPixelShader("TexturedPBRPixelShader.json", AssetOwner::User);
-
-	AssetLoader->LoadTexture("SubstanceSphere/SubstanceSphere_BaseColor.json", AssetOwner::User);
-	AssetLoader->LoadTexture("SubstanceSphere/SubstanceSphere_Metallic.json", AssetOwner::User);
-	AssetLoader->LoadTexture("SubstanceSphere/SubstanceSphere_Roughness.json", AssetOwner::User);
-	AssetLoader->LoadTexture("SubstanceSphere/SubstanceSphere_AO.json", AssetOwner::User);
-	AssetLoader->LoadTexture("SubstanceSphere/SubstanceSphere_Normal.json", AssetOwner::User);
-
-	AssetLoader->LoadMaterial("SubstanceSphereMaterial.json", AssetOwner::User);
-
-	AssetLoader->LoadStaticMesh("SubstanceSphere_StaticMesh.json", AssetOwner::User);
-}
-
-std::string ReturnStartLevel()
-{
-	return "TestPBR";
+	AssetLoader->LoadAssetManifest("GameAssets.json", AssetOwner::User);
 }

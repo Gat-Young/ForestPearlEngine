@@ -24,6 +24,8 @@
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
 #include "FPAudioSystem.h"
+#include "FPAssetLoadingSystem.h"
+#include "FPBloomRenderProxyList.h"
 
 auto Cast_SizeT = [](GameInstanceSubSystemName Name) -> size_t {return static_cast<size_t>(Name); };
 
@@ -53,6 +55,8 @@ FPGameInstance::FPGameInstance()
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectSystemManager)] = new FPEffectSystemManager();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::EffectRenderList)] = new FPEffectRenderList();
 	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AudioSystem)] = new FPAudioSystem();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::BloomRenderList)] = new FPBloomRenderProxyList();
+	GameInstanceSubSystem[Cast_SizeT(GameInstanceSubSystemName::AssetLoadingSystem)] = new FPAssetLoadingSystem();
 
 }
 
@@ -99,7 +103,11 @@ void FPGameInstance::BeginPlay()
 
 void FPGameInstance::Tick()
 {
-	static_cast<FPInputSystem*>(GetInputSystem())->TickInputSystem();
+	// 입력 수집 -> IA 실행 : GameTimer 가 멈춰도 (메뉴 · 자유 카메라) 실행되며, 게임 시뮬레이션보다 먼저 정확히 한 번 실행됨
+	FPInputSystem* InputSystem = static_cast<FPInputSystem*>(GetInputSystem());
+	InputSystem->TickInputSystem();
+	InputSystem->DispatchInput();
+
 	static_cast<FPGameTimer*>(GetGameTimer())->Tick();
 	GameWorld.World->Tick();
 
@@ -162,6 +170,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetCameraList()
 	return GetInstanceSubSystem(GameInstanceSubSystemName::CameraList);
 }
 
+FPGameInstanceSubSystem* FPGameInstance::GetBloomRenderList()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::BloomRenderList);
+}
+
 FPGameInstanceSubSystem* FPGameInstance::GetMeshRenderList()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::MeshRenderList);
@@ -200,6 +213,11 @@ FPGameInstanceSubSystem* FPGameInstance::GetEffectRenderList()
 FPGameInstanceSubSystem* FPGameInstance::GetAudioSystem()
 {
 	return GetInstanceSubSystem(GameInstanceSubSystemName::AudioSystem);
+}
+
+FPGameInstanceSubSystem* FPGameInstance::GetAssetLoadingSystem()
+{
+	return GetInstanceSubSystem(GameInstanceSubSystemName::AssetLoadingSystem);
 }
 
 FPGameInstanceSubSystem* FPGameInstance::GetGameProjectSetting()

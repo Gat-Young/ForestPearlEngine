@@ -9,6 +9,10 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
+
+//DirectXTK 의 SpriteFont 전방 선언 (DirectXTK 는 DirectX::DX11 inline namespace 안에 있으므로 같은 모양으로 선언해야 같은 형식이 됨)
+namespace DirectX { inline namespace DX11 { class SpriteFont; } }
 
 //Project Setting
 struct FPGameSettingData
@@ -312,6 +316,25 @@ struct FPMipChainRenderTargetData
 	void* ShaderResourceView = nullptr;
 };
 
+//Font Info (JSON 에서 읽은 SpriteFont 설명 데이터)
+//.sfont 는 만들 때 글자 크기가 정해진 Bitmap Font Asset : 같은 TTF 라도 크기가 다르면 서로 다른 Font Asset 으로 등록하고, 화면에서의 확대 · 축소는 FontScale 로 함
+struct FPFontInfo
+{
+	std::string Name;				//Font 를 찾을 때 쓰는 Asset 이름
+	std::string Path;				//.sfont 파일의 Assets/Font 기준 상대 경로 (UTF-8)
+
+	float LineSpacing = 0.0f;		//줄 간격 (0 이면 .sfont 에 저장된 값을 그대로 씀)
+	uint32_t DefaultCharacter = 0x005F;	//Font 에 없는 글자 대신 출력할 글자 ('_')
+
+	AssetOwner Owner = AssetOwner::User;
+};
+
+//Font Data (실제로 만들어진 SpriteFont : 소유권은 FPAssetManager 에만 있음. 다른 곳에서 만들거나 지우지 않고 장기간 포인터를 저장하지도 않음)
+struct FPFontData
+{
+	DirectX::SpriteFont* Font = nullptr;
+};
+
 //IBL 굽기 대기 요청 (FPSkyLightComponent::SetSphereMap에서 큐에 쌓고, Renderer::IBLBakeRenderPass에서 한 번에 소비)
 struct FPPendingIBLBakeRequest
 {
@@ -355,6 +378,7 @@ struct FPDepthStencilData
 {
 	void* Texture = nullptr;
 	void* DepthStencilView = nullptr;
+	void* ReadOnlyDepthStencilView = nullptr;		//Depth · Stencil 을 읽기 전용으로 바인딩하는 DSV (DecalRenderPass 의 Hardware Stencil Test 용. 같은 Resource 를 SRV 로 읽는 Pass 와 동시에 바인딩 가능)
 	void* ShaderResourceView = nullptr;
 	void* StencilShaderResourceView = nullptr;
 };
@@ -676,6 +700,63 @@ struct FPShaderReflectionData
 };
 
 //////////////////////////////////////////////////////////
+//
+// Mesh GPU Instancing : Instance 별 StructuredBuffer Layout
+//
+
+//StructuredBuffer 한 Element 안의 멤버 하나 (Engine Material 은 C++ 구조체에서, 사용자 정의 Buffer 는 Shader Asset JSON 에서 만듦)
+struct FPStructuredBufferMember
+{
+	std::string Name;
+	unsigned int Offset = 0;		//Element 시작부터의 Byte
+	unsigned int Size = 0;			//Components * 4 * ArrayCount
+	unsigned int Components = 0;	//float / int 개수 (float4x4 는 16)
+	unsigned int ArrayCount = 1;
+	unsigned int ArrayStride = 0;	//배열 원소 간격 (Byte)
+	bool bInteger = false;			//int / uint 계열 (값은 float 으로 받아 정수로 변환해 저장)
+};
+
+//Shader 가 사용하는 StructuredBuffer 하나의 Layout
+//Slot 과 Stage 는 Shader Reflection 이, Stride 와 Member 는 Engine 정의 또는 Shader Asset JSON 이 제공한다
+struct FPStructuredBufferLayout
+{
+	std::string Name;
+	FPShaderType ShaderType = FPShaderType::PS;
+	unsigned int Slot = 0;
+	unsigned int StructureByteStride = 0;
+	bool bEngineResource = false;
+	bool bHasMemberLayout = false;	//Member 정보가 등록되어 있는지 (없으면 Parameter 를 이름으로 설정할 수 없음)
+	std::vector<std::string> Aliases;	//기존 Material JSON 이 쓰던 ConstantBuffer 이름 (ex : MaterialConstBuffer)
+	std::vector<FPStructuredBufferMember> Members;
+};
+
+//Shader 하나의 Resource Binding 분석 결과 (Shader Asset 이 한 번만 만들어 보관하고, 같은 Shader 를 쓰는 Material 은 이를 공유)
+struct FPShaderResourceLayout
+{
+	bool bReflected = false;
+	std::vector<std::pair<std::string, unsigned int>> ConstantBuffers;	//Shader 가 실제로 읽는 ConstantBuffer (이름, Slot) - Engine 공용 ConstantBuffer 검증용
+	std::vector<FPReflectionResourceInfo> Resources;	//Texture (Stage 별로 따로 보관)
+	std::vector<FPReflectionSamplerInfo> Samplers;
+	std::vector<std::shared_ptr<const FPStructuredBufferLayout>> StructuredBuffers;
+
+	const FPStructuredBufferLayout* FindStructuredBuffer(const std::string& Name) const
+	{
+		for (const std::shared_ptr<const FPStructuredBufferLayout>& Buffer : StructuredBuffers) if (Buffer->Name == Name) return Buffer.get();
+		return nullptr;
+	}
+
+	//Mesh Instancing Shader 인지 (MeshMVPBuffer 를 읽음)
+	bool UsesMeshMVP() const { return FindStructuredBuffer("MeshMVPBuffer") != nullptr; }
+};
+
+//Material 이 보관하는 Instance 하나의 StructuredBuffer CPU 데이터 (Layout 은 Shader Asset 이 소유, Material 은 값만 보관)
+struct FPInstanceBufferData
+{
+	std::shared_ptr<const FPStructuredBufferLayout> Layout;
+	std::vector<uint8_t> Data;		//Layout->StructureByteStride Byte
+};
+
+//////////////////////////////////////////////////////////
 
 //실수 파라이터 데이터 구조체
 struct FPFloatParameterData
@@ -731,6 +812,12 @@ struct FPVertexShaderData
 	std::string Path;
 	std::string InputLayout;
 	AssetOwner Owner;
+
+	//Shader Asset JSON 의 "InstanceBuffers" : 사용자 정의 StructuredBuffer 의 Layout (Slot 은 Reflection 으로 확인)
+	std::vector<FPStructuredBufferLayout> InstanceBufferDefs;
+
+	//Shader 생성 시 한 번 분석한 Resource Layout (Material 이 공유)
+	FPShaderResourceLayout ResourceLayout;
 };
 
 //PixelShader 데이터 구조체
@@ -739,6 +826,9 @@ struct FPPixelShaderData
 	std::string Name;
 	std::string Path;
 	AssetOwner Owner;
+
+	std::vector<FPStructuredBufferLayout> InstanceBufferDefs;
+	FPShaderResourceLayout ResourceLayout;
 };
 
 //GeometryShader 데이터 구조체 (모든 Geometry Shader 공통. Cascade Count별 Variant는 Name으로 구분해 RenderPass에서 선택)
@@ -793,10 +883,23 @@ struct FPActorData
 	float Scale_x, Scale_y, Scale_Z;
 };
 
+//Frustum Culling 설정 : Camera · SceneCapture(Planar Reflection 포함) 가 소유하고, Proxy 가 참조하며, CameraItem 등이 프레임마다 값으로 복사함
+struct FPFrustumCullingSettings
+{
+	bool bEnabled = true;			//false 면 이 View 는 Frustum 검사를 하지 않고 RenderList 전체를 그림
+
+	float PaddingRatio = 0.1f;		//좌우 · 상하로 넓힐 비율 (0.1 = 10%)
+	float DepthPadding = 5.0f;		//Near · Far 방향으로 넓힐 거리 (월드 단위, 이 프로젝트는 미터)
+};
+
 struct RenderProxy
 {
 	bool* Active = nullptr;
 	FPBoxSphereBounds* Bounds = nullptr;
+
+	//false 면 이 Mesh 는 Frustum Culling 에서 제외 (정점 변위로 Bounds 가 실제 Geometry 를 못 담는 Mesh 용). nullptr = Culling 대상
+	bool* bFrustumCulling = nullptr;
+	bool bVisibleInCaptures = true;
 
 	//FPActor*
 	void* OwnActor = nullptr;
@@ -825,9 +928,12 @@ struct RenderProxy
 	std::vector<FPReflectionResourceInfo>* Resources = nullptr;
 	std::vector<FPReflectionSamplerInfo>* Samplers = nullptr;
 
-	//상수 버퍼용
+	//상수 버퍼용 (Engine 이 아닌 Material 의 ConstantBuffer. Mesh GPU Instancing Material 은 비어 있음)
 	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
+
+	//Mesh GPU Instancing : Material Instance 의 StructuredBuffer CPU 데이터 (Engine Material + 사용자 정의 Buffer)
+	std::vector<FPInstanceBufferData>* InstanceBuffers = nullptr;
 };
 
 //WaveParameter: 하나의 Gerstner Wave를 구성하는 파라미터
@@ -846,6 +952,9 @@ struct WaveParameter
 
 static constexpr uint32_t MaxOceanWaves = 8;
 static constexpr uint32_t MaxBumpTexSize = 4;
+
+//Ocean Tile Pool 의 Tile 수 (플레이어 중심 3 x 3 고정, 항상 9개를 유지하며 동적으로 늘리거나 줄이지 않음)
+static constexpr uint32_t MaxOceanTiles = 9;
 
 //WaterBumpParameter: WaterBump 텍스처 샘플링에 쓰이는 UV 파라미터
 struct WaterBumpParameter
@@ -869,12 +978,85 @@ struct OceanConstructBuffer
 	float OceanPlaneSize = 0.0f;
 	float DeltaTime = 0.0f;
 	float ElapsedTime = 0.0f;	//Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간 (FPGameTimer::TotalTime())
+
+	//수면 좌표계 기준 (OceanWave.hlsli 의 SurfaceReference 와 1:1 대응, FPOceanMaterial::WriteConstructBuffer 가 채움)
+	//x : WaveOriginX, y : SurfaceLevel, z : WaveOriginZ, w : Padding (16Byte 정렬)
+	//Vertex Shader 는 Tile 의 World XZ 에서 이 WaveOrigin 을 뺀 좌표로 Wave 를 샘플링함 (CPU 의 FPOceanMath 와 같은 좌표)
+	float SurfaceReference[4] = {};
+};
+
+//FPOceanWaveVariationData: Wave 진폭이 시간에 따라 천천히 변하는 동작의 원본 설정 (OceanMaterial JSON 의 "WaveVariation")
+struct FPOceanWaveVariationData
+{
+	bool Enabled = false;
+
+	//진폭이 변하는 Wave 의 Index (WaveCount 미만, 중복 없음)
+	std::vector<uint32_t> WaveIndices;
+
+	//목표 진폭 = 기준 진폭 * [MinAmplitudeScale, MaxAmplitudeScale] 의 난수
+	float MinAmplitudeScale = 1.0f;
+	float MaxAmplitudeScale = 1.0f;
+
+	//목표 진폭을 다시 뽑는 간격(초) 범위
+	float MinChangeInterval = 1.0f;
+	float MaxChangeInterval = 1.0f;
+
+	//현재 진폭이 목표 진폭에 수렴하는 시간 상수(초) : Alpha = 1 - exp(-DeltaTime / TransitionTime)
+	float TransitionTime = 1.0f;
+
+	//WaveIndices 의 i 번째 Wave 가 처음으로 목표를 뽑기까지의 대기 시간 = InitialIntervalStep * i (Wave 들이 같은 순간에 변하지 않게 어긋나게 함)
+	float InitialIntervalStep = 0.0f;
+
+	uint32_t RandomSeed = 0;
+};
+
+//FPOceanMaterialData: OceanMaterial JSON 에서 읽은 원본 Asset 데이터 (실행 중에는 수정하지 않음, 실행 중 값은 FPOceanMaterial 이 가짐)
+struct FPOceanMaterialData
+{
+	//일반 Material 과 같은 Shader / Parameter / Texture / Sampler 정보
+	FPMaterialData MaterialData;
+
+	std::array<WaveParameter, MaxOceanWaves> Waves{};
+	uint32_t WaveCount = 0;
+
+	std::array<WaterBumpParameter, MaxBumpTexSize> WaterBumpParameters{};
+	uint32_t WaterBumpCount = 0;
+
+	FPOceanWaveVariationData WaveVariation;
 };
 
 //OceanRenderProxy: Ocean Mesh/Material 정보 + Ocean 전용 파라미터를 렌더 패스에 전달
+//Ocean Tile 하나 : 같은 Grid Mesh / Material 을 공유하는 렌더링 Instance (Actor · Component 가 아님)
+//FPOceanComponent 가 std::array 로 고정 9개를 소유하며, 재배치 시 GridX / GridZ / WorldMatrix / WorldBounds 만 갱신함
+struct FPOceanTile
+{
+	//Ocean 의 논리적인 Grid 좌표 (WaveOrigin 기준, 중심 Grid 가 (0, 0) 일 때의 Index 가 아니라 절대 Grid 좌표)
+	int64_t GridX = 0;
+	int64_t GridZ = 0;
+
+	//Tile 의 실제 World 변환 : Grid 좌표에서 매번 절대 위치로 계산 (이동량을 누적하지 않으므로 반복 재배치로 오차가 쌓이지 않음)
+	FPMatrix WorldMatrix;
+
+	//Wave 변위(Y 범위)를 포함한 World Bounds : Frustum Culling 에 사용
+	FPBoxSphereBounds WorldBounds;
+
+	//플레이어 기준 거리 활성화 상태 (렌더링 후보 여부만 의미. 부력 · Material 갱신 등에는 영향 없음)
+	bool bActive = false;
+};
+
+//Renderer 로 전달하는 Tile 렌더링 데이터 (GridX / GridZ 는 Pooling 용이므로 전달하지 않음)
+struct FPOceanTileRenderData
+{
+	FPMatrix WorldMatrix;
+	FPBoxSphereBounds WorldBounds;
+	bool bActive = false;
+};
+
 struct OceanRenderProxy
 {
 	bool* Active = nullptr;
+
+	//Ocean Grid Mesh 의 Local Bounds (모든 Tile 이 공용)
 	FPBoxSphereBounds* Bounds = nullptr;
 
 	//FPActor*
@@ -891,9 +1073,12 @@ struct OceanRenderProxy
 	bool* bUsePlanarForwardReflections = nullptr;
 	bool* bCastShadow = nullptr;
 
-	FPMatrix* Location = nullptr;
-	FPMatrix* Rotation = nullptr;
-	FPMatrix* Scale = nullptr;
+	//Ocean Tile Pool : FPOceanComponent 하나당 Proxy 하나만 등록하고 Tile 9개는 이 배열로 참조함 (Tile 마다 Proxy 를 만들지 않음)
+	const std::array<FPOceanTile, MaxOceanTiles>* Tiles = nullptr;
+	bool* bTilePoolInitialized = nullptr;		//false 면 Tile 이 아직 배치되지 않았으므로 렌더링하지 않음
+
+	//RenderList 수집 직전에 엔진이 호출 (FPOceanRenderProxyList::UpdateTilePools) : Tick 순서와 무관하게 이번 Frame 의 최종 위치로 Tile 을 갱신함
+	std::function<void()> PreRenderUpdate;
 
 	std::string* VertexShaderPath = nullptr;
 	std::string* PixelShaderPath = nullptr;
@@ -907,6 +1092,9 @@ struct OceanRenderProxy
 
 	//Ocean 전용 Wave/WaterBump/Grid 파라미터
 	OceanConstructBuffer* OceanBuffer = nullptr;
+
+	//Ocean 이 Depth Test 를 통과한 Pixel 에 Stencil 로 기록할 Bit (0 이면 Stencil 을 기록하지 않음. Engine 은 Stencil Bit 를 예약하지 않고 Component 를 쓰는 Game 이 정함)
+	uint8_t* StencilMask = nullptr;
 };
 
 class FPMaterialInterface;
@@ -933,6 +1121,11 @@ struct FPDecalRenderProxy
 	//Projection Angle Fade 범위 (Facing이 MinFacing 이하면 0, MaxFacing 이상이면 1, 그 사이는 smoothstep)
 	float* MinFacing = nullptr;
 	float* MaxFacing = nullptr;
+
+	//Hardware Stencil Test 조건 (RenderState. GPU InstanceData 에는 넣지 않음)
+	bool* bStencilTest = nullptr;
+	uint8_t* StencilReadMask = nullptr;
+	uint8_t* StencilRef = nullptr;
 
 	//Component가 다른 Material로 변경하더라도 최신 값을 참조할 수 있도록 이중 포인터로 구성
 	FPMaterialInterface** Material = nullptr;
@@ -1013,6 +1206,23 @@ struct CameraProxy
 	float* Zf = nullptr;
 	FPProjectionMode* ProjectionMode = nullptr;
 	float* OrthoWidth = nullptr;
+
+	FPFrustumCullingSettings* FrustumCullingSettings = nullptr;
+};
+
+//Bloom Component (BloomComponent가 등록/해제를 관리)
+struct BloomProxy
+{
+	const bool* Active = nullptr;						//소유 Camera의 활성 여부 (nullptr이면 항상 활성으로 취급)
+
+	const bool* Enabled = nullptr;
+	const float* Threshold = nullptr;
+	const float* Intensity = nullptr;
+	const float* BlurScale = nullptr;
+	const unsigned int* BlurIterations = nullptr;
+	const float* BlurWeights = nullptr;					//Gaussian Blur 가중치 5개
+	const float* LumaCoefficients = nullptr;			//휘도 계수 3개 (R, G, B)
+	const float* ExtractScale = nullptr;
 };
 
 //SceneCapture Component
@@ -1043,6 +1253,8 @@ struct SceneCaptureProxy
 	float* Zf = nullptr;
 	FPProjectionMode* ProjectionMode = nullptr;
 	float* OrthoWidth = nullptr;
+
+	FPFrustumCullingSettings* FrustumCullingSettings = nullptr;
 };
 
 //Planar Reflection Component
@@ -1070,6 +1282,10 @@ struct PlanarReflectionProxy
 	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, Pixel Shader b12)
 	float* ReflectionWeight = nullptr;
 	float* FresnelBias = nullptr;
+
+	//Frustum Culling : 기본은 원본 Camera 의 설정을 상속하고, bOverrideSourceCullingSettings 가 true 면 이 Component 의 설정을 씀
+	FPFrustumCullingSettings* FrustumCullingSettings = nullptr;
+	bool* bOverrideSourceCullingSettings = nullptr;
 };
 
 struct UIContextProxy
@@ -1080,6 +1296,8 @@ struct UIContextProxy
 	int* y;
 	FPVector4* color;
 	std::basic_string<TCHAR>* msg;
+	std::string* FontName;		//FPTextComponent 의 Font 이름 (FPAssetManager 에서 SpriteFont 를 찾는 키)
+	float* FontScale;			//이미 만들어진 글자를 화면에서 확대 · 축소하는 배율
 };
 
 struct FPViewPort
@@ -1223,6 +1441,34 @@ namespace RenderingData
 		float Zf;
 		FPProjectionMode ProjectionMode;
 		float OrthoWidth;
+
+		//Frustum Culling : 이 View 의 설정과, 최종 View · Projection 으로 계산한 Culling Frustum (Renderer::UpdateCameraFrustum)
+		FPFrustumCullingSettings FrustumCullingSettings;
+		FPFrustum Frustum;
+	};
+
+	struct BloomItem
+	{
+		float Threshold;
+		float Intensity;
+		float BlurScale;
+		unsigned int BlurIterations;
+		float BlurWeights[5];
+		float LumaCoefficients[3];
+		float ExtractScale;
+	};
+
+	//BloomCommon.hlsli의 BloomConstBuffer와 레이아웃이 같아야 함 (16바이트 행 단위 4행 = 64바이트)
+	struct alignas(16) BloomConstBuffer
+	{
+		float StepX;
+		float StepY;
+		float Threshold;
+		float Intensity;
+		float BlurWeights[5];			//Gaussian Blur 가중치 (BlurWeights[4] 뒤에 LumaCoefficients가 같은 행에 이어짐)
+		float LumaCoefficients[3];
+		float ExtractScale;
+		float Padding[3];
 	};
 
 	//PostProcess 목록 항목 (PostProcess Material을 가진 Camera)
@@ -1239,6 +1485,8 @@ namespace RenderingData
 		int y;
 		FPVector4 color;
 		std::basic_string<TCHAR> msg;
+		std::string FontName;
+		float FontScale = 1.0f;
 	};
 
 	//FPImage 하나를 Canvas RenderTarget에 그리기 위한 Draw 단위 데이터
@@ -1269,6 +1517,7 @@ namespace RenderingData
 		FPVector4 Color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float Scale = 1.0f;
 
+		std::string FontName;
 		std::basic_string<TCHAR> Text;
 	};
 
@@ -1347,13 +1596,6 @@ namespace RenderingData
 
 		FPVector4 LightDirectionView;                   //Slope-Scaled Bias 계산용 View Space 빛 방향 (xyz만 사용)
 	};
-
-	//DefaultShadowVertexShader.vsh의 ShadowObjectConstBuffer(register b0, VS)와 1:1 대응되는 구조체
-	struct alignas(16) FPShadowObjectConstBuffer
-	{
-		FPMatrix WorldMatrix;
-	};
-	static_assert(sizeof(FPShadowObjectConstBuffer) == 64, "FPShadowObjectConstBuffer 크기가 HLSL ShadowObjectConstBuffer(WorldMatrix 64B)와 일치해야 함");
 
 	//DefaultShadowGeometryShader.gsh의 ShadowCascadeConstBuffer(register b0, GS)와 1:1 대응되는 구조체
 	struct alignas(16) FPShadowCascadeConstBuffer
@@ -1486,7 +1728,12 @@ namespace RenderingData
 
 	struct MeshRenderItem
 	{
-		FPBoxSphereBounds Bounds;
+		FPBoxSphereBounds Bounds;			//Local Bounds (Mesh Component 기준)
+
+		//World Bounds : RenderList 수집 때 한 번만 계산 (Local Bounds 를 World Matrix 로 변환). Frustum Culling 은 이 값으로 검사
+		FPBoxSphereBounds WorldBounds;
+		bool bVisibleInCaptures = true;
+		bool bFrustumCullable = true;		//false : SkyBox 이거나 Component 가 Culling 에서 제외한 Mesh (항상 그림)
 
 		std::string ActorName;
 		std::string MeshPath;
@@ -1515,12 +1762,15 @@ namespace RenderingData
 
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
+
+		//Mesh GPU Instancing : 이 항목(Instance 하나)의 Engine Material / 사용자 정의 StructuredBuffer 데이터. Renderer 가 Batch 안의 항목들을 순서대로 모아 GPU Buffer 로 올림
+		std::vector<FPInstanceBufferData> InstanceBuffers;
 	};
 
 	//Ocean Component
 	struct OceanRenderItem
 	{
-		FPBoxSphereBounds Bounds;
+		FPBoxSphereBounds Bounds;		//Grid Mesh 의 Local Bounds (공용)
 
 		std::string ActorName;
 		std::string MeshPath;
@@ -1535,9 +1785,9 @@ namespace RenderingData
 		bool bUsePlanarForwardReflections;
 		bool bCastShadow;
 
-		FPMatrix Location;
-		FPMatrix Rotation;
-		FPMatrix Scale;
+		//Ocean Tile 9개의 이번 Frame 렌더링 데이터 (값 복사). 공용 Mesh / Material 정보는 Tile 마다 복사하지 않음
+		//View 별 Frustum Culling 은 Renderer 가 OceanRenderPass 에서 수행하며 이 값은 바꾸지 않음
+		std::array<FPOceanTileRenderData, MaxOceanTiles> Tiles;
 
 		std::string VertexShaderPath;
 		std::string PixelShaderPath;
@@ -1550,10 +1800,13 @@ namespace RenderingData
 
 		//Ocean 전용 Wave/WaterBump/Grid 파라미터
 		OceanConstructBuffer OceanBuffer;
+
+		//Depth Test 를 통과한 Pixel 에 Stencil 로 기록할 Bit (0 이면 기록하지 않음)
+		uint8_t StencilMask = 0;
 	};
 
 	//Decal Component : CreateDecalRenderList가 매 프레임 수집하는 Draw 단위 데이터
-	//World Matrix의 역행렬은 여기에 저장하지 않고 DrawDecalRenderItem에서 계산함
+	//World Matrix의 역행렬은 여기에 저장하지 않고 ComputeMVPConstBuffer(DecalRenderPass)에서 계산함
 	struct DecalRenderItem
 	{
 		FPMatrix WorldMatrix;
@@ -1570,6 +1823,11 @@ namespace RenderingData
 		float MinFacing;
 		float MaxFacing;
 
+		//Hardware Stencil Test 조건 : DecalRenderPass 가 DepthStencilState · StencilRef 로 설정함 (Stencil Test 가 꺼져 있으면 ReadMask · Ref 는 Batch 비교에 영향 없음)
+		bool bStencilTest = false;
+		uint8_t StencilReadMask = 0xFF;
+		uint8_t StencilRef = 0;
+
 		std::string VertexShaderPath;
 		std::string PixelShaderPath;
 
@@ -1579,18 +1837,18 @@ namespace RenderingData
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
 
+		//Mesh 와 같은 방식 : Material Instance 의 StructuredBuffer 데이터(Engine Material · 사용자 정의 Buffer)
+		std::vector<FPInstanceBufferData> InstanceBuffers;
+
 		//식별 및 조회 목적으로만 사용 (수명은 Renderer가 보장하지 않음, 호출 Frame 동안만 유효)
 		FPMaterialInterface* Material = nullptr;
 	};
 
-	//Decal 전용 Property / Viewport 정보 (Decal.psh의 register(b11)과 1:1 대응)
-	//Material Parameter가 아니라 DrawDecalRenderItem이 매 Draw마다 직접 채워 올림
-	struct alignas(16) FPDecalConstantBuffer
+	//Decal Instance 하나의 Property : StructuredBuffer DecalDataBuffer(t118, DefaultDecalPixelShader 의 DECAL_DATA)와 1:1 대응 (32 Byte)
+	//Material 마다 값이 다르므로 ConstantBuffer 가 아니라 Instance 별 StructuredBuffer 로 전달함
+	struct alignas(16) FPDecalInstanceData
 	{
 		FPVector4 DecalColor;
-
-		//x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
-		FPVector4 Viewport;
 
 		float Opacity;
 
@@ -1599,6 +1857,14 @@ namespace RenderingData
 		float MaxFacing;
 
 		float Padding;
+	};
+	static_assert(sizeof(FPDecalInstanceData) == 32, "FPDecalInstanceData 는 HLSL DECAL_DATA 와 같은 32 Byte 여야 함");
+
+	//Decal Pass 공용 Viewport 정보 : ConstantBuffer DecalViewConstBuffer(b11)와 1:1 대응. Pass 에서 한 번만 설정
+	struct alignas(16) FPDecalViewConstBuffer
+	{
+		//x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
+		FPVector4 Viewport;
 	};
 
 	//SceneCapture Component
@@ -1624,6 +1890,8 @@ namespace RenderingData
 		float Zf;
 		FPProjectionMode ProjectionMode;
 		float OrthoWidth;
+
+		FPFrustumCullingSettings FrustumCullingSettings;
 	};
 
 	struct PlanarReflectionItem
@@ -1641,6 +1909,48 @@ namespace RenderingData
 		FPMatrix ReflectionMatrix;
 		float ReflectionWeight = 1.0f;
 		float FresnelBias = 0.0f;
+
+		FPFrustumCullingSettings FrustumCullingSettings;
+		bool bOverrideSourceCullingSettings = false;
+	};
+
+	//View 하나의 Visible Mesh 목록 : RenderList 의 Index (원본 RenderList 는 그대로 두고, 이 View 에서 그릴 항목만 가리킴)
+	//Frustum Culling 을 통과한 항목 + Culling 대상이 아닌 항목. 해당 프레임에서만 유효 (다음 프레임에 재사용 금지)
+	struct FPVisibleMeshLists
+	{
+		std::vector<size_t> OpaqueIndices;
+		std::vector<size_t> MaskedIndices;
+		std::vector<size_t> TranslucentIndices;
+
+		std::vector<size_t> PlanarOpaqueIndices;
+		std::vector<size_t> PlanarMaskedIndices;
+		std::vector<size_t> PlanarTranslucentIndices;
+	};
+
+	//Ocean Tile 통계 (프레임 단위, Main Camera View 와 SceneCapture View 를 구분해 집계)
+	//Active 상태와 Frustum Culling 결과는 서로 다른 개념이므로 따로 센다
+	struct FPOceanTileStats
+	{
+		unsigned int TileCount = 0;					//Pool 의 Tile 수 (항상 9)
+		unsigned int ActiveTileCount = 0;			//플레이어 기준 Active Tile 수 (View 마다 같은 값이 누적되지 않도록 1회만 집계)
+		unsigned int FrustumCulledTileCount = 0;	//Frustum Culling 으로 제외된 Tile 수 (View 합계)
+		unsigned int VisibleTileCount = 0;			//실제로 제출한 Tile 수 (View 합계)
+		unsigned int OceanDrawCallCount = 0;		//Ocean DrawIndexedInstanced 호출 수
+		unsigned int OceanInstanceCount = 0;		//Ocean GPU Instance 수
+		unsigned long long OceanTriangleCount = 0;	//Ocean 이 제출한 Triangle 수
+	};
+
+	//Frustum Culling 통계 (프레임 단위 합계, SkyBox · 특수 Mesh 같은 Culling 제외 대상은 따로 집계)
+	struct FPFrustumCullingStats
+	{
+		unsigned int ViewCount = 0;				//Visible 목록을 만든 View 수 (Camera · SceneCapture · Planar Reflection)
+		unsigned int TotalMeshCount = 0;		//검사 대상 RenderList 항목 수 (View 합계)
+		unsigned int TestedMeshCount = 0;		//Frustum 검사를 실제로 한 항목 수
+		unsigned int CulledMeshCount = 0;		//Frustum 밖이라 제외된 항목 수
+		unsigned int VisibleMeshCount = 0;		//그리도록 남은 항목 수 (검사 통과 + 제외 대상)
+		unsigned int ExcludedMeshCount = 0;		//Culling 대상이 아니라 검사 없이 남긴 항목 수 (Culling 비활성 View 포함)
+		unsigned int MeshBatchCount = 0;		//Mesh Batch (DrawIndexedInstanced 호출) 수
+		unsigned int MeshInstanceCount = 0;		//Batch 에 담긴 GPU Instance 수
 	};
 
 	struct GizmoRenderItemCompare
@@ -1669,10 +1979,14 @@ namespace RenderingData
 		FPVector4 Color;	//RGBA
 	};
 
-	//Effect Instance Batching Key : 같은 Mesh(NodeName)이고, Material 포인터가 아니라 Material 내부의 실제 렌더링 요소들
-	//(Shader / BlendState / Detail / TwoSided 등 상태값과 Texture/Sampler 목록)이 전부 같은 Effect인지 검증 (unordered_map Key로 사용)
+	//Mesh Batching Key : 같은 Mesh(NodeName)이고, Material 포인터가 아니라 Material 내부의 실제 렌더링 요소들
+	//(Shader / BlendState / Detail / TwoSided 등 상태값과 Texture/Sampler 목록)이 전부 같은 항목인지 검증 (unordered_map Key로 사용)
 	//Material 포인터로만 비교하면, 서로 다른 Material 인스턴스가 내용이 완전히 같아도 Batching되지 못하는 문제가 있어 내용 비교로 검증함
-	struct EffectBatchingKey
+	//(기존 EffectBatchingKey 를 일반 Mesh 에서도 쓰도록 일반화한 것. Effect System 도 이 Key 를 그대로 사용하며, 추가된 항목은 기본값)
+	//일반 Mesh Pass(Renderer::DrawMeshRenderItemBatches)는 같은 항목들을 매 프레임 Key 객체로 복사하지 않고 MeshRenderItem 끼리 제자리에서 비교하며(IsSameMeshBatch),
+	//그 비교 기준은 이 Key 의 항목 + StructuredBuffer 로 전달되지 않는 상수 버퍼(Vertex 전체, Pixel 중 Instance Material 제외)의 내용이다
+	//Location / Rotation / Scale / MVP 와 StructuredBuffer 로 전달되는 Material Parameter(PBR · PixelLight) 는 Instance 별 데이터라 Key 에 넣지 않음
+	struct MeshBatchingKey
 	{
 		std::string NodeName;
 		std::string VertexShaderPath;
@@ -1682,10 +1996,15 @@ namespace RenderingData
 		bool TwoSided = false;
 		bool bIsSky = false;
 		bool bUsePlanarForwardReflections = false;
+
+		//일반 Mesh : CustomDepthStencil 과 StencilRefValue 가 다르면 DepthStencilState 가 달라지므로 한 Batch 로 묶을 수 없음
+		bool bCustomDepthStencil = false;
+		int StencilRefValue = 0;
+
 		std::vector<FPReflectionResourceInfo> Resources;	//Texture 목록이 달라지면 한 Draw Call로 묶일 수 없음
 		std::vector<FPReflectionSamplerInfo> Samplers;
 
-		bool operator==(const EffectBatchingKey& Other) const
+		bool operator==(const MeshBatchingKey& Other) const
 		{
 			return NodeName == Other.NodeName
 				&& VertexShaderPath == Other.VertexShaderPath
@@ -1695,26 +2014,51 @@ namespace RenderingData
 				&& TwoSided == Other.TwoSided
 				&& bIsSky == Other.bIsSky
 				&& bUsePlanarForwardReflections == Other.bUsePlanarForwardReflections
+				&& bCustomDepthStencil == Other.bCustomDepthStencil
+				&& StencilRefValue == Other.StencilRefValue
 				&& Resources == Other.Resources
 				&& Samplers == Other.Samplers;
 		}
 	};
 
-	//EffectBatchingKey를 unordered_map Key로 사용하기 위한 Hash
-	//Resources/Samplers까지 해시에 섞지 않아도, 다른 경우엔 operator==가 어차피 false를 반환하므로 정확성에는 문제 없음 (충돌만 조금 늘어남)
-	struct EffectBatchingKeyHash
+	//MeshBatchingKey를 unordered_map Key로 사용하기 위한 Hash
+	//같은 Hash 라도 operator== 가 실제 Rendering 조건이 같은지 다시 확인하므로, Hash 가 같다는 이유만으로 한 Batch 가 되지는 않음
+	struct MeshBatchingKeyHash
 	{
-		size_t operator()(const EffectBatchingKey& Key) const
+		size_t operator()(const MeshBatchingKey& Key) const
 		{
 			size_t Hash = std::hash<std::string>()(Key.NodeName);
 			Hash ^= (std::hash<std::string>()(Key.VertexShaderPath) << 1);
 			Hash ^= (std::hash<std::string>()(Key.PixelShaderPath) << 2);
 			Hash ^= (std::hash<std::string>()(Key.BlendState) << 3);
+			Hash ^= (static_cast<size_t>(Key.StencilRefValue) << 5);
+			Hash ^= (Key.bCustomDepthStencil ? 0x9E3779B9u : 0u);
 			return Hash;
 		}
 	};
 
+	//Shadow Map 용 간소화된 Batching Key : Shadow Pass 는 Material / Light 등 일반 Mesh Resource 를 쓰지 않고 Position Vertex Buffer 와 World Matrix 만 쓰므로 Mesh 와 Cull 설정만 비교
+	struct ShadowBatchingKey
+	{
+		std::string NodeName;
+		bool TwoSided = false;
+
+		bool operator==(const ShadowBatchingKey& Other) const
+		{
+			return NodeName == Other.NodeName && TwoSided == Other.TwoSided;
+		}
+	};
+
+	struct ShadowBatchingKeyHash
+	{
+		size_t operator()(const ShadowBatchingKey& Key) const
+		{
+			return std::hash<std::string>()(Key.NodeName) ^ (Key.TwoSided ? 0x9E3779B9u : 0u);
+		}
+	};
+
 }
+
 //Renderer에서 임시 문자열로 사용하던 기본(Built-In) 애셋 이름들을 모아둔 Namespace
 namespace FPDefaultAssetName
 {
@@ -1741,6 +2085,9 @@ namespace FPDefaultAssetName
 	const static std::string BlendState_PremultAlpha = "BS_PREMULT_ALPHA";
 	const static std::string BlendState_DecalAlpha = "BS_DECAL_ALPHA";
 
+	//Font
+	const static std::string Font_Default = "DefaultFont";
+
 	//SamplerState
 	const static std::string SamplerState_TriLinearClamp = "Filter_Tri_Linear_Sampler_CLAMP";
 	const static std::string SamplerState_TriLinearSphereMap = "Filter_Tri_Linear_Sampler_SphereMap";
@@ -1756,6 +2103,7 @@ namespace FPDefaultAssetName
 	//RenderTarget
 	const static std::string RenderTarget_BRDFLUT = "BRDF_LUT";
 	const static std::string RenderTarget_MeshRenderPass = "MeshRenderPass-RT-BuiltIn";
+	const static std::string RenderTarget_BloomRenderPass = "BloomRenderPass-RT-BuiltIn";
 	const static std::string RenderTarget_PostProcessRenderPass = "PostProcessRenderPass-RT-BuiltIn";
 
 	//Decal이 Scene Depth를 안전하게(MSAA 영향 없이) 읽을 수 있도록 미리 1-Sample로 Resolve해 두는 전용 RenderTarget
@@ -1768,10 +2116,21 @@ namespace FPDefaultAssetName
 	//Instance별 MVPConstBuffer(World/View/Proj) 배열 : VS·PS 공통 t0 (FXEffectInstance와 별개 버퍼, 같은 SV_InstanceID로 짝을 맞춰 읽음)
 	const static std::string StructuredBuffer_FXEffectMVPCB = "FXEffectMVPCBBuffer-StructuredBuffer-BuiltIn";
 
+	//일반 Mesh GPU Instancing StructuredBuffer : 용량(Capacity) 을 넉넉히 잡아 매 Batch 재사용하며 내용만 갱신함 (Element 크기가 다른 Buffer 는 이름을 따로 씀)
+	const static std::string StructuredBuffer_MeshMVP = "MeshMVPBuffer-StructuredBuffer-BuiltIn";						//MVPConstBuffer 배열 (1280 Byte)
+	const static std::string StructuredBuffer_PBRMaterial = "PBRMaterialBuffer-StructuredBuffer-BuiltIn";				//PBR MATERIAL 배열 (64 Byte)
+	const static std::string StructuredBuffer_PixelLightMaterial = "PixelLightMaterialBuffer-StructuredBuffer-BuiltIn";	//PixelLight MATERIAL 배열 (96 Byte)
+	const static std::string StructuredBuffer_DecalData = "DecalDataBuffer-StructuredBuffer-BuiltIn";				//FPDecalInstanceData 배열 (32 Byte)
+	const static std::string StructuredBuffer_ShadowWorld = "ShadowWorldBuffer-StructuredBuffer-BuiltIn";				//Shadow Instance 별 World Matrix 배열 (64 Byte)
+
 	//Mesh / VertexBuffer / IndexBuffer
 	const static std::string Mesh_Quad2D = "Quad2D";
 	const static std::string Mesh_DecalCube = "DecalCube";
 	const static std::string StaticMesh_Plane = "Plane_StaticMesh";
+
+	//Loading Screen (PreLoad 로 미리 만들어 두는 엔진 기본 Material)
+	const static std::string Material_DefaultLoadingScreen = "DefaultLoadingScreenMaterial";
+	const static std::string Material_DefaultLoadingBar = "DefaultLoadingBarMaterial";
 
 	//VertexShader
 	const static std::string VertexShader_DefaultQuad2D = "DefaultQuad2DVertexShader";
@@ -1782,6 +2141,9 @@ namespace FPDefaultAssetName
 
 	//PixelShader
 	const static std::string PixelShader_DefaultQuad2D = "DefaultQuad2DPixelShader";
+	const static std::string PixelShader_BloomExtract = "BloomExtractPixelShader";
+	const static std::string PixelShader_GaussianBlur = "GaussianBlurPixelShader";
+	const static std::string PixelShader_BloomComposite = "BloomCompositePixelShader";
 	const static std::string PixelShader_IBLBRDFIntegration = "IBLBRDFIntegrationPixelShader";
 	const static std::string PixelShader_IBLIrradianceConvolution = "IBLIrradianceConvolutionPixelShader";
 	const static std::string PixelShader_IBLPrefilterConvolution = "IBLPrefilterConvolutionPixelShader";
@@ -1792,6 +2154,7 @@ namespace FPDefaultAssetName
 namespace FPRenderPassName
 {
 	const static std::string Quad2DRenderPass = "Quad2DRenderPass";
+	const static std::string LoadingScreenRenderPass = "LoadingScreenRenderPass";
 	const static std::string CascadeShadowMapMeshRenderPass = "CascadeShadowMapMeshRenderPass";
 	const static std::string PlanarReflectionRenderPass = "PlanarReflectionRenderPass";
 	const static std::string SceneCaptureRenderPass = "SceneCaptureRenderPass";
@@ -1818,5 +2181,9 @@ namespace FPRenderPassName
 	const static std::string BakeBRDFLUT = "BakeBRDFLUT";
 	const static std::string BakeIrradianceMap = "BakeIrradianceMap";
 	const static std::string BakePrefilteredMap = "BakePrefilteredMap";
+	const static std::string BloomExtractRenderPass = "BloomExtractRenderPass";
+	const static std::string BloomHorizontalBlurRenderPass = "BloomHorizontalBlurRenderPass";
+	const static std::string BloomVerticalBlurRenderPass = "BloomVerticalBlurRenderPass";
+	const static std::string BloomCompositeRenderPass = "BloomCompositeRenderPass";
 	const static std::string PostProcessRenderPass = "PostProcessRenderPass";
 }

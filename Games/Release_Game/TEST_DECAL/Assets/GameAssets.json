@@ -1,0 +1,17 @@
+{
+    "Levels": [
+        {
+            "Name": "TestDecal",
+            "Path": "TestDecal.json"
+        }
+    ],
+    "PreLoad": {},
+    "Load": {
+        "Texture": [
+            "Decal/TestDecalTexture.json"
+        ],
+        "Material": [
+            "TestDecalMaterial.json"
+        ]
+    }
+}

@@ -3,7 +3,7 @@
     "NodeName": "turtleship_Icosphere",
     "MeshData": [
         {
-            "Path": "turtleship/turtleship.fbx",
+            "Path": "KM/turtleship/turtleship.fbx",
             "Topology": "TRIANGLELIST"
         }
     ],

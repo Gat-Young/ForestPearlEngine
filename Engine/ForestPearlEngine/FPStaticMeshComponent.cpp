@@ -10,7 +10,7 @@ FPStaticMeshComponent::FPStaticMeshComponent(FPActor* Owner, std::string StaticM
 {
 	//AssetManager로 부터 MeshPath의 StaticMesh_Json 파일을 읽고 Static_Mesh 객체를 반환 받아 저장.
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	StaticMesh = AssetManager->GetStaticMeshData(StaticMeshName);
+	StaticMesh = AssetManager->GetStaticMesh(StaticMeshName);
 	StencilRefValue = StaticMesh->GetStencilRefValue();
 	bCustomDepthStencil = StaticMesh->GetCustomDepthStencil();
 
@@ -67,6 +67,7 @@ void FPStaticMeshComponent::SetRenderItemData()
 
 	RenderItem->VertexConstBuffer = SelectedMaterial->GetVertexConstantBufferRenderData();
 	RenderItem->PixelConstBuffer = SelectedMaterial->GetPixelConstantBufferRenderData();
+	RenderItem->InstanceBuffers = SelectedMaterial->GetInstanceBuffers();
 
 	RenderItem->Resources = &(SelectedMaterial->GetReflectionData()->Resources);
 	RenderItem->Samplers = &(SelectedMaterial->GetReflectionData()->Samplers);
@@ -108,7 +109,7 @@ void FPStaticMeshComponent::SetStaticMesh(std::string StaticMeshName)
 {
 	//AssetManager로 부터 MeshPath의 StaticMesh_Json 파일을 읽고 Static_Mesh 객체를 반환 받아 저장.
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	StaticMesh = AssetManager->GetStaticMeshData(StaticMeshName);
+	StaticMesh = AssetManager->GetStaticMesh(StaticMeshName);
 	StencilRefValue = StaticMesh->GetStencilRefValue();
 	bCustomDepthStencil = StaticMesh->GetCustomDepthStencil();
 	GizmoNormalLine->SetMeshPath(*(StaticMesh->GetNodeName()));

@@ -14,7 +14,8 @@
                 "ConstantBuffer": "UIConstantBuffer",
                 "Values": {
                     "TintColor": [1.0, 1.0, 1.0, 1.0],
-                    "Opacity": 1.0
+                    "Opacity": 1.0,
+                    "CropRight": 0.0
                 }
             }
         ],

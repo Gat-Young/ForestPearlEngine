@@ -1,4 +1,27 @@
 {
   "Name": "BoxPixelShader",
-  "Path": "BoxPixelShader.pso"
+  "Path": "BoxPixelShader.pso",
+  "InstanceBuffers": [
+    {
+      "Name": "SeasonConstBuffer",
+      "StructureByteStride": 36,
+      "Members": [
+        {
+          "Name": "AutumnColor",
+          "Type": "float4",
+          "Offset": 0
+        },
+        {
+          "Name": "WinterColor",
+          "Type": "float4",
+          "Offset": 16
+        },
+        {
+          "Name": "SeasonCnt",
+          "Type": "float",
+          "Offset": 32
+        }
+      ]
+    }
+  ]
 }

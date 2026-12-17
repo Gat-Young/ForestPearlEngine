@@ -1,6 +1,6 @@
 {
   "Name" : "Checker_bmp",
-  "Path": "checker.bmp",
-  "Type": "WIC",
+  "Path": "checker_bmp.dds",
+  "Type": "DDS",
   "CubeMap": false
 }

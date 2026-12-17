@@ -1,0 +1,33 @@
+#include "Decal.hlsli"
+#include "MVPData.hlsli"
+
+struct DECAL_DATA
+{
+	float4 DecalColor;
+	float Opacity;
+	float MinFacing;
+	float MaxFacing;
+	float PaddingDecalData;
+};
+StructuredBuffer<DECAL_DATA> DecalDataBuffer : register(SB_DECAL_DATA);
+cbuffer DecalViewConstBuffer : register(CB_DECAL_VIEW)
+{
+	float4 Viewport;
+};
+Texture2D SceneDepth : register(SRV_DECAL_SCENE_DEPTH);
+
+float4 PS_Main(float4 Position : SV_POSITION, nointerpolation uint InstanceID : TEXCOORD7) : SV_TARGET
+{
+	MVPConstBuffer M = MeshMVPBuffer[InstanceID];
+	DECAL_DATA D = DecalDataBuffer[InstanceID];
+	float Depth = SceneDepth.Load(int3(Position.xy, 0)).r;
+	if (Depth >= 1) discard;
+	float4 View = ReconstructViewPosition(Position.xy, Depth, Viewport, M.mInverseProj);
+	float4 World = ReconstructWorldPosition(View, M.mInverseView);
+	float3 Local = CalculateDecalLocalPosition(World, M.mInverseWorld);
+	clip(0.5 - abs(Local));
+	float R = length(CalculateDecalUV(Local) * 2 - 1);
+	float Ring = 1 - smoothstep(0.025, 0.055, abs(R - 0.92));
+	float Mask = max(Ring, 0.58 * saturate(1 - R));
+	return float4(D.DecalColor.rgb, Mask * D.Opacity * D.DecalColor.a);
+}

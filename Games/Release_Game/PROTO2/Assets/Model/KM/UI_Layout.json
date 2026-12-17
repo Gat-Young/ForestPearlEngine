@@ -1,0 +1,22 @@
+{
+  "ESC_1_bg_panel_proto2-panel-background_dds": {
+    "X": 0,
+    "Y": 0
+  },
+  "ESC_2_info_proto2-panel-foreground-v3_dds": {
+    "X": 0,
+    "Y": 0
+  },
+  "P1_1_Title_dds": {
+    "X": 0,
+    "Y": -230
+  },
+  "P5_1_proto2-timer-panel_dds": {
+    "X": 0,
+    "Y": -24
+  },
+  "p5_2_proto2-timer-label-ko-panel-size_dds": {
+    "X": 0,
+    "Y": -24
+  }
+}

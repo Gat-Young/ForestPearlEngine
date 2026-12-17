@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_3F_INT_Flag_Support_B_StaticMesh",
+    "NodeName": "panokseon_3F_INT_Flag_Support_B",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_3F_INT_Flag_Support_B_3F_INT_Flag_Support_B_StaticMesh_MaterialInstance"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SM_Cap_Road_01_StaticMesh",
+    "NodeName": "turtleshipHD_SM_Cap_Road_01",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_Cap_Road_01_SM_Cap_Road_01_StaticMesh_MaterialInstance"
+    }
+}

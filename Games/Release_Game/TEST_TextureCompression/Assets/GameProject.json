@@ -1,0 +1,18 @@
+{
+  "ProjectName": "TEST_TextureCompression",
+  "StartLevel": "TestTextureCompression",
+  "GameSetting": {
+    "GameName": "TEST_TextureCompression",
+    "Graphics": {
+      "MSAA": 4,
+      "AnisotropicFiltering": 16,
+      "VSync": false,
+      "Hz": 60,
+      "Resolution": {
+        "Width": 1920,
+        "Height": 1080
+      },
+      "FullScreen": true
+    }
+  }
+}

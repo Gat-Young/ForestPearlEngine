@@ -1,0 +1,21 @@
+{
+  "ProjectName": "PROTO2",
+  "StartLevel": "Proto2",
+  "GameSetting": {
+    "GameName": "PROTO2",
+    "Graphics": {
+      "MSAA": 4,
+      "AnisotropicFiltering": 16,
+      "VSync": false,
+      "Hz": 60,
+      "Resolution": {
+        "Width": 1920,
+        "Height": 1080
+      },
+      "FullScreen": true
+    },
+    "Input": {
+      "ShowCursor": false
+    }
+  }
+}

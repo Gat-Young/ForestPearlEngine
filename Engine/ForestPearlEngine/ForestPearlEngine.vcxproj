@@ -133,10 +133,14 @@
   <ItemGroup>
     <ClInclude Include="EngineLoader.h" />
     <ClInclude Include="FPAssetLoader.h" />
+    <ClInclude Include="FPAssetLoadingCommon.h" />
+    <ClInclude Include="FPAssetLoadingSystem.h" />
     <ClInclude Include="FPAssetManager.h" />
     <ClInclude Include="FPAudioComponent.h" />
     <ClInclude Include="FPAudioSystem.h" />
+    <ClInclude Include="FPBloomComponent.h" />
     <ClInclude Include="FPCameraComponent.h" />
+    <ClInclude Include="FPBloomRenderProxyList.h" />
     <ClInclude Include="FPCameraRenderProxyList.h" />
     <ClInclude Include="Define\FPMath.h" />
     <ClInclude Include="ForestPearlEngine.h" />
@@ -172,6 +176,7 @@
     <ClInclude Include="FPSpringArmComponent.h" />
     <ClInclude Include="FPStaticMesh.h" />
     <ClInclude Include="FPStaticMeshComponent.h" />
+    <ClInclude Include="FPRibbonMeshComponent.h" />
     <ClInclude Include="FPStreamableRenderAssetr.h" />
     <ClInclude Include="FPTexture.h" />
     <ClInclude Include="FPTexture2D.h" />
@@ -201,7 +206,10 @@
     <ClInclude Include="FPTextBlock.h" />
     <ClInclude Include="FPWidgetComponent.h" />
     <ClInclude Include="FPWidgetComponentRenderProxyList.h" />
+    <ClInclude Include="FPBuoyancyComponent.h" />
     <ClInclude Include="FPOceanComponent.h" />
+    <ClInclude Include="FPOceanMaterial.h" />
+    <ClInclude Include="FPOceanMath.h" />
     <ClInclude Include="FPOceanRenderProxyList.h" />
     <ClInclude Include="FPDecalComponent.h" />
     <ClInclude Include="FPDecalRenderProxyList.h" />
@@ -218,6 +226,8 @@
     <ClInclude Include="Object\Object.h" />
     <ClInclude Include="Renderers\FPConstantBufferCommon.h" />
     <ClInclude Include="Renderers\FPRenderingCommon.h" />
+    <ClInclude Include="Renderers\FPShaderSlot.h" />
+    <ClInclude Include="Renderers\FPEngineMaterial.h" />
     <ClInclude Include="Renderers\RenderingDevice.h" />
     <ClInclude Include="Renderers\Renderer.h" />
     <ClInclude Include="Shader\ShaderFactory.h" />
@@ -234,10 +244,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="FPAssetLoader.cpp" />
+    <ClCompile Include="FPAssetLoadingSystem.cpp" />
     <ClCompile Include="FPAssetManager.cpp" />
     <ClCompile Include="FPAudioComponent.cpp" />
     <ClCompile Include="FPAudioSystem.cpp" />
+    <ClCompile Include="FPBloomComponent.cpp" />
     <ClCompile Include="FPCameraComponent.cpp" />
+    <ClCompile Include="FPBloomRenderProxyList.cpp" />
     <ClCompile Include="FPCameraRenderProxyList.cpp" />
     <ClCompile Include="Define\FPMath.cpp" />
     <ClCompile Include="ForestPearlEngine.cpp" />
@@ -271,6 +284,7 @@
     <ClCompile Include="FPSpringArmComponent.cpp" />
     <ClCompile Include="FPStaticMesh.cpp" />
     <ClCompile Include="FPStaticMeshComponent.cpp" />
+    <ClCompile Include="FPRibbonMeshComponent.cpp" />
     <ClCompile Include="FPTexture2D.cpp" />
     <ClCompile Include="FPViewPortClient.cpp" />
     <ClCompile Include="FPWorld.cpp" />
@@ -292,11 +306,11 @@
     <ClCompile Include="FPTextBlock.cpp" />
     <ClCompile Include="FPWidgetComponent.cpp" />
     <ClCompile Include="FPWidgetComponentRenderProxyList.cpp" />
-    <ClCompile Include="FPMeshNormalRenderProxyList.cpp">
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</WholeProgramOptimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</WholeProgramOptimization>
-    </ClCompile>
+    <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
+    <ClCompile Include="FPBuoyancyComponent.cpp" />
     <ClCompile Include="FPOceanComponent.cpp" />
+    <ClCompile Include="FPOceanMaterial.cpp" />
+    <ClCompile Include="FPOceanMath.cpp" />
     <ClCompile Include="FPOceanRenderProxyList.cpp" />
     <ClCompile Include="FPDecalComponent.cpp" />
     <ClCompile Include="FPDecalRenderProxyList.cpp" />
@@ -312,6 +326,7 @@
     <ClCompile Include="Renderers\FPConstantBufferCommon.cpp" />
     <ClCompile Include="Renderers\FPRenderingCommon.cpp" />
     <ClCompile Include="Renderers\RenderingDevice.cpp" />
+    <ClCompile Include="Renderers\FPEngineMaterial.cpp" />
     <ClCompile Include="Renderers\Renderer.cpp" />
     <ClCompile Include="Shader\ShaderFactory.cpp" />
     <ClCompile Include="SoundCommon.cpp" />
@@ -328,9 +343,9 @@
     <ClCompile Include="Utility\FPLogSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets\EngineAssets.json" />
     <None Include="Assets\Material\DefaultMaterial.json" />
     <None Include="Assets\Material\DefaultPBRMaterial.json" />
-    <None Include="Assets\Material\DefaultOceanMaterial.json" />
     <None Include="Assets\Material\DefaultDecalMaterial.json" />
     <None Include="Assets\Material\DefaultUIImageMaterial.json" />
     <None Include="Assets\Material\DefaultUICanvasMaterial.json" />
@@ -340,8 +355,11 @@
     <None Include="Assets\ShaderResource\IBL.hlsli" />
     <None Include="Assets\ShaderResource\LambertLight.hlsli" />
     <None Include="Assets\ShaderResource\LightData.hlsli" />
+    <None Include="Assets\BuiltIn\ShaderResource\BloomCommon.hlsli" />
     <None Include="Assets\ShaderResource\PBR.hlsli" />
     <None Include="Assets\ShaderResource\PBRMaterialData.hlsli" />
+    <None Include="Assets\ShaderResource\ShaderSlot.hlsli" />
+    <None Include="Assets\ShaderResource\MVPData.hlsli" />
     <None Include="Assets\ShaderResource\PixelLight.hlsli" />
     <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli" />
     <None Include="Assets\ShaderResource\PlanarReflection.hlsli" />
@@ -385,6 +403,24 @@
     <None Include="Assets\Texture\Default_Texture512.json" />
   </ItemGroup>
   <ItemGroup>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomExtractPixelShader.psh">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>PS_Main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\GaussianBlurPixelShader.psh">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>PS_Main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomCompositePixelShader.psh">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>PS_Main</EntryPointName>
+      <ObjectFileOutput>$(ProjectDir)Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+    </FxCompile>
     <FxCompile Include="Assets\BuiltIn\ShaderResource\DefaultQuad2DPixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
@@ -998,8 +1034,8 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Games\Release_Game\TEST_Effect_CubeField\TEST_Effect_CubeField.vcxproj">
-      <Project>{06001c3d-3d55-4ada-9b1b-e9a0e0cbf377}</Project>
+    <ProjectReference Include="..\..\Games\Release_Game\PROTO2\PROTO2.vcxproj">
+      <Project>{d2134238-0863-4405-a4e2-381bb49ed619}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

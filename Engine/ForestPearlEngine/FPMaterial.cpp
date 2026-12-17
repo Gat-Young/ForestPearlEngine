@@ -32,6 +32,26 @@ std::string* FPMaterial::GetPixelShader()
 
 bool FPMaterial::SetParameter(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, const std::vector<float>& Values)
 {
+    //Instance Buffer(StructuredBuffer) 로 관리하는 Parameter 는 Reflection 없이 등록된 Layout 의 Offset 으로 CPU 데이터를 설정
+    if (FPInstanceBufferData* Buffer = FindInstanceBuffer(Type, ConstantBufferName))
+    {
+        const FPStructuredBufferMember* Member = FindMember(*Buffer, ParameterName);
+        if (Member == nullptr || Member->Components == 0 || Member->ArrayCount == 0 || Values.size() != static_cast<size_t>(Member->Components) * Member->ArrayCount) return false;
+        if (static_cast<size_t>(Member->Offset) + Member->Size > Buffer->Data.size()) return false;
+
+        for (unsigned int Element = 0; Element < Member->ArrayCount; ++Element)
+        {
+            for (unsigned int Component = 0; Component < Member->Components; ++Component)
+            {
+                const float Value = Values[static_cast<size_t>(Element) * Member->Components + Component];
+                uint8_t* Dest = Buffer->Data.data() + Member->Offset + static_cast<size_t>(Element) * Member->ArrayStride + static_cast<size_t>(Component) * sizeof(float);
+                if (Member->bInteger) { const int32_t IntValue = static_cast<int32_t>(Value); std::memcpy(Dest, &IntValue, sizeof(IntValue)); }
+                else { std::memcpy(Dest, &Value, sizeof(Value)); }
+            }
+        }
+        return true;
+    }
+
     FPConstantBufferRenderData& Data = Type == FPShaderType::PS ? PixelConstantBuffer : VertexConstantBuffer;
 
     //Parameter를 순차 탐색 하면서 변경할 Parameter를 찾음
@@ -73,6 +93,27 @@ bool FPMaterial::SetParameter(FPShaderType Type, const std::string& ConstantBuff
 
 bool FPMaterial::GetParameter(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, std::vector<float>& Out) const
 {
+    if (const FPInstanceBufferData* Buffer = FindInstanceBuffer(Type, ConstantBufferName))
+    {
+        const FPStructuredBufferMember* Member = FindMember(*Buffer, ParameterName);
+        if (Member == nullptr || Member->Components == 0 || Member->ArrayCount == 0) return false;
+        if (static_cast<size_t>(Member->Offset) + Member->Size > Buffer->Data.size()) return false;
+
+        std::vector<float> Result(static_cast<size_t>(Member->ArrayCount) * Member->Components);
+        for (unsigned int Element = 0; Element < Member->ArrayCount; ++Element)
+        {
+            for (unsigned int Component = 0; Component < Member->Components; ++Component)
+            {
+                const uint8_t* Src = Buffer->Data.data() + Member->Offset + static_cast<size_t>(Element) * Member->ArrayStride + static_cast<size_t>(Component) * sizeof(float);
+                float& Dest = Result[static_cast<size_t>(Element) * Member->Components + Component];
+                if (Member->bInteger) { int32_t IntValue = 0; std::memcpy(&IntValue, Src, sizeof(IntValue)); Dest = static_cast<float>(IntValue); }
+                else { std::memcpy(&Dest, Src, sizeof(Dest)); }
+            }
+        }
+        Out.swap(Result);
+        return true;
+    }
+
     const FPConstantBufferRenderData& Data = Type == FPShaderType::PS ? PixelConstantBuffer : VertexConstantBuffer;
 
     for (size_t Index = 0; Index < ReflectionData.Parameters.size(); ++Index)
@@ -255,6 +296,21 @@ bool FPMaterial::SetNamedSampler(FPShaderType ShaderType, const std::string& HLS
 
 bool FPMaterial::SetParameterElement(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, unsigned int ArrayIndex, const std::vector<float>& Values)
 {
+    if (FPInstanceBufferData* Buffer = FindInstanceBuffer(Type, ConstantBufferName))
+    {
+        const FPStructuredBufferMember* Member = FindMember(*Buffer, ParameterName);
+        if (Member == nullptr || Member->Components == 0 || ArrayIndex >= Member->ArrayCount || Values.size() != Member->Components) return false;
+        if (static_cast<size_t>(Member->Offset) + Member->Size > Buffer->Data.size()) return false;
+
+        for (unsigned int Component = 0; Component < Member->Components; ++Component)
+        {
+            uint8_t* Dest = Buffer->Data.data() + Member->Offset + static_cast<size_t>(ArrayIndex) * Member->ArrayStride + static_cast<size_t>(Component) * sizeof(float);
+            if (Member->bInteger) { const int32_t IntValue = static_cast<int32_t>(Values[Component]); std::memcpy(Dest, &IntValue, sizeof(IntValue)); }
+            else { std::memcpy(Dest, &Values[Component], sizeof(float)); }
+        }
+        return true;
+    }
+
     FPConstantBufferRenderData& Data = Type == FPShaderType::PS ? PixelConstantBuffer : VertexConstantBuffer;
 
     for (size_t Index = 0; Index < ReflectionData.Parameters.size(); ++Index)
@@ -285,6 +341,23 @@ bool FPMaterial::SetParameterElement(FPShaderType Type, const std::string& Const
 
 bool FPMaterial::GetParameterElement(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, unsigned int ArrayIndex, std::vector<float>& OutValues) const
 {
+    if (const FPInstanceBufferData* Buffer = FindInstanceBuffer(Type, ConstantBufferName))
+    {
+        const FPStructuredBufferMember* Member = FindMember(*Buffer, ParameterName);
+        if (Member == nullptr || Member->Components == 0 || ArrayIndex >= Member->ArrayCount) return false;
+        if (static_cast<size_t>(Member->Offset) + Member->Size > Buffer->Data.size()) return false;
+
+        std::vector<float> Result(Member->Components);
+        for (unsigned int Component = 0; Component < Member->Components; ++Component)
+        {
+            const uint8_t* Src = Buffer->Data.data() + Member->Offset + static_cast<size_t>(ArrayIndex) * Member->ArrayStride + static_cast<size_t>(Component) * sizeof(float);
+            if (Member->bInteger) { int32_t IntValue = 0; std::memcpy(&IntValue, Src, sizeof(IntValue)); Result[Component] = static_cast<float>(IntValue); }
+            else { std::memcpy(&Result[Component], Src, sizeof(float)); }
+        }
+        OutValues = std::move(Result);
+        return true;
+    }
+
     // 셰이더 단계에 맞는 상수 버퍼 선택
     const FPConstantBufferRenderData& Data = Type == FPShaderType::PS ? PixelConstantBuffer : VertexConstantBuffer;
 
@@ -417,4 +490,74 @@ bool* FPMaterial::GetUsePlanarForwardReflections()
 void FPMaterial::UpdateMaterial(float DeltaTime)
 {
 	//FPConstantBufferRenderDataUtil::UpdateConstantBuffer(VertexConstantBuffer, 0, MaterialVertexConstantBuffer);
+}
+
+//////////////////////////////////////////////////
+//
+// Mesh GPU Instancing : Instance Buffer
+//
+std::vector<FPInstanceBufferData>* FPMaterial::GetInstanceBuffers()
+{
+	return &InstanceBuffers;
+}
+
+void FPMaterial::AddInstanceBuffer(const std::shared_ptr<const FPStructuredBufferLayout>& Layout)
+{
+	FPInstanceBufferData Buffer;
+	Buffer.Layout = Layout;
+	Buffer.Data.assign(Layout->StructureByteStride, 0);		//초기화되지 않은 메모리가 GPU 로 전달되지 않도록 0 으로 채움
+	InstanceBuffers.push_back(std::move(Buffer));
+}
+
+FPInstanceBufferData* FPMaterial::FindInstanceBuffer(FPShaderType Type, const std::string& BufferName)
+{
+	for (FPInstanceBufferData& Buffer : InstanceBuffers)
+	{
+		if (Buffer.Layout->ShaderType != Type) continue;
+		if (Buffer.Layout->Name == BufferName) return &Buffer;
+		for (const std::string& Alias : Buffer.Layout->Aliases) if (Alias == BufferName) return &Buffer;
+	}
+	return nullptr;
+}
+
+const FPInstanceBufferData* FPMaterial::FindInstanceBuffer(FPShaderType Type, const std::string& BufferName) const
+{
+	for (const FPInstanceBufferData& Buffer : InstanceBuffers)
+	{
+		if (Buffer.Layout->ShaderType != Type) continue;
+		if (Buffer.Layout->Name == BufferName) return &Buffer;
+		for (const std::string& Alias : Buffer.Layout->Aliases) if (Alias == BufferName) return &Buffer;
+	}
+	return nullptr;
+}
+
+const FPStructuredBufferMember* FPMaterial::FindMember(const FPInstanceBufferData& Buffer, const std::string& ParameterName)
+{
+	for (const FPStructuredBufferMember& Member : Buffer.Layout->Members)
+	{
+		if (Member.Name == ParameterName) return &Member;
+	}
+	return nullptr;
+}
+
+bool FPMaterial::SetStructuredBufferData(const std::string& BufferName, const void* Data, size_t Size)
+{
+	bool bFound = false;
+	for (FPInstanceBufferData& Buffer : InstanceBuffers)
+	{
+		bool bMatch = (Buffer.Layout->Name == BufferName);
+		for (const std::string& Alias : Buffer.Layout->Aliases) bMatch |= (Alias == BufferName);
+		if (!bMatch) continue;
+
+		//전달받은 구조체 크기가 등록된 StructureByteStride 와 다르면 Layout 이 어긋난 것이므로 거부
+		if (Data == nullptr || Size != Buffer.Layout->StructureByteStride)
+		{
+			std::cout << "StructuredBuffer 크기 불일치 : " << BufferName << " (전달 " << Size << " / 등록 " << Buffer.Layout->StructureByteStride << ")\n";
+			return false;
+		}
+
+		std::memcpy(Buffer.Data.data(), Data, Size);
+		bFound = true;
+	}
+	return bFound;
 }

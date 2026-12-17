@@ -6,9 +6,15 @@
 #include "Renderers/FPRenderingCommon.h"
 #include "SoundCommon.h"
 #include "Libraries/Ufbx/ufbx.h"
+#include "FPAssetLoadingCommon.h"
+#include <atomic>
+#include <array>
+#include <unordered_set>
 
 class FPStaticMesh;
+class FPMaterial;
 class FPMaterialInterface;
+class FPOceanMaterial;
 
 class FPAssetManager : public FPGameInstanceSubSystem
 {
@@ -33,6 +39,13 @@ private:
 	std::unordered_map<std::string, FPTextureInfo> LoadedTextureData;
 	std::unordered_map<std::string, FPTextureArrayInfo> LoadedTextureArrayData;
 	std::unordered_map<std::string, FPMaterialData> LoadedMaterialData;
+
+	//OceanMaterial JSON 원본 데이터 (실행 중에는 수정하지 않음, 일반 LoadedMaterialData 에는 등록하지 않음)
+	std::unordered_map<std::string, FPOceanMaterialData> LoadedOceanMaterialData;
+
+	//MaterialData 로 Shader / Parameter / Texture / Sampler 를 채움 (MakeMaterial · MakeOceanMaterial 공용). 실패하면 false
+	//bConstantBufferMaterial : Material 값을 ConstantBuffer(b3)로 쓰는 Material (Ocean). MeshMVPBuffer 를 읽는 VS 를 쓰더라도 GPU Instancing Mesh Material 로 분류하지 않고 ConstantBuffer Reflection 을 수행함
+	bool InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess, bool bConstantBufferMaterial = false);
 	std::unordered_map<std::string, FPStaticMeshData> LoadedStaticMeshData;
 	std::unordered_map<std::string, FPVertexShaderData> LoadedVertexShaderData;
 	std::unordered_map<std::string, FPPixelShaderData> LoadedPixelShaderData;
@@ -41,6 +54,7 @@ private:
 	std::unordered_map<std::string, FPMeshData> LoadedOceanMeshData;
 	std::unordered_map<std::string, std::vector<FPActorData> > LevelData;
 	std::unordered_map<std::string, std::string> GameModeData;
+	std::string StartLevelName;
 
 	//Resource List (실제 GPU 객체)
 	std::unordered_map<std::string, FPVertexBufferData> MeshPositionVertexBuffer;
@@ -70,6 +84,11 @@ private:
 	//Sound
 	std::unordered_map<std::string, FPSoundInfo> SoundInfoData;
 	std::unordered_map<std::string, FPSoundData> SoundData;
+
+	//Font : Info = JSON 설명 데이터(Device 소실 후 복구에도 유지), FontData = 실제 SpriteFont (소유권은 이 클래스에만 있음)
+	std::unordered_map<std::string, FPFontInfo> LoadedFontInfoData;
+	std::unordered_map<std::string, FPFontData> FontData;
+	mutable std::unordered_set<std::string> ReportedMissingFontNames;	//없는 Font 이름을 매 프레임 반복 출력하지 않기 위한 기록
 
 	//Mip Chain RenderTarget (IBL PrefilteredMap)
 	//Mip Chain RenderTarget 생성 정보 저장 (일반 RenderTarget과 생성 호출이 달라 별도 map 사용, 범용 AssetManager 운용 함수로 남겨둠)
@@ -116,25 +135,104 @@ private:
 	std::unordered_map<std::string, FPSamplerStateInfo> LoadedSamplerStateData;
 	std::unordered_map<std::string, FPSamplerStateData> SamplerStateData;
 
-	bool CalculateTriangleTangent(const POSITION_VERTEX& P0, const POSITION_VERTEX& P1, const POSITION_VERTEX& P2,
+	//FBX -> CPU Mesh 데이터 변환 함수들 : 멤버 상태를 읽거나 쓰지 않으므로 static (Worker Thread 에서 동시에 호출해도 안전)
+	static bool CalculateTriangleTangent(const POSITION_VERTEX& P0, const POSITION_VERTEX& P1, const POSITION_VERTEX& P2,
 									const UV_VERTEX& UV0, const UV_VERTEX& UV1, const UV_VERTEX& UV2,
 										FPVector3& OutTangent, FPVector3& OutBinormal);
 
-	bool SameTangentAttributes(const FPMeshData& Mesh, uint32_t A, uint32_t B);
+	static bool SameTangentAttributes(const FPMeshData& Mesh, uint32_t A, uint32_t B);
 	
-	float CalculateCornerAngle(const FPMeshData& Mesh, size_t Base, size_t LocalCorner);
+	static float CalculateCornerAngle(const FPMeshData& Mesh, size_t Base, size_t LocalCorner);
 
-	bool GenerateTangents(FPMeshData& MeshData);
+	static bool GenerateTangents(FPMeshData& MeshData);
 
-	std::string ConvertUfbxString(ufbx_string String);
-	struct FPMeshData ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_node* Node);
+	static std::string ConvertUfbxString(ufbx_string String);
+	static struct FPMeshData ConvertUfbxMesh(const ufbx_mesh* Mesh, const ufbx_node* Node);
+
+	//GPU Resource 생성 작업 (FPAssetCreateJob) 의 실행 기록
+	//  CreatedAssetKeys : ExecuteAssetCreateJob 이 GPU Resource 를 만든 Asset ("<Kind>:<Name>")
+	//  비동기 Loading 중 Device 소실 복구가 "이미 만들어진 Asset 만" 다시 만들고, 아직 만들지 않은 Asset 은 Loading Queue 에 맡기기 위해 사용
+	std::unordered_set<std::string> CreatedAssetKeys;
+	bool bAsyncLoadingActive = false;
+
+	//종류별 GPU Resource 생성 누적 시간 / 개수 (성능 비교용)
+	std::array<double, static_cast<size_t>(FPAssetCreateKind::FPAssetCreateKind_MAX_)> CreateKindMs{};
+	std::array<unsigned int, static_cast<size_t>(FPAssetCreateKind::FPAssetCreateKind_MAX_)> CreateKindCount{};
+
+	//동기 방식 LoadFbxData 가 이미 읽은 FBX 파일 (Owner + 정규화한 경로). NodeName 이 FBX 의 실제 노드와 맞지 않는 StaticMesh 가 많아도 같은 FBX 를 반복해서 읽지 않음
+	std::unordered_set<std::string> LoadedFbxFileKeys;
+
+	//Worker Thread 가 미리 만들어 둔 GPU Texture (SRV, Key = Texture 이름). MakeTexture 가 가져가 등록하며 비움
+	std::unordered_map<std::string, void*> PrecreatedTextureSRV;
+
+	//새로 등록된 Texture 이름 (FPAssetLoadingSystem 이 Texture Task 를 만들 때 가져가며 비움)
+	std::vector<std::string> PendingTextureNames;
+
+	//새로 등록된 StaticMesh 이름 (FPAssetLoadingSystem 이 FBX Task 를 만들 때 가져가며 비움)
+	std::vector<std::string> PendingStaticMeshNames;
+
+	static std::string MakeAssetCreateKey(FPAssetCreateKind Kind, const std::string& Name);
 
 public:
 	FPAssetManager() = default;
-	~FPAssetManager() = default;
+	~FPAssetManager() { ReleaseAllFontData(); }	//SpriteFont 는 이 클래스가 소유하므로 종료할 때 소멸
 
-	//모든 Asset Data를 객체 생성
+	//Asset 설명 데이터로 GPU Resource 를 생성할 작업 목록을 만듦 (등록된 Loaded* 를 AllAssetDataCreate 의 기존 생성 순서대로 순회)
+	//  Filter : All = 전부, NotCreated = 아직 만들지 않은 것만 (PreLoad 에서 이미 만든 Asset 중복 생성 방지), CreatedOnly = 이미 만든 것만 (비동기 Loading 중 Device 복구)
+	//  bIncludeStaticMeshFbx : FBX 를 동기로 읽는 작업 포함 / bIncludeMeshBuffers : 읽어 둔 Mesh(LoadedMeshData · Ocean) 의 Buffer 작업 포함
+	enum class FPAssetCreateJobFilter { All, NotCreated, CreatedOnly };
+	//  ExcludeKindMask : 목록에서 뺄 종류 (비트 = 1 << FPAssetCreateKind). 비동기 Loading 은 CPU 데이터가 도착한 뒤 만드는 Texture · TextureArray 를 뺌
+	static constexpr unsigned int AssetCreateKindBit(FPAssetCreateKind Kind) { return 1u << static_cast<unsigned int>(Kind); }
+	void CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJobs, FPAssetCreateJobFilter Filter, bool bIncludeStaticMeshFbx, bool bIncludeMeshBuffers, unsigned int ExcludeKindMask = 0) const;
+
+	//작업 하나를 실행해 GPU Resource 를 만들고 생성 기록(CreatedAssetKeys) 에 남김. 설명 데이터가 없으면 false
+	bool ExecuteAssetCreateJob(const FPAssetCreateJob& Job);
+
+	//Asset Create 작업 한 건의 이름을 Loading Screen 에 표시하기 위한 문자열
+	static const char* GetAssetCreateKindName(FPAssetCreateKind Kind);
+
+	//PreLoad 로 등록된 Asset 의 GPU Resource 를 동기 방식으로 모두 생성 (Loading Screen 출력 전 필요)
+	void CreatePreLoadAssets();
+
+	//모든 Asset Data를 객체 생성 (동기 방식 전체 생성 : 동기 Loading 모드 · Device 소실 복구가 사용. 비동기 Loading 에서는 일반 초기화에 호출하지 않음)
 	void AllAssetDataCreate();
+
+	//비동기 Loading 이 진행 중인 동안 true : Device 소실 복구가 만들어 둔 Asset 만 다시 생성함
+	void SetAsyncLoadingActive(bool bActive) { bAsyncLoadingActive = bActive; }
+	bool IsAsyncLoadingActive() const { return bAsyncLoadingActive; }
+
+	//GPU Resource 생성 시간 통계 문자열 (종류별 누적 ms / 개수) 과 초기화
+	std::string MakeAssetCreateStatsText() const;
+	void ResetAssetCreateStats();
+
+	//새로 등록된 StaticMesh 이름을 가져가며 비움
+	std::vector<std::string> ConsumePendingStaticMeshNames();
+
+	//새로 등록된 Texture 이름을 가져가며 비움
+	std::vector<std::string> ConsumePendingTextureNames();
+
+	//Texture 파일 경로 (Owner 에 따라 Game / Engine Asset Root)
+	static std::string MakeTextureFilePath(const FPTextureInfo& TextureInfo);
+
+	//Texture Worker : 기존 DDS FromFile 방식(Immediate Context 를 쓰지 않는 형태)으로 Worker Thread 에서 GPU Texture 까지 만듦
+	// AssetManager 의 공유 데이터에는 접근하지 않으므로 Worker Thread 에서 호출 가능. Device 를 교체하는 Device 복구 중에는 호출하면 안 됨
+	// 결과 Kind == None 이면 Worker 가 만들지 않은 것 : Main Thread 의 MakeTexture 가 기존처럼 파일에서 직접 만듦
+	//   (WIC · CubeMap WIC · Mip 자동 생성에 Immediate Context 가 필요한 DDS · 만들기 실패)
+	static void CreateTextureOnWorker(const std::string& FilePath, const std::string& Type, bool bCubeMap, FPTextureCpuData& OutData);
+
+	//Worker Thread 가 만든 GPU Texture 를 넘겨받아 보관 (Main Thread. MakeTexture 가 사용)
+	void AddPrecreatedTexture(const std::string& TextureName, void* ShaderResourceView);
+
+	//미리 만들어 둔 GPU Texture 를 모두 해제 (Device 소실 복구 : 옛 Device 의 SRV 이므로 버리고 MakeTexture 가 파일에서 다시 만들게 함)
+	void DiscardPrecreatedTextures();
+
+	//FBX 파일 경로 (Owner 에 따라 Game / Engine Asset Root)
+	static std::string MakeFbxFilePath(const FPStaticMeshData& StaticMeshData);
+
+	//FBX 파일 하나를 읽어 CPU Mesh 데이터로 변환 (AssetManager 의 공유 데이터를 건드리지 않음 : Worker Thread 에서 호출 가능)
+	// FbxFileStem : NodeName 접두어 ("<FbxFileStem>_<FBX 노드 이름>")
+	// pCancel 이 true 가 되면 가능한 지점에서 중단하고 false 반환 (OutError = "Cancelled")
+	static bool LoadFbxCPUData(const std::string& FilePath, const std::string& FbxFileStem, std::vector<FPMeshData>& OutMeshes, std::string& OutError, const std::atomic<bool>* pCancel = nullptr);
 
 	////////////////////////////
 	//
@@ -237,6 +335,7 @@ public:
 
 	//Mesh
 	void AddMeshData(const std::string& ModelNodeName, FPMeshData& MeshData);
+	void AddMeshData(const std::string& ModelNodeName, FPMeshData&& MeshData);	//복사 없이 이동 (Worker Thread 가 만든 CPU 데이터 등록)
 	FPMeshData& GetMeshData(const std::string& FbxPath);
 	bool HasMeshData(const std::string& ModelNodeName);
 
@@ -286,8 +385,8 @@ public:
 	FPVertexBufferData GetTangentVertexBuffer(const std::string& MeshPath);
 
 	//StaticMesh
-	FPStaticMesh* GetStaticMeshData(const std::string& StaticMeshName);
-	FPStaticMeshData& GetStaticMeshData_(const std::string& StaticMeshName);
+	FPStaticMesh* GetStaticMesh(const std::string& StaticMeshName);
+	FPStaticMeshData& GetStaticMeshData(const std::string& StaticMeshName);
 	void AddStaticMeshData(const std::string& StaticMeshName, FPStaticMeshData* StaticMeshData);
 	bool HasStaticMeshData(const std::string& StaticMeshName);
 
@@ -410,6 +509,14 @@ public:
 	bool HasDepthStencilStateData(const std::string& DepthStencilStateName);
 	void MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo);
 
+	//Hardware Stencil Test 를 쓰는 Decal 용 DepthStencilState : Depth Test/Write 끔, Stencil 은 EQUAL 비교만 하고 기록하지 않음 (WriteMask = 0, Front · Back Face 동일 규칙)
+	//StencilReadMask 는 State 생성 시 결정되므로 ReadMask 별로 한 번만 만들어 재사용함 (StencilRef 는 State 를 바인딩할 때 전달)
+	FPDepthStencilStateData& GetDecalStencilState(uint8_t StencilReadMask);
+
+	//Depth 를 기록하면서 Depth Test 를 통과한 Pixel 에 Stencil 의 WriteMask Bit 만 REPLACE 로 기록하는 DepthStencilState (Ocean 용 : DS_DEPTH_ON 과 같은 DepthFunc, Front · Back Face 동일 규칙)
+	//WriteMask 별로 한 번만 만들어 재사용함 (기록할 값은 State 를 바인딩할 때 StencilRef 로 전달)
+	FPDepthStencilStateData& GetDepthOnStencilWriteState(uint8_t StencilWriteMask);
+
 	//BlendState Info
 	FPBlendStateInfo& GetBlendStateInfoData(const std::string& BlendStateName);
 	void AddBlendStateInfoData(const std::string& BlendStateName, FPBlendStateInfo& BlendStateInfoData);
@@ -452,6 +559,14 @@ public:
 	//bPostProcess = true : Vertex Shader를 Built-In "DefaultQuad2DVertexShader"로 고정 (Material JSON의 VertexShader는 무시)
 	FPMaterialInterface* MakeMaterial(const std::string& MaterialName, bool bPostProcess = false);
 
+	//OceanMaterial Info
+	FPOceanMaterialData& GetOceanMaterialData(const std::string& OceanMaterialName);
+	void AddOceanMaterialData(const std::string& OceanMaterialName, FPOceanMaterialData& OceanMaterialData);
+	bool HasOceanMaterialData(const std::string& OceanMaterialName);
+
+	//OceanMaterial : OceanMaterial JSON 원본으로 실행 중 Instance 를 만듦 (소유권은 호출한 쪽에 있으며 FPOceanComponent::SetOceanMaterial 로 넘김). 등록되지 않은 이름이면 nullptr
+	FPOceanMaterial* MakeOceanMaterial(const std::string& OceanMaterialName);
+
 	//Sound Info
 	FPSoundInfo& GetSoundInfoData(const std::string& SoundName);
 	void AddSoundInfoData(const std::string& SoundName, FPSoundInfo& SoundInfo);
@@ -463,6 +578,25 @@ public:
 	bool HasSoundData(const std::string& SoundName);
 	void ReleaseSoundData(std::string SoundName);
 
+	//Font Info
+	FPFontInfo& GetFontInfoData(const std::string& FontName);
+	void AddFontInfoData(const std::string& FontName, FPFontInfo& FontInfo);
+	bool HasFontInfoData(const std::string& FontName);
+
+	//Font : MakeFont 는 만들었으면(이미 있어도) true, 파일 없음 · 잘못된 .sfont 등으로 만들지 못하면 false
+	bool MakeFont(FPFontInfo& FontInfo);
+	FPFontData& GetFontData(const std::string& FontName);
+	bool HasFontData(const std::string& FontName);
+	void ReleaseFontData(const std::string& FontName);
+	void ReleaseAllFontData();		//만든 SpriteFont 를 모두 소멸 (FontInfo 는 Device 복구를 위해 유지)
+
+	//Renderer 가 문자열을 그릴 때 쓰는 조회 : FontName 이 없거나 아직 만들어지지 않았으면 DefaultFont, 그것도 없으면 nullptr (그 문자열은 그리지 않음)
+	//반환한 포인터는 그 자리에서만 쓰고 저장하지 않음 (Device 소실 · Asset 해제 뒤에는 무효)
+	DirectX::SpriteFont* GetFontOrDefault(const std::string& FontName) const;
+
+	//문자열이 FontName 의 Font 로 FontScale 배율로 그려졌을 때의 화면 크기 (Pixel, 줄바꿈 포함). 가운데 · 오른쪽 맞춤 같은 배치에 씀. Font 가 없으면 {0, 0}
+	FPVector2 MeasureText(const std::string& FontName, const std::basic_string<TCHAR>& Text, float FontScale = 1.0f) const;
+
 	//GameSetting
 	bool HasGameSettingData();
 	void UpdateGameSettingData(FPGameSettingData& GameSettingData);
@@ -472,6 +606,10 @@ public:
 	bool HasLevelData(const std::string& LevelName);
 	void AddLevelData(const std::string& LevelName, FPActorData* ActorData);
 	std::vector<FPActorData>& GetLevelData(const std::string& LevelName);
+
+	//시작 Level 이름 (GameProject.json 의 StartLevel)
+	void SetStartLevelName(const std::string& LevelName);
+	const std::string& GetStartLevelName() const;
 
 	//GameMode
 	void AddGameModeData(const std::string& LevelName, const std::string& GameModeName);

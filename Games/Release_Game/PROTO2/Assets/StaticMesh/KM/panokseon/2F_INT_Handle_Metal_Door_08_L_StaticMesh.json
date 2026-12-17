@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_2F_INT_Handle_Metal_Door_08_L_StaticMesh",
+    "NodeName": "panokseon_2F_INT_Handle_Metal_Door_08_L",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_2F_Handle_Metal_2F_INT_Handle_Metal_Door_08_L_StaticMesh_MaterialInstance"
+    }
+}

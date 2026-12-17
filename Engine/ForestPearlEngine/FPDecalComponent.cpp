@@ -52,6 +52,11 @@ void FPDecalComponent::SetRenderItemData()
 	RenderItem->MinFacing = &(this->MinFacing);
 	RenderItem->MaxFacing = &(this->MaxFacing);
 
+	//Stencil Test 조건 (RenderState)
+	RenderItem->bStencilTest = &(this->bStencilTest);
+	RenderItem->StencilReadMask = &(this->StencilReadMask);
+	RenderItem->StencilRef = &(this->StencilRef);
+
 	//Component가 다른 Material로 변경하더라도 최신 값을 참조할 수 있도록 이중 포인터로 연결
 	RenderItem->Material = &(this->Material);
 }
@@ -62,6 +67,9 @@ void FPDecalComponent::Tick()
 
 	//이미 제거가 요청된 경우 더 이상 LifeTime을 갱신하지 않음
 	if (bPendingDestroy) { return; }
+
+	//비활성 Decal(Pool 에 반환된 Component 등)은 LifeTime · Opacity 계산이 필요 없음
+	if (!bIsActive) { return; }
 
 	FPGameTimer* GameTimer = static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer());
 
@@ -116,6 +124,32 @@ void FPDecalComponent::SetProjectionAngleFade(float InMinFacing, float InMaxFaci
 {
 	MinFacing = InMinFacing;
 	MaxFacing = InMaxFacing;
+}
+
+void FPDecalComponent::SetStencilTest(bool bEnable)
+{
+	bStencilTest = bEnable;
+}
+
+void FPDecalComponent::SetStencilReadMask(uint8_t Mask)
+{
+	//ReadMask 가 0 이면 어떤 Stencil 값이든 통과하므로 의도하지 않은 사용으로 보고 무시함
+	if (Mask == 0) { return; }
+	StencilReadMask = Mask;
+}
+
+void FPDecalComponent::SetStencilRef(uint8_t Ref)
+{
+	StencilRef = Ref;
+}
+
+void FPDecalComponent::SetStencilMask(uint8_t Mask)
+{
+	if (Mask == 0) { return; }
+
+	bStencilTest = true;
+	StencilReadMask = Mask;
+	StencilRef = Mask;
 }
 
 void FPDecalComponent::SetActive(bool bActive)

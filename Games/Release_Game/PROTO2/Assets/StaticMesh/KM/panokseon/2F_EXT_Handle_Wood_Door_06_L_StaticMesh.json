@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_2F_EXT_Handle_Wood_Door_06_L_StaticMesh",
+    "NodeName": "panokseon_2F_EXT_Handle_Wood_Door_06_L",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_2F_Handle_Wood_2F_EXT_Handle_Wood_Door_06_L_StaticMesh_MaterialInstance"
+    }
+}

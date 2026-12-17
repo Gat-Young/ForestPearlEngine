@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_Prop_Anchor_Body_Rope_StaticMesh",
+    "NodeName": "panokseon_Prop_Anchor_Body_Rope",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_Prop_Anchor_Body_Rope_Prop_Anchor_Body_Rope_StaticMesh_MaterialInstance"
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "ProjectName": "TEST_DECAL",
+  "StartLevel": "TestDecal",
+  "GameSetting": {
+    "GameName": "TEST_DECAL",
+    "Graphics": {
+      "MSAA": 4,
+      "AnisotropicFiltering": 16,
+      "VSync": true,
+      "Hz": 60,
+      "Resolution": {
+        "Width": 1280,
+        "Height": 800
+      },
+      "FullScreen": false
+    }
+  }
+}

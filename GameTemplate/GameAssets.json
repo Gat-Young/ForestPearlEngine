@@ -1,0 +1,19 @@
+{
+    "Levels": [
+        {
+            "Name": "TriWorld",
+            "Path": "Triworld.json"
+        }
+    ],
+    "PreLoad": {},
+    "Load": {
+        "StaticMesh": [
+            "Terrain_StaticMesh.json",
+            "ToonLinkTriangle_StaticMesh.json",
+            "ToonLink_StaticMesh.json",
+            "Tree_StaticMesh.json",
+            "Windmill_Body_StaticMesh.json",
+            "Windmill_Wing_StaticMesh.json"
+        ]
+    }
+}

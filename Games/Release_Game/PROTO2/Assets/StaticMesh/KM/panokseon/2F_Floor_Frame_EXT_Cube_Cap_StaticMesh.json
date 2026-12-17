@@ -1,0 +1,14 @@
+{
+    "Name": "panokseon_2F_Floor_Frame_EXT_Cube_Cap_StaticMesh",
+    "NodeName": "panokseon_2F_Floor_Frame_EXT_Cube_Cap",
+    "MeshData": [
+        {
+            "Path": "KM/panokseon/panokseon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "panokseon_M_2F_Floor_Frame_EXT_Cube_Cap_2F_Floor_Frame_EXT_Cube_Cap_StaticMesh_MaterialInstance"
+    }
+}

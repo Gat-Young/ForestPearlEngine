@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SM_Prop_Head_Pallet_StaticMesh",
+    "NodeName": "turtleshipHD_SM_Prop_Head_Pallet",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_Prop_Head_Pallet_SM_Prop_Head_Pallet_StaticMesh_MaterialInstance"
+    }
+}

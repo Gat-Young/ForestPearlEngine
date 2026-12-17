@@ -400,7 +400,7 @@ void GameController::ToggleMainCameraProjection(FInputValue Value)
 	FPCameraComponent* MainCamera = GamePlayer->GetPlayerCamera();
 	if (MainCamera == nullptr) return;
 
-	FPProjectionMode NewMode = (MainCamera->ProjectionMode == Perspective) ? Orthographic : Perspective;
+	FPProjectionMode NewMode = (MainCamera->GetProjectionMode() == Perspective) ? Orthographic : Perspective;
 	MainCamera->SetProjectionMode(NewMode);
 }
 

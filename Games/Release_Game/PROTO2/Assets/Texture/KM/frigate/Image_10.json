@@ -1,6 +1,6 @@
 {
     "Name": "Image_10",
-    "Path": "KM/frigate/T_Ship01B_CannonAxel_Diffuse.png",
-    "Type": "WIC",
+    "Path": "KM/frigate/T_Ship01B_CannonAxel_Diffuse.dds",
+    "Type": "DDS",
     "CubeMap": false
 }

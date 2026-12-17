@@ -222,6 +222,9 @@
     <ClInclude Include="Shader\ShaderFactory.h">
       <Filter>Renderers\Shader</Filter>
     </ClInclude>
+    <ClInclude Include="FPBloomComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="FPCameraComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
@@ -235,6 +238,12 @@
       <Filter>Libraries\Ufbx</Filter>
     </ClInclude>
     <ClInclude Include="Renderers\FPRenderingCommon.h">
+      <Filter>Renderers</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderers\FPShaderSlot.h">
+      <Filter>Renderers</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderers\FPEngineMaterial.h">
       <Filter>Renderers</Filter>
     </ClInclude>
     <ClInclude Include="Libraries\nlohmann\json.hpp">
@@ -256,6 +265,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPAssetLoader.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FPAssetLoadingCommon.h">
+      <Filter>FPGameInstance\Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FPAssetLoadingSystem.h">
       <Filter>FPGameInstance\Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPAssetManager.h">
@@ -315,8 +330,17 @@
     <ClInclude Include="FPMeshComponent.h">
       <Filter>Component\Mesh</Filter>
     </ClInclude>
+    <ClInclude Include="FPBuoyancyComponent.h">
+      <Filter>Component</Filter>
+    </ClInclude>
     <ClInclude Include="FPOceanComponent.h">
       <Filter>Component</Filter>
+    </ClInclude>
+    <ClInclude Include="FPOceanMaterial.h">
+      <Filter>Material</Filter>
+    </ClInclude>
+    <ClInclude Include="FPOceanMath.h">
+      <Filter>Material</Filter>
     </ClInclude>
     <ClInclude Include="FPOceanRenderProxyList.h">
       <Filter>Component</Filter>
@@ -331,6 +355,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FPStaticMeshComponent.h">
+      <Filter>Component\Mesh</Filter>
+    </ClInclude>
+    <ClInclude Include="FPRibbonMeshComponent.h">
       <Filter>Component\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="FPVisual.h">
@@ -453,6 +480,9 @@
     <ClInclude Include="FPPlanarReflectionRenderProxyList.h">
       <Filter>Component\SceneCapture</Filter>
     </ClInclude>
+    <ClInclude Include="FPBloomRenderProxyList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
+    </ClInclude>
     <ClInclude Include="FPCameraRenderProxyList.h">
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
@@ -503,8 +533,14 @@
     <ClCompile Include="Renderers\RenderingDevice.cpp">
       <Filter>Renderers</Filter>
     </ClCompile>
+    <ClCompile Include="Renderers\FPEngineMaterial.cpp">
+      <Filter>Renderers</Filter>
+    </ClCompile>
     <ClCompile Include="Shader\ShaderFactory.cpp">
       <Filter>Renderers\Shader</Filter>
+    </ClCompile>
+    <ClCompile Include="FPBloomComponent.cpp">
+      <Filter>Component</Filter>
     </ClCompile>
     <ClCompile Include="FPCameraComponent.cpp">
       <Filter>Component</Filter>
@@ -528,6 +564,9 @@
       <Filter>RenderAsset\Utility</Filter>
     </ClCompile>
     <ClCompile Include="FPAssetLoader.cpp">
+      <Filter>FPGameInstance\Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="FPAssetLoadingSystem.cpp">
       <Filter>FPGameInstance\Source Files</Filter>
     </ClCompile>
     <ClCompile Include="FPAudioSystem.cpp">
@@ -578,8 +617,17 @@
     <ClCompile Include="FPMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="FPBuoyancyComponent.cpp">
+      <Filter>Component</Filter>
+    </ClCompile>
     <ClCompile Include="FPOceanComponent.cpp">
       <Filter>Component</Filter>
+    </ClCompile>
+    <ClCompile Include="FPOceanMaterial.cpp">
+      <Filter>Material</Filter>
+    </ClCompile>
+    <ClCompile Include="FPOceanMath.cpp">
+      <Filter>Material</Filter>
     </ClCompile>
     <ClCompile Include="FPOceanRenderProxyList.cpp">
       <Filter>Component</Filter>
@@ -594,6 +642,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="FPStaticMeshComponent.cpp">
+      <Filter>Component\Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="FPRibbonMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="FPPanelWidget.cpp">
@@ -683,6 +734,9 @@
     <ClCompile Include="Renderers\FPConstantBufferCommon.cpp">
       <Filter>Renderers</Filter>
     </ClCompile>
+    <ClCompile Include="FPBloomRenderProxyList.cpp">
+      <Filter>FPGameInstance\RenderProxyList\Source</Filter>
+    </ClCompile>
     <ClCompile Include="FPCameraRenderProxyList.cpp">
       <Filter>FPGameInstance\RenderProxyList\Source</Filter>
     </ClCompile>
@@ -727,13 +781,13 @@
     <None Include="Assets\Texture\Default_Texture512.json">
       <Filter>Assets\Texture</Filter>
     </None>
+    <None Include="Assets\EngineAssets.json">
+      <Filter>Assets</Filter>
+    </None>
     <None Include="Assets\Material\DefaultMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\DefaultPBRMaterial.json">
-      <Filter>Assets\Material</Filter>
-    </None>
-    <None Include="Assets\Material\DefaultOceanMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\DefaultDecalMaterial.json">
@@ -796,6 +850,9 @@
     <None Include="Assets\ShaderResource\CascadeShadow.hlsli">
       <Filter>Assets\ShaderResource\Common\Shadow</Filter>
     </None>
+    <None Include="Assets\BuiltIn\ShaderResource\BloomCommon.hlsli">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
+    </None>
     <None Include="Assets\ShaderResource\PBR.hlsli">
       <Filter>Assets\ShaderResource\Common\Lighting\PBR</Filter>
     </None>
@@ -830,6 +887,12 @@
       <Filter>Assets\Shader\PS</Filter>
     </None>
     <None Include="Assets\ShaderResource\PBRMaterialData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\ShaderSlot.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\MVPData.hlsli">
       <Filter>Assets\ShaderResource\Common\Material</Filter>
     </None>
     <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli">
@@ -950,6 +1013,15 @@
     </FxCompile>
     <FxCompile Include="Assets\BuiltIn\ShaderResource\DefaultQuad2DVertexShader.vsh">
       <Filter>Assets\ShaderResource\BuiltIn\VS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomExtractPixelShader.psh">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\GaussianBlurPixelShader.psh">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\BuiltIn\ShaderResource\BloomCompositePixelShader.psh">
+      <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>
     </FxCompile>
     <FxCompile Include="Assets\BuiltIn\ShaderResource\DefaultQuad2DPixelShader.psh">
       <Filter>Assets\ShaderResource\BuiltIn\PS</Filter>

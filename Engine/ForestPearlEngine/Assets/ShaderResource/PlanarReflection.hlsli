@@ -72,12 +72,18 @@ float3 CalculatePlanarReflectionColor(float4 ReflectionClip, float3 WorldNormal,
 //Planar Reflection도 IBL과 마찬가지로 CalculatePBR과 동일한 원본 Surface 데이터를 그대로 넘겨받아서,
 //CalculateMaterialSurfaceData/CalculatePBRWorldData(PBRMaterialData.hlsli)를 동일하게 거치고 난 뒤
 //위 CalculatePlanarReflectionColor를 호출한다
-float3 CalculatePBRPlanarReflection(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float4 ReflectionClip)
+float3 CalculatePBRPlanarReflection(MATERIAL M, PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float4 ReflectionClip)
 {
-    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(InPBRSurfaceData, T, nrm.xyz, mWV);
-    PBRWorldData WorldData = CalculatePBRWorldData(MaterialSurfaceData, posv, mInverseView);
+    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(M, InPBRSurfaceData, T, nrm.xyz, mWV);
+    PBRWorldData WorldData = CalculatePBRWorldData(M, MaterialSurfaceData, posv, mInverseView);
 
     return CalculatePlanarReflectionColor(ReflectionClip, WorldData.WorldNormal, WorldData.WorldViewDir, WorldData.F0, FresnelBias);
+}
+
+//기존 호출 형태 유지 (전역 MaterialConstBuffer 사용)
+float3 CalculatePBRPlanarReflection(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float4 ReflectionClip)
+{
+    return CalculatePBRPlanarReflection(Material, InPBRSurfaceData, posv, nrm, T, mWV, mView, mInverseView, ReflectionClip);
 }
 
 #endif

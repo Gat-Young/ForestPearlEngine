@@ -38,7 +38,8 @@
     <ClCompile Include="GameProjectLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Assets\GameSetting\GameSetting.json" />
+    <None Include="Assets\GameProject.json" />
+    <None Include="Assets\GameAssets.json" />
     <None Include="Assets\Level\TestTextureCompression.json" />
   </ItemGroup>
   <ItemGroup>

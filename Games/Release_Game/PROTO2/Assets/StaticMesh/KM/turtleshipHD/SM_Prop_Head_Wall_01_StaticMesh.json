@@ -1,0 +1,14 @@
+{
+    "Name": "turtleshipHD_SM_Prop_Head_Wall_01_StaticMesh",
+    "NodeName": "turtleshipHD_SM_Prop_Head_Wall_01",
+    "MeshData": [
+        {
+            "Path": "KM/turtleshipHD/turtleshipHD.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "turtleshipHD_MI_Prop_Head_Wall_SM_Prop_Head_Wall_01_StaticMesh_MaterialInstance"
+    }
+}

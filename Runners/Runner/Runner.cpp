@@ -21,6 +21,11 @@ void Runner::Run()
     if (!bIsSuccess)
         return;
 
+    //PreLoad 이후 Asset 을 비동기로 Loading 하는 동안 Loading Screen 을 출력 (실패 또는 취소 시 Initialize / GameLoop 는 실행하지 않음)
+    bIsSuccess = FPEngine.AssetLoadingLoop();
+    if (!bIsSuccess)
+        return;
+
     bIsSuccess = FPEngine.Initialize();
     if (!bIsSuccess)
         return;

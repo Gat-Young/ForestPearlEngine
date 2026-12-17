@@ -1,29 +1,55 @@
-#include "AOcean.h"
+﻿#include "AOcean.h"
 #include "ForestPearlEngine/FPOceanComponent.h"
+#include "ForestPearlEngine/FPOceanMaterial.h"
 #include "ForestPearlEngine/FPPlanarReflectionComponent.h"
-#include "ForestPearlEngine/Renderers/FPRenderingCommon.h"
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
-#include "ForestPearlEngine/FPMaterialInterface.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include <iostream>
+
+namespace
+{
+	//Wave Mode 별 OceanMaterial JSON 이름 (Assets/Material/Ocean). 각 JSON 에는 모드별로 이미 계산된 최종 Wave 값이 들어 있음
+	constexpr const char* FLAT_OCEAN_MATERIAL = "FlatOceanMaterial";
+
+	const char* GetWaveModeMaterialName(EOceanWaveMode Mode)
+	{
+		switch (Mode)
+		{
+		case EOceanWaveMode::Calm: return "CalmOceanMaterial";
+		case EOceanWaveMode::Medium: return "MediumOceanMaterial";
+		default: return "RoughOceanMaterial";
+		}
+	}
+}
+
+FPOceanMaterial* AOcean::FindOceanMaterial(FPWorld* World)
+{
+	AOcean* OceanActor = static_cast<AOcean*>(FPGameplayStatics::GetActorOfClass(World, "AOcean"));
+	FPOceanComponent* Component = (OceanActor != nullptr) ? OceanActor->GetOceanComponent() : nullptr;
+	return (Component != nullptr) ? Component->GetOceanMaterial() : nullptr;
+}
 
 void AOcean::Initialize()
 {
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
 	OceanComponent = new FPOceanComponent(this);
 	OceanComponent->SetupAttachment(RootComponent);
 
-	// Bump 텍스처를 쓰는 BumpWaterMaterial로 교체 (기본값은 DefaultOceanMaterial)
-	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	OceanComponent->SetMaterial(AssetManager->MakeMaterial("BumpWaterMaterial"));
+	// 수면 Pixel 에 Stencil Bit 를 기록해 Stern Foam 같은 Stencil Decal 이 수면에만 투영되게 함
+	OceanComponent->SetStencilMask(OCEAN_STENCIL_MASK);
 
-	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(1000);
-	OceanComponent->SetOceanPlaneSize(1000.0f);
+	// Cells/OceanPlaneSize를 함께 설정해 공용 Grid Mesh 를 한 번만 생성 (기본값 0이면 비어있는 Mesh). Plane 크기는 Ocean Tile 하나의 한 변(m)이며 3 x 3 Tile 이 이 Mesh 를 공유함
+	constexpr float TileSize = 1000.0f;
+	constexpr float CellSize = 1.0f;
+	OceanComponent->SetOceanGrid(static_cast<uint32_t>(TileSize / CellSize), TileSize);
 
-	// F10(GameController::ToggleOceanFlat)로 토글되는 Bump 텍스처/Wave 설정 적용. 시작 상태는 Bump 사용(true)
-	SetBumpEnabled(true);
+	// Mesh 가 만들어진 뒤 Wave Mode 의 JSON 으로 만든 런타임 Material 을 넘김 (소유는 OceanComponent, 없으면 Ocean 은 그려지지 않음)
+	OceanComponent->SetOceanMaterial(AssetManager->MakeOceanMaterial(GetWaveModeMaterialName(WaveMode)));
 
 	// 반사 평면/행렬 계산용 컴포넌트. Forward(로컬 +Z)가 평면의 법선이 되므로,
-	// 수면(위 방향, 로컬 +Y)과 일치하도록 90도 회전해서 사용 (AWater와 동일한 패턴)
+	// 수면(위 방향, 로컬 +Y)과 일치하도록 90도 회전해서 사용 
 	ReflectionComponent = new FPPlanarReflectionComponent(this);
 	ReflectionComponent->SetupAttachment(RootComponent);
 	ReflectionComponent->SetRelativeRotation({ -90.0f, 0.0f, 0.0f });
@@ -37,82 +63,58 @@ void AOcean::Initialize()
 
 	// Ocean 자신은 반사 대상(RenderList)에서 제외
 	ReflectionComponent->AddHiddenActor(this);
+
+	// 플레이어 중심 Ocean Tile Pooling : Engine 은 Ship 을 알지 못하므로 위치만 전달함
+	// Actor Tick 순서에 따라 이 Actor 가 Ship 보다 먼저 Tick 될 수 있으므로, Tile 갱신 직전(모든 Tick 이 끝난 뒤)에 Ship 의 최신 위치를 읽도록 함수로 등록
+	// Ship 이 없으면 false 를 반환해 마지막 위치(없으면 Ocean 의 초기 위치)를 유지함
+	OceanComponent->SetTrackingLocationSource([this](FPVector3& OutLocation) -> bool
+	{
+		FPActor* Player = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
+		if (Player == nullptr) { return false; }
+
+		OutLocation = Player->GetActorLocation();
+		return true;
+	});
+}
+
+void AOcean::ApplyWaveData()
+{
+	FPOceanMaterial* OceanMaterial = OceanComponent->GetOceanMaterial();
+	if (OceanMaterial == nullptr) { return; }
+
+	const char* MaterialName = bBumpEnabled ? GetWaveModeMaterialName(WaveMode) : FLAT_OCEAN_MATERIAL;
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	if (!AssetManager->HasOceanMaterialData(MaterialName))
+	{
+		std::cout << "[Ocean] 등록되지 않은 OceanMaterial : " << MaterialName << "\n";
+		return;
+	}
+
+	OceanMaterial->ApplyOceanMaterialData(AssetManager->GetOceanMaterialData(MaterialName));
+}
+
+void AOcean::SyncSurfaceReference()
+{
+	FPOceanMaterial* OceanMaterial = OceanComponent->GetOceanMaterial();
+	if (OceanMaterial == nullptr) { return; }
+
+	// 수면 기준은 Ocean 의 월드 위치 : Wave 좌표는 월드 XZ - WaveOrigin(Ocean 위치 XZ)이고, 높이는 SurfaceLevel(Ocean 위치 Y)에 더해짐
+	// WaveOrigin 은 최초 Ocean 의 기준점이므로 플레이어 이동 · Tile 재배치 · 카메라 변경으로는 바뀌지 않으며, 초기화(BeginPlay)나 수면 기준을 직접 바꿀 때만 호출함
+	const FPVector3 Location = OceanComponent->GetComponentLocation();
+	OceanMaterial->SetSurfaceReference({ Location.y, Location.x, Location.z });
+}
+
+void AOcean::SetWaveMode(EOceanWaveMode Mode)
+{
+	WaveMode = Mode;
+	SetBumpEnabled(true);
 }
 
 void AOcean::SetBumpEnabled(bool bEnabled)
 {
 	bBumpEnabled = bEnabled;
-
-	// Bump 텍스처 On/Off
-	SetBumpTextureEnabled(bEnabled);
-
-	if (bEnabled)
-	{
-		// Bump UV 타일링(RepeatCount) + 흐르는 속도(ScrollSpeedU/V) : BumpWaterPixelShader에서 사용
-		WaterBumpParameter BumpParam;
-		BumpParam.RepeatCount = 20.0f;
-		BumpParam.ScrollSpeedU = 0.03f;
-		BumpParam.ScrollSpeedV = 0.02f;
-		OceanComponent->SetWaterBumpParam(0, BumpParam);
-
-		// Gerstner Wave 3개 설정 (dx/dz는 미리 정규화해 둔 방향 벡터)
-		OceanComponent->SetWaveCount(2);
-
-		WaveParameter Wave0;
-		Wave0.dx = 1.0f;
-		Wave0.dz = 0.0f;
-		Wave0.Amplitude = 1.0f;
-		Wave0.Wavelength = 30.0f;
-		Wave0.Steepness = 0.4f;
-		Wave0.Phase = 2.0f;
-		OceanComponent->SetWave(0, Wave0);
-
-		WaveParameter Wave1;
-		Wave1.dx = 0.0f;
-		Wave1.dz = -1.0f;
-		Wave1.Amplitude = 0.5f;
-		Wave1.Wavelength = 30.0f;
-		Wave1.Steepness = 0.2f;
-		Wave1.Phase = 2.0f;
-		OceanComponent->SetWave(1, Wave1);
-
-		//WaveParameter Wave2;
-		//Wave2.dx = -0.5f;
-		//Wave2.dz = 0.5f;
-		//Wave2.Amplitude = 1.0f;
-		//Wave2.Wavelength = 15.0f;
-		//Wave2.Steepness = 0.4f;
-		//Wave2.Phase = 2.0f;
-		//OceanComponent->SetWave(2, Wave2);
-	}
-	else
-	{
-		// Bump 없이 평평한 형태 : Wave 변위도 0으로 Amplitude를 꺼서 평면 그대로 둠
-		WaterBumpParameter BumpParam;
-		BumpParam.RepeatCount = 1.0f;
-		BumpParam.ScrollSpeedU = 0.0f;
-		BumpParam.ScrollSpeedV = 0.0f;
-		OceanComponent->SetWaterBumpParam(0, BumpParam);
-
-		OceanComponent->SetWaveCount(1);
-
-		WaveParameter Wave0;
-		Wave0.dx = 0.0f;
-		Wave0.dz = 0.287f;
-		Wave0.Amplitude = 0.0f;
-		Wave0.Wavelength = 25.0f;
-		Wave0.Steepness = 0.6f;
-		Wave0.Phase = 0.0f;
-		OceanComponent->SetWave(0, Wave0);
-	}
-}
-
-void AOcean::SetBumpTextureEnabled(bool bEnabled)
-{
-	//bBumpTextureEnabled = bEnabled;
-
-	// Wave/WaterBumpParam은 그대로 두고, BumpTex만 실제 OceanBump 텍스처 <-> 범프 영향이 없는 Default_Texture512로 교체
-	//OceanComponent->GetMaterial()->SetNamedTexture(FPShaderType::PS, "BumpTex", bEnabled ? "OceanBump" : "Default_Texture512", FPTextureType::Texture2D, 0);
+	ApplyWaveData();
 }
 
 void AOcean::SetCastShadow(bool bEnabled)
@@ -125,19 +127,9 @@ bool AOcean::GetCastShadow() const
 	return OceanComponent->GetCastShadow();
 }
 
-void AOcean::SetOceanVisible(bool bVisible)
-{
-	bOceanVisible = bVisible;
-
-	// Ocean 메쉬 자체는 FPOceanComponent만의 Active 플래그(SetIsActive)로 표시 여부를 제어
-	OceanComponent->SetIsActive(bVisible);
-
-	// 숨겨진 동안은 반사 캡처도 멈춰서 불필요한 Scene Capture 비용을 줄임
-	ReflectionComponent->SetActive(bVisible);
-}
-
 void AOcean::BeginPlay()
 {
+	SyncSurfaceReference();
 }
 
 void AOcean::Tick()

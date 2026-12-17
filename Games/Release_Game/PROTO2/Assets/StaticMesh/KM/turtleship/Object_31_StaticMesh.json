@@ -7,7 +7,1288 @@
             "Topology": "TRIANGLELIST"
         }
     ],
-    "Sockets": [],
+    "Sockets": [
+        {
+            "Name": "EasternCannon_01",
+            "Transform": {
+                "Location": {
+                    "x": -2.963817,
+                    "y": 2.952505,
+                    "z": -0.65
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_02",
+            "Transform": {
+                "Location": {
+                    "x": -2.953817,
+                    "y": 2.952505,
+                    "z": -3.771
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_03",
+            "Transform": {
+                "Location": {
+                    "x": -2.764817,
+                    "y": 2.952505,
+                    "z": 2.407
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_04",
+            "Transform": {
+                "Location": {
+                    "x": -2.564817,
+                    "y": 2.952505,
+                    "z": -7.029
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_05",
+            "Transform": {
+                "Location": {
+                    "x": -2.453817,
+                    "y": 2.952505,
+                    "z": 5.433
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_06",
+            "Transform": {
+                "Location": {
+                    "x": 2.453817,
+                    "y": 2.952505,
+                    "z": 5.433
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_07",
+            "Transform": {
+                "Location": {
+                    "x": 2.564817,
+                    "y": 2.952505,
+                    "z": -7.029
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_08",
+            "Transform": {
+                "Location": {
+                    "x": 2.764817,
+                    "y": 2.952505,
+                    "z": 2.407
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_09",
+            "Transform": {
+                "Location": {
+                    "x": 2.953817,
+                    "y": 2.952505,
+                    "z": -3.771
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_10",
+            "Transform": {
+                "Location": {
+                    "x": 2.963817,
+                    "y": 2.952505,
+                    "z": -0.65
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_11",
+            "Transform": {
+                "Location": {
+                    "x": -2.058817,
+                    "y": 2.952505,
+                    "z": -8.631
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_12",
+            "Transform": {
+                "Location": {
+                    "x": -2.767817,
+                    "y": 2.952505,
+                    "z": -5.752
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_13",
+            "Transform": {
+                "Location": {
+                    "x": -2.845817,
+                    "y": 2.952505,
+                    "z": -5.085
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_14",
+            "Transform": {
+                "Location": {
+                    "x": -2.958817,
+                    "y": 2.952505,
+                    "z": -2.518
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_15",
+            "Transform": {
+                "Location": {
+                    "x": -2.958817,
+                    "y": 2.952505,
+                    "z": -1.884
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_16",
+            "Transform": {
+                "Location": {
+                    "x": -2.877817,
+                    "y": 2.952505,
+                    "z": 0.584
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_17",
+            "Transform": {
+                "Location": {
+                    "x": -2.819817,
+                    "y": 2.952505,
+                    "z": 1.216
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_18",
+            "Transform": {
+                "Location": {
+                    "x": -2.642817,
+                    "y": 2.952505,
+                    "z": 3.62
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_19",
+            "Transform": {
+                "Location": {
+                    "x": -2.563817,
+                    "y": 2.952505,
+                    "z": 4.249
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_20",
+            "Transform": {
+                "Location": {
+                    "x": -2.247817,
+                    "y": 3.000505,
+                    "z": 6.889
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_21",
+            "Transform": {
+                "Location": {
+                    "x": -1.722817,
+                    "y": 4.687505,
+                    "z": -6.765
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_22",
+            "Transform": {
+                "Location": {
+                    "x": -1.722817,
+                    "y": 4.687505,
+                    "z": -4.587
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_23",
+            "Transform": {
+                "Location": {
+                    "x": -1.722817,
+                    "y": 4.687505,
+                    "z": -2.408
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_24",
+            "Transform": {
+                "Location": {
+                    "x": -1.722817,
+                    "y": 4.687505,
+                    "z": 1.924
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_25",
+            "Transform": {
+                "Location": {
+                    "x": -1.722817,
+                    "y": 4.687505,
+                    "z": 4.102
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_26",
+            "Transform": {
+                "Location": {
+                    "x": -1.722817,
+                    "y": 4.687505,
+                    "z": 6.281
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": -90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_27",
+            "Transform": {
+                "Location": {
+                    "x": -1.395,
+                    "y": 3.000505,
+                    "z": -9.168817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 180.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_28",
+            "Transform": {
+                "Location": {
+                    "x": -1.118,
+                    "y": 4.755505,
+                    "z": -9.103817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 180.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_29",
+            "Transform": {
+                "Location": {
+                    "x": -1.461,
+                    "y": 3.000505,
+                    "z": 8.686817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_30",
+            "Transform": {
+                "Location": {
+                    "x": -1.007,
+                    "y": 4.755505,
+                    "z": 8.631817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_31",
+            "Transform": {
+                "Location": {
+                    "x": 2.058817,
+                    "y": 2.952505,
+                    "z": -8.631
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_32",
+            "Transform": {
+                "Location": {
+                    "x": 2.767817,
+                    "y": 2.952505,
+                    "z": -5.752
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_33",
+            "Transform": {
+                "Location": {
+                    "x": 2.845817,
+                    "y": 2.952505,
+                    "z": -5.085
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_34",
+            "Transform": {
+                "Location": {
+                    "x": 2.958817,
+                    "y": 2.952505,
+                    "z": -2.518
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_35",
+            "Transform": {
+                "Location": {
+                    "x": 2.958817,
+                    "y": 2.952505,
+                    "z": -1.884
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_36",
+            "Transform": {
+                "Location": {
+                    "x": 2.877817,
+                    "y": 2.952505,
+                    "z": 0.584
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_37",
+            "Transform": {
+                "Location": {
+                    "x": 2.819817,
+                    "y": 2.952505,
+                    "z": 1.216
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_38",
+            "Transform": {
+                "Location": {
+                    "x": 2.642817,
+                    "y": 2.952505,
+                    "z": 3.62
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_39",
+            "Transform": {
+                "Location": {
+                    "x": 2.563817,
+                    "y": 2.952505,
+                    "z": 4.249
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_40",
+            "Transform": {
+                "Location": {
+                    "x": 2.247817,
+                    "y": 3.000505,
+                    "z": 6.889
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_41",
+            "Transform": {
+                "Location": {
+                    "x": 1.722817,
+                    "y": 4.687505,
+                    "z": -6.765
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_42",
+            "Transform": {
+                "Location": {
+                    "x": 1.722817,
+                    "y": 4.687505,
+                    "z": -4.587
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_43",
+            "Transform": {
+                "Location": {
+                    "x": 1.722817,
+                    "y": 4.687505,
+                    "z": -2.408
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_44",
+            "Transform": {
+                "Location": {
+                    "x": 1.722817,
+                    "y": 4.687505,
+                    "z": 1.924
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_45",
+            "Transform": {
+                "Location": {
+                    "x": 1.722817,
+                    "y": 4.687505,
+                    "z": 4.102
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_46",
+            "Transform": {
+                "Location": {
+                    "x": 1.722817,
+                    "y": 4.687505,
+                    "z": 6.281
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 90.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_47",
+            "Transform": {
+                "Location": {
+                    "x": 1.395,
+                    "y": 3.000505,
+                    "z": -9.168817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 180.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_48",
+            "Transform": {
+                "Location": {
+                    "x": 1.118,
+                    "y": 4.755505,
+                    "z": -9.083817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 180.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_49",
+            "Transform": {
+                "Location": {
+                    "x": 1.461,
+                    "y": 3.000505,
+                    "z": 8.686817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "EasternCannon_50",
+            "Transform": {
+                "Location": {
+                    "x": 1.007,
+                    "y": 4.755505,
+                    "z": 8.631817
+                },
+                "Rotation": {
+                    "x": -9.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 0.77,
+                    "y": 0.77,
+                    "z": 0.77
+                }
+            }
+        },
+        {
+            "Name": "BuoyancyPivot",
+            "Transform": {
+                "Location": {
+                    "x": 0.0,
+                    "y": 1.3,
+                    "z": 0.0
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "BowWave",
+            "Transform": {
+                "Location": {
+                    "x": -0.00937,
+                    "y": 1.305227,
+                    "z": -9.83635
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 180.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 10.0,
+                    "y": 1.0,
+                    "z": 24.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Right_Origin",
+            "Transform": {
+                "Location": {
+                    "x": -3.577,
+                    "y": 4.785,
+                    "z": -0.871
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": -90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Right_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": -3.577,
+                    "y": 4.785,
+                    "z": -8.725
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": -90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Right_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": -3.577,
+                    "y": 4.785,
+                    "z": 6.983
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": -90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Left_Origin",
+            "Transform": {
+                "Location": {
+                    "x": 3.577,
+                    "y": 4.785,
+                    "z": -0.871
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Left_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": 3.577,
+                    "y": 4.785,
+                    "z": -8.725
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Left_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": 3.577,
+                    "y": 4.785,
+                    "z": 6.983
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Front_Origin",
+            "Transform": {
+                "Location": {
+                    "x": 0.0,
+                    "y": 4.853,
+                    "z": -9.782
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 180,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Front_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": 1.489,
+                    "y": 4.853,
+                    "z": -9.782
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 180,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Front_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": -1.489,
+                    "y": 4.853,
+                    "z": -9.782
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 180,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Rear_Origin",
+            "Transform": {
+                "Location": {
+                    "x": 0.0,
+                    "y": 4.853,
+                    "z": 9.3
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Rear_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": -1.555,
+                    "y": 4.853,
+                    "z": 9.3
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Rear_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": 1.555,
+                    "y": 4.853,
+                    "z": 9.3
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        }
+    ],
     "Material": {
         "Name": "wood_light_Object_31_StaticMesh_MaterialInstance"
     }

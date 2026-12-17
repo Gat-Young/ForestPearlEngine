@@ -9,9 +9,9 @@
 struct FBattleAreaConfig
 {
 	FPVector2 CenterXZ = { 0.0f, 0.0f };
-	float HalfExtent = 4500.0f;
-	float WarningStart = 4100.0f;
-	float DefeatExtent = 5000.0f;
+	float HalfExtent = 5000.0f;		//작전 구역 경계 : 이 거리를 넘으면 "작전 구역을 벗어났습니다" (경고 단계 → 이탈 단계)
+	float WarningStart = 4600.0f;	//경고 시작 거리
+	float DefeatExtent = 5500.0f;	//이 거리에 닿으면 패배
 };
 
 //////////////////////////////////////////////////////////////////////////////

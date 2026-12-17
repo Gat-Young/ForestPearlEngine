@@ -18,7 +18,7 @@ struct KMGameState
 	EBattleEndReason EndReason = EBattleEndReason::None;
 	EBattleAreaState BattleAreaState = EBattleAreaState::Safe;
 	float BattleAreaDistance = 0.0f;
-	float BoundaryRemaining = 5000.0f;
+	float BoundaryRemaining = 5500.0f;
 	float BoundaryDangerRatio = 0.0f;
 };
 

@@ -19,7 +19,7 @@
 #include <iostream>
 #include <cmath>
 
-static const FPVector3 MUZZLE_FORWARD(0.0f, 1.0f, 0.0f);	//포구 앞 = 엔진 로컬 +Y (Blender 로컬 +Z)
+static const FPVector3 MUZZLE_FORWARD(0.0f, 0.0f, 1.0f);	//포구 소켓의 로컬 앞 방향
 static const float AIM_OVERLAP = 5.0f * 3.14159265f / 180.0f;	//FireAt : 방향 경계(뱃머리 · 고물 쪽) 에서 이만큼은 양쪽 포 다 쏨 (구분 어려운 곳)
 
 namespace
@@ -65,7 +65,6 @@ void ShipModel::GetAll(FPWorld* World, std::vector<ShipModel*>& Out)
 
 //FireAt 각도 : 포가 향한 쪽(앞 · 뒤 · 왼 · 오른) 개수로 360° 를 나눔 → 4방향 = 각 ±45°, 2방향(양 뱃전) = 각 ±90°
 //              + AIM_OVERLAP : 경계 근처(예 : 화면 정면이 뱃머리 쪽) 는 양쪽 다
-//  Muzzles 의 위치 · 회전은 ShipModel_<Id>.cpp 에 이미 엔진 축 (Y 위, 왼손) 으로 바꿔 적어 둠
 float ShipModel::CalcFireArc(const std::vector<Muzzle>& Muzzles, const std::string& Id)
 {
 	float Arc = 0.707f;
@@ -112,11 +111,59 @@ void ShipModel::Initialize()
 		Mesh->SetRelativeLocation(T.Offset);
 		Mesh->SetActive(false);
 		Meshes.push_back(Mesh);
+		AttachCannons(Mesh, Name);
+
+		//부력 기준점 · 뱃머리 물결 자리는 선체 StaticMesh 의 소켓에서 가져옴 (소켓을 가진 메쉬 하나만 기억)
+		auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+		for (const auto& Socket : Assets->GetStaticMeshData(Name).Sockets)
+		{
+			if (Socket.SocketName == "BuoyancyPivot" && PivotMeshName.empty()) PivotMeshName = Name;
+			if (Socket.SocketName == "BowWave" && BowWaveMesh == nullptr) BowWaveMesh = Mesh;
+		}
 	}
-	Muzzles = T.Muzzles;
 	FireArc = CalcFireArc(Muzzles, T.Id);
 	for (Muzzle& M : Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
 	Camera = T.Camera;
+}
+
+void ShipModel::AttachCannons(FPStaticMeshComponent* HullMesh, const std::string& MeshName)
+{
+	auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	for (const auto& Mount : Assets->GetStaticMeshData(MeshName).Sockets)
+	{
+		const std::string Model = Mount.SocketName.substr(0, Mount.SocketName.find('_'));
+		if (Model != "WesternCannon" && Model != "EasternCannon") continue;
+
+		// 같은 FBX의 부품들은 공통 원점을 사용하므로 하나의 선체 소켓에 붙인다.
+		auto AttachPart = [&](const std::string& Part)
+		{
+			auto* Component = new FPStaticMeshComponent(this, Model + Part + "_StaticMesh");
+			Component->SetupAttachment(HullMesh, Mount.SocketName);
+			Component->SetActive(false);
+			Meshes.push_back(Component);
+		};
+		AttachPart("");
+		// 용머리 안에는 포신만 들어간다.
+		if (Model == "EasternCannon" && Mount.SocketName != "EasternCannon_Head")
+		{
+			AttachPart("_Box");
+			AttachPart("_Cylinder");
+			AttachPart("_Rope");
+		}
+
+		// 선체가 월드에 배치되기 전이므로 모델 좌표계에서 두 소켓을 합성한다.
+		const FPVector3 Position(Mount.Location_x, Mount.Location_y, Mount.Location_z);
+		const FPVector3 Scale(Mount.Scale_x, Mount.Scale_y, Mount.Scale_Z);
+		const FPQuaternion Rotation = FromEuler({ Mount.Rotation_x, Mount.Rotation_y, Mount.Rotation_z });
+		for (const auto& Tip : Assets->GetStaticMeshData(Model + "_StaticMesh").Sockets)
+		{
+			if (Tip.SocketName != "MuzzlePoint") continue;
+			const FPVector3 Local(Tip.Location_x, Tip.Location_y, Tip.Location_z);
+			const FPQuaternion Orientation = FromEuler({ Tip.Rotation_x, Tip.Rotation_y, Tip.Rotation_z });
+			Muzzles.push_back({ Position + Rotate(Rotation, Local * Scale), Rotation * Orientation });
+			break;
+		}
+	}
 }
 
 void ShipModel::BeginPlay()
@@ -390,4 +437,133 @@ void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir)
 	{
 		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->AddShot(Pos, Dir * CannonBall::GetSpeed());
 	}
+}
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// 부력 : 설정은 JSON 이 아니라 각 ShipModel_<Id>.cpp 의 FShipType::Buoyancy 에 하드 코딩됨
+//
+//////////////////////////////////////////////////////////////////////////////
+
+void ShipModel::LoadBuoyancyPoints()
+{
+	const auto& Type = GetType();
+	const FShipBuoyancy& Config = Type.Buoyancy;
+	const auto Mount = RootComponent->GetRelativeTransform();
+	const auto ModelToShip = MatrixScaling(Mount.Scale) * MatrixRotationQuaternion(FromEuler(BaseRotation))
+		* MatrtixTranslation(Mount.Location);
+
+	//하드 코딩된 모델 기준 삼각형이 이루는 평평한 상자의 네 모서리를 배 기준으로 옮겨 최소 · 최대를 구함 (메쉬 경계는 계산하지 않음)
+	//Yaw 가 180 이면 앞뒤 · 좌우가 뒤집히므로, 옮긴 뒤 다시 최소 · 최대로 앞 · 뒤왼쪽 · 뒤오른쪽을 고름
+	const FPVector3 Corners[4] =
+	{
+		{ Config.BackLeft.x, Config.BackLeft.y, Config.BackLeft.z },
+		{ Config.BackLeft.x, Config.BackLeft.y, Config.Front.z },
+		{ Config.BackRight.x, Config.BackLeft.y, Config.BackLeft.z },
+		{ Config.BackRight.x, Config.BackLeft.y, Config.Front.z },
+	};
+	FPVector3 Min = TransformCoord(Corners[0], ModelToShip);
+	FPVector3 Max = Min;
+	for (int i = 1; i < 4; ++i)
+	{
+		const FPVector3 P = TransformCoord(Corners[i], ModelToShip);
+		Min = { (std::min)(Min.x, P.x), (std::min)(Min.y, P.y), (std::min)(Min.z, P.z) };
+		Max = { (std::max)(Max.x, P.x), (std::max)(Max.y, P.y), (std::max)(Max.z, P.z) };
+	}
+	const float CenterX = (Min.x + Max.x) * 0.5f;
+
+	auto& Points = Hull.Points;
+	Points[0].BaseLocalPosition = {CenterX, Min.y, Max.z};
+	Points[1].BaseLocalPosition = Min;
+	Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
+
+	//이 배 종류의 하드 코딩된 설정 (위에서 읽은 Config)
+	Hull.MaxPitchDegrees = Config.MaxPitchDegrees;
+	Hull.MaxRollDegrees = Config.MaxRollDegrees;
+	Hull.PointScale = Config.PointScale;
+	Hull.ReferenceDraft = Config.ReferenceDraft;
+	Hull.InertiaScale = Config.InertiaScale;
+
+	Hull.CenterOfMass = (Points[0].BaseLocalPosition + Points[1].BaseLocalPosition
+		+ Points[2].BaseLocalPosition) * (1.0f / 3);
+	Hull.CenterOfMass.y += Hull.ReferenceDraft * 0.5f;
+	if (Config.bCustomCenterOfMass) Hull.CenterOfMass = Config.CenterOfMass;
+
+	Points[0].OffsetX = Config.FrontOffset.x;		Points[0].OffsetZ = Config.FrontOffset.y;
+	Points[1].OffsetX = Config.BackLeftOffset.x;	Points[1].OffsetZ = Config.BackLeftOffset.y;
+	Points[2].OffsetX = Config.BackRightOffset.x;	Points[2].OffsetZ = Config.BackRightOffset.y;
+
+	//부력 기준점 : 선체 StaticMesh 의 "BuoyancyPivot" 소켓 (StaticMesh 의 GetSocketTransform 과 같은 Mesh 기준 Transform)
+	//메쉬 기준 소켓 위치에 메쉬가 모델 Root 에서 떨어진 만큼(Type.Offset)을 더한 뒤 배 기준으로 옮김
+	//월드 Transform 이 아니라 메쉬 기준 값을 쓰는 이유 : BeginPlay 시점에는 주인과 모델 계층의 월드 Transform 이 아직 서로 맞지 않고, 기울기가 걸린 뒤에는 월드 값이 같이 움직이기 때문
+	BuoyancyPivot = Mount.Location;
+	bool bFoundPivot = false;
+	if (!PivotMeshName.empty())
+	{
+		auto* PivotAssets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+		for (const auto& Socket : PivotAssets->GetStaticMeshData(PivotMeshName).Sockets)
+		{
+			if (Socket.SocketName != "BuoyancyPivot") continue;
+			const FPVector3 InModel = FPVector3(Socket.Location_x, Socket.Location_y, Socket.Location_z) + Type.Offset;
+			BuoyancyPivot = TransformCoord(InModel, ModelToShip);
+			bFoundPivot = true;
+			break;
+		}
+	}
+	if (!bFoundPivot) std::cout << "[ShipModel] BuoyancyPivot 소켓이 없어 모델 원점을 부력 기준점으로 사용 : " << Type.Id << std::endl;
+
+	bHasBuoyancyPoints = true;
+}
+
+const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
+{
+	const auto* BuoyancyHull = GetBuoyancyHull();
+	return BuoyancyHull ? &BuoyancyHull->Points : nullptr;
+}
+
+const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
+{
+	return bHasBuoyancyPoints ? &Hull : nullptr;
+}
+
+FPVector3 ShipModel::GetBuoyancyPivot() const
+{
+	return BuoyancyPivot;
+}
+
+bool ShipModel::GetBowWaveSocket(FTransform& OutWorld) const
+{
+	if (BowWaveMesh == nullptr) return false;
+	OutWorld = BowWaveMesh->GetSocketTransform("BowWave");
+	return true;
+}
+
+FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const
+{
+	if (const auto* BuoyancyHull = GetBuoyancyHull())
+		Degrees = Clamp(Degrees, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+	const auto Base = FromEuler(BaseRotation);
+	return Base * FromEuler({0, 0, Degrees}) * Conjugate(Base);
+}
+
+void ShipModel::ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt)
+{
+	const auto* BuoyancyHull = GetBuoyancyHull();
+	if (BuoyancyHull) Roll = Clamp(Roll, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+	const auto Base = FromEuler(BaseRotation);
+	//입력만으로 SetRoll 했을 때의 자세를 모델 장착 기준 좌표계에서 그대로 맞춤
+	const auto InputPose = FromEuler({BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Roll});
+	auto Tilt = WaveTilt * (InputPose * Conjugate(Base));
+	if (BuoyancyHull)
+	{
+		//바다가 꺼져 있어 풀이기가 기울기를 주지 않을 때도 조향 기울기를 제한함
+		auto Euler = Tilt.ToEuler();
+		if (std::abs(Euler.x) > BuoyancyHull->MaxPitchDegrees || std::abs(Euler.z) > BuoyancyHull->MaxRollDegrees)
+		{
+			Euler.x = Clamp(Euler.x, -BuoyancyHull->MaxPitchDegrees, BuoyancyHull->MaxPitchDegrees);
+			Euler.z = Clamp(Euler.z, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+			Tilt = FromEuler(Euler);
+		}
+	}
+	RootComponent->SetRelativeRotation((Tilt * Base).ToEuler());
 }

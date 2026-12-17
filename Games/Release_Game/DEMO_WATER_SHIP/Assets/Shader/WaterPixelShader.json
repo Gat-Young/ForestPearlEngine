@@ -1,4 +1,37 @@
 {
   "Name": "WaterPixelShader",
-  "Path": "WaterPixelShader.pso"
+  "Path": "WaterPixelShader.pso",
+  "InstanceBuffers": [
+    {
+      "Name": "WaterSettings",
+      "StructureByteStride": 32,
+      "Members": [
+        {
+          "Name": "FlowOffset",
+          "Type": "float",
+          "Offset": 0
+        },
+        {
+          "Name": "DistortionStrength",
+          "Type": "float",
+          "Offset": 4
+        },
+        {
+          "Name": "Tiling",
+          "Type": "float",
+          "Offset": 8
+        },
+        {
+          "Name": "ReflectionAmount",
+          "Type": "float",
+          "Offset": 12
+        },
+        {
+          "Name": "WaterColor",
+          "Type": "float4",
+          "Offset": 16
+        }
+      ]
+    }
+  ]
 }

@@ -31,9 +31,6 @@
     <Filter Include="Assets\Material">
       <UniqueIdentifier>{8554B1AE-C836-5296-A0BD-C5FECEE90123}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\Material\Box">
-      <UniqueIdentifier>{E1CAC16B-5EFD-56CA-8E20-83FE0DB00417}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Assets\Material\KM">
       <UniqueIdentifier>{CD9FD9D9-8D46-5A4A-972C-A8AC319946A6}</UniqueIdentifier>
     </Filter>
@@ -45,9 +42,6 @@
     </Filter>
     <Filter Include="Assets\Material\KM\ShipWake">
       <UniqueIdentifier>{9BC66319-425F-5851-88B2-315F6E113769}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Assets\Material\Water">
-      <UniqueIdentifier>{A711B751-A393-5CFF-AECD-BC5AC3B32E32}</UniqueIdentifier>
     </Filter>
     <Filter Include="Assets\Model">
       <UniqueIdentifier>{DBAF29B8-ABA4-5E76-83DA-7BA9D0CE4782}</UniqueIdentifier>
@@ -100,9 +94,6 @@
     <Filter Include="Assets\Texture\KM\UI">
       <UniqueIdentifier>{1B5C91F5-B74A-52EB-9916-6C702752452A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\Texture\Water">
-      <UniqueIdentifier>{DA66CC38-A16D-5FBE-A730-B12ECDAC1D35}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ADirectionalLight.h">
@@ -114,22 +105,13 @@
     <ClInclude Include="ASkyLight.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="AWater.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="AOcean.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Axis.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GameController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GameMode.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Grid.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Ship.h">
@@ -154,9 +136,6 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\ShipWakeFX.h">
-      <Filter>KMCannon</Filter>
-    </ClInclude>
-    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\EnemyAI.h">
@@ -260,13 +239,7 @@
     <ClCompile Include="ASkyLight.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="AWater.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="AOcean.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Axis.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="GameController.cpp">
@@ -276,9 +249,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="GameProjectLoader.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Grid.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Ship.cpp">
@@ -303,9 +273,6 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipWakeFX.cpp">
-      <Filter>KMCannon</Filter>
-    </ClCompile>
-    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyAI.cpp">
@@ -347,7 +314,7 @@
     <ClCompile Include="KMCannon\ShipModel_Panokseon.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
-    <ClCompile Include="KMCannon\ShipModelBuoyancy.cpp">
+    <ClCompile Include="KMCannon\ShipBuoyancy.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipWeapons.cpp">
@@ -400,7 +367,13 @@
     <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">
       <Filter>Assets\ShaderResource</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\CinemaLetterboxPixelShader.psh">
+      <Filter>Assets\ShaderResource</Filter>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh">
+      <Filter>Assets\ShaderResource\KM</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakeFoamDecalPixelShader.psh">
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\BlenderCannonPixelShader.psh">
@@ -436,12 +409,6 @@
     <FxCompile Include="Assets\ShaderResource\KM\ShipORMPBRPixelShader.psh">
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
-    <FxCompile Include="Assets\ShaderResource\WaterPixelShader.psh">
-      <Filter>Assets\ShaderResource</Filter>
-    </FxCompile>
-    <FxCompile Include="Assets\ShaderResource\WaterVertexShader.vsh">
-      <Filter>Assets\ShaderResource</Filter>
-    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json">
@@ -453,9 +420,6 @@
     <None Include="Assets\DepthStencil\Ocean_DepthStencil.json">
       <Filter>Assets\DepthStencil</Filter>
     </None>
-    <None Include="Assets\DepthStencil\Water_DepthStencil.json">
-      <Filter>Assets\DepthStencil</Filter>
-    </None>
     <None Include="Assets\GameProject.json">
       <Filter>Assets</Filter>
     </None>
@@ -465,19 +429,10 @@
     <None Include="Assets\Level\Proto2.json">
       <Filter>Assets\Level</Filter>
     </None>
-    <None Include="Assets\Material\Box\Box_Blue_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
-    <None Include="Assets\Material\Box\Box_Green_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
-    <None Include="Assets\Material\Box\Box_Orange_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
-    <None Include="Assets\Material\Box\Box_Red_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
     <None Include="Assets\Material\BumpWaterMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\PostProcess\Cinema_Letterbox_Material.json">
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\KM\AimMarkMaterial.json">
@@ -501,14 +456,8 @@
     <None Include="Assets\Material\KM\HitMark_Material.json">
       <Filter>Assets\Material\KM</Filter>
     </None>
-    <None Include="Assets\Material\KM\ShipWake\ShipWake_Bow_Material.json">
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_FoamDecal_Material.json">
       <Filter>Assets\Material\KM\ShipWake</Filter>
-    </None>
-    <None Include="Assets\Material\KM\ShipWake\ShipWake_Foam_Material.json">
-      <Filter>Assets\Material\KM\ShipWake</Filter>
-    </None>
-    <None Include="Assets\Material\Water\Water_Material.json">
-      <Filter>Assets\Material\Water</Filter>
     </None>
     <None Include="Assets\Model\KM\frigate\Cannon_Muzzles.json">
       <Filter>Assets\Model\KM\frigate</Filter>
@@ -516,10 +465,10 @@
     <None Include="Assets\RenderTarget\Ocean_RenderTarget.json">
       <Filter>Assets\RenderTarget</Filter>
     </None>
-    <None Include="Assets\RenderTarget\Water_RenderTarget.json">
-      <Filter>Assets\RenderTarget</Filter>
-    </None>
     <None Include="Assets\Shader\BumpWaterPixelShader.json">
+      <Filter>Assets\Shader</Filter>
+    </None>
+    <None Include="Assets\Shader\CinemaLetterboxPixelShader.json">
       <Filter>Assets\Shader</Filter>
     </None>
     <None Include="Assets\Shader\KM\AimMarkPixelShader.json">
@@ -549,6 +498,9 @@
     <None Include="Assets\Shader\KM\ShipPinnacePBRPixelShader.json">
       <Filter>Assets\Shader\KM</Filter>
     </None>
+    <None Include="Assets\Shader\KM\ShipWakeFoamDecalPixelShader.json">
+      <Filter>Assets\Shader\KM</Filter>
+    </None>
     <None Include="Assets\Shader\KM\ShipWakeVertexShader.json">
       <Filter>Assets\Shader\KM</Filter>
     </None>
@@ -557,24 +509,6 @@
     </None>
     <None Include="Assets\Shader\KM\ShipORMPBRPixelShader.json">
       <Filter>Assets\Shader\KM</Filter>
-    </None>
-    <None Include="Assets\Shader\WaterPixelShader.json">
-      <Filter>Assets\Shader</Filter>
-    </None>
-    <None Include="Assets\Shader\WaterVertexShader.json">
-      <Filter>Assets\Shader</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Blue_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Green_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Red_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
     </None>
     <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json">
       <Filter>Assets\StaticMesh\KM\Canon_T2</Filter>
@@ -617,9 +551,6 @@
     </None>
     <None Include="Assets\Texture\OceanBump.json">
       <Filter>Assets\Texture</Filter>
-    </None>
-    <None Include="Assets\Texture\Water\WaterBump.json">
-      <Filter>Assets\Texture\Water</Filter>
     </None>
   </ItemGroup>
 </Project>

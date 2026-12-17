@@ -53,6 +53,9 @@ void AOcean::Initialize()
 	OceanComponent = new FPOceanComponent(this);
 	OceanComponent->SetupAttachment(RootComponent);
 
+	// 수면 Pixel 에 Stencil Bit 를 기록해 Stern Foam 같은 Stencil Decal 이 수면에만 투영되게 함
+	OceanComponent->SetStencilMask(OCEAN_STENCIL_MASK);
+
 	// Bump 텍스처를 쓰는 BumpWaterMaterial로 교체 (기본값은 DefaultOceanMaterial)
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	OceanComponent->SetMaterial(AssetManager->MakeMaterial("BumpWaterMaterial"));
@@ -65,7 +68,7 @@ void AOcean::Initialize()
 	SetBumpEnabled(true);
 
 	// 반사 평면/행렬 계산용 컴포넌트. Forward(로컬 +Z)가 평면의 법선이 되므로,
-	// 수면(위 방향, 로컬 +Y)과 일치하도록 90도 회전해서 사용 (AWater와 동일한 패턴)
+	// 수면(위 방향, 로컬 +Y)과 일치하도록 90도 회전해서 사용 
 	ReflectionComponent = new FPPlanarReflectionComponent(this);
 	ReflectionComponent->SetupAttachment(RootComponent);
 	ReflectionComponent->SetRelativeRotation({ -90.0f, 0.0f, 0.0f });
@@ -194,24 +197,13 @@ bool AOcean::GetCastShadow() const
 	return OceanComponent->GetCastShadow();
 }
 
-void AOcean::SetOceanVisible(bool bVisible)
-{
-	bOceanVisible = bVisible;
-
-	// Ocean 메쉬 자체는 FPOceanComponent만의 Active 플래그(SetIsActive)로 표시 여부를 제어
-	OceanComponent->SetIsActive(bVisible);
-
-	// 숨겨진 동안은 반사 캡처도 멈춰서 불필요한 Scene Capture 비용을 줄임
-	ReflectionComponent->SetActive(bVisible);
-}
-
 void AOcean::BeginPlay()
 {
 }
 
 void AOcean::Tick()
 {
-	if (bBumpEnabled && bOceanVisible)
+	if (bBumpEnabled)
 	{
 		const float dt = GetWorld()->GetGameTimer()->DeltaTime();
 		const float alpha = 1.0f - std::exp(-dt / 5.0f);

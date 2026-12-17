@@ -3,7 +3,7 @@
         "Name": "shipPinnacePBR_ship_pinnace_rigging_geo_ship_pinnace_rigging_foretopsail_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
         "PixelShader": "ShipPinnacePBRPixelShader",
-        "TwoSided": false,
+        "TwoSided": true,
         "BlendState": "BS_ADD",
         "Details": "Opaque",
         "bIsSky": false,

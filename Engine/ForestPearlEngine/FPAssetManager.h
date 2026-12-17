@@ -495,6 +495,14 @@ public:
 	bool HasDepthStencilStateData(const std::string& DepthStencilStateName);
 	void MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo);
 
+	//Hardware Stencil Test 를 쓰는 Decal 용 DepthStencilState : Depth Test/Write 끔, Stencil 은 EQUAL 비교만 하고 기록하지 않음 (WriteMask = 0, Front · Back Face 동일 규칙)
+	//StencilReadMask 는 State 생성 시 결정되므로 ReadMask 별로 한 번만 만들어 재사용함 (StencilRef 는 State 를 바인딩할 때 전달)
+	FPDepthStencilStateData& GetDecalStencilState(uint8_t StencilReadMask);
+
+	//Depth 를 기록하면서 Depth Test 를 통과한 Pixel 에 Stencil 의 WriteMask Bit 만 REPLACE 로 기록하는 DepthStencilState (Ocean 용 : DS_DEPTH_ON 과 같은 DepthFunc, Front · Back Face 동일 규칙)
+	//WriteMask 별로 한 번만 만들어 재사용함 (기록할 값은 State 를 바인딩할 때 StencilRef 로 전달)
+	FPDepthStencilStateData& GetDepthOnStencilWriteState(uint8_t StencilWriteMask);
+
 	//BlendState Info
 	FPBlendStateInfo& GetBlendStateInfoData(const std::string& BlendStateName);
 	void AddBlendStateInfoData(const std::string& BlendStateName, FPBlendStateInfo& BlendStateInfoData);

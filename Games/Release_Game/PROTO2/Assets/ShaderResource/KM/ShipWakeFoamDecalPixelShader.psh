@@ -1,0 +1,148 @@
+//Stern Foam Decal 전용 PixelShader (ShipWakeFX 가 Pool 로 관리하는 FPDecalComponent 에 쓰는 Foam Material)
+//DefaultDecalPixelShader 와 같은 구조(Scene Depth 에서 World Position 복원 → Decal Volume 판정 → PBR / IBL / CSM Lighting)에 아래만 다름
+//  - BaseColor Texture(SeaFoamParticle) 는 Alpha 가 전부 255 인 검정 배경 거품 텍스처라 RGB 밝기를 Mask 로 사용
+//  - Foam 색 = DecalColor.rgb (Texture 의 무늬는 Mask 로만 반영), Opacity 는 Mask × DecalColor.a × Opacity(= FoamPower × Fade) × AngleFade 를 한 번씩만 곱함
+//  - 수면 판별은 이 Shader 가 하지 않음 : FPDecalComponent 의 Stencil Test(SetStencilMask(OCEAN_STENCIL_MASK))를 DecalRenderPass 가 Hardware Stencil Test 로 처리하므로
+//    Ocean 이 기록한 Pixel(선체 · 일반 Mesh 가 아닌 곳)에서만 이 Pixel Shader 가 실행됨
+//Decal 전용 PixelShader 소스
+//Phase 3 : Scene Depth에서 복원한 Geometry Normal/Tangent Basis로, 기존 PBR/IBL/CSM Shader 함수를 그대로 재사용해
+//Decal마다 독립적인 Lighting을 계산한다 (Decal 전용 BRDF는 새로 만들지 않음)
+#include "Decal.hlsli"
+
+//PBR 연산 전체 (내부적으로 LightData.hlsli/PBRMaterialData.hlsli를 include함)
+//b1 : SkyLight, b2 : Light, b3 : Material(MaterialConstBuffer)
+//Material 은 Instance 별 PBRMaterialBuffer(t121) : PS_Main 에서 Material = PBRMaterialBuffer[InstanceID] 로 채움
+#include "PBR.hlsli"
+
+//IBL 전용 (PBR.hlsli는 IBL.hlsli를 모르므로 Pixel Shader가 직접 include) : t124~t127, s14~s15
+#include "IBL.hlsli"
+
+//Shadow 연산 (CascadeShadowConstBuffer : b13-PS, CascadeShadowMap : t123, ShadowSampler : s13)
+#include "CascadeShadow.hlsli"
+
+//Decal 도 GPU Instancing : Instance 별 MVP 는 MeshMVPBuffer(t120)에서 읽음 (World 역행렬은 ComputeMVPConstBuffer 가 계산해 올림)
+//기존 코드(mWorld · mInverseWorld ...)를 그대로 쓰도록 호환 전역 변수를 사용
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
+
+//Instance 별 Decal Property : Material 마다 다른 값이라 StructuredBuffer 로 전달 (Engine 이 직접 관리, C++ FPDecalInstanceData 32 Byte)
+struct DECAL_DATA
+{
+    float4 DecalColor;
+
+    float Opacity;
+
+    //Projection Angle Fade 범위 (MinFacing >= MaxFacing이면 적용하지 않음)
+    float MinFacing;
+    float MaxFacing;
+
+    float PaddingDecalData;
+};
+StructuredBuffer<DECAL_DATA> DecalDataBuffer : register(SB_DECAL_DATA);
+
+//기존 코드(DecalColor 등을 전역 변수처럼 사용)를 유지하기 위한 전역 변수. PS_Main 맨 앞에서 이 Instance 의 값을 채움
+static float4 DecalColor;
+static float Opacity;
+static float MinFacing;
+static float MaxFacing;
+
+//Pass 공용 Viewport 정보 (Decal Pass 에서 한 번만 설정하는 Engine 공용 ConstantBuffer)
+cbuffer DecalViewConstBuffer : register(CB_DECAL_VIEW)
+{
+    //x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
+    float4 Viewport;
+};
+
+//Scene Depth (Renderer 의 ResolveDecalSceneDepth 가 만든 1-Sample R32F Texture)
+Texture2D SceneDepth : register(SRV_DECAL_SCENE_DEPTH);
+
+//Material에서 Reflection으로 바인딩되는 BaseColor Texture/Sampler
+Texture2D BaseColorTexture : register(t0);
+SamplerState DecalSampler : register(s0);
+
+//////////////////////////////////////////////////////////////////////////////
+//
+//! Pixel Shader Main : Scene Depth로부터 World Position/Geometry Normal을 복원해 Decal Volume(공용 Cube)
+//  내부인지 판정하고, Volume 내부라면 BaseColor Texture와 Material 속성으로 PBR Lighting을 계산해
+//  Scene Color에 Alpha Blending될 색상을 반환한다.
+//
+//////////////////////////////////////////////////////////////////////////////
+
+float4 PS_Main(float4 Position : SV_POSITION, nointerpolation uint InstanceID : TEXCOORD7) : SV_TARGET
+{
+    //이 Instance 의 MVP / Material / Decal Property 를 전역 변수에 채움 (GPU Instancing : StructuredBuffer)
+    LoadMVPGlobals(InstanceID);
+    Material = PBRMaterialBuffer[InstanceID];
+    {
+        DECAL_DATA DecalData = DecalDataBuffer[InstanceID];
+        DecalColor = DecalData.DecalColor;
+        Opacity = DecalData.Opacity;
+        MinFacing = DecalData.MinFacing;
+        MaxFacing = DecalData.MaxFacing;
+    }
+
+    float Depth = SceneDepth.Load(int3(Position.xy, 0)).r;
+
+    float4 ViewPosition = ReconstructViewPosition(Position.xy, Depth, Viewport, mInverseProj);
+
+    //Geometry Normal은 ddx/ddy(Screen Space Derivative)를 사용하므로, 비균일 분기(discard/clip)보다 먼저 계산함
+    float3 GeometryNormalVS = ReconstructGeometryNormal(ViewPosition.xyz);
+
+    //Depth Clear Value(Background Pixel)에는 투영하지 않음
+    if (Depth >= 1.0f)
+    {
+        discard;
+    }
+
+
+    float4 WorldPosition = ReconstructWorldPosition(ViewPosition, mInverseView);
+
+    float3 DecalLocalPosition = CalculateDecalLocalPosition(WorldPosition, mInverseWorld);
+
+    //공용 Cube의 Local Volume(-0.5 ~ 0.5) 외부 Pixel 제거
+    clip(0.5f - abs(DecalLocalPosition));
+
+    float2 DecalUV = CalculateDecalUV(DecalLocalPosition);
+
+    //Decal Local X/Y축과 GeometryNormalVS로 Tangent Basis 구성 (Normal Map은 사용하지 않으므로 Normal 자체는 바뀌지 않음)
+    float4 T = CalculateDecalTangentBasis(GeometryNormalVS, mWV);
+
+    float4 DecalSample = BaseColorTexture.Sample(DecalSampler, DecalUV);
+
+    //검정 배경 기반 Texture : RGB 중 가장 밝은 값을 거품 Mask 로 사용 (Texture 에 유효한 Alpha 가 있다면 그 값과 함께 곱해도 됨)
+    float FoamMask = saturate(max(DecalSample.r, max(DecalSample.g, DecalSample.b)) * DecalSample.a);
+
+    //텍스처가 없는 Metallic/Roughness/AmbientOcclusion/Emissive/Normal은 중립값으로 채우고 Material 속성값만 반영되게 함
+    //(DecalColor.rgb는 BaseColor Sample에 곱하고, DecalColor.a는 최종 Opacity 단계에서 별도로 반영)
+    PBRSurfaceData SurfaceData;
+    SurfaceData.BaseColor = float4(DecalColor.rgb, FoamMask);
+    SurfaceData.Normal = float4(0.5f, 0.5f, 1.0f, 1.0f);
+    SurfaceData.Metallic = 1.0f;
+    SurfaceData.Roughness = 1.0f;
+    SurfaceData.AmbientOcclusion = 1.0f;
+    SurfaceData.Emissive = float3(1.0f, 1.0f, 1.0f);
+
+    float4 NormalVS = float4(GeometryNormalVS, 0.0f);
+
+    //Cascade Shadow : DirectLighting에만 반영 (IBL/Emissive에는 직접 곱하지 않음)
+    float Shadow = CalculateShadow(WorldPosition, ViewPosition.z, GeometryNormalVS);
+
+    float3 DirectLighting, Emissive;
+    float Alpha;
+    CalculatePBR(SurfaceData, ViewPosition, NormalVS, T, mWV, mView, mInverseView, Shadow, DirectLighting, Emissive, Alpha);
+
+    //IBL은 CalculatePBR과 동일한 Surface 데이터를 그대로 전달 (Decal은 Planar Reflection을 재귀적으로 계산하지 않음)
+    float3 IBL = CalculatePBRIBL(SurfaceData, ViewPosition, NormalVS, T, mWV, mView, mInverseView);
+
+    float3 IndirectLighting = IBL * LightColor.rgb * LightIntensity;
+
+    float3 FinalLightingColor = DirectLighting + IndirectLighting + Emissive;
+
+    //Decal 투영 방향과 표면이 이루는 각도에 따른 Fade (Grazing Angle에서의 Stretching 완화)
+    float AngleFade = CalculateProjectionAngleFade(GeometryNormalVS, mWV, MinFacing, MaxFacing);
+
+    //Alpha(BaseColor.a 기반)에 Decal의 Color Alpha, Component의 Fade/LifeTime Opacity, Angle Fade를 곱함 (중복 적용 없이 한 번씩만)
+    float FinalOpacity = saturate(Alpha * DecalColor.a * Opacity * AngleFade);
+
+    return float4(FinalLightingColor, FinalOpacity);
+}

@@ -1,0 +1,14 @@
+{
+    "Name": "EasternCannon_Cylinder_StaticMesh",
+    "NodeName": "EasternCannon_Cylinder",
+    "MeshData": [
+        {
+            "Path": "KM/EasternCannon/EasternCannon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [],
+    "Material": {
+        "Name": "EasternCannon_Cylinder_StaticMesh_MaterialInstance"
+    }
+}

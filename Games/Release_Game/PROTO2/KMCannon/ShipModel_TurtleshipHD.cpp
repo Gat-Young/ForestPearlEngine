@@ -5,7 +5,7 @@
 // 거북선 HD (TEST_TurtleShip) (id = turtleshipHD) : 배 종류 데이터 (코드 등록, json 은 안 읽음)
 //
 //  - Meshes    : 메쉬 에셋 이름 "turtleshipHD_<파일 이름>" (StaticMesh/KM/turtleshipHD/ 의 json 과 같음, 다른 배와 안 겹치게 id 로 시작)
-//  - Muzzles   : 배 모델 기준 포구 위치 · 회전 (Blender 에서 내보낸 값을 엔진 축으로 바꾼 것)
+//  - 대포 배치는 선체 StaticMesh의 소켓에서 읽음
 //  - Camera    : V+숫자 카메라 위치표 (오른Shift + V 로 맞춘 값이 콘솔에 이 형식으로 나옴)
 //  - 클래스 등록 · 에셋 로드(Texture · Material · StaticMesh 전부)는 GameProjectLoader.cpp 에 직접 적음
 //
@@ -13,8 +13,6 @@
 
 namespace
 {
-using namespace ShipTypeBuild;
-
 static const char* const TurtleshipHD_Meshes[] =
 {
 	"turtleshipHD_SKM_Flag_Subflag.001_StaticMesh",
@@ -94,74 +92,9 @@ static const char* const TurtleshipHD_Meshes[] =
 	"turtleshipHD_SM_Flag_Pole_StaticMesh",
 	"turtleshipHD_SM_Flag_Rope_01_StaticMesh",
 	"turtleshipHD_SM_Flag_Rope_02_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box10_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box11_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box12_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box13_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box14_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box15_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box16_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box2_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box3_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box4_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box5_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box6_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box7_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box8_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box9_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Box_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon10_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon11_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon12_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon13_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon14_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon15_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon16_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon2_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon3_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon4_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon5_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon6_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon7_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon8_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon9_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cannon_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder10_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder11_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder12_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder13_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder14_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder15_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder16_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder2_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder3_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder4_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder5_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder6_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder7_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder8_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder9_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Cylinder_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope10_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope11_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope12_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope13_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope14_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope15_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope16_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope2_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope3_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope4_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope5_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope6_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope7_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope8_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope9_StaticMesh",
-	"turtleshipHD_SM_Prop_Cannon_Rope_StaticMesh",
 	"turtleshipHD_SM_Prop_Head_1F_Column_StaticMesh",
 	"turtleshipHD_SM_Prop_Head_1F_Face_StaticMesh",
 	"turtleshipHD_SM_Prop_Head_2F_StaticMesh",
-	"turtleshipHD_SM_Prop_Head_Cannon_StaticMesh",
 	"turtleshipHD_SM_Prop_Head_Pallet_StaticMesh",
 	"turtleshipHD_SM_Prop_Head_Wall_01_StaticMesh",
 	"turtleshipHD_SM_Prop_Head_Wall_02_StaticMesh",
@@ -190,14 +123,28 @@ static const char* const TurtleshipHD_Meshes[] =
 		T.Id = "turtleshipHD";
 		T.Offset = { 0.0f, 0.0f, 0.0f };
 		T.BowTexture = "ShipBowWaveFoamWideC";
-		T.BowWidth = 1.0f;
-		T.BowAhead = -0.07f;
+		T.BowTipU = 0.224f;
 		T.FoamSideOn = true;
 		T.FoamSide = 0.26f;
 		T.FoamSideBack = -0.1f;
 		T.FoamCenterBack = 0.0f;
 		T.ClassName = "ShipModel_TurtleshipHD";
 		T.MeshNames.assign(std::begin(TurtleshipHD_Meshes), std::end(TurtleshipHD_Meshes));
+
+		//부력 설정 (예전 Assets/Model/KM/Buoyancy.json 값 - 이 종류는 항목이 없어 기본값을 쓰던 것)
+		T.Buoyancy.MaxPitchDegrees = 20.0f;
+		T.Buoyancy.MaxRollDegrees = 35.0f;
+		T.Buoyancy.PointScale = 1.0f;
+		T.Buoyancy.ReferenceDraft = 1.5f;
+		T.Buoyancy.InertiaScale = { 1.0f, 1.0f };
+		T.Buoyancy.bCustomCenterOfMass = false;
+		T.Buoyancy.Front = { -0.1628f, 0.1026f, 21.3337f };
+		T.Buoyancy.BackLeft = { -6.1912f, 0.1026f, -16.9427f };
+		T.Buoyancy.BackRight = { 5.8656f, 0.1026f, -16.9427f };
+		T.Buoyancy.FrontOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackLeftOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackRightOffset = { 0.0f, 0.0f };
+
 		return T;
 	}
 }

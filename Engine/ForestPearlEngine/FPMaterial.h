@@ -28,6 +28,14 @@ class FPMaterial : public FPMaterialInterface
 
 		bool HasTexture(int Slot);
 
+		//Mesh GPU Instancing : Instance 하나의 StructuredBuffer CPU 데이터 (Engine Material + 사용자 정의 Buffer). GPU Buffer 는 Renderer 가 Batch 단위로 만듦
+		std::vector<FPInstanceBufferData> InstanceBuffers;
+
+		//ConstantBuffer 이름(또는 별칭)으로 Instance Buffer 와 그 안의 Member 를 찾음. 없으면 nullptr
+		FPInstanceBufferData* FindInstanceBuffer(FPShaderType Type, const std::string& BufferName);
+		const FPInstanceBufferData* FindInstanceBuffer(FPShaderType Type, const std::string& BufferName) const;
+		static const FPStructuredBufferMember* FindMember(const FPInstanceBufferData& Buffer, const std::string& ParameterName);
+
 	public:
 		FPMaterial();
 		void SetVertexShader(std::string VertexShaderPath) override;
@@ -53,6 +61,19 @@ class FPMaterial : public FPMaterialInterface
 		bool GetParameterElement(FPShaderType Type, const std::string& ConstantBufferName, const std::string& ParameterName, unsigned int ArrayIndex, std::vector<float>& OutValues) const override;
 
 		FPShaderReflectionData* GetReflectionData() override;
+
+		std::vector<FPInstanceBufferData>* GetInstanceBuffers() override;
+
+		//Instance Buffer 를 추가 (Layout 의 Stride 만큼 0 으로 초기화)
+		void AddInstanceBuffer(const std::shared_ptr<const FPStructuredBufferLayout>& Layout);
+
+		//Instance Buffer 한 Element 전체를 설정 (Size 는 Layout 의 StructureByteStride 와 같아야 함). Data 는 복사해서 보관
+		bool SetStructuredBufferData(const std::string& BufferName, const void* Data, size_t Size);
+		template<typename T> bool SetStructuredBufferData(const std::string& BufferName, const T& Value) { return SetStructuredBufferData(BufferName, &Value, sizeof(T)); }
+
+		//등록된 Layout 의 Member 하나를 설정 (SetParameter 와 같은 동작이며 Instance Buffer 이름으로 부르는 별칭)
+		bool SetStructuredBufferParameter(const std::string& BufferName, const std::string& MemberName, const std::vector<float>& Values) { return SetParameter(FPShaderType::PS, BufferName, MemberName, Values) || SetParameter(FPShaderType::VS, BufferName, MemberName, Values); }
+		bool SetStructuredBufferParameter(const std::string& BufferName, const std::string& MemberName, float Value) { return SetStructuredBufferParameter(BufferName, MemberName, std::vector<float>{ Value }); }
 		FPConstantBufferRenderData* GetVertexConstantBufferRenderData() override;
 		FPConstantBufferRenderData* GetPixelConstantBufferRenderData() override;
 

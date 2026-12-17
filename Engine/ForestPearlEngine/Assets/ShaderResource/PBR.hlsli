@@ -80,11 +80,11 @@ float G_CookTorrance(float NoV, float NoL, float NoH, float VoH);
 //없다면 모든 값을 1로하여 보낸다.
 //Shadow : CascadeShadow에서 계산된 값으로, DirectLighting에만 곱해서 적용한다 (IBL/Emissive는 그대로 유지한다)
 //PBR은 직접광(Direct Lighting)만 계산해서 out으로 넘긴다
-void CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float Shadow,
+void CalculatePBR(MATERIAL M, PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float Shadow,
     out float3 OutDirectLighting, out float3 OutEmissive, out float OutAlpha)
 {
-    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(InPBRSurfaceData, T, nrm.xyz, mWV);
-    PBRWorldData WorldData = CalculatePBRWorldData(MaterialSurfaceData, posv, mInverseView);
+    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(M, InPBRSurfaceData, T, nrm.xyz, mWV);
+    PBRWorldData WorldData = CalculatePBRWorldData(M, MaterialSurfaceData, posv, mInverseView);
     float4 F0 = WorldData.F0;
 
     //직접광(PBR) 결과
@@ -117,6 +117,13 @@ void CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, floa
 
     //Alpha는 Material만이 아니라 텍스처(InPBRSurfaceData)까지 반영된 MaterialSurfaceData.BaseColor.a를 사용
     OutAlpha = MaterialSurfaceData.BaseColor.a;
+}
+
+//기존 호출 형태 유지 (전역 MaterialConstBuffer 사용)
+void CalculatePBR(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView, float Shadow,
+    out float3 OutDirectLighting, out float3 OutEmissive, out float OutAlpha)
+{
+    CalculatePBR(Material, InPBRSurfaceData, posv, nrm, T, mWV, mView, mInverseView, Shadow, OutDirectLighting, OutEmissive, OutAlpha);
 }
 
 //CalculatePBRIBL은 IBL.hlsli, CalculatePBRPlanarReflection은 PlanarReflection.hlsli에 있다

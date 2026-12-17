@@ -15,34 +15,8 @@
 #include "CascadeShadow.hlsli"
 
 //상수 버퍼
-cbuffer ObejctConstBuffer : register(b0)
-{
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
-
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
-
-};
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
 
 //PBR 머티리얼 텍스처 (FBXToStaticMeshPBRJsonTranslator가 뽑아주는 Material json의 Parameter 이름과 동일하게 선언)
 Texture2D DiffuseColor      : register(t0);  //BaseColor
@@ -66,9 +40,14 @@ float4 PS_Main(
                 float2 uv   : TEXCOORD0,    //[입력] uv
                 float4 T    : TEXCOORD2,    //[입력] WV변환된 Tangent
                 float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 normal
+                nointerpolation uint InstanceID : TEXCOORD7,  //[입력] GPU Instancing Instance 번호 (VS 가 전달). 시스템 값(SV_) 입력보다 앞에 와야 함
                 bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 앞 뒷면 판단
                 ) : SV_TARGET
 {
+    //이 Instance 의 MVP / Material 을 전역 변수에 채움 (GPU Instancing : StructuredBuffer)
+    LoadMVPGlobals(InstanceID);
+    Material = PBRMaterialBuffer[InstanceID];
+
     if (!IsFrontFace)
     {
         N = -N;

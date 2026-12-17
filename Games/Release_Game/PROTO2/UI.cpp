@@ -57,12 +57,6 @@ void UI::Initialize()
 	ResText = TextComponets.back();
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
-	GridText = TextComponets.back();
-
-	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
-	AxisText = TextComponets.back();
-
-	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	CullText = TextComponets.back();
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
@@ -156,12 +150,6 @@ void UI::SystemInfo(int x, int y, FPVector4 col)
 	_stprintf_s(text, _T("Res: %dx%d"), ForestPearlEngine::GetGameEngine().GetWidth(), ForestPearlEngine::GetGameEngine().GetHeight());
 	ResText->SetTextData(&bShow, x, y += 14, col, text);
 
-	_stprintf_s(text, _T("Grid:F2"));
-	GridText->SetTextData(&bShow, x, y += 14, (GridOn == true) ? col : Col2, text);
-
-	_stprintf_s(text, _T("Axis:F3"));
-	AxisText->SetTextData(&bShow, x, y += 14, (AxisOn == true) ? col : Col2, text);
-
 	_stprintf_s(text, _T("뒷면 제거:F4 (%s)"), ((isCull == true) ? _T("ON") : _T("OFF")));
 	CullText->SetTextData(&bShow, x, y += 14, col, text);
 
@@ -241,14 +229,6 @@ void UI::SetActiveDepthStencilBuffer(FInputValue Value)
 	std::cout << ZEnable << "\n";
 }
 
-void UI::SetGridOn(struct FInputValue Value)
-{
-	GridOn = !(GridOn);
-}
-void UI::SetAxisOn(struct FInputValue Value)
-{
-	AxisOn = !(AxisOn);
-}
 void UI::SetCull(struct FInputValue Value)
 {
 	isCull = !(isCull);

@@ -27,24 +27,24 @@ cbuffer SkyLightConstantBuffer : register(b1)
     float LightIntensity;
 };
 
-//MATERIAL 구조체 / MaterialConstBuffer(b3)는 PixelLightMaterialData.hlsli로 분리됨 (LightData.hlsli와 동일한 패턴)
+//PIXEL_LIGHT_MATERIAL 구조체 / MaterialConstBuffer(b3)는 PixelLightMaterialData.hlsli로 분리됨 (LightData.hlsli와 동일한 패턴)
 #include "PixelLightMaterialData.hlsli"
 
 //조명 처리 함수.
-void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient);
+void CalculateLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, matrix mInverseView, out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient);
 
 //조명 계산 함수
-void DirLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
-void PointLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
-void SpotLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
-void RectLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
-void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbient);
+void DirLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
+void PointLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
+void SpotLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
+void RectLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular);
+void EnvLight(PIXEL_LIGHT_MATERIAL M, float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbient);
 
-void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView , out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient)
+void CalculateLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, matrix mInverseView , out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient)
 {
     OutDiffuse = float4(0.0f, 0.0f, 0.0f, 0.0f);
     OutSpecular = float4(0.0f, 0.0f, 0.0f, 0.0f);
-    OutEmissive = (Material.Emissive * Material.BaseColor);
+    OutEmissive = (M.Emissive * M.BaseColor);
     OutAmbient = float4(0.0f, 0.0f, 0.0f, 0.0f);
     
     for (uint i = 0; i < min(LightCnt, (uint) Light_MAX); ++i)
@@ -52,29 +52,29 @@ void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView ,
         switch (Light[i].LightType)
         {
             case LightType_Direction:
-                DirLight(posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
+                DirLight(M, posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
                 break;
             
             case LightType_Point:
-                PointLight(posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
+                PointLight(M, posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
                 break;
             
             case LightType_Spot:
-                //Col += SpotLight(posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
+                //Col += SpotLight(M, posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
                 break;
             
             case LightType_Rect:
-                //Col += RectLight(posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
+                //Col += RectLight(M, posv, nrm, mView, Light[i], OutDiffuse, OutSpecular);
                 break;
         }
     }
     
-    EnvLight(posv, mInverseView, nrm, OutAmbient);
+    EnvLight(M, posv, mInverseView, nrm, OutAmbient);
 
 }
 
 
-void DirLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
+void DirLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
 {
     float4 Diff = float4(0.0f, 0.0f, 0.0f, 0.0f);
     float4 Spec = float4(0.0f, 0.0f, 0.0f, 0.0f);
@@ -96,16 +96,16 @@ void DirLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout floa
     float4 V = normalize(-(posv));
     V.w = 0;
     
-    Diff = LambertLight(N, L, LightData.Diffuse, Material.Diffuse) * Material.BaseColor;
-    Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, Material.Specular, Material.Roughness);
-    Amb = LightData.Ambient * Material.Ambient * Material.BaseColor;
+    Diff = LambertLight(N, L, LightData.Diffuse, M.Diffuse) * M.BaseColor;
+    Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, M.Specular, M.Roughness);
+    Amb = LightData.Ambient * M.Ambient * M.BaseColor;
     
     OutDiffuse = OutDiffuse + ((Diff + Amb) * LightData.LightColor * LightData.Strength);
     OutSpecular = OutSpecular + Spec * LightData.LightColor * LightData.Strength;
 
 }
 
-void PointLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
+void PointLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
 {
     float4 Diff = float4(0.0f, 0.0f, 0.0f, 0.0f);
     float4 Spec = float4(0.0f, 0.0f, 0.0f, 0.0f);
@@ -140,15 +140,15 @@ void PointLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout fl
     float Fade = 1.0f - smoothstep(LightData.Range * 0.8f, LightData.Range, Distance);
 
     
-    Diff = LambertLight(N, L, LightData.Diffuse, Material.Diffuse) * att * Fade * Material.BaseColor;
-    Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, Material.Specular, Material.Roughness) * att * Fade;
-    Amb = LightData.Ambient * Material.Ambient * att * Fade * Material.BaseColor;
+    Diff = LambertLight(N, L, LightData.Diffuse, M.Diffuse) * att * Fade * M.BaseColor;
+    Spec = SpecularBlinPhongLight(N, L, V, LightData.Specular, M.Specular, M.Roughness) * att * Fade;
+    Amb = LightData.Ambient * M.Ambient * att * Fade * M.BaseColor;
     
     OutDiffuse = OutDiffuse + ((Diff + Amb) * LightData.LightColor * LightData.Strength);
     OutSpecular = OutSpecular + Spec * LightData.LightColor * LightData.Strength;
 }
 
-void SpotLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
+void SpotLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
 {
     //미구현이므로 Light 연산을 하지 않음
     float4 Col = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -156,7 +156,7 @@ void SpotLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout flo
     OutSpecular = OutSpecular + Col;
 }
 
-void RectLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
+void RectLight(PIXEL_LIGHT_MATERIAL M, float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
 {
     //미구현이므로 Light 연산을 하지 않음
     float4 Col = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -164,7 +164,7 @@ void RectLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout flo
     OutSpecular = OutSpecular + Col;
 }
 
-void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbient)
+void EnvLight(PIXEL_LIGHT_MATERIAL M, float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbient)
 {
     float3 N = normalize(nrm.xyz);
     //posv는 뷰 공간 위치이므로 카메라(원점)에서 표면으로 향하는 시선 벡터
@@ -175,7 +175,7 @@ void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbi
     R = mul(mInverseView, float4(R, 0)).xyz;
 
     float3 Dir = normalize(R);
-    float Roughness = saturate(Material.Roughness.r);
+    float Roughness = saturate(M.Roughness.r);
 
     float ReflectionLOD = lerp(0.0f, 14.0f, Roughness);
 
@@ -184,7 +184,28 @@ void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbi
     UV.x = atan2(Dir.z, Dir.x) / (2.0f * PI) + 0.5f;
     UV.y = acos(clamp(Dir.y, -1.0f, 1.0f)) / PI;
 
-    OutAmbient = EnvTex.SampleLevel(EnvSampler, UV, ReflectionLOD) * LightColor * LightIntensity * Material.BaseColor;
+    OutAmbient = EnvTex.SampleLevel(EnvSampler, UV, ReflectionLOD) * LightColor * LightIntensity * M.BaseColor;
+}
+
+//기존 호출 형태 유지 (전역 MaterialConstBuffer 사용) : GPU Instancing 을 쓰지 않는 기존 Shader 가 그대로 컴파일 · 동작함
+void CalculateLight(float4 posv, float4 nrm, matrix mView, matrix mInverseView, out float4 OutDiffuse, out float4 OutSpecular, out float4 OutEmissive, out float4 OutAmbient)
+{
+    CalculateLight(Material, posv, nrm, mView, mInverseView, OutDiffuse, OutSpecular, OutEmissive, OutAmbient);
+}
+
+void DirLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
+{
+    DirLight(Material, posv, nrm, mView, LightData, OutDiffuse, OutSpecular);
+}
+
+void PointLight(float4 posv, float4 nrm, matrix mView, LIGHT LightData, inout float4 OutDiffuse, inout float4 OutSpecular)
+{
+    PointLight(Material, posv, nrm, mView, LightData, OutDiffuse, OutSpecular);
+}
+
+void EnvLight(float4 posv, matrix mInverseView, float4 nrm, inout float4 OutAmbient)
+{
+    EnvLight(Material, posv, mInverseView, nrm, OutAmbient);
 }
 
 #endif

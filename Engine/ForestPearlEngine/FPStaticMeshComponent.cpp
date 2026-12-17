@@ -67,6 +67,7 @@ void FPStaticMeshComponent::SetRenderItemData()
 
 	RenderItem->VertexConstBuffer = SelectedMaterial->GetVertexConstantBufferRenderData();
 	RenderItem->PixelConstBuffer = SelectedMaterial->GetPixelConstantBufferRenderData();
+	RenderItem->InstanceBuffers = SelectedMaterial->GetInstanceBuffers();
 
 	RenderItem->Resources = &(SelectedMaterial->GetReflectionData()->Resources);
 	RenderItem->Samplers = &(SelectedMaterial->GetReflectionData()->Samplers);

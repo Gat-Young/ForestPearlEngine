@@ -22,12 +22,9 @@
     <ClInclude Include="ADirectionalLight.h" />
     <ClInclude Include="ASkyBox.h" />
     <ClInclude Include="ASkyLight.h" />
-    <ClInclude Include="AWater.h" />
     <ClInclude Include="AOcean.h" />
-    <ClInclude Include="Axis.h" />
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameMode.h" />
-    <ClInclude Include="Grid.h" />
     <ClInclude Include="Ship.h" />
     <ClInclude Include="UI.h" />
     <ClInclude Include="KMCannon\API_KMCannon.h" />
@@ -36,7 +33,6 @@
     <ClInclude Include="KMCannon\CannonFireEffectSystem.h" />
     <ClInclude Include="KMCannon\CannonFireFX.h" />
     <ClInclude Include="KMCannon\ShipWakeFX.h" />
-    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h" />
     <ClInclude Include="KMCannon\EnemyAI.h" />
     <ClInclude Include="KMCannon\EnemyShip.h" />
     <ClInclude Include="KMCannon\Input_Camera.h" />
@@ -72,13 +68,10 @@
     <ClCompile Include="ADirectionalLight.cpp" />
     <ClCompile Include="ASkyBox.cpp" />
     <ClCompile Include="ASkyLight.cpp" />
-    <ClCompile Include="AWater.cpp" />
     <ClCompile Include="AOcean.cpp" />
-    <ClCompile Include="Axis.cpp" />
     <ClCompile Include="GameController.cpp" />
     <ClCompile Include="GameMode.cpp" />
     <ClCompile Include="GameProjectLoader.cpp" />
-    <ClCompile Include="Grid.cpp" />
     <ClCompile Include="Ship.cpp" />
     <ClCompile Include="UI.cpp" />
     <ClCompile Include="KMCannon\API_KMCannon.cpp" />
@@ -87,7 +80,6 @@
     <ClCompile Include="KMCannon\CannonFireEffectSystem.cpp" />
     <ClCompile Include="KMCannon\CannonFireFX.cpp" />
     <ClCompile Include="KMCannon\ShipWakeFX.cpp" />
-    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp" />
     <ClCompile Include="KMCannon\EnemyAI.cpp" />
     <ClCompile Include="KMCannon\EnemyShip.cpp" />
     <ClCompile Include="KMCannon\Input_Camera.cpp" />
@@ -101,7 +93,7 @@
     <ClCompile Include="KMCannon\ShipModel_ShipPinnacePBR.cpp" />
     <ClCompile Include="KMCannon\ShipModel_TurtleshipHD.cpp" />
     <ClCompile Include="KMCannon\ShipModel_Panokseon.cpp" />
-    <ClCompile Include="KMCannon\ShipModelBuoyancy.cpp" />
+    <ClCompile Include="KMCannon\ShipBuoyancy.cpp" />
     <ClCompile Include="KMCannon\ShipWeapons.cpp" />
     <ClCompile Include="KMCannon\PlayerAim.cpp" />
     <ClCompile Include="KMCannon\HitIndicator.cpp" />
@@ -122,25 +114,13 @@
     <None Include="Assets\GameProject.json" />
     <None Include="Assets\GameAssets.json" />
     <None Include="Assets\Level\Proto2.json" />
-    <None Include="Assets\Material\Water\Water_Material.json" />
-    <None Include="Assets\Material\Box\Box_Red_Material.json" />
-    <None Include="Assets\Material\Box\Box_Green_Material.json" />
-    <None Include="Assets\Material\Box\Box_Blue_Material.json" />
-    <None Include="Assets\Material\Box\Box_Orange_Material.json" />
-    <None Include="Assets\Shader\WaterVertexShader.json" />
-    <None Include="Assets\Shader\WaterPixelShader.json" />
-    <None Include="Assets\Texture\Water\WaterBump.json" />
-    <None Include="Assets\StaticMesh\ColorBox_Red_StaticMesh.json" />
-    <None Include="Assets\StaticMesh\ColorBox_Green_StaticMesh.json" />
-    <None Include="Assets\StaticMesh\ColorBox_Blue_StaticMesh.json" />
-    <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json" />
-    <None Include="Assets\RenderTarget\Water_RenderTarget.json" />
-    <None Include="Assets\DepthStencil\Water_DepthStencil.json" />
     <None Include="Assets\RenderTarget\Ocean_RenderTarget.json" />
     <None Include="Assets\DepthStencil\Ocean_DepthStencil.json" />
     <None Include="Assets\Shader\BumpWaterPixelShader.json" />
+    <None Include="Assets\Shader\CinemaLetterboxPixelShader.json" />
     <None Include="Assets\Texture\OceanBump.json" />
     <None Include="Assets\Material\BumpWaterMaterial.json" />
+    <None Include="Assets\Material\PostProcess\Cinema_Letterbox_Material.json" />
     <None Include="Assets\Shader\KM\BlenderCannonPixelShader.json" />
     <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />
     <None Include="Assets\Shader\KM\FrigatePixelShader.json" />
@@ -159,13 +139,13 @@
     <None Include="Assets\BlendState\KM\BS_FX_ADD.json" />
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json" />
     <None Include="Assets\Material\KM\FX\FX_Smoke_Material.json" />
+    <None Include="Assets\Shader\KM\ShipWakeFoamDecalPixelShader.json" />
     <None Include="Assets\Shader\KM\ShipWakeVertexShader.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoam_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamC_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\ShipBowWaveFoamWideC_png.json" />
     <None Include="Assets\Texture\KM\ShipWake\SeaFoamParticle_png.json" />
-    <None Include="Assets\Material\KM\ShipWake\ShipWake_Bow_Material.json" />
-    <None Include="Assets\Material\KM\ShipWake\ShipWake_Foam_Material.json" />
+    <None Include="Assets\Material\KM\ShipWake\ShipWake_FoamDecal_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleFront_Material.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleSide_Material.json" />
     <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json" />
@@ -180,20 +160,7 @@
     <None Include="Assets\Model\KM\frigate\Cannon_Muzzles.json" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Assets\ShaderResource\WaterVertexShader.vsh">
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
-      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
-      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
-      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">VS_Main</EntryPointName>
-      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">VS_Main</EntryPointName>
-      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
-      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).vso</ObjectFileOutput>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
-      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
-      <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
-    </FxCompile>
-    <FxCompile Include="Assets\ShaderResource\WaterPixelShader.psh">
+    <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
@@ -206,7 +173,7 @@
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
       <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
     </FxCompile>
-    <FxCompile Include="Assets\ShaderResource\BumpWaterPixelShader.psh">
+    <FxCompile Include="Assets\ShaderResource\CinemaLetterboxPixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
@@ -324,6 +291,19 @@
       <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">PS_Main</EntryPointName>
+      <EntryPointName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">PS_Main</EntryPointName>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\Assets\ShaderResource\bin\%(Filename).pso</ObjectFileOutput>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)Engine\ForestPearlEngine\Assets\ShaderResource\</AdditionalIncludeDirectories>
+      <DisableOptimizations Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</DisableOptimizations>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\KM\ShipWakeFoamDecalPixelShader.psh">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>

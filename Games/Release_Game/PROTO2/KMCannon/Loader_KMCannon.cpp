@@ -5,7 +5,6 @@
 #include "CannonFireEffectSystem.h"
 #include "CannonBall.h"
 #include "ShipWakeFX.h"
-#include "ShipWakeEffectSystem.h"
 #include "HitIndicator.h"
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include <filesystem>
@@ -32,6 +31,5 @@ void Loader_KMCannon::RegisterClasses()
 
 	//Custom EffectSystem : 연기 · 총구 섬광 (FPEffectSystemManager::GetOrCreate<CannonFireEffectSystem>()으로 사용)
 	ClassRegistry->RegisterEffectSystem<CannonFireEffectSystem>("CannonFireEffectSystem");
-	ClassRegistry->RegisterEffectSystem<ShipWakeEffectSystem>("ShipWakeEffectSystem");	//배 물거품 (ShipWakeFX 가 씀)
 	ClassRegistry->RegisterEffectSystem<HitIndicator>("HitIndicator");	//적 포탄 착탄 예고 (ShipModel 이 씀)
 }

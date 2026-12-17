@@ -1,0 +1,35 @@
+{
+    "Name": "WesternCannon_StaticMesh",
+    "NodeName": "WesternCannon_Body",
+    "MeshData": [
+        {
+            "Path": "KM/WesternCannon/WesternCannon.fbx",
+            "Topology": "TRIANGLELIST"
+        }
+    ],
+    "Sockets": [
+        {
+            "Name": "MuzzlePoint",
+            "Transform": {
+                "Location": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 1.485
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        }
+    ],
+    "Material": {
+        "Name": "WesternCannon_StaticMesh_MaterialInstance"
+    }
+}

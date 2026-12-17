@@ -2,6 +2,11 @@
 #include "ForestPearlEngine/Object/Actor.h"
 #include <array>
 #include <random>
+#include <cstdint>
+
+//Ocean 이 Depth Test 를 통과한 Pixel 에 Stencil 로 기록하는 Bit (FPOceanComponent::SetStencilMask)
+//Stencil Test 를 쓰는 Decal(FPDecalComponent::SetStencilMask)이 이 Bit 로 수면에만 투영됨. Engine 은 Stencil Bit 를 예약하지 않으므로 PROTO2 가 직접 정함
+constexpr uint8_t OCEAN_STENCIL_MASK = 0x80;
 
 class FPOceanComponent;
 class FPPlanarReflectionComponent;
@@ -13,7 +18,7 @@ class AOcean : public FPActor
 private:
 	FPOceanComponent* OceanComponent;
 
-	// Ocean이 반사면으로서 주변 장면을 캡처하는 반사 컴포넌트 (AWater와 동일한 패턴)
+	// Ocean이 반사면으로서 주변 장면을 캡처하는 반사 컴포넌트
 	FPPlanarReflectionComponent* ReflectionComponent;
 
 	EOceanWaveMode WaveMode = EOceanWaveMode::Rough;
@@ -28,8 +33,6 @@ private:
 	std::minstd_rand WaveRandom{42};
 	bool bBumpTextureEnabled = true;
 
-	// F11 토글용 : true면 보이는 상태(Tick/Render), false면 숨김 상태
-	bool bOceanVisible = true;
 	float amplitudeRatio = 1;
 
 public:
@@ -51,8 +54,4 @@ public:
 	// Ocean이 Shadow Map에 그려지는지(그림자를 드리우는지) On/Off
 	void SetCastShadow(bool bEnabled);
 	bool GetCastShadow() const;
-
-	// F11 토글용 : 현재 BumpWater(AWater)와 Ocean(AOcean) 중 하나만 보이도록 함
-	void SetOceanVisible(bool bVisible);
-	bool GetOceanVisible() const { return bOceanVisible; }
 };

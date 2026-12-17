@@ -387,6 +387,69 @@ bool FPAssetLoader::LoadBuiltInMaterial(const std::string& BuiltInMaterialPath)
 	return true;
 }
 
+//Shader Asset JSON 의 "InstanceBuffers" 를 읽어 사용자 정의 StructuredBuffer Layout 으로 변환
+//Slot 은 JSON 에 쓰지 않고 Shader Reflection 이 확인한다. Offset 을 생략하면 앞 Member 뒤에 이어 붙이고, StructureByteStride 를 생략하면 마지막 Member 끝(4 Byte 단위)으로 계산한다
+//(Matrix · 배열 · 중첩 구조체처럼 복잡한 Layout 은 HLSL 구조체와 맞는지 직접 Offset 과 Stride 를 명시해야 함)
+static void ParseInstanceBufferDefs(const json& ShaderData, FPShaderType ShaderType, std::vector<FPStructuredBufferLayout>& OutDefs)
+{
+	OutDefs.clear();
+	if (!ShaderData.contains("InstanceBuffers") || !ShaderData["InstanceBuffers"].is_array()) return;
+
+	for (const json& BufferJson : ShaderData["InstanceBuffers"])
+	{
+		FPStructuredBufferLayout Layout;
+		Layout.Name = BufferJson.at("Name").get<std::string>();
+		Layout.ShaderType = ShaderType;
+		Layout.bHasMemberLayout = true;
+
+		if (BufferJson.contains("Aliases"))
+		{
+			for (const json& Alias : BufferJson["Aliases"]) Layout.Aliases.push_back(Alias.get<std::string>());
+		}
+
+		unsigned int RunningOffset = 0;
+		if (BufferJson.contains("Members"))
+		{
+			for (const json& MemberJson : BufferJson["Members"])
+			{
+				FPStructuredBufferMember Member;
+				Member.Name = MemberJson.at("Name").get<std::string>();
+
+				const std::string Type = MemberJson.at("Type").get<std::string>();
+				unsigned int Components = 0;
+				bool bInteger = false;
+				if (Type == "float") Components = 1;
+				else if (Type == "float2") Components = 2;
+				else if (Type == "float3") Components = 3;
+				else if (Type == "float4") Components = 4;
+				else if (Type == "float4x4" || Type == "matrix") Components = 16;
+				else if (Type == "int" || Type == "uint") { Components = 1; bInteger = true; }
+				else if (Type == "int2" || Type == "uint2") { Components = 2; bInteger = true; }
+				else if (Type == "int3" || Type == "uint3") { Components = 3; bInteger = true; }
+				else if (Type == "int4" || Type == "uint4") { Components = 4; bInteger = true; }
+				else
+				{
+					std::cout << "InstanceBuffers 의 지원하지 않는 Member Type : " << Layout.Name << "." << Member.Name << " (" << Type << ")\n";
+					continue;
+				}
+
+				Member.Components = Components;
+				Member.bInteger = bInteger;
+				Member.ArrayCount = MemberJson.value("ArrayCount", 1u);
+				Member.ArrayStride = Components * sizeof(float);
+				Member.Size = Member.ArrayStride * Member.ArrayCount;
+				Member.Offset = MemberJson.contains("Offset") ? MemberJson["Offset"].get<unsigned int>() : RunningOffset;
+				RunningOffset = Member.Offset + Member.Size;
+
+				Layout.Members.push_back(Member);
+			}
+		}
+
+		Layout.StructureByteStride = BufferJson.contains("StructureByteStride") ? BufferJson["StructureByteStride"].get<unsigned int>() : ((RunningOffset + 3) / 4) * 4;
+		OutDefs.push_back(std::move(Layout));
+	}
+}
+
 bool FPAssetLoader::LoadBuiltInVertexShader(const std::string& BuiltInVertexShaderPath)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -681,6 +744,7 @@ bool FPAssetLoader::LoadVertexShader(const std::string& ShaderPath, AssetOwner E
 	VertexShaderData.Path = ShaderData.at("Path").get<std::string>();
 	VertexShaderData.InputLayout = ShaderData.at("InputLayout").get<std::string>();
 	VertexShaderData.Owner = EngineAsset;
+	ParseInstanceBufferDefs(ShaderData, FPShaderType::VS, VertexShaderData.InstanceBufferDefs);
 
 	AssetManager->AddVertexShaderData(VertexShaderData.Name, VertexShaderData);
 
@@ -719,6 +783,7 @@ bool FPAssetLoader::LoadPixelShader(const std::string& ShaderPath, AssetOwner En
 	PixelShaderData.Name = ShaderData.at("Name").get<std::string>();
 	PixelShaderData.Path = ShaderData.at("Path").get<std::string>();
 	PixelShaderData.Owner = EngineAsset;
+	ParseInstanceBufferDefs(ShaderData, FPShaderType::PS, PixelShaderData.InstanceBufferDefs);
 
 	AssetManager->AddPixelShaderData(PixelShaderData.Name, PixelShaderData);
 

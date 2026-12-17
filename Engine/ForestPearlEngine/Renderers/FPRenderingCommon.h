@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
 
 //Project Setting
 struct FPGameSettingData
@@ -355,6 +356,7 @@ struct FPDepthStencilData
 {
 	void* Texture = nullptr;
 	void* DepthStencilView = nullptr;
+	void* ReadOnlyDepthStencilView = nullptr;		//Depth · Stencil 을 읽기 전용으로 바인딩하는 DSV (DecalRenderPass 의 Hardware Stencil Test 용. 같은 Resource 를 SRV 로 읽는 Pass 와 동시에 바인딩 가능)
 	void* ShaderResourceView = nullptr;
 	void* StencilShaderResourceView = nullptr;
 };
@@ -676,6 +678,63 @@ struct FPShaderReflectionData
 };
 
 //////////////////////////////////////////////////////////
+//
+// Mesh GPU Instancing : Instance 별 StructuredBuffer Layout
+//
+
+//StructuredBuffer 한 Element 안의 멤버 하나 (Engine Material 은 C++ 구조체에서, 사용자 정의 Buffer 는 Shader Asset JSON 에서 만듦)
+struct FPStructuredBufferMember
+{
+	std::string Name;
+	unsigned int Offset = 0;		//Element 시작부터의 Byte
+	unsigned int Size = 0;			//Components * 4 * ArrayCount
+	unsigned int Components = 0;	//float / int 개수 (float4x4 는 16)
+	unsigned int ArrayCount = 1;
+	unsigned int ArrayStride = 0;	//배열 원소 간격 (Byte)
+	bool bInteger = false;			//int / uint 계열 (값은 float 으로 받아 정수로 변환해 저장)
+};
+
+//Shader 가 사용하는 StructuredBuffer 하나의 Layout
+//Slot 과 Stage 는 Shader Reflection 이, Stride 와 Member 는 Engine 정의 또는 Shader Asset JSON 이 제공한다
+struct FPStructuredBufferLayout
+{
+	std::string Name;
+	FPShaderType ShaderType = FPShaderType::PS;
+	unsigned int Slot = 0;
+	unsigned int StructureByteStride = 0;
+	bool bEngineResource = false;
+	bool bHasMemberLayout = false;	//Member 정보가 등록되어 있는지 (없으면 Parameter 를 이름으로 설정할 수 없음)
+	std::vector<std::string> Aliases;	//기존 Material JSON 이 쓰던 ConstantBuffer 이름 (ex : MaterialConstBuffer)
+	std::vector<FPStructuredBufferMember> Members;
+};
+
+//Shader 하나의 Resource Binding 분석 결과 (Shader Asset 이 한 번만 만들어 보관하고, 같은 Shader 를 쓰는 Material 은 이를 공유)
+struct FPShaderResourceLayout
+{
+	bool bReflected = false;
+	std::vector<std::pair<std::string, unsigned int>> ConstantBuffers;	//Shader 가 실제로 읽는 ConstantBuffer (이름, Slot) - Engine 공용 ConstantBuffer 검증용
+	std::vector<FPReflectionResourceInfo> Resources;	//Texture (Stage 별로 따로 보관)
+	std::vector<FPReflectionSamplerInfo> Samplers;
+	std::vector<std::shared_ptr<const FPStructuredBufferLayout>> StructuredBuffers;
+
+	const FPStructuredBufferLayout* FindStructuredBuffer(const std::string& Name) const
+	{
+		for (const std::shared_ptr<const FPStructuredBufferLayout>& Buffer : StructuredBuffers) if (Buffer->Name == Name) return Buffer.get();
+		return nullptr;
+	}
+
+	//Mesh Instancing Shader 인지 (MeshMVPBuffer 를 읽음)
+	bool UsesMeshMVP() const { return FindStructuredBuffer("MeshMVPBuffer") != nullptr; }
+};
+
+//Material 이 보관하는 Instance 하나의 StructuredBuffer CPU 데이터 (Layout 은 Shader Asset 이 소유, Material 은 값만 보관)
+struct FPInstanceBufferData
+{
+	std::shared_ptr<const FPStructuredBufferLayout> Layout;
+	std::vector<uint8_t> Data;		//Layout->StructureByteStride Byte
+};
+
+//////////////////////////////////////////////////////////
 
 //실수 파라이터 데이터 구조체
 struct FPFloatParameterData
@@ -731,6 +790,12 @@ struct FPVertexShaderData
 	std::string Path;
 	std::string InputLayout;
 	AssetOwner Owner;
+
+	//Shader Asset JSON 의 "InstanceBuffers" : 사용자 정의 StructuredBuffer 의 Layout (Slot 은 Reflection 으로 확인)
+	std::vector<FPStructuredBufferLayout> InstanceBufferDefs;
+
+	//Shader 생성 시 한 번 분석한 Resource Layout (Material 이 공유)
+	FPShaderResourceLayout ResourceLayout;
 };
 
 //PixelShader 데이터 구조체
@@ -739,6 +804,9 @@ struct FPPixelShaderData
 	std::string Name;
 	std::string Path;
 	AssetOwner Owner;
+
+	std::vector<FPStructuredBufferLayout> InstanceBufferDefs;
+	FPShaderResourceLayout ResourceLayout;
 };
 
 //GeometryShader 데이터 구조체 (모든 Geometry Shader 공통. Cascade Count별 Variant는 Name으로 구분해 RenderPass에서 선택)
@@ -825,9 +893,12 @@ struct RenderProxy
 	std::vector<FPReflectionResourceInfo>* Resources = nullptr;
 	std::vector<FPReflectionSamplerInfo>* Samplers = nullptr;
 
-	//상수 버퍼용
+	//상수 버퍼용 (Engine 이 아닌 Material 의 ConstantBuffer. Mesh GPU Instancing Material 은 비어 있음)
 	FPConstantBufferRenderData* VertexConstBuffer = nullptr;
 	FPConstantBufferRenderData* PixelConstBuffer = nullptr;
+
+	//Mesh GPU Instancing : Material Instance 의 StructuredBuffer CPU 데이터 (Engine Material + 사용자 정의 Buffer)
+	std::vector<FPInstanceBufferData>* InstanceBuffers = nullptr;
 };
 
 //WaveParameter: 하나의 Gerstner Wave를 구성하는 파라미터
@@ -907,6 +978,9 @@ struct OceanRenderProxy
 
 	//Ocean 전용 Wave/WaterBump/Grid 파라미터
 	OceanConstructBuffer* OceanBuffer = nullptr;
+
+	//Ocean 이 Depth Test 를 통과한 Pixel 에 Stencil 로 기록할 Bit (0 이면 Stencil 을 기록하지 않음. Engine 은 Stencil Bit 를 예약하지 않고 Component 를 쓰는 Game 이 정함)
+	uint8_t* StencilMask = nullptr;
 };
 
 class FPMaterialInterface;
@@ -933,6 +1007,11 @@ struct FPDecalRenderProxy
 	//Projection Angle Fade 범위 (Facing이 MinFacing 이하면 0, MaxFacing 이상이면 1, 그 사이는 smoothstep)
 	float* MinFacing = nullptr;
 	float* MaxFacing = nullptr;
+
+	//Hardware Stencil Test 조건 (RenderState. GPU InstanceData 에는 넣지 않음)
+	bool* bStencilTest = nullptr;
+	uint8_t* StencilReadMask = nullptr;
+	uint8_t* StencilRef = nullptr;
 
 	//Component가 다른 Material로 변경하더라도 최신 값을 참조할 수 있도록 이중 포인터로 구성
 	FPMaterialInterface** Material = nullptr;
@@ -1387,13 +1466,6 @@ namespace RenderingData
 		FPVector4 LightDirectionView;                   //Slope-Scaled Bias 계산용 View Space 빛 방향 (xyz만 사용)
 	};
 
-	//DefaultShadowVertexShader.vsh의 ShadowObjectConstBuffer(register b0, VS)와 1:1 대응되는 구조체
-	struct alignas(16) FPShadowObjectConstBuffer
-	{
-		FPMatrix WorldMatrix;
-	};
-	static_assert(sizeof(FPShadowObjectConstBuffer) == 64, "FPShadowObjectConstBuffer 크기가 HLSL ShadowObjectConstBuffer(WorldMatrix 64B)와 일치해야 함");
-
 	//DefaultShadowGeometryShader.gsh의 ShadowCascadeConstBuffer(register b0, GS)와 1:1 대응되는 구조체
 	struct alignas(16) FPShadowCascadeConstBuffer
 	{
@@ -1554,6 +1626,9 @@ namespace RenderingData
 
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
+
+		//Mesh GPU Instancing : 이 항목(Instance 하나)의 Engine Material / 사용자 정의 StructuredBuffer 데이터. Renderer 가 Batch 안의 항목들을 순서대로 모아 GPU Buffer 로 올림
+		std::vector<FPInstanceBufferData> InstanceBuffers;
 	};
 
 	//Ocean Component
@@ -1589,10 +1664,13 @@ namespace RenderingData
 
 		//Ocean 전용 Wave/WaterBump/Grid 파라미터
 		OceanConstructBuffer OceanBuffer;
+
+		//Depth Test 를 통과한 Pixel 에 Stencil 로 기록할 Bit (0 이면 기록하지 않음)
+		uint8_t StencilMask = 0;
 	};
 
 	//Decal Component : CreateDecalRenderList가 매 프레임 수집하는 Draw 단위 데이터
-	//World Matrix의 역행렬은 여기에 저장하지 않고 DrawDecalRenderItem에서 계산함
+	//World Matrix의 역행렬은 여기에 저장하지 않고 ComputeMVPConstBuffer(DecalRenderPass)에서 계산함
 	struct DecalRenderItem
 	{
 		FPMatrix WorldMatrix;
@@ -1609,6 +1687,11 @@ namespace RenderingData
 		float MinFacing;
 		float MaxFacing;
 
+		//Hardware Stencil Test 조건 : DecalRenderPass 가 DepthStencilState · StencilRef 로 설정함 (Stencil Test 가 꺼져 있으면 ReadMask · Ref 는 Batch 비교에 영향 없음)
+		bool bStencilTest = false;
+		uint8_t StencilReadMask = 0xFF;
+		uint8_t StencilRef = 0;
+
 		std::string VertexShaderPath;
 		std::string PixelShaderPath;
 
@@ -1618,18 +1701,18 @@ namespace RenderingData
 		FPConstantBufferRenderData VertexConstBuffer;
 		FPConstantBufferRenderData PixelConstBuffer;
 
+		//Mesh 와 같은 방식 : Material Instance 의 StructuredBuffer 데이터(Engine Material · 사용자 정의 Buffer)
+		std::vector<FPInstanceBufferData> InstanceBuffers;
+
 		//식별 및 조회 목적으로만 사용 (수명은 Renderer가 보장하지 않음, 호출 Frame 동안만 유효)
 		FPMaterialInterface* Material = nullptr;
 	};
 
-	//Decal 전용 Property / Viewport 정보 (Decal.psh의 register(b11)과 1:1 대응)
-	//Material Parameter가 아니라 DrawDecalRenderItem이 매 Draw마다 직접 채워 올림
-	struct alignas(16) FPDecalConstantBuffer
+	//Decal Instance 하나의 Property : StructuredBuffer DecalDataBuffer(t118, DefaultDecalPixelShader 의 DECAL_DATA)와 1:1 대응 (32 Byte)
+	//Material 마다 값이 다르므로 ConstantBuffer 가 아니라 Instance 별 StructuredBuffer 로 전달함
+	struct alignas(16) FPDecalInstanceData
 	{
 		FPVector4 DecalColor;
-
-		//x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
-		FPVector4 Viewport;
 
 		float Opacity;
 
@@ -1638,6 +1721,14 @@ namespace RenderingData
 		float MaxFacing;
 
 		float Padding;
+	};
+	static_assert(sizeof(FPDecalInstanceData) == 32, "FPDecalInstanceData 는 HLSL DECAL_DATA 와 같은 32 Byte 여야 함");
+
+	//Decal Pass 공용 Viewport 정보 : ConstantBuffer DecalViewConstBuffer(b11)와 1:1 대응. Pass 에서 한 번만 설정
+	struct alignas(16) FPDecalViewConstBuffer
+	{
+		//x : ViewportTopLeftX, y : ViewportTopLeftY, z : ViewportWidth, w : ViewportHeight
+		FPVector4 Viewport;
 	};
 
 	//SceneCapture Component
@@ -1708,10 +1799,14 @@ namespace RenderingData
 		FPVector4 Color;	//RGBA
 	};
 
-	//Effect Instance Batching Key : 같은 Mesh(NodeName)이고, Material 포인터가 아니라 Material 내부의 실제 렌더링 요소들
-	//(Shader / BlendState / Detail / TwoSided 등 상태값과 Texture/Sampler 목록)이 전부 같은 Effect인지 검증 (unordered_map Key로 사용)
+	//Mesh Batching Key : 같은 Mesh(NodeName)이고, Material 포인터가 아니라 Material 내부의 실제 렌더링 요소들
+	//(Shader / BlendState / Detail / TwoSided 등 상태값과 Texture/Sampler 목록)이 전부 같은 항목인지 검증 (unordered_map Key로 사용)
 	//Material 포인터로만 비교하면, 서로 다른 Material 인스턴스가 내용이 완전히 같아도 Batching되지 못하는 문제가 있어 내용 비교로 검증함
-	struct EffectBatchingKey
+	//(기존 EffectBatchingKey 를 일반 Mesh 에서도 쓰도록 일반화한 것. Effect System 도 이 Key 를 그대로 사용하며, 추가된 항목은 기본값)
+	//일반 Mesh Pass(Renderer::DrawMeshRenderItemBatches)는 같은 항목들을 매 프레임 Key 객체로 복사하지 않고 MeshRenderItem 끼리 제자리에서 비교하며(IsSameMeshBatch),
+	//그 비교 기준은 이 Key 의 항목 + StructuredBuffer 로 전달되지 않는 상수 버퍼(Vertex 전체, Pixel 중 Instance Material 제외)의 내용이다
+	//Location / Rotation / Scale / MVP 와 StructuredBuffer 로 전달되는 Material Parameter(PBR · PixelLight) 는 Instance 별 데이터라 Key 에 넣지 않음
+	struct MeshBatchingKey
 	{
 		std::string NodeName;
 		std::string VertexShaderPath;
@@ -1721,10 +1816,15 @@ namespace RenderingData
 		bool TwoSided = false;
 		bool bIsSky = false;
 		bool bUsePlanarForwardReflections = false;
+
+		//일반 Mesh : CustomDepthStencil 과 StencilRefValue 가 다르면 DepthStencilState 가 달라지므로 한 Batch 로 묶을 수 없음
+		bool bCustomDepthStencil = false;
+		int StencilRefValue = 0;
+
 		std::vector<FPReflectionResourceInfo> Resources;	//Texture 목록이 달라지면 한 Draw Call로 묶일 수 없음
 		std::vector<FPReflectionSamplerInfo> Samplers;
 
-		bool operator==(const EffectBatchingKey& Other) const
+		bool operator==(const MeshBatchingKey& Other) const
 		{
 			return NodeName == Other.NodeName
 				&& VertexShaderPath == Other.VertexShaderPath
@@ -1734,26 +1834,51 @@ namespace RenderingData
 				&& TwoSided == Other.TwoSided
 				&& bIsSky == Other.bIsSky
 				&& bUsePlanarForwardReflections == Other.bUsePlanarForwardReflections
+				&& bCustomDepthStencil == Other.bCustomDepthStencil
+				&& StencilRefValue == Other.StencilRefValue
 				&& Resources == Other.Resources
 				&& Samplers == Other.Samplers;
 		}
 	};
 
-	//EffectBatchingKey를 unordered_map Key로 사용하기 위한 Hash
-	//Resources/Samplers까지 해시에 섞지 않아도, 다른 경우엔 operator==가 어차피 false를 반환하므로 정확성에는 문제 없음 (충돌만 조금 늘어남)
-	struct EffectBatchingKeyHash
+	//MeshBatchingKey를 unordered_map Key로 사용하기 위한 Hash
+	//같은 Hash 라도 operator== 가 실제 Rendering 조건이 같은지 다시 확인하므로, Hash 가 같다는 이유만으로 한 Batch 가 되지는 않음
+	struct MeshBatchingKeyHash
 	{
-		size_t operator()(const EffectBatchingKey& Key) const
+		size_t operator()(const MeshBatchingKey& Key) const
 		{
 			size_t Hash = std::hash<std::string>()(Key.NodeName);
 			Hash ^= (std::hash<std::string>()(Key.VertexShaderPath) << 1);
 			Hash ^= (std::hash<std::string>()(Key.PixelShaderPath) << 2);
 			Hash ^= (std::hash<std::string>()(Key.BlendState) << 3);
+			Hash ^= (static_cast<size_t>(Key.StencilRefValue) << 5);
+			Hash ^= (Key.bCustomDepthStencil ? 0x9E3779B9u : 0u);
 			return Hash;
 		}
 	};
 
+	//Shadow Map 용 간소화된 Batching Key : Shadow Pass 는 Material / Light 등 일반 Mesh Resource 를 쓰지 않고 Position Vertex Buffer 와 World Matrix 만 쓰므로 Mesh 와 Cull 설정만 비교
+	struct ShadowBatchingKey
+	{
+		std::string NodeName;
+		bool TwoSided = false;
+
+		bool operator==(const ShadowBatchingKey& Other) const
+		{
+			return NodeName == Other.NodeName && TwoSided == Other.TwoSided;
+		}
+	};
+
+	struct ShadowBatchingKeyHash
+	{
+		size_t operator()(const ShadowBatchingKey& Key) const
+		{
+			return std::hash<std::string>()(Key.NodeName) ^ (Key.TwoSided ? 0x9E3779B9u : 0u);
+		}
+	};
+
 }
+
 //Renderer에서 임시 문자열로 사용하던 기본(Built-In) 애셋 이름들을 모아둔 Namespace
 namespace FPDefaultAssetName
 {
@@ -1807,6 +1932,13 @@ namespace FPDefaultAssetName
 	const static std::string StructuredBuffer_FXEffectInstance = "FXEffectInstanceBuffer-StructuredBuffer-BuiltIn";
 	//Instance별 MVPConstBuffer(World/View/Proj) 배열 : VS·PS 공통 t0 (FXEffectInstance와 별개 버퍼, 같은 SV_InstanceID로 짝을 맞춰 읽음)
 	const static std::string StructuredBuffer_FXEffectMVPCB = "FXEffectMVPCBBuffer-StructuredBuffer-BuiltIn";
+
+	//일반 Mesh GPU Instancing StructuredBuffer : 용량(Capacity) 을 넉넉히 잡아 매 Batch 재사용하며 내용만 갱신함 (Element 크기가 다른 Buffer 는 이름을 따로 씀)
+	const static std::string StructuredBuffer_MeshMVP = "MeshMVPBuffer-StructuredBuffer-BuiltIn";						//MVPConstBuffer 배열 (1280 Byte)
+	const static std::string StructuredBuffer_PBRMaterial = "PBRMaterialBuffer-StructuredBuffer-BuiltIn";				//PBR MATERIAL 배열 (64 Byte)
+	const static std::string StructuredBuffer_PixelLightMaterial = "PixelLightMaterialBuffer-StructuredBuffer-BuiltIn";	//PixelLight MATERIAL 배열 (96 Byte)
+	const static std::string StructuredBuffer_DecalData = "DecalDataBuffer-StructuredBuffer-BuiltIn";				//FPDecalInstanceData 배열 (32 Byte)
+	const static std::string StructuredBuffer_ShadowWorld = "ShadowWorldBuffer-StructuredBuffer-BuiltIn";				//Shadow Instance 별 World Matrix 배열 (64 Byte)
 
 	//Mesh / VertexBuffer / IndexBuffer
 	const static std::string Mesh_Quad2D = "Quad2D";

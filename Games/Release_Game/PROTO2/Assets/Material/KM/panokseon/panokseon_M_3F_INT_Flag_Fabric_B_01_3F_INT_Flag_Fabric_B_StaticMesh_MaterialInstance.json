@@ -3,7 +3,7 @@
         "Name": "panokseon_M_3F_INT_Flag_Fabric_B_01_3F_INT_Flag_Fabric_B_StaticMesh_MaterialInstance",
         "VertexShader": "DefaultVertexShader",
         "PixelShader": "ShipORMPBRPixelShader",
-        "TwoSided": false,
+        "TwoSided": true,
         "BlendState": "BS_ADD",
         "Details": "Opaque",
         "bIsSky": false,

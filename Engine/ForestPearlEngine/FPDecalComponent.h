@@ -39,6 +39,12 @@ class FPDecalComponent : public FPSceneComponent
 		float MinFacing = 0.0f;
 		float MaxFacing = 0.0f;
 
+		//Stencil Test (DecalRenderPass 가 Hardware Stencil Test 로 처리하는 RenderState : GPU InstanceData · Shader 에는 전달되지 않음)
+		//통과 조건 : (SceneStencil & StencilReadMask) == (StencilRef & StencilReadMask). 기본값은 비활성화 (일반 Decal 은 변경 없음)
+		bool bStencilTest = false;
+		uint8_t StencilReadMask = 0xFF;
+		uint8_t StencilRef = 0;
+
 	public:
 
 		FPDecalComponent(FPActor* Owner);
@@ -67,6 +73,18 @@ class FPDecalComponent : public FPSceneComponent
 		//Geometry Normal과 Decal 투영 방향 사이의 각도(Facing)에 따른 Opacity Fade 범위를 지정
 		//MinFacing >= MaxFacing이면 Fade를 적용하지 않음 (기본값)
 		void SetProjectionAngleFade(float InMinFacing, float InMaxFacing);
+
+		//Stencil Test 사용 여부 (기본 false)
+		void SetStencilTest(bool bEnable);
+		//Scene Stencil 에서 검사할 Bit 범위. 0 이면 항상 통과하는 조건이 되므로 무시함
+		void SetStencilReadMask(uint8_t Mask);
+		void SetStencilRef(uint8_t Ref);
+		//Stencil Test 활성화 + StencilReadMask = StencilRef = Mask : 해당 Bit 가 기록된 영역(예 : Ocean 이 기록하는 Bit)에만 투영. Mask 가 0 이면 무시함
+		void SetStencilMask(uint8_t Mask);
+
+		bool GetStencilTest() const { return bStencilTest; }
+		uint8_t GetStencilReadMask() const { return StencilReadMask; }
+		uint8_t GetStencilRef() const { return StencilRef; }
 
 		void SetActive(bool bActive);
 

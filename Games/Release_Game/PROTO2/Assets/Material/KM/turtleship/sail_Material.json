@@ -3,7 +3,7 @@
         "Name": "sail_Material",
         "VertexShader": "DefaultVertexShader",
         "PixelShader": "TurtlePBRPixelShader",
-        "TwoSided": false,
+        "TwoSided": true,
         "BlendState": "BS_ADD",
         "Details": "Opaque",
         "bIsSky": false,

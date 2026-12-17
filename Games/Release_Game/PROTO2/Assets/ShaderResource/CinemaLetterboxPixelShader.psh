@@ -1,0 +1,50 @@
+//
+// Cinema Letterbox PostProcess PixelShader
+//
+// <기능>
+// 영화처럼 화면 위 · 아래를 검정색으로 가리는 Letterbox
+//   Margin = 0 : Letterbox 없음 / Margin = 1 : 위 · 아래 검정이 화면 가운데에서 만나 전체가 가려짐
+//   위 · 아래 검정 띠 하나의 높이 = 화면 높이 * Margin * 0.5
+//
+// <구현 방식>
+// PostProcess 는 Vertex Shader 가 DefaultQuad2DVertexShader 로 고정(풀스크린 Quad)이라 Vertex 단계에서 Clip 할 수 없고,
+// 한다 해도 PostProcess RenderTarget 의 나머지 영역이 갱신되지 않으므로 Pixel Shader 에서 처리함.
+// 검정 띠 영역은 장면 텍스처를 샘플링하지 않고 바로 반환해 텍스처 읽기를 생략함 (Margin 이 클수록 오히려 더 가벼움).
+// 같은 Warp 안의 Pixel 은 대부분 같은 쪽으로 분기하므로 분기 비용도 거의 없음.
+//
+// <PostProcess Material 규약>
+// Vertex Shader 출력 구조는 DefaultQuad2DPixelShader 와 동일, 장면 색상은 t0, Sampler 는 s0
+
+//Material 상수 버퍼 (Material JSON 의 Parameters : LetterboxConstBuffer.Margin)
+cbuffer LetterboxConstBuffer : register(b1)
+{
+    float Margin;       // 0 ~ 1 (범위 밖의 값은 잘라서 사용)
+    float3 Padding;     // 16 Byte 정렬용
+};
+
+//장면 색상 : MeshRenderPass RenderTarget (Material JSON 의 Textures 에서 지정)
+Texture2D SceneColorTex : register(t0);
+
+SamplerState Smpler : register(s0);
+
+float4 PS_Main(
+                float4 pos : SV_POSITION,
+                float4 col : COLOR0,
+                float4 posv : TEXCOORD1,
+                float2 uv : TEXCOORD0,
+                float4 T : TEXCOORD2,
+                float4 N : TEXCOORD3
+                ) : SV_TARGET
+{
+    //위 · 아래가 각각 가리는 높이 (화면 높이 비율). Margin 1 이면 0.5 + 0.5 = 전체
+    float BarHeight = saturate(Margin) * 0.5f;
+
+    //화면 가운데에서 떨어진 거리가 (0.5 - BarHeight) 이상이면 검정 띠 영역
+    //Margin 0 이면 경계(0.5) 이상은 화면 밖이라 해당 없음, Margin 1 이면 어디서든 해당
+    if (abs(uv.y - 0.5f) >= 0.5f - BarHeight)
+    {
+        return float4(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+
+    return SceneColorTex.Sample(Smpler, uv);
+}

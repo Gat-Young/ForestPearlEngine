@@ -279,6 +279,20 @@ void ShipWakeFX::ResetSternFoams()
 	NextFoam = 0;
 }
 
+#if defined(_DEBUG)
+void ShipWakeFX::ResetShipTravel(const ShipModel* Model)
+{
+	if (!Model) return;
+	for (Bow& B : Bows)
+	{
+		if (B.Model != Model) continue;
+		B.bHasLast = false;
+		B.Speed = B.Travel = B.IdleAccum = 0.0f;
+		return;
+	}
+}
+#endif
+
 void ShipWakeFX::UpdateBow(Bow& B, float dt)
 {
 	//뱃머리 판은 아래에서 그릴 때만 켬 (일찍 빠져나가는 경우 · 안 보이는 배 · 소켓이 없는 모델은 꺼진 채로 둠)

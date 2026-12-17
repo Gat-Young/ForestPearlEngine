@@ -14,7 +14,11 @@ namespace
 {
 	const float ARRIVE_RADIUS_MIN = 4.0f;		//도착으로 치는 최소 거리 (m)
 	const float ARRIVE_TURN_MARGIN = 1.2f;		//선회 반지름의 이 배수 안이면 도착 (목적지 둘레를 맴돌지 않게)
-	const float FIRST_FIRE_DELAY = 1.5f;		//AI 가 켜지거나 Combat 에 처음 들어간 뒤 첫 발포 예고까지 최소 시간 (초)
+	const float ORBIT_ENTER_TOLERANCE = 15.0f;	//궤도 진입 허용 거리 오차 (m) : 선택 반경 ± 이만큼 안에 들어와야 진입
+	const float ORBIT_KEEP_TOLERANCE = 30.0f;	//궤도 이탈 허용 거리 오차 (m) : 진입 뒤에는 ± 이만큼까지 봐줌 (히스테리시스)
+	const float ORBIT_ENTER_COS = 0.9063f;		//궤도 진입 방향 허용각 25° 의 cos (선체 앞 ↔ 접선)
+	const float ORBIT_KEEP_COS = 0.7071f;		//궤도 이탈 방향 허용각 45° 의 cos
+	const float ORBIT_STEER_MARGIN = 5.0f;		//OrbitAttack 이 따라가는 반경을 [최소, 최대] 양 끝에서 안쪽으로 당기는 양 (m)
 	const float ATTACK_RETRY = 0.5f;			//쏠 포가 없거나 예고가 취소된 뒤 다시 시도하기까지 (초) : 선회로 뱃전 방향이 바뀌므로 짧게 자주
 	const float NO_TARGET_DISTANCE = 1.0e9f;	//목표가 없을 때의 거리 (어떤 범위 조건도 통과 못 함)
 
@@ -62,19 +66,17 @@ void EnemyAI::SetActive(bool bInActive)
 	if (bActive == bInActive) return;	//이미 켜져 있으면 (Sail → Battle 처럼 이어질 때) 상태 · 발포 타이머를 건드리지 않음
 	bActive = bInActive;
 
-	if (bActive) FireTimer = FIRST_FIRE_DELAY + Owner->GetFireInterval() * 0.5f * RandomFloat(0.0f, 1.0f);	//적 배끼리 첫 발 엇갈리게
-	else SetState(EEnemyState::Inactive);	//이동 · 사격 중단. 발포 예고도 SetState 가 취소
+	if (!bActive) SetState(EEnemyState::Inactive);	//이동 · 사격 중단. 발포 예고도 SetState 가 취소
 }
 
 void EnemyAI::Reset()
 {
 	bActive = false;
 	SetState(EEnemyState::Inactive);
-	CancelAttack();
+	EndAttackCycle();
 	Context.DesiredSpeed = 0.0f;
 	Context.bCanAttack = false;
 	Context.Target = nullptr;
-	FireTimer = FIRST_FIRE_DELAY;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -125,9 +127,57 @@ float EnemyAI::GetReengageRadius() const
 	return Owner->GetLimitAreaRadius() - Owner->GetReengageMargin();
 }
 
-float EnemyAI::GetEnterOrbitRange() const
+//////////////////////////////////////////////////////////////////////////////
+// 공격 궤도 (반경 · 구간)
+float EnemyAI::GetOrbitMaxRadius() const
 {
-	return (Owner->GetPreferredRange() + Owner->GetAttackRange()) * 0.5f;
+	return (std::min)(Owner->GetMaxOrbitRadius(), Owner->GetAttackRange());
+}
+
+float EnemyAI::GetOrbitRadius() const
+{
+	//공격 주기가 없는 짧은 틈 (Combat 이지만 아직 BeginAttackCycle 전) 에는 가운데 값으로 전환을 판단
+	if (AttackPhase == EEnemyAttackPhase::None) return (Owner->GetMinOrbitRadius() + GetOrbitMaxRadius()) * 0.5f;
+	return RandomOrbitRadius;
+}
+
+float EnemyAI::GetOrbitEnterLower() const { return (std::max)(Owner->GetMinOrbitRadius(), GetOrbitRadius() - ORBIT_ENTER_TOLERANCE); }
+float EnemyAI::GetOrbitEnterUpper() const { return (std::min)(GetOrbitMaxRadius(), GetOrbitRadius() + ORBIT_ENTER_TOLERANCE); }
+float EnemyAI::GetOrbitKeepLower() const { return (std::max)(Owner->GetMinOrbitRadius(), GetOrbitRadius() - ORBIT_KEEP_TOLERANCE); }
+float EnemyAI::GetOrbitKeepUpper() const { return (std::min)(GetOrbitMaxRadius(), GetOrbitRadius() + ORBIT_KEEP_TOLERANCE); }
+
+float EnemyAI::GetOrbitSteeringRadius() const
+{
+	const float Lower = Owner->GetMinOrbitRadius() + ORBIT_STEER_MARGIN;
+	const float Upper = GetOrbitMaxRadius() - ORBIT_STEER_MARGIN;
+	return std::clamp(GetOrbitRadius(), Lower, (std::max)(Lower, Upper));
+}
+
+//선체 앞 (요 기준 XZ 방향) 이 접선 방향과 허용각 안인지
+bool EnemyAI::IsOrbitHeading(float MinDot) const
+{
+	FPVector3 Radial, Tangent;
+	if (!EnemyAIMath::OrbitVectors(Context, Radial, Tangent)) return false;
+
+	const float Yaw = Owner->GetActorRotation().y * PI / 180.0f;
+	const FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
+	return Dot(Forward, Tangent) >= MinDot;
+}
+
+bool EnemyAI::IsOrbitAcquired() const
+{
+	const float Distance = Context.DistanceToTarget;
+	return Current == EEnemyState::OrbitAttack && !IsLimitViolated()
+		&& Distance >= GetOrbitEnterLower() && Distance <= GetOrbitEnterUpper()
+		&& IsOrbitHeading(ORBIT_ENTER_COS);
+}
+
+bool EnemyAI::IsOrbitMaintained() const
+{
+	const float Distance = Context.DistanceToTarget;
+	return Current == EEnemyState::OrbitAttack && !IsLimitViolated()
+		&& Distance >= GetOrbitKeepLower() && Distance <= GetOrbitKeepUpper()
+		&& IsOrbitHeading(ORBIT_KEEP_COS);
 }
 
 float EnemyAI::GetArriveRadius(float Speed) const
@@ -172,12 +222,14 @@ void EnemyAI::SetState(EEnemyState Next)
 #if ENEMY_AI_DEBUG
 	std::cout << "[EnemyAI] " << Owner->GetName() << " : " << GetStateName(Current) << " -> " << GetStateName(Next) << std::endl;
 #endif
+	//Combat 에 처음 들어갈 때만 반경 · 방향을 새로 뽑음 (새 상태의 Enter · Update 보다 먼저). Combat 안의 전환 (Chase ↔ OrbitAttack ↔ KeepDistance) 에서는 그대로
+	if (!bWasCombat && IsCombatState(Next)) BeginAttackCycle();
+
 	States[(int)Current]->Exit(*this);
 	Current = Next;
 	States[(int)Current]->Enter(*this);
 
-	if (!IsCombatState(Current)) CancelAttack();	//Return · Inactive · Patrol : 발포 예고 · 정해 둔 포 취소
-	else if (!bWasCombat) FireTimer = (std::max)(FireTimer, FIRST_FIRE_DELAY);	//Combat 에 처음 들어갈 때만 (Combat 안의 전환에서는 FireTimer 를 안 건드림)
+	if (!IsCombatState(Current)) EndAttackCycle();	//Return · Inactive · Patrol : 공격 주기 · 발포 예고 · 정해 둔 포 모두 취소
 }
 
 EEnemyState EnemyAI::ResolveTransition() const
@@ -205,11 +257,63 @@ void EnemyAI::UpdateStateTree(float DeltaTime)
 }
 
 //////////////////////////////////////////////////////////////////////////////
-// 공격
+// 공격 주기 : 궤도 반경 뽑기 → 궤도 접근 · 진입 → 발사 시점 뽑기 → 예고 → 발사 → (쏘면) 새 주기
 void EnemyAI::CancelAttack()
 {
-	ChargeTime = -1.0f;
 	ChargeFire::Cancel(Shots);
+}
+
+void EnemyAI::BeginAttackCycle()
+{
+	CancelAttack();
+	RandomOrbitRadius = RandomFloat(Owner->GetMinOrbitRadius(), GetOrbitMaxRadius());
+	Context.OrbitDirection = RandomInt(0, 1) == 0 ? EOrbitDirection::Left : EOrbitDirection::Right;
+	AttackPhase = EEnemyAttackPhase::AcquireOrbit;
+	FireDelay = 0.0f;
+	OrbitElapsedTime = 0.0f;
+	ChargeBeginTime = 0.0f;
+	RetryRemaining = 0.0f;
+#if ENEMY_AI_DEBUG
+	std::cout << "[EnemyAI] " << Owner->GetName() << " CycleBegin Radius=" << RandomOrbitRadius
+		<< " Direction=" << (Context.OrbitDirection == EOrbitDirection::Left ? "Left" : "Right") << std::endl;
+#endif
+}
+
+void EnemyAI::StartOrbitWaiting()
+{
+	//발사 시점 : 발포 예고 (ChargeTime) 를 포함해 궤도 진입 뒤 [ChargeTime, MaxAttackDelay] 초 (예고 시작 = 발사 시점 − ChargeTime)
+	const float ChargeTotal = (std::max)(Owner->GetChargeTime(), 0.01f);
+	FireDelay = RandomFloat(ChargeTotal, (std::max)(Owner->GetMaxAttackDelay(), ChargeTotal));
+	OrbitElapsedTime = 0.0f;
+	ChargeBeginTime = 0.0f;
+	AttackPhase = EEnemyAttackPhase::Waiting;
+#if ENEMY_AI_DEBUG
+	std::cout << "[EnemyAI] " << Owner->GetName() << " OrbitAcquired Distance=" << Context.DistanceToTarget << " Delay=" << FireDelay << std::endl;
+#endif
+}
+
+void EnemyAI::ResetOrbitWaiting(float RetryDelay)
+{
+#if ENEMY_AI_DEBUG
+	if (AttackPhase == EEnemyAttackPhase::Waiting || AttackPhase == EEnemyAttackPhase::Charging)
+		std::cout << "[EnemyAI] " << Owner->GetName() << " Cancel Elapsed=" << OrbitElapsedTime << " Retry=" << RetryDelay << std::endl;
+#endif
+	CancelAttack();
+	AttackPhase = EEnemyAttackPhase::AcquireOrbit;
+	OrbitElapsedTime = 0.0f;
+	ChargeBeginTime = 0.0f;
+	RetryRemaining = RetryDelay;
+}
+
+void EnemyAI::EndAttackCycle()
+{
+	CancelAttack();
+	AttackPhase = EEnemyAttackPhase::None;
+	RandomOrbitRadius = 0.0f;
+	FireDelay = 0.0f;
+	OrbitElapsedTime = 0.0f;
+	ChargeBeginTime = 0.0f;
+	RetryRemaining = 0.0f;
 }
 
 void EnemyAI::UpdateAttack(float DeltaTime)
@@ -218,69 +322,77 @@ void EnemyAI::UpdateAttack(float DeltaTime)
 	RefreshSpatial();
 
 	ShipModel* Model = Owner->GetModel();
-	Context.bCanAttack = bActive && IsCombatState(Current) && Model != nullptr && Context.bTargetValid
-		&& Context.DistanceFromSpawn < Owner->GetLimitAreaRadius()
-		&& Context.TargetDistanceFromSpawn <= Owner->GetLimitAreaRadius()
-		&& Context.DistanceToTarget <= Owner->GetAttackRange();
+	const bool bCombat = bActive && IsCombatState(Current) && Model != nullptr && Context.bTargetValid && !IsLimitViolated();
+	Context.bCanAttack = bCombat && Context.DistanceToTarget <= Owner->GetAttackRange();
 
-	if (!bActive || !IsCombatState(Current))
+	if (!bCombat)	//비활성 · 침몰 · Combat 이탈 · 목표 소멸 · LimitArea 위반 : 예고도 공격 주기도 취소 (LimitArea 위반은 곧 Return 으로 바뀜)
 	{
-		if (ChargeTime >= 0.0f) CancelAttack();
+		if (AttackPhase != EEnemyAttackPhase::None) EndAttackCycle();
+		return;
+	}
+	if (AttackPhase == EEnemyAttackPhase::None) BeginAttackCycle();
+
+	//궤도에 들어오기 전에는 시간이 흐르지 않음. 들어온 프레임에는 경과 0 으로 이어서 아래를 처리 (발사 시점 = ChargeTime 이면 바로 예고)
+	bool bEntered = false;
+	if (AttackPhase == EEnemyAttackPhase::AcquireOrbit)
+	{
+		RetryRemaining = (std::max)(0.0f, RetryRemaining - DeltaTime);
+		if (RetryRemaining > 0.0f || !Context.bCanAttack || !IsOrbitAcquired()) return;
+		StartOrbitWaiting();
+		bEntered = true;
+	}
+
+	//대기 · 예고 중 궤도를 벗어나거나 사거리 밖이면 예고를 취소하고 같은 반경으로 다시 궤도 진입부터
+	if (!Context.bCanAttack || !IsOrbitMaintained())
+	{
+		ResetOrbitWaiting(0.0f);
 		return;
 	}
 
-	//간격 : 예고 시작 사이 (Combat 안의 상태 전환으로는 초기화 안 됨)
-	FireTimer -= DeltaTime;
-	if (ChargeTime < 0.0f)
-	{
-		if (FireTimer > 0.0f) return;
-		if (!Context.bCanAttack) { FireTimer = 0.0f; return; }		//조건이 될 때까지 대기 (시간이 마이너스로 쌓이지 않게)
-		ChargeTime = 0.0f;
-		ChargeFire::Cancel(Shots);
-		FireTimer += Owner->GetFireInterval();
-	}
+	if (!bEntered) OrbitElapsedTime += DeltaTime;
+	const float ChargeTotal = (std::max)(Owner->GetChargeTime(), 0.01f);
 
-	//예고 중에도 조건을 계속 확인 : 사거리 · 영역을 벗어나면 취소
-	if (!Context.bCanAttack)
+	//예고 시작 : 쏠 수 있는 포마다 플레이어 쪽 착탄 자리를 정해 둠 (예고 동안 원이 그 자리에 고정)
+	if (AttackPhase == EEnemyAttackPhase::Waiting)
 	{
-		CancelAttack();
-		FireTimer = ATTACK_RETRY;
-		return;
-	}
+		if (OrbitElapsedTime < (std::max)(0.0f, FireDelay - ChargeTotal)) return;
 
-	//예고 첫 프레임 : 플레이어 쪽을 보는 포마다 지금 포신 방향으로 떨어질 자리를 정해 둠 (예고 동안 원이 그 자리에 고정)
-	if (Shots.empty() && ChargeTime == 0.0f)
-	{
-		if (ChargeFire::Lock(*Model, Context.TargetLocation, Shots) == 0)
+		const int Locked = ChargeFire::LockTowardTarget(*Model, Context.TargetLocation, Shots);
+		if (Locked == 0)
 		{
-			CancelAttack();		//그쪽에 포 없음 → 선회하며 뱃전이 향할 때 다시
-			FireTimer = ATTACK_RETRY;
+			ResetOrbitWaiting(ATTACK_RETRY);	//쏠 포 없음 (뱃전이 안 향함 · 재장전 · 못 닿음) → 같은 반경에서 다시
 			return;
 		}
+		AttackPhase = EEnemyAttackPhase::Charging;
+		ChargeBeginTime = OrbitElapsedTime;		//프레임이 늦어 예고 시작이 밀려도 예고 시간은 다 채움
+#if ENEMY_AI_DEBUG
+		std::cout << "[EnemyAI] " << Owner->GetName() << " ChargeStart Elapsed=" << OrbitElapsedTime << " ReadyMuzzles=" << Locked << std::endl;
+#endif
 	}
 
 	//움직이는 동안 쏠 수 없게 된 포 (뱃전이 돌아감 · 정해 둔 자리까지 못 닿음) 는 예고에서도 뺌
 	if (ChargeFire::Validate(*Model, Shots) == 0)
 	{
-		CancelAttack();
-		FireTimer = ATTACK_RETRY;
+		ResetOrbitWaiting(ATTACK_RETRY);
 		return;
 	}
 
-	const float ChargeTotal = (std::max)(Owner->GetChargeTime(), 0.01f);
-	ChargeTime += DeltaTime;
-	if (ChargeTime < ChargeTotal)
-	{
-		ChargeFire::Charge(*Model, Shots, ChargeTime / ChargeTotal);
-		return;
-	}
+	const float Progress = std::clamp((OrbitElapsedTime - ChargeBeginTime) / ChargeTotal, 0.0f, 1.0f);
+	ChargeFire::Charge(*Model, Shots, Progress);
+	if (Progress < 1.0f) return;
 
 	//발사 : 쏘는 순간 포구 위치로 다시 확인해서 쏠 수 있는 포만 (ChargeFire::Fire)
 	const int Fired = ChargeFire::Fire(*Model, Shots);
-	CancelAttack();
-	if (Fired > 0)
+	if (Fired <= 0)
 	{
-		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(Owner->GetWorld(), "KMSound")))
-			Sound->PlayEnemyFire(Model->GetActorTransform().Location);	//일제사격 한 번에 한 번, 쏜 배 자리에서
+		ResetOrbitWaiting(ATTACK_RETRY);	//한 발도 못 쏨 : 주기를 끝내지 않고 같은 반경에서 다시
+		return;
 	}
+
+	if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(Owner->GetWorld(), "KMSound")))
+		Sound->PlayEnemyFire(Model->GetActorTransform().Location);	//일제사격 한 번에 한 번, 쏜 배 자리에서
+#if ENEMY_AI_DEBUG
+	std::cout << "[EnemyAI] " << Owner->GetName() << " Fire Fired=" << Fired << " Elapsed=" << OrbitElapsedTime << std::endl;
+#endif
+	BeginAttackCycle();		//쏜 뒤에만 새 반경 · 방향
 }

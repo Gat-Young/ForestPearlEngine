@@ -93,4 +93,7 @@ public:
 
 	//이미 낸 고물 거품을 모두 지움 (처음부터 다시 · 레벨 재시작 : 이전 전투 자리에 거품이 남지 않게). Component 는 지우지 않고 Pool 에 반환만 함
 	void ResetSternFoams();
+#if defined(_DEBUG)
+	void ResetShipTravel(const ShipModel* Model);
+#endif
 };

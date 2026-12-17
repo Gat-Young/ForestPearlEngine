@@ -21,7 +21,7 @@
 
 namespace
 {
-	constexpr float BATTLE_TIME = 600.0f;
+	constexpr float BATTLE_TIME = 1800.0f;
 	constexpr int LOBBY_CAMERA = 3;
 	constexpr float LOBBY_CAMERA_BLEND = 2.0f;
 	constexpr float LOBBY_CAMERA_ORBIT = 10.0f;

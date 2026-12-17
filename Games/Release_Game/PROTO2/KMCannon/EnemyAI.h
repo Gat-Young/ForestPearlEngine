@@ -25,6 +25,15 @@ enum class EOrbitDirection
 	Right
 };
 
+//공격 주기 단계 (EEnemyState 는 이동, 이것은 공격 타이밍) : Combat 안에서 Chase · OrbitAttack · KeepDistance 로 이동 상태가 바뀌어도 같은 공격 주기가 이어짐
+enum class EEnemyAttackPhase
+{
+	None,			//활성 공격 주기 없음 (Combat 이 아님)
+	AcquireOrbit,	//뽑은 궤도 반경으로 접근 · 정렬 중 (타이머 안 흐름)
+	Waiting,		//궤도에 들어온 뒤 발사 시점을 기다리는 중
+	Charging		//발포 예고 중 (쏠 포 · 착탄 자리 고정)
+};
+
 //State Tree 의 잎 상태 (상위 묶음 : Inactive / Active { Patrol · Combat { Chase · OrbitAttack · KeepDistance } · Return })
 enum class EEnemyState
 {
@@ -106,13 +115,23 @@ public:
 
 	//State 가 쓰는 판정 (설정값은 EnemyShip 에서 읽음)
 	float GetReengageRadius() const;				//재추적 허용 반지름 = LimitArea − 여유 (경계에서 Chase ↔ Return 이 반복되지 않게)
-	float GetEnterOrbitRange() const;				//Chase → OrbitAttack 진입 거리 (PreferredRange ~ AttackRange 의 가운데)
+	//공격 궤도 (플레이어 중심 원) : 공격 주기마다 [MinOrbitRadius, MaxOrbitRadius] 에서 한 번 뽑은 반경
+	//  진입 구간 (반경 ± 15m) 에 들어와 접선 방향 25° 안으로 정렬하면 궤도에 진입, 유지 구간 (± 30m · 45°) 을 벗어나면 이탈 (오차로 매 프레임 흔들리지 않게 둘을 나눔)
+	bool HasAttackCycle() const { return AttackPhase != EEnemyAttackPhase::None; }
+	float GetOrbitRadius() const;					//지금 공격 주기의 선택 반경 (공격 주기가 없으면 중간값)
+	float GetOrbitEnterLower() const;				//진입 구간 하한 · 상한
+	float GetOrbitEnterUpper() const;
+	float GetOrbitKeepLower() const;				//유지 구간 하한 · 상한 (Chase · KeepDistance 로 바꾸는 기준)
+	float GetOrbitKeepUpper() const;
+	float GetOrbitSteeringRadius() const;			//OrbitAttack 이 실제로 따라가는 반경 (선택 반경을 양 끝에서 5m 안쪽으로 : 끝 값이어도 진입 구간에 들어올 수 있게)
+	bool IsOrbitAcquired() const;					//궤도 진입 : OrbitAttack · 진입 구간 · 접선 방향 25° 이내 · LimitArea 안
+	bool IsOrbitMaintained() const;					//궤도 유지 : OrbitAttack · 유지 구간 · 접선 방향 45° 이내 · LimitArea 안
 	float GetArriveRadius(float Speed) const;		//도착으로 치는 거리 : 선회 반지름보다 작으면 목적지 둘레를 맴돌므로 선회 반지름에 맞춤
 	bool IsLimitViolated() const;					//Combat 중단 조건 : 목표 소멸 · 내가 LimitArea 도달 · 플레이어가 LimitArea 밖
 	bool CanEngage(float AreaRadius) const;			//목표가 있고 나와 목표가 SpawnLocation 기준 AreaRadius 안
 	bool IsTargetInSearchArea() const;				//플레이어가 내 위치 기준 SearchArea 안
 
-	void SetOrbitDirection(EOrbitDirection Direction) { Context.OrbitDirection = Direction; }
+
 	void SetMove(const FPVector3& Direction, float Speed);	//Update 에서 호출 : 길이 0 이면 이전 방향 유지
 
 	static float RandomFloat(float Min, float Max);
@@ -127,8 +146,13 @@ private:
 	bool bActive = false;
 	EnemyAIContext Context;
 
-	float FireTimer = 0.0f;				//다음 발포 예고까지 남은 시간 (초)
-	float ChargeTime = -1.0f;			//발포 예고 지난 시간 (초) : < 0 = 예고 중 아님
+	//공격 주기 (Combat 에 처음 들어갈 때 BeginAttackCycle · 포탄을 쏘면 다시 · Combat 을 나가면 EndAttackCycle)
+	EEnemyAttackPhase AttackPhase = EEnemyAttackPhase::None;
+	float RandomOrbitRadius = 0.0f;		//이번 공격 주기의 궤도 반경 (m)
+	float FireDelay = 0.0f;				//궤도에 진입한 뒤 실제로 쏘기까지 (초) : ChargeTime ~ MaxAttackDelay 에서 궤도 진입 때 한 번 뽑음
+	float OrbitElapsedTime = 0.0f;		//궤도에 진입한 뒤 흐른 시간 (초). 궤도에 못 들어간 동안은 안 흐름
+	float ChargeBeginTime = 0.0f;		//발포 예고를 시작한 OrbitElapsedTime (프레임이 늦어도 예고 시간 ChargeTime 은 다 채우고 쏨)
+	float RetryRemaining = 0.0f;		//쏠 포가 없어 예고를 취소한 뒤 다시 궤도 진입을 확인하기까지 남은 시간 (초)
 	std::vector<ChargeFire::Shot> Shots;	//예고 시작에 정한 쏠 포 · 떨어질 자리
 
 	void RefreshSpatial();				//위치 · 거리만 다시 계산 (UpdateContext · UpdateAttack 이 같이 씀)
@@ -136,4 +160,10 @@ private:
 	void SetState(EEnemyState Next);	//이전 Exit → 새 Enter (같은 상태면 Enter 를 다시 안 부름)
 	EEnemyState ResolveTransition() const;
 	void CancelAttack();				//발포 예고 · 정해 둔 포 지움 (예고 원은 Charge 를 안 부르면 사라짐)
+	void BeginAttackCycle();			//반경 · 선회 방향을 새로 뽑고 궤도 접근부터 다시 (예고는 취소)
+	void StartOrbitWaiting();			//궤도에 진입한 순간 발사 시점을 뽑고 타이머 시작
+	void ResetOrbitWaiting(float RetryDelay);	//같은 반경 · 방향을 유지한 채 예고 · 타이머를 지우고 궤도 진입부터 다시
+	void EndAttackCycle();				//Combat 을 나갈 때 : 예고 · 단계 · 반경 · 타이머 모두 지움
+	float GetOrbitMaxRadius() const;	//선택할 수 있는 반경의 상한 = min(MaxOrbitRadius, AttackRange)
+	bool IsOrbitHeading(float MinDot) const;	//선체 앞이 접선 방향과 이루는 각이 허용 안인지 (MinDot = cos 허용각)
 };

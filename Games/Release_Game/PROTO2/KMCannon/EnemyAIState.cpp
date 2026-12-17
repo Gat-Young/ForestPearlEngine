@@ -19,18 +19,6 @@ namespace
 	const float TANGENT_WEIGHT = 1.0f;
 	const float ESCAPE_WEIGHT = 1.0f;
 
-	//플레이어 → 나 방향 (Radial, 길이 1) 과 선회 접선 (Tangent, 길이 1). 겹쳐서 방향을 못 구하면 false
-	//  Tangent = Cross(Up, Radial) = Right (플레이어가 오른쪽 뱃전), Left 는 부호 반대
-	bool OrbitVectors(const EnemyAIContext& C, FPVector3& OutRadial, FPVector3& OutTangent)
-	{
-		const FPVector3 Radial = EnemyAIMath::Flat(C.CurrentLocation - C.TargetLocation);
-		if (Radial.LengthSq() < 0.0001f) return false;
-
-		OutRadial = Radial.Normalize();
-		OutTangent = Cross(FPVector3(0.0f, 1.0f, 0.0f), OutRadial).Normalize();
-		if (C.OrbitDirection == EOrbitDirection::Left) OutTangent = OutTangent * -1.0f;
-		return true;
-	}
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -118,46 +106,40 @@ void ChaseState::Update(EnemyAI& AI, float DeltaTime)
 
 EEnemyState ChaseState::Evaluate(const EnemyAI& AI) const
 {
-	if (AI.GetContext().DistanceToTarget <= AI.GetEnterOrbitRange()) return EEnemyState::OrbitAttack;
-	return EEnemyState::Chase;
+	//공격 궤도의 진입 구간 (선택 반경 ± 15m) 에 들어오면 OrbitAttack, 그보다 가까우면 KeepDistance (진입 구간 밖이면 계속 추격)
+	const float Distance = AI.GetContext().DistanceToTarget;
+	if (Distance > AI.GetOrbitEnterUpper()) return EEnemyState::Chase;
+	if (Distance < AI.GetOrbitEnterLower()) return EEnemyState::KeepDistance;
+	return EEnemyState::OrbitAttack;
 }
 
 //////////////////////////////////////////////////////////////////////////////
 // OrbitAttack
-void OrbitAttackState::Enter(EnemyAI& AI)
-{
-	//진입할 때마다 50 : 50 (Chase · KeepDistance · Return 뒤 재진입 모두). Update 에서는 안 바꿈
-	AI.SetOrbitDirection(EnemyAI::RandomInt(0, 1) == 0 ? EOrbitDirection::Left : EOrbitDirection::Right);
-#if ENEMY_AI_DEBUG
-	std::cout << "[EnemyAI] " << AI.GetOwner().GetName() << " : 선회 방향 " << (AI.GetContext().OrbitDirection == EOrbitDirection::Left ? "Left" : "Right") << std::endl;
-#endif
-}
-
 void OrbitAttackState::Update(EnemyAI& AI, float DeltaTime)
 {
 	EnemyShip& Ship = AI.GetOwner();
 	const EnemyAIContext& C = AI.GetContext();
 
 	FPVector3 Radial, Tangent;
-	if (!OrbitVectors(C, Radial, Tangent))
+	if (!EnemyAIMath::OrbitVectors(C, Radial, Tangent))
 	{
 		AI.SetMove(FPVector3(0.0f, 0.0f, 0.0f), Ship.GetCombatSpeed());	//겹침 : 이전 방향 유지
 		return;
 	}
 
-	//플레이어가 움직여도 PreferredRange 를 유지하도록 접선에 거리 오차 보정을 섞음
+	//플레이어가 움직여도 이번 공격 주기의 선택 반경을 유지하도록 접선에 거리 오차 보정을 섞음 (매 Tick 최신 플레이어 위치가 중심)
 	//  멀면(오차 +) 중심 쪽 (−Radial), 가까우면(오차 −) 바깥쪽 (+Radial)
-	const float Error = C.DistanceToTarget - Ship.GetPreferredRange();
+	const float Error = C.DistanceToTarget - AI.GetOrbitSteeringRadius();
 	const float Correction = (std::max)(-MAX_DISTANCE_CORRECTION, (std::min)(Error * DISTANCE_CORRECTION, MAX_DISTANCE_CORRECTION));
 	AI.SetMove(Tangent - Radial * Correction, Ship.GetCombatSpeed());
 }
 
 EEnemyState OrbitAttackState::Evaluate(const EnemyAI& AI) const
 {
+	//유지 구간 (선택 반경 ± 30m) 을 벗어나면 이동 상태만 바뀜 (공격 주기의 반경 · 방향은 그대로)
 	const float Distance = AI.GetContext().DistanceToTarget;
-	EnemyShip& Ship = AI.GetOwner();
-	if (Distance > Ship.GetAttackRange()) return EEnemyState::Chase;
-	if (Distance < Ship.GetMinAttackRange()) return EEnemyState::KeepDistance;
+	if (Distance > AI.GetOrbitKeepUpper()) return EEnemyState::Chase;
+	if (Distance < AI.GetOrbitKeepLower()) return EEnemyState::KeepDistance;
 	return EEnemyState::OrbitAttack;
 }
 
@@ -169,7 +151,7 @@ void KeepDistanceState::Update(EnemyAI& AI, float DeltaTime)
 	const EnemyAIContext& C = AI.GetContext();
 
 	FPVector3 Radial, Tangent;
-	if (!OrbitVectors(C, Radial, Tangent))
+	if (!EnemyAIMath::OrbitVectors(C, Radial, Tangent))
 	{
 		AI.SetMove(FPVector3(0.0f, 0.0f, 0.0f), Ship.GetCombatSpeed());
 		return;
@@ -181,10 +163,10 @@ void KeepDistanceState::Update(EnemyAI& AI, float DeltaTime)
 
 EEnemyState KeepDistanceState::Evaluate(const EnemyAI& AI) const
 {
+	//선택 반경의 진입 구간으로 돌아오면 OrbitAttack, 진입 구간보다 멀어졌으면 Chase
 	const float Distance = AI.GetContext().DistanceToTarget;
-	EnemyShip& Ship = AI.GetOwner();
-	if (Distance > Ship.GetAttackRange()) return EEnemyState::Chase;
-	if (Distance >= Ship.GetPreferredRange()) return EEnemyState::OrbitAttack;	//거리 회복 (OrbitAttack Enter 가 선회 방향을 다시 정함)
+	if (Distance > AI.GetOrbitEnterUpper()) return EEnemyState::Chase;
+	if (Distance >= AI.GetOrbitEnterLower()) return EEnemyState::OrbitAttack;
 	return EEnemyState::KeepDistance;
 }
 

@@ -15,6 +15,9 @@
 #include "ForestPearlEngine/FPMaterialInterface.h"
 #include "KMCannon/KMGameMode.h"
 #include "KMCannon/KMSound.h"
+#if defined(_DEBUG)
+#include "KMCannon/ShipWakeFX.h"
+#endif
 #include <iostream>
 #include <algorithm>
 
@@ -26,8 +29,33 @@ void Ship::ResetShake()
 	PlayerCamera->SetRelativeRotation({ 0, 0, 0 });
 }
 
+#if defined(_DEBUG)
+void Ship::DebugTeleportTo(const FPVector2& PositionXZ)
+{
+	const FPVector3 Previous = GetActorLocation();
+	FPVector3 Destination = { PositionXZ.x, Previous.y, PositionXZ.y };
+	if (const auto* Ocean = AOcean::FindOceanMaterial(GetWorld()))
+	{
+		//현재 흘수를 유지하며 새 위치의 수면 높이 차이를 반영
+		const float Time = GetWorld()->GetGameTimer()->TotalTime();
+		Destination.y += FPOceanMath::SampleSurfaceHeight(*Ocean, Destination, Time)
+			- FPOceanMath::SampleSurfaceHeight(*Ocean, Previous, Time);
+	}
+	SetActorLocation(Destination);
+	Buoyancy.ResetMotion();
+	Contacts.clear();
+	bDebugTeleported = true;
+
+	if (auto* Wake = static_cast<ShipWakeFX*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "ShipWakeFX")))
+		Wake->ResetShipTravel(GetModel());
+}
+#endif
+
 void Ship::ResetShipToStart()
 {
+#if defined(_DEBUG)
+	bDebugTeleported = false;
+#endif
 	// 배의 처음 위치·회전·크기 복원 (카메라 배치는 그대로)
 	SetActorLocation(InitialShipTransform.Location);
 	SetActorRotation(InitialShipTransform.Rotation);
@@ -334,6 +362,7 @@ void Ship::ClearInput()
 	RestoreRamCamera();
 	FireRequest = EFireRequest::None;
 	Aim.SetAiming(false);
+	ResetAimCamera();
 	Volley.Cancel();
 	if (bVolleySound)
 	{
@@ -360,16 +389,21 @@ void Ship::StartRam()
 {
 	if (!CanRam()) return;
 	bRamming = true;
-	if (!bRamView)
-	{
-		SavedView = GetCamera();
-		SavedYaw = remainderf(CameraYawOffset, 360.0f);
-		SavedPitch = CameraPitchOffset;
-		SavedFov = PlayerCamera->GetFov();
-		bRamView = true;
-	}
+	BeginRamView();
 	if (auto* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
 		Sound->PlaySplash(GetActorLocation());
+}
+
+void Ship::BeginRamView()
+{
+	if (bRamView) return;
+	ResetAimCamera();	// 조준으로 가까워진 카메라 거리가 원래 시점으로 저장되지 않게
+	SavedView = GetCamera();
+	SavedYaw = remainderf(CameraYawOffset, 360.0f);
+	SavedPitch = CameraPitchOffset;
+	SavedFov = PlayerCamera->GetFov();
+	AimBowPitchExtra = 0.0f;
+	bRamView = true;
 }
 
 void Ship::StopRam()
@@ -394,9 +428,15 @@ void Ship::UpdateRamCamera(float Dt)
 {
 	auto* M = GetModel();
 	const auto& C = M->GetType().RamCameraConfig;
-	float Duration = bRamming ? C.BlendIn : C.BlendOut;
-	RamBlend = std::clamp(RamBlend + (bRamming ? Dt : -Dt) / (std::max)(0.001f, Duration), 0.0f, 1.0f);
-	if (!bRamming && RamBlend <= 0) { RestoreRamCamera(); return; }
+	const bool bWant = bRamming || bAimBow;		// 충돌 중이거나 앞쪽 면을 조준 중이면 뱃머리 시점
+	float Duration = bWant ? C.BlendIn : C.BlendOut;
+	RamBlend = std::clamp(RamBlend + (bWant ? Dt : -Dt) / (std::max)(0.001f, Duration), 0.0f, 1.0f);
+	if (!bWant && RamBlend <= 0) { RestoreRamCamera(); return; }
+
+	// 앞쪽 조준 중엔 R-Stick 위아래(목표 거리 = 발사 각도)에 따라 뱃머리 카메라가 더 내려다봄 : 가까울수록 아래, 멀수록 기본 각도
+	constexpr float BowPitchRange = 15.0f;
+	const float ExtraTarget = bAimBow ? (1.0f - Aim.GetDistanceRatio()) * BowPitchRange : 0.0f;
+	AimBowPitchExtra += (ExtraTarget - AimBowPitchExtra) * (1.0f - expf(-8.0f * Dt));
 	float K = RamBlend * RamBlend * (3 - 2 * RamBlend);
 	auto T = GetActorTransform();
 	FTransform Bow;
@@ -410,7 +450,7 @@ void Ship::UpdateRamCamera(float Dt)
 	auto Local = Rotate(Conjugate(T.QuaternionRotation), Bow.Location - T.Location);
 	FPVector3 Pivot = FPVector3(Local.x / T.Scale.x, Local.y / T.Scale.y, Local.z / T.Scale.z) + C.Offset;
 	// 구면 보간 시 같은 회전을 나타내는 두 부호 중 가까운 쪽을 선택한다.
-	auto A = FromEuler(SavedView.Rotation), B = FromEuler(FPVector3(C.Pitch, 0, 0));
+	auto A = FromEuler(SavedView.Rotation), B = FromEuler(FPVector3(C.Pitch + AimBowPitchExtra, 0, 0));
 	float D = A.x * B.x + A.y * B.y + A.z * B.z + A.w * B.w;
 	float Angle = acosf((std::min)(1.0f, fabsf(D)));
 	float U = 1 - K, V = K;
@@ -539,9 +579,24 @@ void Ship::Tick()
 	auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 	if (!Mode || Mode->IsPaused()) return;
 	const float Dt = GetWorld()->GetGameTimer()->DeltaTime();
-	if (Mode->CanMove()) UpdateMovement(Dt);
+	bool bCanMove = Mode->CanMove();
+#if defined(_DEBUG)
+	//이동한 프레임은 목적지 좌표에 고정하고 아래의 부력과 카메라 갱신을 수행
+	if (bDebugTeleported) bCanMove = false;
+	bDebugTeleported = false;
+#endif
+	if (bCanMove) UpdateMovement(Dt);
 	if (!IsResultSequence()) FollowShipYaw(Dt, bRamming && RamBlend >= 1);
+	// 앞쪽 면을 조준하면 충돌 카메라와 같은 뱃머리 시점으로 감 (다른 면은 UpdateAimCamera 가 그 면 쪽으로 돌림)
+	bAimBow = false;
+	if (Aim.IsAiming() && GetModel() != nullptr && !Health.IsDead() && !IsResultSequence() && PlayerCamera != nullptr && CameraPivot != nullptr)
+	{
+		Aim.PickFace(CameraPivot->GetComponentLocation() - GetCameraLocation());	// 카메라를 옮기기 전에 지금 시선에 가장 가까운 면을 고름
+		bAimBow = Aim.IsFrontFace();
+	}
+	if (bAimBow) BeginRamView();
 	if (bRamView) UpdateRamCamera(Dt);
+	UpdateAimCamera(Dt);
 	UpdateRoll(Dt);
 	UpdateBuoyancy();
 	KeepCameraAboveWater();
@@ -550,8 +605,7 @@ void Ship::Tick()
 
 	if (Model && Mode->CanFire() && !Health.IsDead())
 	{
-		const FPVector3 Cam = GetCameraLocation();
-		Aim.Update(Dt, CameraPivot->GetComponentLocation() - Cam);
+		Aim.Update(Dt);
 		if (FireRequest != EFireRequest::None)
 		{
 			if (FireRequest == EFireRequest::Target) FireAtTarget();
@@ -572,6 +626,65 @@ void Ship::Tick()
 	FireRequest = EFireRequest::None;
 	Shake.Update(Dt);
 	__super::Tick();
+}
+
+// 조준 카메라 : 조준한 면 쪽으로 시선을 돌리고 가까이 다가가며, 상하 시선은 목표 거리(발사 각도)에 따라 움직임
+//   목표 거리가 멀수록 수평에 가깝게 · 가까울수록 아래로 내려다봄. 조준을 끝내면 조준 전 시점으로 돌아감
+//   카메라 팔 길이는 곱셈으로만 바꿈 (마우스 휠 · 다른 변경과 겹쳐도 되돌릴 때 어긋나지 않게)
+void Ship::UpdateAimCamera(float DeltaTime)
+{
+	constexpr float AimCameraRate = 8.0f;			// 조준 시점으로 · 원래 시점으로 움직이는 빠르기 (1/초)
+	constexpr float AimArmScale = 0.55f;			// 조준 중 카메라 거리 (원래의 55%)
+	constexpr float AimDownNear = 30.0f;			// 목표가 가장 가까울 때 내려다보는 각도 (도)
+	constexpr float AimDownFar = 8.0f;				// 목표가 가장 멀 때 내려다보는 각도 (도)
+
+	// 충돌 카메라와 결과 연출 카메라는 정해진 연출이므로 건드리지 않음
+	if (bRamView || IsResultSequence() || GetController() == nullptr || SpringArm == nullptr || PlayerCamera == nullptr) return;
+
+	const bool bAiming = Aim.IsAiming();
+	if (!bAiming && !bAimCamera) return;
+
+	const float Down = SpringArm->GetRelativeTransform().Rotation.x + CameraPitchOffset;
+	if (bAiming && !bAimCamera)
+	{
+		bAimCamera = true;
+		AimSavedYaw = remainderf(CameraYawOffset, 360.0f);
+		AimSavedDown = Down;
+	}
+
+	float TargetYaw = AimSavedYaw, TargetDown = AimSavedDown, TargetBlend = 0.0f;
+	if (bAiming)
+	{
+		// 컨트롤러 요 = CameraFollowYaw + CameraYawOffset : 카메라가 아직 못 따라온 배 요만큼 더해야 시선이 배 기준 그 면에 정확히 맞음
+		TargetYaw = Aim.GetFaceYaw() + remainderf(GetActorRotation().y - CameraFollowYaw, 360.0f);
+		TargetDown = AimDownNear + (AimDownFar - AimDownNear) * Aim.GetDistanceRatio();
+		TargetBlend = 1.0f;
+	}
+	TargetDown = std::clamp(TargetDown, 0.0f, 89.0f);
+
+	const float K = 1.0f - expf(-AimCameraRate * DeltaTime);
+	const float YawDiff = remainderf(TargetYaw - CameraYawOffset, 360.0f);
+	const float PitchDiff = TargetDown - Down;
+	AddControllerYawInput(YawDiff * K);
+	AddControllerPitchInput(PitchDiff * K);
+	CameraYawOffset += YawDiff * K;
+	CameraPitchOffset += PitchDiff * K;
+
+	AimArmBlend += (TargetBlend - AimArmBlend) * K;
+	const float Scale = 1.0f - (1.0f - AimArmScale) * AimArmBlend;
+	SpringArm->TargetArmLength *= Scale / AimArmApplied;
+	AimArmApplied = Scale;
+
+	// 조준이 끝났고 원래 시점에 거의 돌아왔으면 마무리 (남은 거리 배율은 바로 되돌림)
+	if (!bAiming && AimArmBlend < 0.002f && fabsf(YawDiff) < 0.1f && fabsf(PitchDiff) < 0.1f) ResetAimCamera();
+}
+
+void Ship::ResetAimCamera()
+{
+	if (SpringArm != nullptr && AimArmApplied > 0.0001f) SpringArm->TargetArmLength /= AimArmApplied;
+	AimArmApplied = 1.0f;
+	AimArmBlend = 0.0f;
+	bAimCamera = false;
 }
 
 // 카메라 = 회전 중심(CameraPivot) - 시선 방향 x 팔 길이 이므로 카메라 높이 = 중심 높이 + 팔 길이 x sin(내려다보는 각도)
@@ -614,14 +727,14 @@ void Ship::TurnCamera(float move_x, float move_y)
 {
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
 
-	if (bRamView || Aim.IsAiming() || IsResultSequence())
+	if (bRamView || Aim.IsAiming() || bAimCamera || IsResultSequence())
 	{
 		return;
 	}
 
 	float TurnSign = CameraTurnSign[static_cast<int>(CameraMode)];
 	float YawDelta = -move_x * TurnSign;
-	float PitchDelta = move_y * TurnSign;
+	float PitchDelta = -move_y * TurnSign;		// 상하 반전 : 스틱을 위로 밀면 카메라가 내려가(시선이 위로 향해) 보임
 	//위아래 제한 : 0 = 수평 (물밑으로 안 내려감) ~ 89 = 거의 바로 위에서 내려다봄 (90 은 오일러 각이 뒤집혀서 1 뺌)
 	float Down = SpringArm->GetRelativeTransform().Rotation.x + CameraPitchOffset;	//누적값으로 계산 (월드 오일러 각은 90 도 근처에서 뒤집혀서 못 씀)
 	PitchDelta = std::clamp(Down + PitchDelta, (std::min)(0.0f, Down), (std::max)(89.0f, Down)) - Down;	//이미 밖이면 더 나가는 것만 막음 (튀지 않게)

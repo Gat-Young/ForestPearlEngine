@@ -47,7 +47,19 @@ private:
 	float CameraFollowYaw = 0.0f;	// 카메라가 지금 따라와 있는 배 요 (도)
 	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
 	void StopFollowShipYaw();
+	// 조준 카메라 : 조준한 면 쪽으로 시선을 돌리고 가까이 다가감. 상하 시선은 발사 각도(목표 거리)에 따라 움직임. 조준을 끝내면 원래 시점으로 돌아감
+	bool bAimCamera = false;		// 조준 카메라 적용 중 (조준을 끝내고 원래 시점으로 돌아오는 동안도 true)
+	float AimSavedYaw = 0.0f;		// 조준 전 좌우 시선 회전량 (CameraYawOffset)
+	float AimSavedDown = 0.0f;		// 조준 전 내려다보는 각도 (도)
+	float AimArmBlend = 0.0f;		// 0 = 원래 거리 · 1 = 조준 거리
+	float AimArmApplied = 1.0f;		// 지금 카메라 거리에 곱해 둔 배율 (되돌릴 때 이만큼 나눔)
+	void UpdateAimCamera(float DeltaTime);
+	void ResetAimCamera();			// 곱해 둔 거리 배율을 바로 되돌리고 조준 카메라를 끔 (충돌 카메라 · 연출이 카메라 거리를 직접 정하기 전에)
+
 	float TurnInput = 0.0f;
+#if defined(_DEBUG)
+	bool bDebugTeleported = false;
+#endif
 	int SailSpeedLevel = 2;
 	float CurrentSailSpeed = 10.0f;
 	float TargetSailSpeed = 10.0f;
@@ -57,6 +69,9 @@ private:
 	bool bRamView = false;
 	FCameraPreset SavedView{};
 	float SavedYaw = 0, SavedPitch = 0, SavedFov = 0, RamBlend = 0;
+	bool bAimBow = false;			// 앞쪽 면을 조준 중 : 충돌(램) 카메라와 같은 뱃머리 위치로 감 (충돌 중이 아니어도)
+	float AimBowPitchExtra = 0.0f;	// 뱃머리 카메라를 목표 거리에 따라 더 내려다보는 각도 (도, 부드럽게 따라감)
+	void BeginRamView();			// 충돌 카메라 시점으로 가기 전의 카메라를 저장 (충돌 · 앞쪽 조준이 같이 씀)
 	void UpdateRamCamera(float Dt);
 	void RestoreRamCamera();
 	void KeepCameraAboveWater();	// 카메라가 수면(파도 포함) 아래로 내려가지 않게 시선을 위로 들어 줌
@@ -86,6 +101,9 @@ public:
 	void SetLetterboxMargin(float Margin);
 	void ResetToStart();					// 배 · 카메라 처음 상태
 	void ResetShipToStart();				// 배만 처음 위치 · 회전 (로비로 돌아갈 때, 카메라는 그대로)
+#if defined(_DEBUG)
+	void DebugTeleportTo(const FPVector2& PositionXZ);
+#endif
 	void ClearCameraTurn();
 	void GetCameraTurn(float& Yaw, float& Pitch) const { Yaw = CameraYawOffset; Pitch = CameraPitchOffset; }
 	void SetCameraTurn(float Yaw, float Pitch);

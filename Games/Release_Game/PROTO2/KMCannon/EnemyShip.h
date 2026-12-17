@@ -44,9 +44,9 @@ protected:
 	FPVector3 SpawnRotation = { 0.0f, 0.0f, 0.0f };
 
 	//영역 (m)
-	float MoveAreaRadius = 100.0f;
-	float SearchAreaRadius = 150.0f;
-	float LimitAreaRadius = 300.0f;
+	float MoveAreaRadius = 450.0f;
+	float SearchAreaRadius = 1000.0f;
+	float LimitAreaRadius = 1500.0f;
 	float ReengageMargin = 30.0f;			//LimitArea 가장자리에서 Chase ↔ Return 이 반복되지 않게 : 다시 쫓으려면 (LimitArea − 이 값) 안으로
 
 	//속도 (m/s) · 회전 (도/초) · 가속 (m/s²)
@@ -57,13 +57,15 @@ protected:
 	float TurnSpeed = 30.0f;
 	float Acceleration = 2.0f;
 
-	//사거리 (m) : AttackRange 는 실제 포가 닿는 거리를 넘을 수 없음 (BeginPlay 에서 모델 포구로 재서 줄임)
-	float AttackRange = 80.0f;				//이보다 멀면 쏘지 않음 · OrbitAttack → Chase
-	float PreferredRange = 60.0f;			//OrbitAttack 이 유지하려는 선회 거리
-	float MinAttackRange = 40.0f;			//이보다 가까우면 OrbitAttack → KeepDistance
+	//공격 (m) : 모든 적 배가 같은 규칙 (EnemyShip 공통 값. 자식 Actor 에서 다르게 정하지 않음)
+	//  AttackRange 는 플레이어와의 중심 거리 상한 (AI 판단용). 포구별 실제 사거리는 ShipModel::Solve (포구별 MaxRange · 탄도) 가 검사
+	//  공격 주기마다 [MinOrbitRadius, MaxOrbitRadius] 에서 궤도 반경을 뽑아 플레이어 둘레를 돌고 (EnemyAI), 궤도에 들어온 뒤 [ChargeTime, MaxAttackDelay] 초 안에 쏨
+	float AttackRange = 400.0f;				//이보다 멀면 쏘지 않음
+	float MinOrbitRadius = 100.0f;			//선택할 수 있는 궤도 반경의 최솟값 (플레이어와 너무 가까워지지 않는 안전 거리)
+	float MaxOrbitRadius = 400.0f;			//선택할 수 있는 궤도 반경의 최댓값 (포 최대 사거리 ShipMaxFireRange 이하)
 
 	//사격 (초)
-	float FireInterval = 10.0f;				//발포 예고 시작 사이 간격
+	float MaxAttackDelay = 10.0f;			//궤도에 진입한 뒤 실제로 쏘기까지의 최대 시간 (발포 예고 포함)
 	float ChargeTime = 2.0f;				//발포 예고 : 쏠 포 자리가 이만큼 서서히 빨개진 뒤 발사
 
 	float CurrentSpeed = 0.0f;				//지금 속도 (m/s)
@@ -72,8 +74,8 @@ protected:
 	bool bSinking = false;
 	float SinkTime = 0.0f;					//가라앉기 시작한 뒤 (초)
 
-	//체력 : 자식이 MaxHealth 를 정하고 BeginPlay 에서 가득 채움
-	float MaxHealth = 100.0f;
+	//체력 : 모든 배 공통 (ShipMaxHealth). BeginPlay 에서 가득 채움
+	float MaxHealth = ShipMaxHealth;
 	ShipHealth Health;
 
 #if ENEMY_AI_DEBUG
@@ -89,7 +91,7 @@ protected:
 	virtual const char* GetShipModelClassName() const = 0;	//이 배가 만들 ShipModel 의 클래스 이름 (ShipModel_<Id>)
 
 	void CreateModel();
-	void ValidateSettings();		//설정값 검사 · 모델 포구로 AttackRange 확인 (BeginPlay, 모델을 만든 뒤)
+	void ValidateSettings();		//설정값 검사 (BeginPlay, 모델을 만든 뒤)
 	void UpdateMovement(float DeltaTime);
 	void UpdateBuoyancy();			//부력 물리 계산 → Root 높이 변화 적용 → 파도 기울기를 모델에 적용 (조향 기울기는 없음)
 	void BeginSinking();
@@ -104,7 +106,7 @@ public:
 	static void GetAll(FPWorld* World, std::vector<EnemyShip*>& Out);
 
 #if ENEMY_AI_DEBUG
-	//영역 · 사거리 원 표시 켬/끔 (파랑 MoveArea · 초록 SearchArea · 빨강 LimitArea · 주황 AttackRange · 노랑 PreferredRange(플레이어 중심) · 하늘 목적지 · 보라 목표)
+	//영역 · 사거리 원 표시 켬/끔 (파랑 MoveArea · 초록 SearchArea · 빨강 LimitArea · 주황 AttackRange · 노랑 현재 공격 궤도 반경(플레이어 중심) · 하늘 목적지 · 보라 목표)
 	static void SetDebugDraw(bool bOn) { bDebugDraw = bOn; }
 	static bool IsDebugDraw() { return bDebugDraw; }
 #endif
@@ -135,9 +137,9 @@ public:
 	float GetReturnSpeed() const { return ReturnSpeed; }
 	float GetTurnSpeed() const { return TurnSpeed; }
 	float GetAttackRange() const { return AttackRange; }
-	float GetPreferredRange() const { return PreferredRange; }
-	float GetMinAttackRange() const { return MinAttackRange; }
-	float GetFireInterval() const { return FireInterval; }
+	float GetMinOrbitRadius() const { return MinOrbitRadius; }
+	float GetMaxOrbitRadius() const { return MaxOrbitRadius; }
+	float GetMaxAttackDelay() const { return MaxAttackDelay; }
 	float GetChargeTime() const { return ChargeTime; }
 
 	const EnemyAI& GetAI() const { return *AI; }

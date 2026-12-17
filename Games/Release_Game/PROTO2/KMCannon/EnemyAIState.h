@@ -30,6 +30,20 @@ namespace EnemyAIMath
 	inline FPVector3 Flat(const FPVector3& V) { return FPVector3(V.x, 0.0f, V.z); }
 	inline float FlatDistance(const FPVector3& A, const FPVector3& B) { const float dx = A.x - B.x, dz = A.z - B.z; return sqrtf(dx * dx + dz * dz); }
 	inline FPVector3 FlatDirection(const FPVector3& From, const FPVector3& To) { return Flat(To - From).Normalize(); }	//길이 0 이면 (0, 0, 0)
+
+	//플레이어 → 나 방향 (Radial, 길이 1) 과 선회 접선 (Tangent, 길이 1). 겹쳐서 방향을 못 구하면 false
+	//  Tangent = Cross(Up, Radial) = Right (플레이어가 오른쪽 뱃전), Left 는 부호 반대
+	//  OrbitAttack 의 이동과 EnemyAI 의 궤도 진입 판정이 같이 씀
+	inline bool OrbitVectors(const EnemyAIContext& C, FPVector3& OutRadial, FPVector3& OutTangent)
+	{
+		const FPVector3 Radial = Flat(C.CurrentLocation - C.TargetLocation);
+		if (Radial.LengthSq() < 0.0001f) return false;
+
+		OutRadial = Radial.Normalize();
+		OutTangent = Cross(FPVector3(0.0f, 1.0f, 0.0f), OutRadial).Normalize();
+		if (C.OrbitDirection == EOrbitDirection::Left) OutTangent = OutTangent * -1.0f;
+		return true;
+	}
 }
 
 //Inactive : AI 꺼짐. 이동 · 사격 없음 (부력은 EnemyShip 이 계속)
@@ -56,7 +70,7 @@ public:
 	virtual EEnemyState Evaluate(const EnemyAI& AI) const override;
 };
 
-//Chase : 플레이어 현재 위치로 항해
+//Chase : 플레이어 현재 위치로 항해 (공격 궤도의 진입 구간 밖일 때). 진입 구간에 들어오면 OrbitAttack, 너무 가까우면 KeepDistance
 class ChaseState : public EnemyAIState
 {
 public:
@@ -65,17 +79,16 @@ public:
 	virtual EEnemyState Evaluate(const EnemyAI& AI) const override;
 };
 
-//OrbitAttack : 플레이어 둘레를 PreferredRange 로 원을 그리며 선회 (진입할 때 좌 / 우 무작위, 머무는 동안 안 바뀜)
+//OrbitAttack : 플레이어 둘레를 이번 공격 주기의 선택 반경 (EnemyAI::GetOrbitSteeringRadius) 으로 원을 그리며 선회 (선회 방향은 공격 주기를 시작할 때 정함, 머무는 동안 안 바뀜)
 class OrbitAttackState : public EnemyAIState
 {
 public:
 	virtual EEnemyState GetId() const override { return EEnemyState::OrbitAttack; }
-	virtual void Enter(EnemyAI& AI) override;
 	virtual void Update(EnemyAI& AI, float DeltaTime) override;
 	virtual EEnemyState Evaluate(const EnemyAI& AI) const override;
 };
 
-//KeepDistance : 플레이어가 MinAttackRange 안으로 오면 접선 + 멀어지는 방향으로 거리 확보 (선회 방향은 OrbitAttack 에서 정한 그대로)
+//KeepDistance : 플레이어가 선택 반경의 진입 구간보다 가까우면 접선 + 멀어지는 방향으로 거리 확보 (선회 방향은 공격 주기에서 정한 그대로)
 class KeepDistanceState : public EnemyAIState
 {
 public:

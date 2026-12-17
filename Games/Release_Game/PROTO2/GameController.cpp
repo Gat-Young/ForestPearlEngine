@@ -112,7 +112,7 @@ void GameController::RegisterInputContexts()
 	MapKeys(IMC_Gameplay, "IA_SequenceFire", { PadRT }, Normal);
 	MapKeys(IMC_Gameplay, "IA_OpenMenu", { PadStart, VK_ESCAPE }, ModeChange);
 
-	// 조준 중 (Gameplay 위에 얹음) : R-Stick = 목표 이동, RT = 목표로 발사. LT 는 Gameplay 의 IA_Aim 으로 계속 처리됨 (Up 이 아래로 전달돼 조준이 끝남)
+	// 조준 중 (Gameplay 위에 얹음) : R-Stick 위아래 = 발사 각도 (목표 거리), RT = 목표로 발사. LT 는 Gameplay 의 IA_Aim 으로 계속 처리됨 (Up 이 아래로 전달돼 조준이 끝남)
 	MapKeys(IMC_Aiming, "IA_MoveAimTarget", { PadRStick }, Normal);
 	MapKeys(IMC_Aiming, "IA_TargetFire", { PadRT }, Normal);
 
@@ -139,6 +139,10 @@ void GameController::RegisterInputContexts()
 	MapKeys(IMC_Debug, "IA_ForceNextShipModel", { VK_F12 }, Normal);
 	MapKeys(IMC_Debug, "IA_SpeedUp", { VK_PRIOR }, Normal);		//PageUp : 이동속도 증가
 	MapKeys(IMC_Debug, "IA_SpeedDown", { VK_NEXT }, Normal);	//PageDown : 이동속도 감소
+#if defined(_DEBUG)
+	for (USHORT Key = VK_NUMPAD1; Key <= VK_NUMPAD9; ++Key)
+		IMC_Debug->AddMappingKey("IA_TeleportToBattleZone", Key, Normal);
+#endif
 }
 
 void GameController::BindInputActions()
@@ -180,6 +184,9 @@ void GameController::BindInputActions()
 	Input.BindMethod("IA_ForceNextShipModel", this, EKeyState::Down, &GameController::OnForceNextShipModel);
 	Input.BindMethod("IA_SpeedUp", this, EKeyState::Down, &GameController::OnSpeedUp);
 	Input.BindMethod("IA_SpeedDown", this, EKeyState::Down, &GameController::OnSpeedDown);
+#if defined(_DEBUG)
+	Input.BindMethod("IA_TeleportToBattleZone", this, EKeyState::Down, &GameController::OnTeleportToBattleZone);
+#endif
 }
 
 KMGameMode* GameController::GetMode()
@@ -516,3 +523,29 @@ void GameController::OnSpeedDown(FInputValue)
 
 	if (Ship* Player = GetPlayerShip()) Player->AdjustDebugSpeed(-1);		//PageDown : 이동속도 배율 감소
 }
+
+#if defined(_DEBUG)
+void GameController::OnTeleportToBattleZone(FInputValue)
+{
+	auto* Mode = GetMode();
+	if (!bDebugInputEnabled || !Mode || !Mode->CanMove()) return;
+	Ship* Player = Mode->GetPlayer();
+	if (!Player || Player->Health.IsDead()) return;
+
+	const auto* Input = FPInputSystem::TryGet();
+	if (!Input) return;
+	int Zone = -1;
+	for (USHORT Key = VK_NUMPAD1; Key <= VK_NUMPAD9; ++Key)
+	{
+		if (!Input->IsKeyDownThisFrame(Key)) continue;
+		if (Zone >= 0) return;	//같은 프레임에 구역을 여럿 선택하면 이동하지 않음
+		Zone = Key - VK_NUMPAD1;
+	}
+	if (Zone < 0) return;
+
+	//각 구역은 3 x 3 타일. 중심 타일에서 Z가 1000m 작은 타일에 배치
+	constexpr float ZoneSize = 3000.0f;
+	constexpr float TileSize = 1000.0f;
+	Player->DebugTeleportTo({ (Zone % 3 - 1) * ZoneSize, (1 - Zone / 3) * ZoneSize - TileSize });
+}
+#endif

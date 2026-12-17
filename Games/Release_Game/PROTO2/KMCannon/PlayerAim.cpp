@@ -11,8 +11,12 @@
 
 namespace
 {
-	const float TARGET_DEFAULT_DIST = 20.0f;	//처음 위치 : 배 피벗에서 앞 · 뒤 · 왼쪽 · 오른쪽으로 이만큼 (m)
-	const float TARGET_MOVE_SPEED = 15.0f;
+	const float TARGET_DEFAULT_DIST = 20.0f;	//처음 거리 : 배 피벗에서 앞 · 뒤 · 왼쪽 · 오른쪽으로 이만큼 (m)
+	const float TARGET_MIN_DIST = 10.0f;		//이보다 가까이는 못 감
+	const float TARGET_SWEEP_RATE = 0.35f;		//R-Stick 을 끝까지 밀었을 때 1초에 최대 거리의 이만큼 움직임 (최대 거리 약 400m → 140m/s)
+	const float TARGET_SWEEP_MIN = 15.0f;		//위 속도의 최솟값 (m/s)
+	//면 번호 → 배 정면 기준 방향 (도). 배 앞 = (sin 요, 0, cos 요), 오른쪽 = 요 + 90
+	const float FACE_YAW[4] = { 0.0f, 180.0f, -90.0f, 90.0f };
 	// 조준 리본 색상
 	enum { COLOR_NORMAL, COLOR_ON_ENEMY, COLOR_MAX_RANGE, COLOR_BLOCKED };
 	const float TARGET_ALPHA = 0.7f;
@@ -32,26 +36,32 @@ void PlayerAim::Init(Ship* InOwner, FPSceneComponent* Root)
 	AimRibbon->SetupAttachment(Root);
 }
 
-void PlayerAim::Update(float dTime, const FPVector3& CamForward)
+void PlayerAim::PickFace(const FPVector3& CamForward)
+{
+	if (!Owner || !bAiming || !bPickTarget) return;
+	bPickTarget = false;
+
+	const FPVector3 F = Flat(CamForward);
+	if (F.Length() < 0.001f) return;
+	const float Rel = remainderf(atan2f(F.x, F.z) * 180.0f / PI - Owner->GetActorRotation().y, 360.0f);	//카메라 시선 (배 정면 기준)
+	float BestDiff = 1000.0f;
+	for (int i = 0; i < TARGET_COUNT; ++i)
+	{
+		const float Diff = fabsf(remainderf(Rel - FACE_YAW[i], 360.0f));
+		if (Diff < BestDiff) { BestDiff = Diff; Active = i; }
+	}
+}
+
+void PlayerAim::Update(float dTime)
 {
 	if (!Owner || !bAiming) return;
-	if (bPickTarget)
+
+	//R-Stick 위아래 = 목표 거리 (발사 각도). 좌우는 쓰지 않음 : 조준 방향은 고른 면으로 고정
+	if (auto* Model = Owner->GetModel())
 	{
-		Active = PickByCamera(CamForward);
-		bPickTarget = false;
-	}
-	FPVector3 Forward = Flat(CamForward);
-	FPVector3& Offset = Offsets[Active];
-	if (Forward.Length() > 0.001f)
-	{
-		Forward = Forward.Normalize();
-		const FPVector3 Right(Forward.z, 0, -Forward.x);
-		Offset = Offset + (Forward * AimInput.y + Right * AimInput.x) * (TARGET_MOVE_SPEED * dTime);
-		if (auto* Model = Owner->GetModel())
-		{
-			float Limit = TargetFire::AimLimit(*Model);
-			if (Offset.Length() > Limit) Offset = Offset.Normalize() * Limit;
-		}
+		DistanceLimit = (std::max)(TargetFire::AimLimit(*Model), TARGET_MIN_DIST + 1.0f);
+		const float Speed = (std::max)(DistanceLimit * TARGET_SWEEP_RATE, TARGET_SWEEP_MIN);
+		Distances[Active] = std::clamp(Distances[Active] + AimInput.y * Speed * dTime, TARGET_MIN_DIST, DistanceLimit);
 	}
 
 	std::vector<ShipModel*> Enemies;
@@ -88,29 +98,26 @@ void PlayerAim::CollectEnemies(std::vector<ShipModel*>& Out) const
 	}
 }
 
-//타겟은 수면(y = 0)에 있고 배 상자는 위아래로 어디까지인지 배마다 달라서, 높이는 상자 가운데로 올려 위에서 본 겹침만 봄
-//ponytail: 높이를 올릴 때 배 기울기(롤)는 무시. 많이 기운 배에선 가장자리 판정이 조금 어긋남
-int PlayerAim::PickByCamera(const FPVector3& CamForward) const
+float PlayerAim::GetFaceYaw() const
 {
-	FPVector3 F = Flat(CamForward);
-	if (F.Length() < 0.001f) return Active;
-	F = F.Normalize();
-	int Best = Active;
-	float BestDot = -2.0f;
-	for (int i = 0; i < TARGET_COUNT; i++)
-	{
-		FPVector3 O = Flat(Offsets[i]);
-		if (O.Length() < 0.001f) continue;
-		float d = Dot(O.Normalize(), F);
-		if (d > BestDot) { BestDot = d; Best = i; }
-	}
-	return Best;
+	return FACE_YAW[Active];
+}
+
+float PlayerAim::GetDistanceRatio() const
+{
+	return std::clamp((Distances[Active] - TARGET_MIN_DIST) / (std::max)(DistanceLimit - TARGET_MIN_DIST, 1.0f), 0.0f, 1.0f);
+}
+
+FPVector3 PlayerAim::GetFaceDirection() const
+{
+	const float Yaw = (Owner->GetActorRotation().y + FACE_YAW[Active]) * PI / 180.0f;
+	return { sinf(Yaw), 0.0f, cosf(Yaw) };
 }
 
 FPVector3 PlayerAim::GetTarget() const
 {
 	if (Owner == nullptr) return {};
-	FPVector3 P = Owner->GetActorTransform().Location + Offsets[Active];
+	FPVector3 P = Owner->GetActorTransform().Location + GetFaceDirection() * Distances[Active];
 	P.y = CannonBall::GetWaterY();
 	return P;
 }
@@ -128,6 +135,5 @@ void PlayerAim::Reset()
 {
 	SetAiming(false);
 	Active = 0;
-	const FPVector3 Dir[TARGET_COUNT] = { { 0, 0, 1 }, { 0, 0, -1 }, { -1, 0, 0 }, { 1, 0, 0 } };
-	for (int i = 0; i < TARGET_COUNT; ++i) Offsets[i] = Dir[i] * TARGET_DEFAULT_DIST;
+	for (int i = 0; i < TARGET_COUNT; ++i) Distances[i] = TARGET_DEFAULT_DIST;
 }

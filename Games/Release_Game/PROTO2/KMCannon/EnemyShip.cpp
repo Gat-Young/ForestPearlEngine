@@ -87,59 +87,27 @@ void EnemyShip::UpdateBuoyancy()
 	Model->ApplyBuoyancyTilt(0.0f, 0.0f, BuoyancyRotation);
 }
 
-//설정값 검사 (거리 · 속도) + AttackRange 를 실제 포 사거리에 맞춤
+//설정값 검사 (거리 · 속도 · 공격 궤도 · 시간)
+//  포구별 실제 도달 여부는 여기서 재지 않고 발포 예고 때 ShipModel::Solve 가 포마다 검사함 (포신 기본 방향의 착탄 거리로 AttackRange 를 줄이지 않음)
 void EnemyShip::ValidateSettings()
 {
 	const std::string Name = GetName();
-
-	//실제 포 사거리 : 포구가 지금 향한 방향으로 쏜 포탄이 수면에 닿는 수평 거리의 평균 (포 사격은 이 자리로 날아감)
-	//  AttackRange 가 이보다 길면 플레이어가 사거리 안에 있어도 포탄은 못 미치므로 AttackRange 를 이 값까지만
-	if (Model != nullptr && !Model->GetMuzzles().empty())
-	{
-		const FTransform Pose = Model->GetActorTransform();
-		float Sum = 0.0f;
-		int Count = 0;
-		for (const ShipModel::Muzzle& M : Model->GetMuzzles())
-		{
-			FPVector3 Pos, Dir, Spot;
-			Model->MuzzleWorld(Pose, M, Pos, Dir);
-			const auto& C = Model->CannonConfig(Model->GetMuzzleAttackDirection(M));
-			float Time;
-			if (!CannonBall::Landing(Pos, Dir * C.ProjectileSpeed, Spot, Time)) continue;
-			FPVector3 H = Spot - Pos;
-			H.y = 0;
-			if (H.Length() > C.MaxRange) continue;
-			Sum += H.Length();
-			++Count;
-		}
-		if (Count > 0)
-		{
-			const float CannonRange = Sum / Count;
-			std::cout << "[EnemyShip] " << Name << " : 포 평균 사거리 " << CannonRange << " m (AttackRange " << AttackRange << ")" << std::endl;
-			if (AttackRange > CannonRange)
-			{
-				AttackRange = CannonRange;
-				if (PreferredRange >= AttackRange) PreferredRange = AttackRange * 0.75f;
-				if (MinAttackRange >= PreferredRange) MinAttackRange = PreferredRange * 0.5f;
-				std::cout << "[EnemyShip] " << Name << " : AttackRange 를 포 사거리로 줄임 → Attack " << AttackRange << " / Preferred " << PreferredRange << " / Min " << MinAttackRange << std::endl;
-			}
-		}
-	}
 
 	const float ReengageRadius = LimitAreaRadius - ReengageMargin;
 	const bool bValid =
 		MoveAreaRadius > 0.0f && SearchAreaRadius > 0.0f && LimitAreaRadius > MoveAreaRadius
 		&& ReengageMargin > 0.0f && ReengageRadius >= MoveAreaRadius
-		&& MinAttackRange > 0.0f && MinAttackRange < PreferredRange && PreferredRange < AttackRange
+		&& MinOrbitRadius > 0.0f && MinOrbitRadius < MaxOrbitRadius && MaxOrbitRadius <= ShipMaxFireRange && MaxOrbitRadius <= AttackRange
+		&& ChargeTime > 0.0f && MaxAttackDelay > 0.0f && ChargeTime <= MaxAttackDelay
 		&& PatrolSpeed > 0.0f && ChaseSpeed > 0.0f && CombatSpeed > 0.0f && ReturnSpeed > 0.0f
-		&& MaxHealth > 0.0f && TurnSpeed > 0.0f && Acceleration > 0.0f && FireInterval > 0.0f && ChargeTime >= 0.0f;
+		&& MaxHealth > 0.0f && TurnSpeed > 0.0f && Acceleration > 0.0f;
 	if (!bValid)
-		std::cout << "[EnemyShip] " << Name << " : 설정값 오류 (MoveArea < Limit 안쪽 재추적 범위, Min < Preferred < Attack, 속도 · 회전 · 간격 > 0) 확인" << std::endl;
+		std::cout << "[EnemyShip] " << Name << " : 설정값 오류 (MoveArea < Limit 안쪽 재추적 범위, 0 < MinOrbit < MaxOrbit <= min(AttackRange, 포 최대 사거리), 0 < ChargeTime <= MaxAttackDelay, 속도 · 회전 > 0) 확인" << std::endl;
 
-	//선회 : 반지름 = 속도 ÷ 각속도. 선회 거리 (PreferredRange) 가 최소 선회 반지름보다 작으면 원을 그리지 못하고 밖으로 밀려남
+	//선회 : 반지름 = 속도 ÷ 각속도. 가장 작은 궤도 반경 (MinOrbitRadius) 이 최소 선회 반지름보다 작으면 원을 그리지 못하고 밖으로 밀려남
 	const float TurnRadius = CombatSpeed / (TurnSpeed * PI / 180.0f);
-	if (TurnRadius > PreferredRange * 0.8f)
-		std::cout << "[EnemyShip] " << Name << " : 최소 선회 반지름 " << TurnRadius << " m 가 PreferredRange " << PreferredRange << " m 에 비해 큼 (CombatSpeed 를 줄이거나 TurnSpeed 를 올릴 것)" << std::endl;
+	if (TurnRadius > MinOrbitRadius * 0.8f)
+		std::cout << "[EnemyShip] " << Name << " : 최소 선회 반지름 " << TurnRadius << " m 가 MinOrbitRadius " << MinOrbitRadius << " m 에 비해 큼 (CombatSpeed 를 줄이거나 TurnSpeed 를 올릴 것)" << std::endl;
 }
 
 void EnemyShip::Tick()
@@ -332,14 +300,12 @@ void EnemyShip::UpdateDebugRings()
 
 	const EEnemyState State = AI->GetState();
 	const bool bCombat = IsCombatState(State) && C.bTargetValid;
+	const bool bOrbit = bCombat && AI->HasAttackCycle();
 	FPVector3 Target = C.TargetLocation;	Target.y = Y;
-	DebugRings[RingPreferred]->SetActive(bCombat);
+	DebugRings[RingPreferred]->SetActive(bOrbit);
 	DebugRings[RingTarget]->SetActive(bCombat);
-	if (bCombat)
-	{
-		DebugRings[RingPreferred]->Place(Target, PreferredRange);	//OrbitAttack 이 유지하려는 선회 원 (플레이어 중심)
-		DebugRings[RingTarget]->Place(Target, 3.0f);
-	}
+	if (bOrbit) DebugRings[RingPreferred]->Place(Target, AI->GetOrbitRadius());	//이번 공격 주기에서 뽑은 궤도 반경 (플레이어 중심)
+	if (bCombat) DebugRings[RingTarget]->Place(Target, 3.0f);
 
 	const bool bMoving = (State == EEnemyState::Patrol || State == EEnemyState::Return);
 	DebugRings[RingDestination]->SetActive(bMoving);

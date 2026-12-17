@@ -71,6 +71,9 @@ private:
 	void OnToggleTimer(FInputValue Value);
 	void OnSpeedUp(FInputValue Value);
 	void OnSpeedDown(FInputValue Value);
+#if defined(_DEBUG)
+	void OnTeleportToBattleZone(FInputValue Value);
+#endif
 
 	// IMC (이 Controller 가 소유 : 소멸자에서 InputSystem 의 활성 목록에서 뗀 뒤 지움)
 	FPInputMappingContext* IMC_Title = nullptr;

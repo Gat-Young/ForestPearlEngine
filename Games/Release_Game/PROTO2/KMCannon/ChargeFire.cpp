@@ -11,18 +11,19 @@ void ChargeFire::Cancel(std::vector<Shot>& Shots)
 	Shots.clear();
 }
 
-int ChargeFire::Lock(ShipModel& Self, const FPVector3& Target, std::vector<Shot>& Out)
+int ChargeFire::LockTowardTarget(ShipModel& Self, const FPVector3& Target, std::vector<Shot>& Out)
 {
 	Cancel(Out);
 	auto* Marks = static_cast<HitIndicator*>(FPGameplayStatics::GetActorOfClass(Self.GetWorld(), "HitIndicator"));
+
+	//착탄 자리 = 예고를 시작한 순간 목표의 XZ (수면 높이). 예고 동안 이 자리를 고정해서 피할 수 있게 함 (선행 조준 · 확산 없음)
+	const FPVector3 Spot(Target.x, CannonBall::GetWaterY(), Target.z);
+
 	const auto& All = Self.GetMuzzles();
 	for (int i = 0; i < (int)All.size(); ++i)
 	{
-		FPVector3 Pos, Dir, Spot;
-		if (!Self.Ready(i) || !Self.CanAim(Self.GetActorTransform(), All[i], Target, Pos, Dir)) continue;
-		const auto& C = Self.CannonConfig(Self.GetMuzzleAttackDirection(All[i]));
-		float Time;
-		if (!CannonBall::Landing(Pos, Dir * C.ProjectileSpeed, Spot, Time)) continue;
+		//재장전 · 뱃전이 향한 방향 (FireArc) · 포구별 최대 사거리 · 탄도 (CanReach) 를 ShipModel::Solve 가 모두 검사 : 못 쏘는 포는 뺌
+		FPVector3 Pos, Dir;
 		if (!Self.Solve(i, Spot, Pos, Dir)) continue;
 		Out.push_back({ i, Spot, Marks, Marks ? Marks->Preview(Spot) : 0 });
 	}

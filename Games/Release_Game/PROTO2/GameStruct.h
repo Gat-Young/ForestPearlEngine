@@ -32,11 +32,20 @@ struct FShipHitResult
 	float HitT = 1;
 };
 
+// 모든 배 · 모든 방향 포의 최대 사격 사거리 (m)
+// 실제로 닿는 거리는 이 값과 포탄 속도(ProjectileSpeed)로 정해지는 물리 사거리(약 V²/G) 중 더 짧은 쪽임
+constexpr float ShipMaxFireRange = 400.0f;
+
+// 모든 배 · 모든 방향 포의 포탄 속도 (m/s)
+// 45° 로 쐈을 때 물리 사거리 = V²/G (G = 9.8) 이므로, 최대 사거리(400m)에 닿으려면 V >= 약 62.6 이 필요함 (65 → 약 431m)
+// 포탄은 10초(CannonBall.cpp 의 LIFE) 뒤에 회수되는데, 65 m/s 로 쏜 포탄이 45° 로 최대 사거리까지 날아가는 시간은 약 9.4초라 안에 들어옴
+constexpr float ShipProjectileSpeed = 65.0f;
+
 struct FShipCannonConfig
 {
 	float Damage = 10.0f;
-	float MaxRange = 40.0f;
-	float ProjectileSpeed = 20.0f;
+	float MaxRange = ShipMaxFireRange;
+	float ProjectileSpeed = ShipProjectileSpeed;
 	float Cooldown = 5.0f;
 };
 

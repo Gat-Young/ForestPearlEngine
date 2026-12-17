@@ -21,8 +21,13 @@ class EnemyShip;
 //
 class KMGameMode : public GameMode
 {
+public:
+	//점수가 바뀐 일 (TakeScoreEvents) : bPlayer = 플레이어 배 위 (내 점수), false = 적 배 위 (그 적 입장 점수)
+	struct FScoreEvent { ShipModel* Ship; int Delta; bool bPlayer; };
+private:
 	KMGameState State;
 	Ship* Player = nullptr;
+	std::vector<FScoreEvent> ScoreEvents;	//TakeScoreEvents 전까지 쌓임
 	std::vector<EnemyShip*> Enemies;		//이름 순 (EnemyShip01, 02 …) = Battles.json "Enemies" 순서
 	std::vector<std::vector<std::string>> Battles;	//전투마다 적 배 종류 id
 	int EnemyCount = 0;					//이번 전투에 나오는 적 수 (앞에서부터). 나머지는 숨김 · AI 끔
@@ -63,5 +68,10 @@ public:
 	const ResultRecord& GetRecord() const { return Record; }
 
 	void OnShot(int Count);						//플레이어가 쏨
-	void OnHit(ETeam Shooter, bool bCritical);	//포탄이 배를 맞힘 : 명중 판정이 생기면 CannonBall 이 부름
+	void OnHit(ETeam Shooter, bool bCritical, ShipModel* HitShip, ShipModel* ShooterShip);	//포탄이 배를 맞힘 : 명중 판정이 생기면 CannonBall 이 부름
+
+	//점수가 바뀐 일 → 배 위에 +100 / -50 띄우기 (ScorePopupHud 가 매 프레임 가져감)
+	std::vector<FScoreEvent> TakeScoreEvents() { std::vector<FScoreEvent> Out; Out.swap(ScoreEvents); return Out; }
+	Ship* GetPlayer() const { return Player; }
+	char GetLiveGrade() const;	//전투 중 지금까지 기록으로 낸 등급 'S' ~ 'D' (MIN_SHOTS 발 전 = 0 : 아직 판정 안 함)
 };

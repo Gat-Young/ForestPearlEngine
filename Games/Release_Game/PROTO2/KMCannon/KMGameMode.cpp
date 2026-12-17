@@ -154,6 +154,8 @@ void KMGameMode::SetPhase(EPhase P)
 		State.Result = EResult::None;
 		State.Grade = 0;
 		LastDamageTime = -100.0f;
+		Player->PlayerState = {};	//전투 기록은 전투마다 0 부터 (P+5 · P+8 로 바로 와도)
+		ScoreEvents.clear();
 		break;
 	case EPhase::Result:
 		if (State.Result == EResult::None) State.Result = EResult::Draw;	//P+6 강제 = 판정 없음 → 무승부
@@ -249,6 +251,12 @@ void KMGameMode::Tick()
 	}
 
 	__super::Tick();
+}
+
+char KMGameMode::GetLiveGrade() const
+{
+	if (Player == nullptr || Player->PlayerState.Shots < MIN_SHOTS) return 0;	//몇 발 안 쐈을 때 D 로 시작하지 않게
+	return CalcGrade(Player->PlayerState);
 }
 
 void KMGameMode::EndBattle()
@@ -374,10 +382,11 @@ void KMGameMode::OnShot(int Count)
 	Player->PlayerState.Shots += Count;
 }
 
-void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
+void KMGameMode::OnHit(ETeam Shooter, bool bCritical, ShipModel* HitShip, ShipModel* ShooterShip)
 {
 	if (Player == nullptr || State.Phase != EPhase::Battle) return;	//전투 때만
 	KMPlayerState& S = Player->PlayerState;
+	int OldScore = S.Score;
 	if (Shooter != ETeam::Player)	//적이 맞힘 = 내 배가 맞음 → 감점
 	{
 		S.DamagedBalls++;	//점수 감점 = 맞은 포탄 수만큼
@@ -392,6 +401,12 @@ void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 		if (bCritical) S.CriticalHits++;
 	}
 	UpdateScore();
+
+	//배 위 숫자 : 내 배 위 = 내 점수 변화. 적 배 위 = 그 적 입장 (내가 맞힘 → 맞은 적 -100, 적이 날 맞힘 → 쏜 적 +50)
+	int Delta = S.Score - OldScore;
+	ShipModel* EnemySide = Shooter == ETeam::Player ? HitShip : ShooterShip;
+	if (Delta != 0 && Player->GetModel() != nullptr) ScoreEvents.push_back({ Player->GetModel(), Delta, true });
+	if (Delta != 0 && EnemySide != nullptr && EnemySide != Player->GetModel()) ScoreEvents.push_back({ EnemySide, -Delta, false });
 }
 
 void KMGameMode::UpdateScore()

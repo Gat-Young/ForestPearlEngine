@@ -17,6 +17,8 @@ void UI::Initialize()
 	Aim.Initialize();	//조준 줄 · 크로스헤어
 	PhaseImages.Initialize();	//상태별 UI 이미지 (크로스헤어보다 위)
 	BattleTime.Initialize();	//전투 남은 시간 숫자 (타이머 패널 이미지보다 위)
+	ScorePopups.Initialize();	//배 위 점수 변화
+	Result.Initialize();	//결과 화면 이미지 UI (가장 위)
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
 	Text1 = TextComponets.back();
@@ -99,6 +101,8 @@ void UI::Tick()
 	Aim.Tick(GetWorld());
 	PhaseImages.Tick(GetWorld());
 	BattleTime.Tick(GetWorld());
+	ScorePopups.Tick(GetWorld());
+	Result.Tick(GetWorld());
 
 	//오른Shift + I : 상태와 관계없이 UI 전체 (글자 · 이미지 · 크로스헤어) 끄기 · 켜기
 	bool bPrev = bHideAllHeld;
@@ -113,6 +117,8 @@ void UI::Tick()
 		Aim.SetHidden(bAllHidden);			//크로스헤어 먼저 → 이미지 UI 가 위 (처음 등록 순서 그대로)
 		PhaseImages.SetHidden(bAllHidden);
 		BattleTime.SetHidden(bAllHidden);	//이미지 UI 다음 → 숫자가 패널 위
+		ScorePopups.SetHidden(bAllHidden);
+		Result.SetHidden(bAllHidden);
 		std::cout << "[UI] 전체 " << (bAllHidden ? "끔" : "켬") << std::endl;
 	}
 

@@ -14,10 +14,19 @@ public:
 	bool IsSaved() const { return bSaved; }
 	const std::wstring& GetNotice() const { return Message; }
 	bool IsRankingOpen() const { return bRanking; }
-	const std::vector<std::wstring>& GetRanking() const { return Ranking; }	//화면에 그릴 줄 (1위부터)
-	const std::wstring& GetBest() const { return Best; }	//저장된 1위 한 줄 (기록 없으면 빈 글자 = 안 띄움)
+	//랭킹 한 줄 : 숫자 시트로 그리는 값만 (글자는 0 ~ 9 - : % . 공백)
+	struct RankRow
+	{
+		int Score = 0;
+		char Grade = 0;			//'S' ~ 'D' (예전 승리 · 무승부 줄 = 0)
+		std::string Number;		//참가 번호 (없으면 빈칸)
+		std::string Acc;		//명중률 "53%"
+		std::string When;		//저장 시각 "2026-12-18 04:35:40"
+	};
+	const std::vector<RankRow>& GetRows() const { return Rows; }	//점수 순 1위부터 최대 RANK_MAX 줄 (비었으면 기록 없음)
 	const std::wstring& GetNumber() const { return Number; }	//입력 중인 참가 번호
 	bool IsNumberSaved() const { return bNumberSaved; }
+	bool IsNewBest() const;	//이번 결과가 저장됐고 그게 1위 (기록 없던 첫판 포함, 같은 점수면 먼저 세운 기록이 1위라 아님)
 	bool OwnsKeys() const { return (!Number.empty() && !bNumberSaved) || bEnterUsed; }	//true = Enter 를 번호 저장이 씀 (로비로 안 감)
 
 	static const int RANK_MAX = 10;	//랭킹에 보여줄 줄 수
@@ -31,8 +40,7 @@ private:
 	void UpdateNumberInput();		//숫자 · Backspace · Enter
 
 	bool bRanking = false;			//랭킹 보는 중
-	std::vector<std::wstring> Ranking;
-	std::wstring Best;				//1위 줄 : 결과 화면 들어올 때 · 저장 뒤에 다시 읽음
+	std::vector<RankRow> Rows;		//결과 화면 들어올 때 · 번호 저장 뒤에 다시 읽음
 	bool bLoaded = false;			//이번 결과 화면에서 기록을 읽었나
 
 	bool bSaved = false;			//이번 결과를 이미 저장했나 (결과 화면을 나가면 false)

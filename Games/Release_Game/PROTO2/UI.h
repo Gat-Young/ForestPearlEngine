@@ -7,6 +7,8 @@
 #include "KMCannon/AimHud.h"
 #include "KMCannon/PhaseImageHud.h"
 #include "KMCannon/BattleTimeHud.h"
+#include "KMCannon/ScorePopupHud.h"
+#include "KMCannon/ResultHud.h"
 
 class FPInputMappingContext;
 class FPInputAction;
@@ -32,6 +34,8 @@ private:
 	AimHud Aim;		//조준 줄 · 크로스헤어
 	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P0 ~ P7 · ESC 설정창)
 	BattleTimeHud BattleTime;	//전투 남은 시간 숫자 (숫자 시트)
+	ScorePopupHud ScorePopups;	//전투 중 배 위 +100 / -50
+	ResultHud Result;			//결과 화면 이미지 · 숫자 · 명예의 전당
 
 	FPTextComponent* Text1;
 	FPTextComponent* Text2;

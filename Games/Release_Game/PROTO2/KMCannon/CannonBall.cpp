@@ -129,7 +129,7 @@ FPVector3 CannonBall::ArcDir(const FPVector3& Pos, const FPVector3& Aim)
 	return H * (cosf(Ang) / X) + FPVector3(0, sinf(Ang), 0);
 }
 
-void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type)
+void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type, ShipModel* Shooter)
 {
 	const AmmoDesc& A = AMMO[(int)Type];
 
@@ -144,6 +144,7 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		b.TrailDist = 0;
 		b.bLive = true;
 		b.bScare = Team == ETeam::Player && IsScareShot();
+		b.Shooter = Shooter;
 
 		float R = A.Radius * (Team == ETeam::Player ? PLAYER_BALL_SCALE : ENEMY_BALL_SCALE);	//보이는 크기만 (판정은 A.Radius)
 		b.Mesh->SetRelativeScale3D({ R, R, R });
@@ -164,7 +165,7 @@ bool CannonBall::IsScareShot()
 	return (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 }
 
-void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface, bool bScare)
+void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface, bool bScare, ShipModel* Shooter)
 {
 	if (HitShip != nullptr)	//배에 맞음
 	{
@@ -184,7 +185,7 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 				if (static_cast<EnemyShip*>(a)->GetModel() == HitShip) { static_cast<EnemyShip*>(a)->OnHit(); break; }
 		}
 		KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-		if (Mode != nullptr) Mode->OnHit(Team, false);
+		if (Mode != nullptr) Mode->OnHit(Team, false, HitShip, Shooter);
 		return;
 	}
 	if (FireFX != nullptr) FireFX->Impact(Type, Surface, Pos);
@@ -224,7 +225,7 @@ void CannonBall::Tick()
 		//배에 맞음 : 물 · 땅보다 먼저 봄 (배는 수면 위에 떠 있음)
 		if (ShipModel* HitShip = FindHitShip(b))
 		{
-			Impact(b.Type, b.Team, b.Pos, b.Vel, HitShip, SurfaceType::Water, b.bScare);
+			Impact(b.Type, b.Team, b.Pos, b.Vel, HitShip, SurfaceType::Water, b.bScare, b.Shooter);
 			Kill(b);
 			continue;
 		}

@@ -46,6 +46,7 @@ private:
 		bool  bLive = false;
 		int   Whoosh = -1;	//날아가는 소리 칸 (KMSound, -1 = 없음)
 		bool  bScare = false;	//Shift 누른 채 쏜 플레이어 포탄 : 적 배에 맞으면 도망 횟수에 셈
+		ShipModel* Shooter = nullptr;	//쏜 배 (맞으면 그 배 위에 점수 숫자)
 	};
 
 	static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
@@ -65,11 +66,11 @@ public:
 
 	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
 	void KillAll();	//날아가는 포탄 전부 끝 (처음부터 하기)
-	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
+	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round, ShipModel* Shooter = nullptr);
 	//맞은 자리 처리 : 포탄이 떨어질 때 · 화면 중심 히트스캔이 같이 씀. Dir = 날아온 방향
 	//HitShip 이 있으면 배 명중 (이펙트 · 불 · 점수 · 내 배면 흔들림), 없으면 Surface 착탄 (물이면 근처 배 흔들림)
 	//bScare = Shift 누른 채 쏜 플레이어 포탄 : 적 배에 맞으면 도망 횟수에 셈 (IsScareShot)
-	void Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface = SurfaceType::Water, bool bScare = false);
+	void Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface = SurfaceType::Water, bool bScare = false, ShipModel* Shooter = nullptr);
 	static bool IsScareShot();	//지금 Shift 를 누르고 있나 : 쏘는 순간에 불러서 포탄에 기록
 	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
 	static float GetGravity();

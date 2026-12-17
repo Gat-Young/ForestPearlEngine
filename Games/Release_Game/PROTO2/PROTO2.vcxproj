@@ -62,6 +62,9 @@
     <ClInclude Include="KMCannon\PhaseImageHud.h" />
     <ClInclude Include="KMCannon\AimHud.h" />
     <ClInclude Include="KMCannon\BattleTimeHud.h" />
+    <ClInclude Include="KMCannon\ResultHud.h" />
+    <ClInclude Include="KMCannon\ScorePopupHud.h" />
+    <ClInclude Include="KMCannon\SpriteText.h" />
     <ClInclude Include="KMCannon\ScreenFire.h" />
     <ClInclude Include="KMCannon\TargetFire.h" />
     <ClInclude Include="KMCannon\ShipWeapons.h" />
@@ -110,6 +113,9 @@
     <ClCompile Include="KMCannon\PhaseImageHud.cpp" />
     <ClCompile Include="KMCannon\AimHud.cpp" />
     <ClCompile Include="KMCannon\BattleTimeHud.cpp" />
+    <ClCompile Include="KMCannon\ResultHud.cpp" />
+    <ClCompile Include="KMCannon\ScorePopupHud.cpp" />
+    <ClCompile Include="KMCannon\SpriteText.cpp" />
     <ClCompile Include="KMCannon\ScreenFire.cpp" />
     <ClCompile Include="KMCannon\TargetFire.cpp" />
   </ItemGroup>

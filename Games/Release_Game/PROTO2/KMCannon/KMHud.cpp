@@ -10,10 +10,6 @@
 
 namespace
 {
-	const float DELTA_SHOW_TIME = 1.5f;		//점수 바뀐 만큼 (+100 / -50) 보이는 시간 (초)
-	const FPVector4 DELTA_PLUS = { 0.3f, 1.0f, 0.3f, 1.0f };	//타격 : 초록
-	const FPVector4 DELTA_MINUS = { 1.0f, 0.2f, 0.2f, 1.0f };	//맞음 : 빨강
-
 	FPTextComponent* MakeText(bool* Active, int x, int y, FPVector4 Color)
 	{
 		FPTextComponent* T = new FPTextComponent();
@@ -26,16 +22,7 @@ void KMHud::Initialize()
 {
 	CameraInfoText = MakeText(&bShow, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f });
 	PhaseText = MakeText(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f });
-	ResultTitle = MakeText(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
-	ResultScore = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
-	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
-	ResultSave = MakeText(&bResultShow, 0, 0, { 0.6f, 1.0f, 1.0f, 1.0f });
 	ResultMessage = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 0.6f, 1.0f });
-	ResultBest = MakeText(&bBestShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
-	RankingTitle = MakeText(&bRankingShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
-	for (FPTextComponent*& T : RankingLines) T = MakeText(&bRankingShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
-	BattleScore = MakeText(&bBattleShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
-	BattleDelta = MakeText(&bDeltaShow, 0, 0, DELTA_PLUS);
 }
 
 void KMHud::Tick(FPWorld* World)
@@ -63,46 +50,11 @@ void KMHud::ShowGameState(FPWorld* World)
 	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase, PHASE_NAME[(int)S.Phase]);
 	PhaseText->SetTextData(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
 
-	bBattleShow = (S.Phase == EPhase::Battle) && !bHidden;
-	ShowBattleScore(World, PlayerShip->PlayerState.Score);
+	//전투 점수 = BattleTimeHud (시간 밑 숫자) · ScorePopupHud (배 위 +100 / -50)
 
+	//결과 화면 이미지 · 숫자 · 랭킹은 ResultHud. 여기는 저장 안내 한 줄만 (저장됨 · 실패 · 번호 저장됨)
 	bResultShow = (S.Phase == EPhase::Result) && !bHidden;
-	bRankingShow = false;
-	bBestShow = false;
-	if (!bResultShow)
-	{
-		return;
-	}
-
-	const KMPlayerState& P = PlayerShip->PlayerState;
-	float Acc = (P.Shots > 0) ? 100.0f * P.Hits / P.Shots : 0.0f;
-	int x = ForestPearlEngine::GetGameEngine().GetWidth() / 2 - 150;	// 화면 가운데쯤 : 보면서 조절
-	int y = ForestPearlEngine::GetGameEngine().GetHeight() / 3;
-	_stprintf_s(text, _T("등급 %s"), GradeText(S.Grade));
-	ResultTitle->SetTextData(&bResultShow, x, y, { 1.0f, 0.9f, 0.3f, 1.0f }, text);
-	_stprintf_s(text, _T("점수 %d"), P.Score);
-	ResultScore->SetTextData(&bResultShow, x, y + 20, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
-	_stprintf_s(text, _T("발사 %d   명중 %d   명중률 %.0f%%   피격 %d"), P.Shots, P.Hits, Acc, P.Damaged);
-	ResultDetail->SetTextData(&bResultShow, x, y + 40, { 0.8f, 0.8f, 0.8f, 1.0f }, text);
-
-	const ResultRecord& R = Mode->GetRecord();
-	if (!R.IsSaved()) _stprintf_s(text, _T("L : 랭킹"));
-	else if (R.GetNumber().empty()) _stprintf_s(text, _T("기록 저장 완료   참가 번호 %d 자리 입력 후 Enter   L : 랭킹"), ResultRecord::NUMBER_MAX);
-	else _stprintf_s(text, _T("참가 번호 %s%s   L : 랭킹"), R.GetNumber().c_str(), R.IsNumberSaved() ? _T("  (저장됨, Enter = 로비로)") : _T("_  (Enter 저장, Backspace 지움)"));
-	ResultSave->SetTextData(&bResultShow, x, y + 70, { 0.6f, 1.0f, 1.0f, 1.0f }, text);
-	ResultMessage->SetTextData(&bResultShow, x, y + 90, { 1.0f, 1.0f, 0.6f, 1.0f }, R.GetNotice());
-
-	//1위 기록 : 화면 위쪽 가운데쯤. 파일에 기록이 없으면 안 띄움
-	bBestShow = !R.GetBest().empty();
-	if (bBestShow) ResultBest->SetTextData(&bBestShow, x, 60, { 1.0f, 0.9f, 0.3f, 1.0f }, R.GetBest());
-
-	//랭킹 (L) : 결과 아래에 1위부터. ponytail: 글자 줄, 이미지 UI 로 바꿀 때 R.GetRanking() 만 그리면 됨
-	bRankingShow = R.IsRankingOpen() && !bHidden;
-	if (!bRankingShow) return;
-	RankingTitle->SetTextData(&bRankingShow, x, y + 120, { 1.0f, 0.9f, 0.3f, 1.0f }, _T("[랭킹]  (L · Esc 닫기)"));
-	const std::vector<std::wstring>& Lines = R.GetRanking();
-	for (int i = 0; i < ResultRecord::RANK_MAX; i++)
-		RankingLines[i]->SetTextData(&bRankingShow, x, y + 140 + i * 18, { 1.0f, 1.0f, 1.0f, 1.0f }, (i < (int)Lines.size()) ? Lines[i] : std::wstring());
+	if (bResultShow) ResultMessage->SetTextData(&bResultShow, 1, 43, { 1.0f, 1.0f, 0.6f, 1.0f }, Mode->GetRecord().GetNotice());
 }
 
 void KMHud::ShowCameraInfo(FPWorld* World)
@@ -129,31 +81,3 @@ void KMHud::ShowCameraInfo(FPWorld* World)
 	CameraInfoText->SetTextData(&bShow, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f }, text);
 }
 
-void KMHud::ShowBattleScore(FPWorld* World, int Score)
-{
-	if (!bBattleShow)
-	{
-		bDeltaShow = false;
-		LastScore = Score;	//전투 시작 (점수 0) 때 +/- 가 뜨지 않게
-		Delta = 0;
-		DeltaTime = 0;
-		return;
-	}
-
-	if (Score != LastScore)
-	{
-		Delta = (DeltaTime > 0 ? Delta : 0) + (Score - LastScore);
-		DeltaTime = DELTA_SHOW_TIME;
-		LastScore = Score;
-	}
-	DeltaTime -= World->GetGameTimer()->DeltaTime();
-	bDeltaShow = DeltaTime > 0 && Delta != 0;
-
-	int x = ForestPearlEngine::GetGameEngine().GetWidth() / 2 - 40;	// 화면 위 가운데 : 보면서 조절
-	int y = 60;
-	TCHAR text[64];
-	_stprintf_s(text, _T("점수 %d"), Score);
-	BattleScore->SetTextData(&bBattleShow, x, y, { 1.0f, 1.0f, 1.0f, 1.0f }, text);
-	_stprintf_s(text, _T("%+d"), Delta);
-	BattleDelta->SetTextData(&bDeltaShow, x + 80, y, Delta > 0 ? DELTA_PLUS : DELTA_MINUS, text);
-}

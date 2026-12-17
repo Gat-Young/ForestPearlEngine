@@ -77,6 +77,11 @@ void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
 	if (bSaved) UpdateNumberInput();	//저장된 기록이 있을 때만 번호를 붙일 수 있음
 }
 
+bool ResultRecord::IsNewBest() const
+{
+	return bSaved && !Rows.empty() && Rows[0].When == ToUtf8(SavedWhen);
+}
+
 void ResultRecord::UpdateNumberInput()
 {
 	//숫자 : 위쪽 숫자 키 · 숫자 패드 둘 다 (둘 다 불러서 키 상태를 둘 다 갱신)
@@ -159,7 +164,7 @@ void ResultRecord::LoadRanking()
 {
 	//저장 열 순서 : 저장시각,번호,전투,결과,점수,... (새 열은 뒤에만 붙임 → 예전 줄도 그대로 읽힘)
 	struct Row { int Score; std::vector<std::wstring> F; };	//F = 그 줄의 열 전부
-	std::vector<Row> Rows;
+	std::vector<Row> All;
 	std::ifstream In(RecordFile(), std::ios::binary);
 	std::string Line;
 	bool bHeader = true;
@@ -174,26 +179,23 @@ void ResultRecord::LoadRanking()
 		F.push_back(W.substr(a));
 		if (F.size() < 5) continue;		//깨진 줄 건너뜀
 		F.resize(10);					//뒤 열이 없는 예전 줄 = 빈칸
-		Rows.push_back({ _wtoi(F[4].c_str()), F });
+		All.push_back({ _wtoi(F[4].c_str()), F });
 	}
 	//점수 높은 순, 같으면 먼저 저장한 기록이 위 (stable)
-	std::stable_sort(Rows.begin(), Rows.end(), [](const Row& A, const Row& B) { return A.Score > B.Score; });
+	std::stable_sort(All.begin(), All.end(), [](const Row& A, const Row& B) { return A.Score > B.Score; });
 
-	Ranking.clear();
-	Best.clear();
-	if (!Rows.empty())
+	//등급 열 : 수 우 미 양 가 (지금) · S A B C D (그 전) → 'S' ~ 'D'. 승리 · 무승부 같은 예전 줄 = 0 (도장 안 그림)
+	static const wchar_t* GRADE_WORD[5][2] = { { L"수", L"S" }, { L"우", L"A" }, { L"미", L"B" }, { L"양", L"C" }, { L"가", L"D" } };
+	Rows.clear();
+	for (size_t i = 0; i < All.size() && i < RANK_MAX; i++)
 	{
-		const std::vector<std::wstring>& F = Rows[0].F;
-		wchar_t Buf[256];
-		swprintf_s(Buf, L"최고 기록   점수 %d   %s   번호 %s   전투 %s   발사 %s   명중 %s   크리티컬 %s   명중률 %s   맞은 수 %s   %s",
-			Rows[0].Score, F[3].c_str(), F[1].empty() ? L"-" : F[1].c_str(), F[2].c_str(), F[5].c_str(), F[6].c_str(), F[7].c_str(), F[8].c_str(), F[9].c_str(), F[0].c_str());
-		Best = Buf;
+		const std::vector<std::wstring>& F = All[i].F;
+		RankRow R;
+		R.Score = All[i].Score;
+		for (int g = 0; g < 5; g++) if (F[3] == GRADE_WORD[g][0] || F[3] == GRADE_WORD[g][1]) R.Grade = "SABCD"[g];
+		R.Number = ToUtf8(F[1]);
+		R.Acc = ToUtf8(F[8]);
+		R.When = ToUtf8(F[0]);
+		Rows.push_back(R);
 	}
-	for (size_t i = 0; i < Rows.size() && i < RANK_MAX; i++)
-	{
-		wchar_t Buf[160];
-		swprintf_s(Buf, L"%2d위   점수 %6d   %s   번호 %s   %s", (int)i + 1, Rows[i].Score, Rows[i].F[3].c_str(), Rows[i].F[1].empty() ? L"-" : Rows[i].F[1].c_str(), Rows[i].F[0].c_str());
-		Ranking.push_back(Buf);
-	}
-	if (Ranking.empty()) Ranking.push_back(L"저장된 기록이 없습니다");
 }

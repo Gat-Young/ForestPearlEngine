@@ -74,6 +74,7 @@ static const FCameraPreset Frigate_Camera[] =
 		T.RamConfig = {};
 		T.RamCameraConfig.Offset = { 0, 9, -3 };
 		T.Id = "frigate";
+		T.DisplayName = u8"프리깃";
 		T.Offset = { 0.0f, -2.0f, 0.0f };
 		T.BowTexture = "ShipBowWaveFoam";
 		T.BowTipU = 0.167f;

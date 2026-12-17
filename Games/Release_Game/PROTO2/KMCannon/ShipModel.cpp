@@ -75,7 +75,8 @@ float ShipModel::CalcFireArc(const std::vector<Muzzle>& Muzzles, const std::stri
 	}
 	int Sides = bUsed[0] + bUsed[1] + bUsed[2] + bUsed[3];
 	if (Sides > 0) Arc = cosf((std::min)(3.14159265f / Sides + AIM_OVERLAP, 3.14159265f));	//반각 = 180° / 방향 수 + 겹침
-	std::cout << "[ShipModel] " << Id << " cannon sides : " << Sides << ", FireAt half angle = " << 180 / (Sides > 0 ? Sides : 4) << " deg" << std::endl;
+	//배가 만들어질 때마다 반복해서 찍혀 콘솔이 어지러워져 주석 처리함
+	//std::cout << "[ShipModel] " << Id << " cannon sides : " << Sides << ", FireAt half angle = " << 180 / (Sides > 0 ? Sides : 4) << " deg" << std::endl;
 	return Arc;
 }
 

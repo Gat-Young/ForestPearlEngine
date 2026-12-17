@@ -124,6 +124,7 @@ struct FShipBuoyancy
 struct FShipType
 {
 	std::string Id;							//폴더 이름 (frigate, turtleship …)
+	std::string DisplayName;
 	std::string ClassName;					//이 종류의 ShipModel 자식 클래스 이름 (ShipModel_<Id>) : Ship 이 SpawnActor 로 만듦
 	std::vector<std::string> MeshNames;		//메쉬 에셋 이름 "<id>_<파일 이름>" (컴포넌트가 이 이름으로 메쉬를 찾음). 에셋 로드는 GameProjectLoader.cpp
 	std::vector<FCameraPreset> Camera;		//V+숫자 카메라 위치표 (비면 Ship 기본값)

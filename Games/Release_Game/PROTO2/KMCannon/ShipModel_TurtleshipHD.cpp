@@ -132,6 +132,7 @@ static const char* const TurtleshipHD_Meshes[] =
 		T.RamConfig = {};
 		T.RamCameraConfig.Offset = { 0, 8, -3 };
 		T.Id = "turtleshipHD";
+		T.DisplayName = u8"귀선";
 		T.Offset = { 0.0f, 0.0f, 0.0f };
 		T.BowTexture = "ShipBowWaveFoamWideC";
 		T.BowTipU = 0.224f;

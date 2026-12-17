@@ -16,6 +16,7 @@
 #include "ForestPearlEngine/FPAController.h"
 #include "ForestPearlEngine/ForestPearlEngine.h"
 #include <algorithm>
+#include <unordered_map>
 #include <cmath>
 #include <iostream>
 
@@ -71,10 +72,60 @@ void KMGameMode::Start()
 	Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
 
 	RefreshEnemies();
-	EnemySpawns.clear();
-	for (EnemyShip* e : Enemies)
-		EnemySpawns.push_back({ e->GetEnemyClassName(), e->GetName(), e->GetSpawnLocation(), e->GetSpawnRotation() });
+	RegisterEnemySpawns();
 	SetPhase(EPhase::Lobby);
+}
+
+void KMGameMode::RegisterEnemySpawns()
+{
+	std::unordered_map<std::string, size_t> Counts;
+	for (const auto* Enemy : Enemies)
+		if (const auto* Model = Enemy->GetModel()) ++Counts[Model->GetShipType()];
+
+	//동일 선종의 순번은 처음 배치된 Actor 이름 순서로 고정한다.
+	auto OrderedEnemies = Enemies;
+	std::sort(OrderedEnemies.begin(), OrderedEnemies.end(), [](EnemyShip* A, EnemyShip* B)
+	{
+		return A->GetName() < B->GetName();
+	});
+	constexpr const char* Suffixes[] = {
+		u8"가", u8"나", u8"다", u8"라", u8"마", u8"바", u8"사",
+		u8"아", u8"자", u8"차", u8"카", u8"타", u8"파", u8"하"
+	};
+	std::unordered_map<std::string, size_t> Assigned;
+
+	EnemySpawns.clear();
+	EnemySpawns.reserve(OrderedEnemies.size());
+	for (auto* Enemy : OrderedEnemies)
+	{
+		std::string Name = u8"적선";
+		if (const auto* Model = Enemy->GetModel())
+		{
+			const auto& Type = Model->GetType();
+			if (!Type.DisplayName.empty()) Name = Type.DisplayName;
+			if (Counts[Type.Id] > 1)
+			{
+				const size_t Index = Assigned[Type.Id]++;
+				Name += " ";
+				Name += Index < sizeof(Suffixes) / sizeof(Suffixes[0])
+					? Suffixes[Index] : std::to_string(Index + 1);
+			}
+		}
+		EnemySpawns.push_back({ Enemy->GetEnemyClassName(), Enemy->GetName(),
+			Enemy->GetSpawnLocation(), Enemy->GetSpawnRotation(), std::move(Name) });
+	}
+}
+
+std::string KMGameMode::GetEnemyDisplayName(EnemyShip& Enemy) const
+{
+	const std::string Name = Enemy.GetName();
+	const auto It = std::find_if(EnemySpawns.begin(), EnemySpawns.end(), [&](const EnemySpawn& Spawn)
+	{
+		return Spawn.Name == Name;
+	});
+	if (It != EnemySpawns.end()) return It->DisplayName;
+	const auto* Model = Enemy.GetModel();
+	return Model && !Model->GetType().DisplayName.empty() ? Model->GetType().DisplayName : u8"적선";
 }
 
 //처음 놓였던 적 중 지금 없는 것 (체력 0 으로 침몰해 삭제됨) 을 같은 이름 · 처음 자리로 다시 만듦

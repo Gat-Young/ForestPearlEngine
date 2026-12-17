@@ -2,6 +2,7 @@
 #include <vector>
 
 class FPWorld;
+class KMGameMode;
 class FPCanvasPanel;
 class EnemyShip;
 class PlayerHealthBarWidget;
@@ -31,6 +32,6 @@ private:
 	PlayerHealthBarWidget* PlayerBar = nullptr;
 	std::vector<EnemyBar> EnemyBars;	//레벨의 적마다 하나 (적이 생기거나 사라지면 다시 만듦)
 
-	void SyncEnemyBars(const std::vector<EnemyShip*>& Enemies);
+	void SyncEnemyBars(const std::vector<EnemyShip*>& Enemies, const KMGameMode* Mode);
 	void ClearEnemyBars();
 };

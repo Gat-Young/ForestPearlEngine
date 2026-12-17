@@ -55,7 +55,7 @@ void HealthHud::ClearEnemyBars()
 }
 
 //레벨의 적과 바를 하나씩 짝지음. 적이 생기거나 사라져 목록이 달라지면 바를 다시 만듦 (사라진 적을 가리키지 않게)
-void HealthHud::SyncEnemyBars(const std::vector<EnemyShip*>& Enemies)
+void HealthHud::SyncEnemyBars(const std::vector<EnemyShip*>& Enemies, const KMGameMode* Mode)
 {
 
 	bool bSame = Enemies.size() == EnemyBars.size();
@@ -68,7 +68,7 @@ void HealthHud::SyncEnemyBars(const std::vector<EnemyShip*>& Enemies)
 		EnemyBar E;
 		E.Ship = Enemy;
 		E.Bar = new EnemyHealthBarWidget();
-		E.Bar->SetEnemyName(Enemy->GetName());	//이름 = Actor 이름
+		E.Bar->SetEnemyName(Mode ? Mode->GetEnemyDisplayName(*Enemy) : Enemy->GetName());
 		E.Bar->SetVisibility(false);
 		Canvas->AddChild(E.Bar);
 		if (FPCanvasPanelSlot* Slot = Canvas->GetSlot(E.Bar))	//화면 위 가운데 기준
@@ -105,7 +105,7 @@ float HealthHud::Tick(FPWorld* World, const std::vector<EnemyShip*>& Enemies, fl
 	}
 
 	//적 : 전투 상태인 적만 위에서부터 쌓아 보임
-	SyncEnemyBars(Enemies);
+	SyncEnemyBars(Enemies, Mode);
 	const float BarHeight = EnemyHealthBarWidget::NameHeight + ENEMY_BAR_H * Scale;	//이름 글자 영역은 해상도 비율로 안 바뀜
 	float Y = EnemyTop;
 	float Bottom = 0.0f;

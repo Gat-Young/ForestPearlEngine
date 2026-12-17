@@ -58,6 +58,7 @@ static const FCameraPreset Turtleship_Camera[] =
 		T.RamConfig = {};
 		T.RamCameraConfig.Offset = { 0, 7, -3 };
 		T.Id = "turtleship";
+		T.DisplayName = u8"거북선";
 		T.Offset = { 0.0f, -1.3f, 0.0f };
 		T.BowTexture = "ShipBowWaveFoamWideC";
 		T.BowTipU = 0.211f;

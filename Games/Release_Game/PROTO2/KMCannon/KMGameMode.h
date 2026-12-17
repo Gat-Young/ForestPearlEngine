@@ -28,7 +28,12 @@ class KMGameMode : public GameMode
 	FBattleAreaConfig BattleArea;
 	Ship* Player = nullptr;
 	std::vector<EnemyShip*> Enemies;		//레벨의 모든 적 배 (EnemyShip 자식 전부). Actor 목록 구성이 바뀌면 다시 모음
-	struct EnemySpawn { std::string ClassName, Name; FPVector3 Location, Rotation; };
+	struct EnemySpawn
+	{
+		std::string ClassName, Name;
+		FPVector3 Location, Rotation;
+		std::string DisplayName;
+	};
 	std::vector<EnemySpawn> EnemySpawns;	//레벨에 처음 놓였던 적 (Start 때 기억) : 침몰해서 삭제된 적을 처음부터 할 때 다시 만들기 위해
 	unsigned KnownActorListVersion = 0;	//Enemies 를 모을 때의 World Actor 목록 버전 (달라졌으면 Actor 가 생기거나 사라진 것 : 개수가 같아도 알아챔)
 	bool bStarted = false;
@@ -49,6 +54,7 @@ class KMGameMode : public GameMode
 	void ResetBattleAreaState();
 	void UpdateScore();
 	void RefreshEnemies();				//레벨의 적 배 목록 다시 모음
+	void RegisterEnemySpawns();
 	void RespawnEnemies();				//삭제된 (침몰한) 적을 처음 자리에 다시 만듦 (로비로 갈 때)
 
 public:
@@ -76,6 +82,7 @@ public:
 	bool IsSinkingDefeat() const;
 	float GetPhaseDuration() const;	//지금 상태 Duration (상태 표). 0 = 시간으로 안 넘어감
 	void Restart();				//처음부터 하기 : 처음 켰을 때처럼 (로비 · 전투 1 · 배 · 카메라 처음 자리 · 포탄 · 불 정리), 일시정지 풂
+	std::string GetEnemyDisplayName(EnemyShip& Enemy) const;
 	const KMGameState& GetState() const { return State; }
 
 	void OnShot(int Count);						//플레이어가 쏨

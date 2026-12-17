@@ -96,6 +96,7 @@ static const FCameraPreset ShipPinnacePBR_Camera[] =
 		T.RamConfig = {};
 		T.RamCameraConfig.Offset = { 0, 6, -3 };
 		T.Id = "shipPinnacePBR";
+		T.DisplayName = u8"피나스";
 		T.Offset = { 0.0f, -0.2f, 0.0f };
 		T.BowTexture = "ShipBowWaveFoam";
 		T.BowTipU = 0.177f;

@@ -24,4 +24,5 @@ public:
 	virtual void EndEntry(EnemyShip& Ship, bool bSnap) = 0;			//등장 끝 (bSnap = 안 보일 때 바로 자리로)
 	virtual void Tick(EnemyShip& Ship, float dt) = 0;				//매 프레임 (안 보일 때도 불림)
 	virtual FPVector3 Velocity() const = 0;							//지금 속도 (다른 적이 충돌 피할 때 씀)
+	virtual void Scare(EnemyShip& Ship) {}							//짧은 시간에 여러 발 맞음 → 빠르게 도망 (기본 = 안 함 : 진형 고정)
 };

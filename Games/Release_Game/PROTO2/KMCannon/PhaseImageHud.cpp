@@ -37,6 +37,7 @@ namespace
 	{
 		if (Name == "P3_1_ready_dds") return { 3.0f, -1.0f };	//P3 : 3 초 뒤 서서히 켬
 		if (Name == "P5_1_Fight_dds") return { -1.0f, 3.0f };	//P5 : 바로 보이고 3 초 뒤 서서히 사라짐
+		if (Name == "P6_1_ready_dds") return { 5.0f, -1.0f };	//P6 : 5 초 뒤 서서히 켬
 		return {};												//P4_1_ready 등 : 들어오자마자 보이고 그대로
 	}
 	float TimelineOpacity(const FTimeline& T, float Time)

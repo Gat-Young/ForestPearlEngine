@@ -6,10 +6,14 @@
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include <algorithm>
 #include <cmath>
 
 namespace
 {
+	const int SCARE_HITS = 3;			//이 발 수 이상을
+	const float SCARE_WINDOW = 2.0f;	//이 시간 (초) 안에 맞으면 빠르게 도망 (속도 · 시간 = EnemySteerMove.cpp SCARE_*)
+
 	//앞 = (sin, cos) 이므로 배 기준 +x → (cos, -sin), +z → (sin, cos)
 	FPVector3 TurnByYaw(const FPVector3& V, float YawDeg)
 	{
@@ -79,6 +83,7 @@ void EnemyShip::SetMoveMode(EEnemyMove M)
 void EnemyShip::Tick()
 {
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
+	Clock += dt;
 	if (!bMoveStopped) GetMove().Tick(*this, dt);
 	Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
@@ -107,6 +112,15 @@ void EnemyShip::SetAIActive(bool bActive)
 void EnemyShip::BeginEntry(float Duration)
 {
 	GetMove().BeginEntry(*this, Duration);
+}
+
+void EnemyShip::OnHit()
+{
+	HitTimes.erase(std::remove_if(HitTimes.begin(), HitTimes.end(), [this](float t) { return Clock - t > SCARE_WINDOW; }), HitTimes.end());
+	HitTimes.push_back(Clock);
+	if ((int)HitTimes.size() < SCARE_HITS) return;
+	HitTimes.clear();
+	GetMove().Scare(*this);
 }
 
 void EnemyShip::EndEntry(bool bSnap)

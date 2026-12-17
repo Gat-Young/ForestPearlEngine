@@ -19,6 +19,7 @@ class EnemySteerMove : public EnemyMove
 	FPVector3 PrevLeaderPos = { 0, 0, 0 };	//플레이어 속도 구하기용
 	float FleeTimer = 0;					//> 0 = 도망 중
 	FPVector3 FleeAway = { 0, 0, 1 };		//도망 방향 (플레이어 → 나)
+	float ScareTimer = 0;					//> 0 = 맞아서 빠르게 도망 중 (Scare)
 	float BurstTimer = 0;					//> 0 = 충돌 피해 빠르게 지나가는 중
 	float UTurnSide = 0;					//U턴 중 도는 방향 (+1 오른쪽 · -1 왼쪽 · 0 = U턴 아님)
 	bool bAvoidBrake = false;				//이번 프레임 : 앞에 부딪칠 상대 → 감속
@@ -42,4 +43,5 @@ public:
 	void EndEntry(EnemyShip& Ship, bool bSnap) override;
 	void Tick(EnemyShip& Ship, float dt) override;
 	FPVector3 Velocity() const override;
+	void Scare(EnemyShip& Ship) override;
 };

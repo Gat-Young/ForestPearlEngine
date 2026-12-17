@@ -39,6 +39,9 @@ class EnemyShip : public FPActor
 	std::unique_ptr<EnemyMove> Moves[(int)EEnemyMove::COUNT];
 	EEnemyMove MoveMode = EEnemyMove::Formation;	//처음 이동 방식
 
+	float Clock = 0;						//누적 시간 (맞은 시각 기록용)
+	std::vector<float> HitTimes;			//최근 맞은 시각
+
 	void InitSlot();
 
 public:
@@ -56,6 +59,7 @@ public:
 	void SetAIActive(bool bActive);
 	void SetMoveStopped(bool bStop) { bMoveStopped = bStop; }	//true = 이동 멈춤 (결과 화면)
 	void BeginEntry(float Duration);		//P+4 : 멀리서 나타나 자리로 (방식마다 다름)
+	void OnHit();							//포탄에 맞음 (CannonBall) : 짧은 시간에 여러 발 → 이동 방식에 Scare
 	void EndEntry(bool bSnap);				//등장 끝. bSnap = 바로 자리로 (안 보일 때)
 
 	//이동 방식

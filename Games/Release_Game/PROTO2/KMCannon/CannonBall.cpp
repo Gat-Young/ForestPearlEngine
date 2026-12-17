@@ -3,6 +3,7 @@
 #include "CannonFireFX.h"
 #include "ShipModel.h"
 #include "KMGameMode.h"
+#include "EnemyShip.h"
 #include "../Ship.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 
@@ -168,6 +169,13 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 		}
 		if (FireFX != nullptr) FireFX->Impact(Type, SurfaceType::Ship, Pos);
 		HitShip->OnHit(Pos);	//맞은 자리에 불
+		if (HitShip->GetTeam() != ETeam::Player)	//적 배 : 몸통에 알림 (여러 발 맞으면 도망)
+		{
+			std::vector<FPActor*> All;
+			FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "EnemyShip", All);
+			for (FPActor* a : All)
+				if (static_cast<EnemyShip*>(a)->GetModel() == HitShip) { static_cast<EnemyShip*>(a)->OnHit(); break; }
+		}
 		KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 		if (Mode != nullptr) Mode->OnHit(Team, false);
 		return;

@@ -44,6 +44,10 @@ namespace
 	const float FLEE_DIST = 35.0f;			//플레이어가 이 거리 안으로 오면 도망 (m)
 	const float FLEE_TIME = 6.0f;			//도망 시간 (초)
 	const float FLEE_EXTRA = 40.0f;			//도망 = 지금 거리 + 이만큼 먼 곳으로 (m)
+	//맞아서 도망 : 짧은 시간에 여러 발 맞으면 (발 수 · 시간 = EnemyShip.cpp SCARE_HITS · SCARE_WINDOW) 그 배만 플레이어 반대쪽으로 빠르게
+	const float SCARE_SPEED = 12.0f;		//플레이어보다 이만큼까지 빠르게 (m/초)
+	const float SCARE_TIME = 5.0f;			//(초)
+	const float SCARE_TURN_MUL = 1.5f;		//도는 속도 배수 (빨리 등 돌리게)
 	const float FLEE_GRACE = 8.0f;			//등장 끝나고 이 시간 동안은 안 도망 (자리 잡으며 플레이어 곁을 지나갈 수 있어서) (초)
 
 	//등장
@@ -88,7 +92,7 @@ void EnemySteerMove::RollVariation(EnemyShip& Ship)
 	SidePhase = RandRange(0.0f, 2.0f * PI);
 	RadiusPhase = RandRange(0.0f, 2.0f * PI);
 	SwingTime = 0;
-	FleeTimer = 0;
+	FleeTimer = ScareTimer = 0;
 }
 
 void EnemySteerMove::ResetToSlot(EnemyShip& Ship)
@@ -156,6 +160,7 @@ void EnemySteerMove::Steer(EnemyShip& Ship, float dt)
 		FleeAway = (PlayerDist > 0.01f) ? FromPlayer * (1.0f / PlayerDist) : TurnByYaw({ 0, 0, 1 }, Yaw);
 	}
 	if (FleeTimer > 0) FleeTimer -= dt;
+	if (ScareTimer > 0) ScareTimer -= dt;
 
 	FPVector3 Target = (FleeTimer > 0) ? FPVector3(LP.x, 0, LP.z) + FleeAway * (PlayerDist + FLEE_EXTRA) : Spot(Ship);
 	Target.y = 0;
@@ -214,14 +219,14 @@ void EnemySteerMove::Steer(EnemyShip& Ship, float dt)
 		Want = Yaw + UTurnSide * 179.0f;
 	}
 	else if (fabsf(WrapDeg(Want - Yaw)) < 90.0f) UTurnSide = 0;	//거의 다 돌았으면 풀기
-	Yaw = TurnToward(Yaw, Want, dt, 1.0f, TurnRate);
+	Yaw = TurnToward(Yaw, Want, dt, 1.0f, ScareTimer > 0 ? TurnRate * SCARE_TURN_MUL : TurnRate);
 
 	//속도 : 플레이어 속도 + 자리 쪽으로 당김 → 뱃머리 방향 성분만. 플레이어 속도 ± SPEED_VAR (도망 땐 + FLEE_SPEED) 안
 	float r = Yaw * PI / 180.0f;
 	FPVector3 Forward(sinf(r), 0.0f, cosf(r));
-	bool bFast = EntryBoost > 0 || Speed > LeaderSpeed + CATCHUP_SPEED + 1.0f || BurstTimer > 0 || bAvoidBrake;	//등장 · 등장 속도가 남았을 때 · 피하기 = 세게 가감속 (안 그러면 자리를 지나침)
+	bool bFast = EntryBoost > 0 || Speed > LeaderSpeed + CATCHUP_SPEED + 1.0f || BurstTimer > 0 || bAvoidBrake || ScareTimer > 0;	//등장 · 등장 속도가 남았을 때 · 피하기 = 세게 가감속 (안 그러면 자리를 지나침)
 	float Accel = bFast ? FAST_ACCEL : ACCEL;
-	float Up = (EntryBoost > 0) ? EntryBoost : (FleeTimer > 0 ? FLEE_SPEED : (Dist > CATCHUP_DIST ? CATCHUP_SPEED : SPEED_VAR));
+	float Up = (EntryBoost > 0) ? EntryBoost : (FleeTimer > 0 ? (ScareTimer > 0 ? SCARE_SPEED : FLEE_SPEED) : (Dist > CATCHUP_DIST ? CATCHUP_SPEED : SPEED_VAR));
 	if (FleeTimer <= 0) Up = (std::min)(Up, sqrtf(1.6f * Accel * Dist));	//남은 거리 안에 멈출 수 있는 속도까지만 (v² = 2·a·d, 여유 0.8)
 	float PullLen = (FleeTimer > 0) ? Up : (std::min)(Dist * SPEED_GAIN, Up);
 	FPVector3 Pull = (Dist > 0.01f) ? To * (PullLen / Dist) : FPVector3(0, 0, 0);
@@ -241,6 +246,16 @@ void EnemySteerMove::Steer(EnemyShip& Ship, float dt)
 
 	EntryTime += dt;
 	if (EntryBoost > 0 && EntryTime >= EntryDuration) EntryBoost = 0;	//등장 시간 끝 = 평소 속도로
+}
+
+void EnemySteerMove::Scare(EnemyShip& Ship)
+{
+	if (Ship.GetLeader() == nullptr || EntryBoost > 0) return;	//등장 중엔 무시
+	FPVector3 Away = Ship.GetActorLocation() - Ship.GetLeader()->GetActorLocation(); Away.y = 0;
+	float L = Away.Length();
+	FleeAway = (L > 0.01f) ? Away * (1.0f / L) : TurnByYaw({ 0, 0, 1 }, Yaw);
+	FleeTimer = ScareTimer = SCARE_TIME;	//기존 도망 길을 그대로 쓰고 속도 · 회전만 더 빠르게
+	UTurnSide = 0;
 }
 
 void EnemySteerMove::BeginEntry(EnemyShip& Ship, float Duration)

@@ -74,7 +74,7 @@ struct FShipDamageSettings
 struct FShipRamConfig
 {
 	float MaxGauge = 100.0f, MinStartGauge = 10.0f;
-	float ConsumePerSecond = 25.0f, RegenPerSecond = 15.0f, RegenDelay = 2.0f;
+	float ConsumePerSecond = 25.0f, RegenPerSecond = 7.5f, RegenDelay = 4.0f;
 	float SpeedMultiplier = 2.5f, TurnMultiplier = 0.5f;
 	float SelfDamage = 5.0f, EnemyDamage = 30.0f, MinImpactSpeed = 3.0f;
 };

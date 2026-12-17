@@ -99,24 +99,41 @@ void ShipWakeFX::UpdateBow(Bow& B, float dt)
 	bool bShow = B.Model->IsShown() && Power > 0.01f;
 	if (!B.Model->IsShown()) { B.Travel = 0; return; }
 
-	//배 앞 · 오른쪽 (수평) : 모델 앞 = 로컬 +Z. 롤 · 피치는 버림
-	FPVector3 Fwd = Rotate(T.QuaternionRotation, FPVector3(0.0f, 0.0f, 1.0f));
-	Fwd.y = 0.0f;
-	float Len = Fwd.Length();
+	//모델 축 (수평) : 모델 로컬 +Z · 오른쪽. 메쉬 경계 상자(모델 기준)를 월드로 옮길 때만 씀. 롤 · 피치는 버림
+	FPVector3 ModelFwd = Rotate(T.QuaternionRotation, FPVector3(0.0f, 0.0f, 1.0f));
+	ModelFwd.y = 0.0f;
+	float Len = ModelFwd.Length();
 	if (Len < 1e-4f) return;
-	Fwd = Fwd * (1.0f / Len);
-	FPVector3 Right(Fwd.z, 0.0f, -Fwd.x);
+	ModelFwd = ModelFwd * (1.0f / Len);
+	FPVector3 ModelRight(ModelFwd.z, 0.0f, -ModelFwd.x);
 
 	//배 크기 (월드) : 메쉬 상자 × 모델 크기
 	FPBoxSphereBounds Hull = B.Model->GetHullBounds();
 	float Length = Hull.BoxExtent.z * 2.0f * T.Scale.z;
 	float Width = Hull.BoxExtent.x * 2.0f * T.Scale.x;
-	FPVector3 Center = Pos + Fwd * (Hull.Origin.z * T.Scale.z) + Right * (Hull.Origin.x * T.Scale.x);
-	FPVector3 BowTip = Center + Fwd * (Length * (0.5f + B.Model->GetCurrentType().BowAhead));
+	FPVector3 Center = Pos + ModelFwd * (Hull.Origin.z * T.Scale.z) + ModelRight * (Hull.Origin.x * T.Scale.x);
+
+	//뱃머리 자리 · 방향 : 선체 StaticMesh 의 "BowWave" 소켓 (월드 Transform). 위치 = 판의 뾰족한 끝, 회전의 로컬 +Z = 뱃머리가 향하는 수평 방향
+	//소켓이 없는 모델은 예전처럼 메쉬 상자의 앞(+Z) 끝에서 BowAhead 만큼 떨어진 자리를 씀
+	const FShipType& Type = B.Model->GetCurrentType();
+	FPVector3 Fwd = ModelFwd;
+	FPVector3 BowTip = Center + Fwd * (Length * (0.5f + Type.BowAhead));
+	FTransform BowSocket;
+	if (B.Model->GetBowWaveSocket(BowSocket))
+	{
+		FPVector3 SocketFwd = Rotate(BowSocket.QuaternionRotation, FPVector3(0.0f, 0.0f, 1.0f));
+		SocketFwd.y = 0.0f;
+		float SocketLen = SocketFwd.Length();
+		if (SocketLen > 1e-4f)
+		{
+			Fwd = SocketFwd * (1.0f / SocketLen);
+			BowTip = FPVector3(BowSocket.Location.x, Pos.y, BowSocket.Location.z);	//높이는 수면 기준 그대로
+		}
+	}
+	FPVector3 Right(Fwd.z, 0.0f, -Fwd.x);
 	FPVector3 Stern = Center - Fwd * (Length * 0.5f);
 
 	//뱃머리 판 : 뾰족한 끝 = BowTip, 뒤로 BOW_LENGTH × 배 길이
-	const FShipType& Type = B.Model->GetCurrentType();
 	if (bShow)
 	{
 		float PlaneLength = Length * BOW_LENGTH;

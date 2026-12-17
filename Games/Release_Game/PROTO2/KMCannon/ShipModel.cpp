@@ -112,6 +112,14 @@ void ShipModel::Initialize()
 		Mesh->SetActive(false);
 		Meshes.push_back(Mesh);
 		AttachCannons(Mesh, Name);
+
+		//부력 기준점 · 뱃머리 물결 자리는 선체 StaticMesh 의 소켓에서 가져옴 (소켓을 가진 메쉬 하나만 기억)
+		auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+		for (const auto& Socket : Assets->GetStaticMeshData(Name).Sockets)
+		{
+			if (Socket.SocketName == "BuoyancyPivot" && PivotMeshName.empty()) PivotMeshName = Name;
+			if (Socket.SocketName == "BowWave" && BowWaveMesh == nullptr) BowWaveMesh = Mesh;
+		}
 	}
 	FireArc = CalcFireArc(Muzzles, T.Id);
 	for (Muzzle& M : Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
@@ -485,6 +493,25 @@ void ShipModel::LoadBuoyancyPoints()
 	Points[1].OffsetX = Config.BackLeftOffset.x;	Points[1].OffsetZ = Config.BackLeftOffset.y;
 	Points[2].OffsetX = Config.BackRightOffset.x;	Points[2].OffsetZ = Config.BackRightOffset.y;
 
+	//부력 기준점 : 선체 StaticMesh 의 "BuoyancyPivot" 소켓 (StaticMesh 의 GetSocketTransform 과 같은 Mesh 기준 Transform)
+	//메쉬 기준 소켓 위치에 메쉬가 모델 Root 에서 떨어진 만큼(Type.Offset)을 더한 뒤 배 기준으로 옮김
+	//월드 Transform 이 아니라 메쉬 기준 값을 쓰는 이유 : BeginPlay 시점에는 주인과 모델 계층의 월드 Transform 이 아직 서로 맞지 않고, 기울기가 걸린 뒤에는 월드 값이 같이 움직이기 때문
+	BuoyancyPivot = Mount.Location;
+	bool bFoundPivot = false;
+	if (!PivotMeshName.empty())
+	{
+		auto* PivotAssets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+		for (const auto& Socket : PivotAssets->GetStaticMeshData(PivotMeshName).Sockets)
+		{
+			if (Socket.SocketName != "BuoyancyPivot") continue;
+			const FPVector3 InModel = FPVector3(Socket.Location_x, Socket.Location_y, Socket.Location_z) + Type.Offset;
+			BuoyancyPivot = TransformCoord(InModel, ModelToShip);
+			bFoundPivot = true;
+			break;
+		}
+	}
+	if (!bFoundPivot) std::cout << "[ShipModel] BuoyancyPivot 소켓이 없어 모델 원점을 부력 기준점으로 사용 : " << Type.Id << std::endl;
+
 	bHasBuoyancyPoints = true;
 }
 
@@ -501,7 +528,14 @@ const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
 
 FPVector3 ShipModel::GetBuoyancyPivot() const
 {
-	return RootComponent->GetRelativeTransform().Location;
+	return BuoyancyPivot;
+}
+
+bool ShipModel::GetBowWaveSocket(FTransform& OutWorld) const
+{
+	if (BowWaveMesh == nullptr) return false;
+	OutWorld = BowWaveMesh->GetSocketTransform("BowWave");
+	return true;
 }
 
 FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const

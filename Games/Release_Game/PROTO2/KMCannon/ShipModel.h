@@ -92,6 +92,9 @@ protected:
 	std::vector<Muzzle> Muzzles;				//선체 소켓과 MuzzlePoint를 합성한 모델 기준 위치 및 회전
 	FPBuoyancyHull Hull{};
 	bool bHasBuoyancyPoints = false;
+	std::string PivotMeshName;							//"BuoyancyPivot" 소켓을 가진 선체 StaticMesh 에셋 이름 (StaticMesh JSON 의 Sockets)
+	FPStaticMeshComponent* BowWaveMesh = nullptr;		//"BowWave" 소켓을 가진 선체 메쉬
+	FPVector3 BuoyancyPivot = { 0.0f, 0.0f, 0.0f };		//부력 기준점 (주인 기준) : Setup 때 "BuoyancyPivot" 소켓에서 한 번 구함
 	std::vector<FCameraPreset> Camera;			//이 종류의 카메라 위치표 (GetType().Camera 에서 시작, SaveCameraPresets 로 바꾼 값이 있으면 그것). Setup 때 Ship 에 넘김 (비면 Ship 기본값)
 	float FireArc = 0.707f;						//FireAt : cos(반각). 포가 향한 방향 수로 정함 : 4방향 = cos 45°, 2방향 = cos 90°
 	FPBoxSphereBounds HitBox{};					//충돌 상자 (모델 기준) : Select 에서 GetHullBounds 로 채움 (매 프레임 메쉬를 훑지 않게)
@@ -137,6 +140,7 @@ public:
 	const FPBuoyancyPoints* GetBuoyancyPoints() const;
 	const FPBuoyancyHull* GetBuoyancyHull() const;
 	FPVector3 GetBuoyancyPivot() const;
+	bool GetBowWaveSocket(FTransform& OutWorld) const;	//"BowWave" 소켓의 월드 Transform (위치 = 뱃머리 물결이 생기는 자리, 회전의 로컬 +Z = 뱃머리가 향하는 방향). 소켓이 없으면 false
 	FPQuaternion GetSteeringRoll(float Degrees) const;
 	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
 

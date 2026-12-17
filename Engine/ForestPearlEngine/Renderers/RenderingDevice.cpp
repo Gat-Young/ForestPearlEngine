@@ -1174,14 +1174,16 @@ void RenderingDevice::RenderTargetPresent()
 		}
 	}
 
-	//이번 Frame의 DrawCall 횟수를 Log로 남기고 다음 Frame을 위해 0으로 초기화
-	std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
+	//이번 Frame의 DrawCall 횟수 Log (매 Frame 출력되어 콘솔을 가득 채우므로 주석 처리. 필요할 때만 주석을 해제해서 사용)
+	//std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
 
-	//RenderPass별 DrawCall 횟수도 함께 Log로 남기고 다음 Frame을 위해 비움
-	for (const std::pair<const std::string, unsigned int>& Pair : DrawCallCountByRenderPass)
-	{
-		std::cout << "[RenderingDevice]   - " << Pair.first << " = " << Pair.second << "\n";
-	}
+	//RenderPass별 DrawCall 횟수 Log (위와 같은 이유로 주석 처리)
+	//for (const std::pair<const std::string, unsigned int>& Pair : DrawCallCountByRenderPass)
+	//{
+	//	std::cout << "[RenderingDevice]   - " << Pair.first << " = " << Pair.second << "\n";
+	//}
+
+	//Log를 출력하지 않아도 다음 Frame을 위해 집계는 매 Frame 비움
 	DrawCallCountByRenderPass.clear();
 
 	DrawCallCount = 0;

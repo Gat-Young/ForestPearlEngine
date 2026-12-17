@@ -2,16 +2,12 @@
 #include "ForestPearlEngine/Object/Actor.h"
 
 class FPStaticMeshComponent;
-class CannonFireFX;
-class CannonBall;
 
 class Cannon : public FPActor
 {
 private:
 	FPStaticMeshComponent* Mesh;
 	FPActor* Muzzle = nullptr;		//총구 소켓 : 레벨에 놓인 CannonSocket "<대포이름>_Muzzle" 을 BeginPlay 에서 대포에 붙임 (포구 방향 +Z)
-	CannonFireFX* FireFX = nullptr;	//발사 이펙트 (레벨에 놓인 월드 액터)
-	CannonBall* Balls = nullptr;		//포탄 풀 (레벨에 놓인 월드 액터)
 
 public:
 	virtual void Initialize() override;

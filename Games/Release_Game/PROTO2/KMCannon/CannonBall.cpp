@@ -1,4 +1,7 @@
 ﻿#include "CannonBall.h"
+#include "HitIndicator.h"
+#include "../AOcean.h"
+#include "ForestPearlEngine/FPOceanMaterial.h"
 #include "KMSound.h"
 #include "CannonFireFX.h"
 #include "ShipModel.h"
@@ -20,23 +23,21 @@
 namespace
 {
 	const float GRAVITY = 9.8f;		//중력 (m/s²)
-	const float GROUND_Y = -2.5f;	//땅 높이 : 지금 레벨엔 땅이 없음 → 수면(WATER_Y) 아래로 둬서 물에 먼저 닿게
-	const float WATER_Y = 0.0f;		//물 높이 (레벨의 AOcean y) : 땅보다 높아 먼저 닿음 → 물보라
+
+	float WATER_Y = 0.0f;		//물 높이 (레벨의 AOcean y) : 땅보다 높아 먼저 닿음 → 물보라
 	const float LIFE = 10.0f;		//땅에 안 닿아도 이 시간 지나면 회수 (초)
 
 	struct AmmoDesc
 	{
-		float Speed;		//포구 속도 (m/s)
 		float Radius;		//반지름 (m) : Sphere_StaticMesh 크기 1 기준으로 스케일
 		FPVector4 Color;
 		float TrailStep;	//꼬리 퍼프 간격 (m), 0 = 꼬리 없음 (모양은 CannonFireFX.cpp 의 TRAIL 표)
-		float StraightRange;	//직선 사거리 (m) : 화면 중심 모드에서 이보다 가까우면 바로 맞힘 (히트스캔), 멀면 포트리스 방식
 	};
 
 	//AmmoType 순서 그대로
 	const AmmoDesc AMMO[] =
 	{
-		{ 20.0f, 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f }, 0.4f, 500.0f },	//Round : 철구 (거무스름한 쇠)
+		{ 0.15f, { 0.08f, 0.08f, 0.08f, 1.0f }, 0.4f },	//Round : 철구 (거무스름한 쇠)
 		//{ 18.0f, 0.12f, { 0.15f, 0.12f, 0.10f, 1.0f }, 1.0f },	//Chain : 사슬탄 (느림)
 		//{ 22.0f, 0.06f, { 0.30f, 0.30f, 0.32f, 1.0f }, 1.0f },	//Grape : 산탄 (작고 빠름)
 		//{ 16.0f, 0.18f, { 0.20f, 0.05f, 0.02f, 1.0f }, 1.0f },	//Shell : 작렬탄 (크고 붉음)
@@ -67,6 +68,9 @@ void CannonBall::Initialize()
 
 void CannonBall::BeginPlay()
 {
+	auto* Ocean = AOcean::FindOceanMaterial(GetWorld());
+	WATER_Y = Ocean ? Ocean->GetSurfaceReference().SurfaceLevel : 0.0f;
+	Marks = static_cast<HitIndicator*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "HitIndicator"));
 	//레벨 JSON 의 위치와 상관없이 월드 원점에 둠 → 자식 상대 위치 = 월드 위치
 	SetActorLocation({ 0.0f, 0.0f, 0.0f });
 	SetActorRotation({ 0.0f, 0.0f, 0.0f });
@@ -87,21 +91,31 @@ void CannonBall::EnsureShips()
 	ShipModel::GetAll(GetWorld(), Ships);
 }
 
-ShipModel* CannonBall::FindHitShip(const Ball& b)
+FPVector3 CannonBall::Position(const FPVector3& Start, const FPVector3& Velocity, float Time)
 {
-	EnsureShips();
-	float r = AMMO[(int)b.Type].Radius;
-	for (ShipModel* s : Ships)
-	{
-		if (s->GetTeam() == b.Team) continue;	//자기 편은 안 맞음
-		if (s->HitTest(b.Pos, r)) return s;
-	}
-	return nullptr;
+	return Start + Velocity * Time + FPVector3(0, -0.5f * GRAVITY * Time * Time, 0);
 }
 
-float CannonBall::GetSpeed(AmmoType Type) { return AMMO[(int)Type].Speed; }
+ShipModel* CannonBall::Sweep(const std::vector<ShipModel*>& Models, ETeam Team, const FPVector3& From,
+	const FPVector3& To, float& Fraction, EShipHitFace& Face)
+{
+	ShipModel* Hit = nullptr;
+	Fraction = 1;
+	Face = EShipHitFace::Unknown;
+	for (auto* Model : Models)
+	{
+		if (!Model->IsCombatTarget() || Model->GetTeam() == Team) continue;
+		FShipHitResult Result;
+		if (!Model->SweepHitTest(From, To, AMMO[0].Radius, Result) || Result.HitT > Fraction) continue;
+		Hit = Model;
+		Fraction = Result.HitT;
+		Face = Result.Face;
+	}
+	return Hit;
+}
+
 float CannonBall::GetGravity() { return GRAVITY; }
-float CannonBall::GetStraightRange(AmmoType Type) { return AMMO[(int)Type].StraightRange; }
+
 float CannonBall::GetWaterY() { return WATER_Y; }
 
 //y(t) = Pos.y + Vel.y t − ½ G t² = 물 높이 → 큰 근 (떨어지는 쪽). 실제 포탄과 같은 값이라 실제 착탄 자리와 같음
@@ -116,27 +130,35 @@ bool CannonBall::Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& 
 	return true;
 }
 
-bool CannonBall::CanReach(const FPVector3& Pos, const FPVector3& Aim)
+bool CannonBall::CanReach(const FPVector3& Pos, const FPVector3& Aim, float V)
 {
-	const float V = GetSpeed(), G = GRAVITY;
+	const float G = GRAVITY;
 	FPVector3 H = Aim - Pos;	H.y = 0;
 	float X = H.Length(), Y = Aim.y - Pos.y;
 	return V * V * V * V - G * (G * X * X + 2.0f * Y * V * V) >= 0.0f;	//ArcDir 의 판별식 : 음수 = 가장 높은 각(45°) 으로도 못 닿음
 }
 
-FPVector3 CannonBall::ArcDir(const FPVector3& Pos, const FPVector3& Aim)
+FPVector3 CannonBall::ArcDir(const FPVector3& Pos, const FPVector3& Aim, float V)
 {
-	const float V = GetSpeed(), G = GRAVITY;
+	const float G = GRAVITY;
 	FPVector3 H = Aim - Pos;	H.y = 0;
 	float X = H.Length(), Y = Aim.y - Pos.y;
 	if (X < 0.001f) return FPVector3(0, 1, 0);
 	float Disc = V * V * V * V - G * (G * X * X + 2.0f * Y * V * V);
-	float Ang = Disc < 0 ? 0.7854f : atanf((V * V - sqrtf(Disc)) / (G * X));
+	if (Disc < 0) return {};
+	float Ang = atanf((V * V - sqrtf(Disc)) / (G * X));
 	return H * (cosf(Ang) / X) + FPVector3(0, sinf(Ang), 0);
 }
 
-void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type)
+bool CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, const FShipCannonConfig& Config, unsigned Mark, AmmoType Type)
 {
+	if (Config.ProjectileSpeed <= 0 || Config.MaxRange <= 0 || Dir.Length() < 0.001f) return false;
+	FPVector3 Velocity = Dir * Config.ProjectileSpeed;
+	FPVector3 Spot;
+	float Time = 0;
+	float Limit = (std::min)(LIFE, Config.MaxRange / (std::max)(0.001f, FPVector3(Velocity.x, 0, Velocity.z).Length()));
+	bool Water = Landing(Pos, Velocity, Spot, Time) && Time <= Limit + 0.00001f;
+	if (Pos.y < WATER_Y || (Pos.y == WATER_Y && Velocity.y <= 0) || (Mark && !Water)) return false;
 	const AmmoDesc& A = AMMO[(int)Type];
 
 	for (Ball& b : Balls)
@@ -144,8 +166,17 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		if (b.bLive) continue;
 		b.Type = Type;
 		b.Team = Team;
-		b.Pos = Pos + Dir * A.Radius;		//포구 안쪽에서 생기지 않게 반지름만큼 앞
-		b.Vel = Dir * A.Speed;
+		b.Start = b.Pos = Pos;
+		b.InitialVelocity = b.Vel = Velocity;
+		b.Config = Config;
+		b.bWater = Water;
+		b.Duration = Water ? (std::min)(Time, Limit) : Limit;
+		b.Mark = Mark;
+		if (Marks && Water && Team == ETeam::Enemy)
+		{
+			if (!b.Mark) b.Mark = Marks->Preview(Spot);
+			Marks->UpdateMark(b.Mark, 0, true);
+		}
 		b.Age = 0;
 		b.TrailDist = 0;
 		b.bLive = true;
@@ -158,12 +189,13 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		}
 		b.Mesh->SetRelativeLocation(b.Pos);
 		b.Mesh->SetActive(true);
-		b.Whoosh = (Team == ETeam::Enemy && Sound != nullptr) ? Sound->StartWhoosh(b.Pos) : -1;	//적 일제사격 첫 발만 칸을 얻음
-		return;
+		b.Whoosh = (Team == ETeam::Enemy && Sound != nullptr) ? Sound->StartWhoosh(b.Pos) : -1;
+		return true;
 	}
+	return false;
 }
 
-void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface)
+void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface, float Damage, EShipHitFace Face)
 {
 	if (HitShip != nullptr)	//배에 맞음
 	{
@@ -179,7 +211,7 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 		if (Mode != nullptr)
 		{
 			Mode->OnHit(Team, false);
-			Mode->ApplyHitDamage(HitShip);	//맞은 배 체력 깎기
+			Mode->ApplyHitDamage(HitShip, Damage * HitShip->GetDamageMultiplier(Face));	//맞은 배 체력 깎기
 		}
 		return;
 	}
@@ -194,6 +226,8 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 
 void CannonBall::Kill(Ball& b)
 {
+	if (Marks) Marks->Release(b.Mark);
+	b.Mark = 0;
 	b.bLive = false;
 	b.Mesh->SetActive(false);
 	if (b.Whoosh >= 0) Sound->StopWhoosh(b.Whoosh);
@@ -215,37 +249,34 @@ void CannonBall::Tick()
 	{
 		if (!b.bLive) continue;
 
-		b.Age += dTime;
-		b.Vel.y -= GRAVITY * dTime;
-		b.Pos = b.Pos + b.Vel * dTime;
-
-		//배에 맞음 : 물 · 땅보다 먼저 봄 (배는 수면 위에 떠 있음)
-		if (ShipModel* HitShip = FindHitShip(b))
+		EnsureShips();
+		float End = (std::min)(b.Duration, b.Age + dTime);
+		while (b.Age < End)
 		{
-			Impact(b.Type, b.Team, b.Pos, b.Vel, HitShip);
+			float Next = (std::min)(End, b.Age + 1.0f / 60);
+			FPVector3 P = Position(b.Start, b.InitialVelocity, Next);
+			float Fraction;
+			EShipHitFace Face;
+			auto* Hit = Sweep(Ships, b.Team, b.Pos, P, Fraction, Face);
+			b.Pos = b.Pos + (P - b.Pos) * Fraction;
+			b.Age = Hit ? b.Age + (Next - b.Age) * Fraction : Next;
+			b.Vel = b.InitialVelocity + FPVector3(0, -GRAVITY * b.Age, 0);
+			if (Hit)
+			{
+				Impact(b.Type, b.Team, b.Pos, b.Vel, Hit, SurfaceType::Ship, b.Config.Damage, Face);
+				Kill(b);
+				break;
+			}
+		}
+		if (!b.bLive) continue;
+		if (b.Age >= b.Duration)
+		{
+			if (b.bWater) Impact(b.Type, b.Team, b.Pos, b.Vel, nullptr, SurfaceType::Water, 0, EShipHitFace::Unknown);
 			Kill(b);
 			continue;
 		}
+		if (Marks && b.Mark) Marks->UpdateMark(b.Mark, b.Age / b.Duration, true);
 
-		float r = AMMO[(int)b.Type].Radius;
-		bool bGround = b.Pos.y - r <= GROUND_Y;
-		bool bWater = b.Pos.y - r <= WATER_Y;
-		if (bGround || bWater || b.Age > LIFE)	//사라짐 : 어디서 사라졌나 → 착탄 이펙트
-		{
-			SurfaceType s = SurfaceType::Air;
-			if (bGround && bWater) s = WATER_Y >= GROUND_Y ? SurfaceType::Water : SurfaceType::Ground;	//둘 다 = 더 높은 쪽에 먼저 닿음
-			else if (bWater) s = SurfaceType::Water;
-			else if (bGround) s = SurfaceType::Ground;
-
-			FPVector3 Hit = b.Pos;
-			if (s == SurfaceType::Ground) Hit.y = GROUND_Y;	//표면 높이에 딱 붙여서
-			if (s == SurfaceType::Water) Hit.y = WATER_Y;
-			Impact(b.Type, b.Team, Hit, b.Vel, nullptr, s);
-			Kill(b);
-			continue;
-		}
-
-		//연기 꼬리 (적 포탄만 : 플레이어는 발사 연기로 충분) : 시간이 아니라 날아간 거리로 뿜음 → 프레임이 달라도 간격 일정
 		float Step = AMMO[(int)b.Type].TrailStep;
 		if (b.Team == ETeam::Enemy && Step > 0 && FireFX != nullptr)
 		{

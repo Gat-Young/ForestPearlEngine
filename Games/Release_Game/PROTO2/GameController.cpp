@@ -106,6 +106,7 @@ void GameController::RegisterInputContexts()
 	// 일반 게임 진행 (선박은 항상 앞으로 가고 L-Stick X 로 선회만 함. Y 는 사용하지 않음)
 	MapKeys(IMC_Gameplay, "IA_ShipTurn", { PadLStick }, Normal);
 	MapKeys(IMC_Gameplay, "IA_CameraMove", { PadRStick }, Normal);
+	MapKeys(IMC_Gameplay, "IA_SailSpeed", { PadUp, PadDown }, Normal);
 	MapKeys(IMC_Gameplay, "IA_Boost", { PadA }, Normal);
 	MapKeys(IMC_Gameplay, "IA_Aim", { PadLT }, ModifierChange);
 	MapKeys(IMC_Gameplay, "IA_SequenceFire", { PadRT }, Normal);
@@ -135,6 +136,8 @@ void GameController::RegisterInputContexts()
 	MapKeys(IMC_Debug, "IA_HealPlayer", { VK_F2 }, Normal);
 	MapKeys(IMC_Debug, "IA_ForcePrevShipModel", { VK_F11 }, Normal);
 	MapKeys(IMC_Debug, "IA_ForceNextShipModel", { VK_F12 }, Normal);
+	MapKeys(IMC_Debug, "IA_SpeedUp", { VK_PRIOR }, Normal);		//PageUp : 이동속도 증가
+	MapKeys(IMC_Debug, "IA_SpeedDown", { VK_NEXT }, Normal);	//PageDown : 이동속도 감소
 }
 
 void GameController::BindInputActions()
@@ -149,6 +152,7 @@ void GameController::BindInputActions()
 	Input.BindMethod("IA_FreeCamRotate", this, EKeyState::Pressed, &GameController::OnFreeCamRotate);
 
 	// 누른 순간 / 뗀 순간
+	Input.BindMethod("IA_SailSpeed", this, EKeyState::Down, &GameController::OnSailSpeed);
 	Input.BindMethod("IA_Boost", this, EKeyState::Down, &GameController::OnBoostDown);
 	Input.BindMethod("IA_Boost", this, EKeyState::Up, &GameController::OnBoostUp);
 	Input.BindMethod("IA_Aim", this, EKeyState::Down, &GameController::OnAimDown);
@@ -172,6 +176,8 @@ void GameController::BindInputActions()
 	Input.BindMethod("IA_HealPlayer", this, EKeyState::Down, &GameController::OnHealPlayer);
 	Input.BindMethod("IA_ForcePrevShipModel", this, EKeyState::Down, &GameController::OnForcePrevShipModel);
 	Input.BindMethod("IA_ForceNextShipModel", this, EKeyState::Down, &GameController::OnForceNextShipModel);
+	Input.BindMethod("IA_SpeedUp", this, EKeyState::Down, &GameController::OnSpeedUp);
+	Input.BindMethod("IA_SpeedDown", this, EKeyState::Down, &GameController::OnSpeedDown);
 }
 
 KMGameMode* GameController::GetMode()
@@ -274,6 +280,7 @@ void GameController::ApplyInputMode(EGameInputMode Mode)
 	const bool bWantMenu = (Mode == EGameInputMode::Menu);
 	if (bWantMenu != bMenuContextActive)
 	{
+		if (bWantMenu) ExitAiming();
 		if (bWantMenu) Input.AddMappingContext(IMC_Menu, PRIORITY_MENU, EInputContextPolicy::Exclusive);
 		else Input.RemoveMappingContext(IMC_Menu);
 		bMenuContextActive = bWantMenu;
@@ -323,14 +330,32 @@ void GameController::OnCameraMove(FInputValue Value)
 	CameraInput = { Value.X, Value.Y };
 }
 
+void GameController::OnSailSpeed(FInputValue)
+{
+	auto* Mode = GetMode();
+	if (!Mode || !Mode->CanMove()) return;
+	auto* Input = static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem());
+	if (!Input) return;
+	const bool Up = Input->IsKeyDownThisFrame(PadUp);
+	const bool Down = Input->IsKeyDownThisFrame(PadDown);
+	if (Up == Down) return;
+
+	if (Ship* Player = GetPlayerShip())
+	{
+		if (Up) Player->IncreaseSailSpeedLevel();
+		else Player->DecreaseSailSpeedLevel();
+	}
+}
+
 void GameController::OnBoostDown(FInputValue)
 {
-	if (Ship* Player = GetPlayerShip()) Player->SetBoostActive(true);
+	if (auto* Mode = GetMode(); Mode && Mode->CanMove())
+		if (Ship* Player = GetPlayerShip()) Player->StartRam();
 }
 
 void GameController::OnBoostUp(FInputValue)
 {
-	if (Ship* Player = GetPlayerShip()) Player->SetBoostActive(false);
+	if (Ship* Player = GetPlayerShip()) Player->StopRam();
 }
 
 void GameController::OnAimDown(FInputValue)
@@ -458,13 +483,27 @@ void GameController::OnHealPlayer(FInputValue)
 void GameController::OnForcePrevShipModel(FInputValue)
 {
 	if (!CanUseDebugAction()) return;
-
+	ExitAiming();
 	if (Ship* Player = GetPlayerShip()) Player->NextShipType(-1);	//재시작이나 Pawn 교체 없이 모델만 (HP · 위치 · 시간 · 점수 유지)
 }
 
 void GameController::OnForceNextShipModel(FInputValue)
 {
 	if (!CanUseDebugAction()) return;
-
+	ExitAiming();
 	if (Ship* Player = GetPlayerShip()) Player->NextShipType(1);
+}
+
+void GameController::OnSpeedUp(FInputValue)
+{
+	if (!CanUseDebugAction()) return;
+
+	if (Ship* Player = GetPlayerShip()) Player->AdjustDebugSpeed(1);		//PageUp : 이동속도 배율 증가
+}
+
+void GameController::OnSpeedDown(FInputValue)
+{
+	if (!CanUseDebugAction()) return;
+
+	if (Ship* Player = GetPlayerShip()) Player->AdjustDebugSpeed(-1);		//PageDown : 이동속도 배율 감소
 }

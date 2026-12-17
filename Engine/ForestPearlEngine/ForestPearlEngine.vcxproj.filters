@@ -357,6 +357,9 @@
     <ClInclude Include="FPStaticMeshComponent.h">
       <Filter>Component\Mesh</Filter>
     </ClInclude>
+    <ClInclude Include="FPRibbonMeshComponent.h">
+      <Filter>Component\Mesh</Filter>
+    </ClInclude>
     <ClInclude Include="FPVisual.h">
       <Filter>Widget</Filter>
     </ClInclude>
@@ -639,6 +642,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="FPStaticMeshComponent.cpp">
+      <Filter>Component\Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="FPRibbonMeshComponent.cpp">
       <Filter>Component\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="FPPanelWidget.cpp">

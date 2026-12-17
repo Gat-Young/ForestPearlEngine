@@ -1,10 +1,11 @@
 ﻿#pragma once
+#include "ForestPearlEngine/FPImage.h"
+#include "ForestPearlEngine/FPTextBlock.h"
 #include <string>
 #include <vector>
 
 class FPWorld;
 class FPCanvasPanel;
-class FPImage;
 
 //상태별 UI 이미지 : Texture/KM/UI 안 json 중 이름이 "<키>_<순서>_..." 인 것을 자동으로 띄움
 //  키   = P1 ~ P7 (그 상태일 때) · ESC (설정창 = 일시정지일 때)
@@ -37,6 +38,13 @@ private:
 	static const int ESC_KEY = 100;	//상태 번호보다 크게 → 맨 위에 그림
 	FPCanvasPanel* Canvas = nullptr;
 	std::vector<Entry> Entries;
+	static constexpr int ControlCount = 7;
+	FPImage ControlPanel;
+	FPImage Keycaps[ControlCount];
+	FPTextBlock Keys[ControlCount], Actions[ControlCount];
+	void InitializeControls();
+	void PlaceControls(const Entry& E, float Scale);
+	void ShowControls(bool bShow);
 	//마지막으로 처리한 값 → 바뀐 때만 다시 처리 (처음엔 일부러 안 맞는 값)
 	int LastPhase = -2;
 	bool bLastMenuOpen = false;

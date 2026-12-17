@@ -240,6 +240,9 @@
     <ClInclude Include="KMCannon\TimerUIWidget.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\SailSpeedUIWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\PlayerAttackUIWidget.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -398,6 +401,9 @@
     <ClCompile Include="KMCannon\TimerUIWidget.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\SailSpeedUIWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\PlayerAttackUIWidget.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -451,6 +457,9 @@
     <FxCompile Include="Assets\ShaderResource\KM\HitMarkPixelShader.psh">
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\KM\AimRibbonPixelShader.psh">
+      <Filter>Assets\ShaderResource\KM</Filter>
+    </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh">
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
@@ -458,6 +467,9 @@
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\ShipWakeVertexShader.vsh">
+      <Filter>Assets\ShaderResource\KM</Filter>
+    </FxCompile>
+    <FxCompile Include="Assets\ShaderResource\KM\AimRibbonVertexShader.vsh">
       <Filter>Assets\ShaderResource\KM</Filter>
     </FxCompile>
     <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh">
@@ -502,6 +514,9 @@
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\KM\AimMarkMaterial.json">
+      <Filter>Assets\Material\KM</Filter>
+    </None>
+    <None Include="Assets\Material\KM\AimRibbonMaterial.json">
       <Filter>Assets\Material\KM</Filter>
     </None>
     <None Include="Assets\Material\KM\Canon_T2\Canon_Canon_1_StaticMesh_MaterialInstance.json">
@@ -558,6 +573,9 @@
     <None Include="Assets\Shader\KM\HitMarkPixelShader.json">
       <Filter>Assets\Shader\KM</Filter>
     </None>
+    <None Include="Assets\Shader\KM\AimRibbonPixelShader.json">
+      <Filter>Assets\Shader\KM</Filter>
+    </None>
     <None Include="Assets\Shader\KM\R8AlbedoPBRPixelShader.json">
       <Filter>Assets\Shader\KM</Filter>
     </None>
@@ -568,6 +586,9 @@
       <Filter>Assets\Shader\KM</Filter>
     </None>
     <None Include="Assets\Shader\KM\ShipWakeVertexShader.json">
+      <Filter>Assets\Shader\KM</Filter>
+    </None>
+    <None Include="Assets\Shader\KM\AimRibbonVertexShader.json">
       <Filter>Assets\Shader\KM</Filter>
     </None>
     <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json">

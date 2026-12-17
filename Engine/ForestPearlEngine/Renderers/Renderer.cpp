@@ -565,6 +565,7 @@ void Renderer::CreateMeshRenderList()
 
 		//World Bounds : RenderList 수집 때 항목당 한 번만 계산 (카메라가 여러 개여도 재사용). SkyBox 와 Component 가 Culling 에서 제외한 Mesh 는 항상 그림
 		MeshRenderData.WorldBounds = TransformBounds(MeshRenderData.Bounds, WorldMatrix);
+		MeshRenderData.bVisibleInCaptures = RenderItemData.bVisibleInCaptures;
 		MeshRenderData.bFrustumCullable = !MeshRenderData.bIsSky && (RenderItemData.bFrustumCulling == nullptr || *(RenderItemData.bFrustumCulling));
 
 		//Material Detail에 따라 각각의 RenderPass에 넣음
@@ -1259,6 +1260,7 @@ static std::vector<size_t> FilterMeshIndexByHiddenActors(const std::vector<Rende
 	Result.reserve(Indices.size());
 	for (size_t Index : Indices)
 	{
+		if (!RenderList[Index].bVisibleInCaptures) continue;
 		if (std::find(HiddenActors.begin(), HiddenActors.end(), RenderList[Index].ActorName) != HiddenActors.end()) continue;
 		Result.push_back(Index);
 	}

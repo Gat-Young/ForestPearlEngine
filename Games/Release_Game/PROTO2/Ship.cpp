@@ -1,5 +1,8 @@
 ﻿#include "Ship.h"
+#include "KMCannon/EnemyShip.h"
 #include "AOcean.h"
+#include "ForestPearlEngine/FPOceanMaterial.h"
+#include "ForestPearlEngine/FPOceanMath.h"
 #include "KMCannon/ShipModel.h"
 #include "KMCannon/TargetFire.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
@@ -38,6 +41,12 @@ void Ship::ResetShipToStart()
 	for (ShipModel* Model : Models) Model->SetDepthOffset(0.0f);
 	Buoyancy.ResetMotion();
 	Health.Reset();
+	SetSailSpeedLevel(2);
+	CurrentSailSpeed = TargetSailSpeed;
+	DebugSpeedScale = 1.0f;
+	RamRatio = 1;
+	RegenWait = 0;
+	Contacts.clear();
 }
 
 void Ship::ResetToStart()
@@ -80,7 +89,7 @@ void Ship::UpdateRoll(float DeltaTime)
 	float Target = -TurnInput * ShipRollMax;	// 도는 쪽 바깥으로 기욺
 	ShipRoll += (Target - ShipRoll) * (1.0f - expf(-ShipRollRate * DeltaTime));
 
-	float PitchTarget = bBoostActive ? ShipPitchMax : 0.0f;	// W : 앞머리 들림
+	float PitchTarget = bRamming ? ShipPitchMax : 0.0f;	// W : 앞머리 들림
 	ShipPitch += (PitchTarget - ShipPitch) * (1.0f - expf(-ShipPitchRate * DeltaTime));
 }
 
@@ -252,6 +261,9 @@ void Ship::OnShipModelChanged()
 
 	ClearInput();
 	Aim.Reset();
+	SailSpeed = Model->GetType().SailSpeed;
+	SetSailSpeedLevel(SailSpeedLevel);
+	CurrentSailSpeed = TargetSailSpeed;
 	SetCameraPresets(Model->GetCamera());
 	Model->SetDepthOffset(0.0f);
 	auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
@@ -318,7 +330,8 @@ bool Ship::IsResultSequence()
 void Ship::ClearInput()
 {
 	TurnInput = 0.0f;
-	bBoostActive = false;
+	StopRam();
+	RestoreRamCamera();
 	FireRequest = EFireRequest::None;
 	Aim.SetAiming(false);
 	Volley.Cancel();
@@ -335,15 +348,190 @@ void Ship::SetTurnInput(float Value)
 	TurnInput = std::clamp(Value, -1.0f, 1.0f);
 }
 
+bool Ship::CanRam() const
+{
+	auto* M = GetModel();
+	if (!M || bRamming || Health.IsDead()) return false;
+	const auto& C = M->GetType().RamConfig;
+	return C.MaxGauge > 0 && RamRatio > 0 && RamRatio * C.MaxGauge >= C.MinStartGauge;
+}
+
+void Ship::StartRam()
+{
+	if (!CanRam()) return;
+	bRamming = true;
+	if (!bRamView)
+	{
+		SavedView = GetCamera();
+		SavedYaw = remainderf(CameraYawOffset, 360.0f);
+		SavedPitch = CameraPitchOffset;
+		SavedFov = PlayerCamera->GetFov();
+		bRamView = true;
+	}
+	if (auto* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+		Sound->PlaySplash(GetActorLocation());
+}
+
+void Ship::StopRam()
+{
+	if (!bRamming) return;
+	bRamming = false;
+	CurrentSailSpeed = TargetSailSpeed;
+	RegenWait = GetModel()->GetType().RamConfig.RegenDelay;
+}
+
+void Ship::RestoreRamCamera()
+{
+	if (!bRamView) return;
+	ApplyCamera(SavedView);
+	SetCameraTurn(SavedYaw, SavedPitch);
+	PlayerCamera->SetFov(SavedFov);
+	RamBlend = 0;
+	bRamView = false;
+}
+
+void Ship::UpdateRamCamera(float Dt)
+{
+	auto* M = GetModel();
+	const auto& C = M->GetType().RamCameraConfig;
+	float Duration = bRamming ? C.BlendIn : C.BlendOut;
+	RamBlend = std::clamp(RamBlend + (bRamming ? Dt : -Dt) / (std::max)(0.001f, Duration), 0.0f, 1.0f);
+	if (!bRamming && RamBlend <= 0) { RestoreRamCamera(); return; }
+	float K = RamBlend * RamBlend * (3 - 2 * RamBlend);
+	auto T = GetActorTransform();
+	FTransform Bow;
+	if (!M->GetBowWaveSocket(Bow))
+	{
+		const auto& B = M->GetHitBox();
+		auto Hull = M->GetActorTransform();
+		auto Front = B.Origin - FPVector3(0, 0, B.BoxExtent.z);
+		Bow.Location = Hull.Location + Rotate(Hull.QuaternionRotation, Front * Hull.Scale);
+	}
+	auto Local = Rotate(Conjugate(T.QuaternionRotation), Bow.Location - T.Location);
+	FPVector3 Pivot = FPVector3(Local.x / T.Scale.x, Local.y / T.Scale.y, Local.z / T.Scale.z) + C.Offset;
+	// 구면 보간 시 같은 회전을 나타내는 두 부호 중 가까운 쪽을 선택한다.
+	auto A = FromEuler(SavedView.Rotation), B = FromEuler(FPVector3(C.Pitch, 0, 0));
+	float D = A.x * B.x + A.y * B.y + A.z * B.z + A.w * B.w;
+	float Angle = acosf((std::min)(1.0f, fabsf(D)));
+	float U = 1 - K, V = K;
+	if (Angle > 0.001f) { U = sinf(U * Angle) / sinf(Angle); V = sinf(V * Angle) / sinf(Angle); }
+	if (D < 0) V = -V;
+	FPQuaternion Q{ A.x * U + B.x * V, A.y * U + B.y * V, A.z * U + B.z * V, A.w * U + B.w * V };
+	auto P = SavedView.Pivot + (Pivot - SavedView.Pivot) * K;
+	P.y += 8 * K * (1 - K);
+	ApplyCamera({ SavedView.ArmLength + (ArmLengthMin - SavedView.ArmLength) * K, P, Q.Normalize().ToEuler() });
+	float Align = remainderf(T.Rotation.y - CameraFollowYaw, 360.0f);
+	SetCameraTurn(SavedYaw * (1 - K) + Align * K, SavedPitch * (1 - K));
+	PlayerCamera->SetFov(SavedFov + C.FovBonus * K);
+}
+
 void Ship::UpdateMovement(float DeltaTime)
 {
+	if (!GetModel() || Health.IsDead()) return;
+	const auto& C = GetModel()->GetType().RamConfig;
+	if (bRamming)
+	{
+		float Available = RamRatio * C.MaxGauge / (std::max)(0.001f, C.ConsumePerSecond);
+		float Dt = (std::min)(DeltaTime, Available);
+		Sail(Dt);
+		RamRatio = (std::max)(0.0f, RamRatio - Dt * C.ConsumePerSecond / C.MaxGauge);
+		DeltaTime -= Dt;
+		if (Dt >= Available) { RamRatio = 0; StopRam(); }
+	}
+	if (DeltaTime <= 0 || Health.IsDead()) return;
+	Sail(DeltaTime);
+	float Recover = (std::max)(0.0f, DeltaTime - RegenWait);
+	RegenWait = (std::max)(0.0f, RegenWait - DeltaTime);
+	RamRatio = std::clamp(RamRatio + Recover * C.RegenPerSecond / (std::max)(0.001f, C.MaxGauge), 0.0f, 1.0f);
+}
+
+void Ship::SetSailSpeedLevel(int Level)
+{
+	SailSpeedLevel = std::clamp(Level, 1, 3);
+	TargetSailSpeed = SailSpeed * GetSailSpeedMultiplier();
+}
+
+float Ship::GetSailSpeedMultiplier() const
+{
+	const auto* Model = GetModel();
+	return Model ? Model->GetType().SailSpeedMultipliers[SailSpeedLevel - 1] : 1.0f;
+}
+
+float Ship::GetCurrentSailSpeed() const
+{
+	const auto* Model = GetModel();
+	if (bRamming && Model) return SailSpeed * Model->GetType().RamConfig.SpeedMultiplier * DebugSpeedScale;
+	return CurrentSailSpeed * DebugSpeedScale;
+}
+
+void Ship::Sail(float Dt)
+{
+	auto* M = GetModel();
+	const auto& C = M->GetType().RamConfig;
 	FPVector3 Rotation = GetActorRotation();
-	Rotation.y += TurnInput * ShipTurnSpeed * DeltaTime;
+	Rotation.y += TurnInput * ShipTurnSpeed * Dt * (bRamming ? C.TurnMultiplier : 1);
 	SetActorRotation(Rotation);
-	const float Yaw = DegToRad(Rotation.y);
-	const FPVector3 Forward(sinf(Yaw), 0.0f, cosf(Yaw));
-	const float Speed = SailSpeed * (bBoostActive ? BoostMultiplier : 1.0f);
-	RootComponent->AddWorldOffset(Forward * (Speed * DeltaTime));
+	float Yaw = DegToRad(Rotation.y);
+	FPVector3 Forward(sinf(Yaw), 0, cosf(Yaw));
+	// 돌진 중에도 복귀할 항해 속도만 보간하고 이동과 충돌에는 같은 속도를 사용
+	const float Step = SailSpeed * Dt;
+	CurrentSailSpeed += std::clamp(TargetSailSpeed - CurrentSailSpeed, -Step, Step);
+	const float Speed = GetCurrentSailSpeed();
+	FPVector3 Delta = Forward * (Speed * Dt);
+	std::vector<EnemyShip*> Enemies;
+	EnemyShip::GetAll(GetWorld(), Enemies);
+	std::vector<ShipModel*> Touching;
+	ShipModel::Contact Best;
+	ShipModel* Hit = nullptr;
+	for (auto* Enemy : Enemies)
+	{
+		auto* Other = Enemy->GetModel();
+		if (!Other || !Other->IsCombatTarget() || Enemy->GetHealth().IsDead()) continue;
+		ShipModel::Contact H;
+		if (std::find(Contacts.begin(), Contacts.end(), Other) != Contacts.end()
+			&& M->SweepHull(*Other, {}, H, 0.08f)) Touching.push_back(Other);
+		if (!M->SweepHull(*Other, Delta, H) || H.Time > Best.Time || Dot(Delta, H.Normal) <= 0) continue;
+		Best = H;
+		Hit = Other;
+	}
+	bool Repeated = Hit && std::find(Contacts.begin(), Contacts.end(), Hit) != Contacts.end();
+	Contacts.swap(Touching);
+	if (!Hit) { RootComponent->AddWorldOffset(Delta); return; }
+	RootComponent->AddWorldOffset(Delta * (std::max)(0.0f, Best.Time - 0.01f / (std::max)(0.01f, Delta.Length())));
+	if (!Repeated && !Best.Overlap)
+		ResolveRamContact(Hit, Best.Own, Best.Other, Best.Normal, Hit->GetVelocity());
+}
+
+void Ship::ResolveRamContact(ShipModel* Hit, EShipHitFace OwnFace, EShipHitFace OtherFace,
+	const FPVector3& Normal, const FPVector3& OtherVelocity)
+{
+	if (std::find(Contacts.begin(), Contacts.end(), Hit) != Contacts.end()) return;
+	Contacts.push_back(Hit);
+	if (!bRamming || Health.IsDead() || OwnFace != EShipHitFace::Front || !Hit->IsCombatTarget()) return;
+	auto* M = GetModel();
+	const auto& C = M->GetType().RamConfig;
+	float Yaw = DegToRad(GetActorRotation().y);
+	FPVector3 Velocity = FPVector3(sinf(Yaw), 0, cosf(Yaw)) * GetCurrentSailSpeed();
+	if (Dot(Velocity - OtherVelocity, Normal) < C.MinImpactSpeed) return;
+	auto* Mode = static_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	Mode->ApplyHitDamage(Hit, C.EnemyDamage * Hit->GetDamageMultiplier(OtherFace));
+	Mode->ApplyHitDamage(M, C.SelfDamage * M->GetDamageMultiplier(OwnFace));
+	FPVector3 Point = M->HullPoint(Hit->GetActorLocation());
+	Hit->OnHit(Point);
+	OnHitBy(Normal);
+	if (auto* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+		Sound->PlaySplash(Point);
+	StopRam();
+}
+
+// 디버그 : 한 단계마다 25% 씩 곱하거나 나눔 (0.1배 ~ 10배로 제한)
+void Ship::AdjustDebugSpeed(int Direction)
+{
+	constexpr float Step = 1.25f;
+	DebugSpeedScale = (Direction > 0) ? DebugSpeedScale * Step : DebugSpeedScale / Step;
+	DebugSpeedScale = (std::min)((std::max)(DebugSpeedScale, 0.1f), 10.0f);
+
+	std::cout << "[Debug] 이동속도 배율 x" << DebugSpeedScale << " (현재 속도 " << GetCurrentSailSpeed() << ")\n";
 }
 
 void Ship::Tick()
@@ -352,13 +540,15 @@ void Ship::Tick()
 	if (!Mode || Mode->IsPaused()) return;
 	const float Dt = GetWorld()->GetGameTimer()->DeltaTime();
 	if (Mode->CanMove()) UpdateMovement(Dt);
-	if (!IsResultSequence()) FollowShipYaw(Dt);
+	if (!IsResultSequence()) FollowShipYaw(Dt, bRamming && RamBlend >= 1);
+	if (bRamView) UpdateRamCamera(Dt);
 	UpdateRoll(Dt);
 	UpdateBuoyancy();
+	KeepCameraAboveWater();
 	ShipModel* Model = GetModel();
 	if (Model && !IsResultSequence()) Model->ApplyHitRock();
 
-	if (Model && Mode->CanFire())
+	if (Model && Mode->CanFire() && !Health.IsDead())
 	{
 		const FPVector3 Cam = GetCameraLocation();
 		Aim.Update(Dt, CameraPivot->GetComponentLocation() - Cam);
@@ -384,11 +574,47 @@ void Ship::Tick()
 	__super::Tick();
 }
 
+// 카메라 = 회전 중심(CameraPivot) - 시선 방향 x 팔 길이 이므로 카메라 높이 = 중심 높이 + 팔 길이 x sin(내려다보는 각도)
+// 카메라 위치의 수면 높이(파도 포함) + 여유보다 낮아지면, 부족한 만큼만 내려다보는 각도를 줄여(시선을 위로 들어) 수면 위로 올림
+// 입력으로 만든 상하 회전량(CameraPitchOffset)에 더하므로 TurnCamera 의 누적값 계산과 그대로 이어짐
+void Ship::KeepCameraAboveWater()
+{
+	// 충돌(램) 카메라와 결과 연출 카메라는 정해진 연출이므로 건드리지 않음
+	if (bRamView || IsResultSequence() || GetController() == nullptr || SpringArm == nullptr || PlayerCamera == nullptr) return;
+
+	FPOceanMaterial* Ocean = AOcean::FindOceanMaterial(GetWorld());
+	if (Ocean == nullptr) return;
+
+	constexpr float WaterMargin = 0.5f;			// 수면에서 최소로 띄울 높이 (m)
+	constexpr float MaxDownDegrees = 89.0f;		// TurnCamera 의 아래 방향 한계 (90 도에서는 오일러 각이 뒤집힘)
+
+	const float Arm = SpringArm->TargetArmLength;
+	if (Arm <= 0.001f) return;
+
+	const FPVector3 Cam = GetCameraLocation();
+	const FPVector3 Pivot = CameraPivot->GetComponentLocation();
+	const float Seconds = GetWorld()->GetGameTimer()->TotalTime();
+	const float MinY = FPOceanMath::SampleSurfaceHeight(*Ocean, Cam, Seconds) + WaterMargin;
+	if (Cam.y >= MinY) return;
+
+	// 지금 카메라와 필요한 카메라의 (중심 기준) 각도 차이 : 둘 다 asin((카메라 높이 - 중심 높이) / 팔 길이)
+	const float CurrentDown = RadToDeg(asinf(std::clamp((Cam.y - Pivot.y) / Arm, -1.0f, 1.0f)));
+	const float RequiredDown = RadToDeg(asinf(std::clamp((MinY - Pivot.y) / Arm, -1.0f, 1.0f)));
+
+	// 누적 상하 회전이 한계(89 도)를 넘지 않게 함
+	const float Down = SpringArm->GetRelativeTransform().Rotation.x + CameraPitchOffset;
+	const float Delta = std::clamp(RequiredDown - CurrentDown, 0.0f, (std::max)(0.0f, MaxDownDegrees - Down));
+	if (Delta <= 0.0f) return;
+
+	AddControllerPitchInput(Delta);
+	CameraPitchOffset += Delta;
+}
+
 void Ship::TurnCamera(float move_x, float move_y)
 {
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
 
-	if (Aim.IsAiming() || IsResultSequence())
+	if (bRamView || Aim.IsAiming() || IsResultSequence())
 	{
 		return;
 	}
@@ -467,12 +693,13 @@ EPlayerAttackDirection Ship::GetAttackDirection() const
 {
 	ShipModel* Model = GetModel();
 	if (Model == nullptr) return EPlayerAttackDirection::None;
+	if (Aim.IsAiming()) return Model->GetAttackDirection(Aim.GetTarget() - Model->GetActorLocation());
 	return Model->GetAttackDirection(GetLookTarget() - GetCameraLocation());
 }
 
 bool Ship::UsesAttackWheel() const
 {
-	return !Aim.IsAiming();
+	return GetModel() != nullptr;
 }
 
 FCameraPreset Ship::GetCamera() const
@@ -534,6 +761,6 @@ void Ship::FinishFire(int Count, bool bSequence)
 
 void Ship::OnHitBy(const FPVector3& FromDir)
 {
-	Shake.OnHit();	// 방향 호는 적이 쏠 때 뜸 (ShipModel::Shoot)
+	Shake.OnHit();
 	if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound"))) Sound->PlayPlayerHit();
 }

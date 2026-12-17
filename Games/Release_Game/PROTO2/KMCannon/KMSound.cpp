@@ -12,8 +12,8 @@
 
 //★ 조절 값
 //전체 음량 (0 ~ 1) : 아래 개별 음량에 곱함. 배경음 · 효과음을 한꺼번에 키우고 줄일 때
-float BG_MASTER_VOLUME = .1f;
-float SFX_MASTER_VOLUME = .1f;
+float BG_MASTER_VOLUME = 1.0f;
+float SFX_MASTER_VOLUME = 1.0f;
 
 //배경음 음량 (0 ~ 1) : 두 겹이 같이 나올 때 / 한 겹만 나올 때
 const float BG_SEA_VOLUME = 0.18f;			//바다 (멜로디와 같이)

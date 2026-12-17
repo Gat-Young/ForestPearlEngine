@@ -49,11 +49,20 @@ protected:
 	FPVector3 BuoyancyCenterOfMass = { 0.0f, 0.0f, 0.0f };	//무게 중심 (배 기준) : LoadBuoyancyPoints 가 구함
 	bool bHasBuoyancyPoints = false;
 	std::string PivotMeshName;							//"BuoyancyPivot" 소켓을 가진 선체 StaticMesh 에셋 이름 (StaticMesh JSON 의 Sockets)
+	struct RibbonSockets
+	{
+		FPStaticMeshComponent* Mesh = nullptr;
+		FPVector3 Origin, Left, Right;
+		mutable bool bWarned = false;
+	};
+	RibbonSockets Ribbons[static_cast<int>(EPlayerAttackDirection::Rear) + 1]{};
+	void CacheAimRibbonSockets(const std::vector<FPStaticMeshComponent*>& HullParts);
 	FPStaticMeshComponent* BowWaveMesh = nullptr;		//"BowWave" 소켓을 가진 선체 메쉬
 	FPVector3 BuoyancyPivot = { 0.0f, 0.0f, 0.0f };		//부력 기준점 (주인 기준) : Setup 때 "BuoyancyPivot" 소켓에서 한 번 구함
 	std::vector<FCameraPreset> Camera;			//이 종류의 카메라 위치표 (GetType().Camera 에서 시작, SaveCameraPresets 로 바꾼 값이 있으면 그것). Setup 때 Ship 에 넘김 (비면 Ship 기본값)
 	float FireArc = 0.707f;						//FireAt : cos(반각). 포가 향한 방향 수로 정함 : 4방향 = cos 45°, 2방향 = cos 90°
 	FPBoxSphereBounds HitBox{};					//충돌 상자 (모델 기준) : Select 에서 GetHullBounds 로 채움 (매 프레임 메쉬를 훑지 않게)
+	bool bSinking = false;
 	bool bShown = false;						//보이나 (주인이 정함 : Ship::ApplyShipModelVisibility · Setup)
 	FPVector3 Velocity = { 0, 0, 0 };			//수평 이동 속도 (m/s) : 프레임마다 위치가 바뀐 양 (Tick)
 	FPVector3 LastPos = { 0, 0, 0 };
@@ -94,16 +103,28 @@ public:
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
-	void ClearDamage() { Burn.Clear(); Rock.Reset(); }	//맞은 불 · 흔들림 지움 (숨길 때 · 처음부터 하기)
+	void ClearDamage() { bSinking = false; Burn.Clear(); Rock.Reset(); }	//맞은 불 · 흔들림 지움 (숨길 때 · 처음부터 하기)
 
 	void SetupBuoyancy(FPBuoyancyComponent& Buoyancy) const;	//이 모델의 부력점 · 기준점 · 무게중심 · 흘수 · 관성 · 점 간격 · 기울기 한계를 부력 컴포넌트에 설정하고 물리 상태를 초기화. 부력점이 없으면 해제. 현재 쓰는 모델에서만 부를 것 (숨은 모델이 설정을 덮어쓰지 않도록)
+	bool GetAimRibbonSockets(EPlayerAttackDirection Direction, FPVector3& Origin, FPVector3& Left, FPVector3& Right) const;
 	bool GetBowWaveSocket(FTransform& OutWorld) const;	//"BowWave" 소켓의 월드 Transform (위치 = 뱃머리 물결이 생기는 자리, 회전의 로컬 +Z = 뱃머리가 향하는 방향). 소켓이 없으면 false
 	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPVector3& BuoyancyRotation);	//조향 롤 · 피치에 부력 자세(도, x = Pitch, z = Roll)를 합성해 모델 회전을 정함
 
+	bool IsCombatTarget() const { return bShown && !bSinking; }
 	bool IsShown() const { return bShown; }
 	const FPVector3& GetVelocity() const { return Velocity; }	//수평 이동 속도 (m/s). 화면 중심 직선탄 예측 · 타겟자동이 씀
 
 	//충돌 상자 : 이 종류 메쉬를 합친 상자 (모델 기준). 배가 돌고 기울어도 같이 따라감
+	struct Contact
+	{
+		float Time = 1;
+		FPVector3 Normal;
+		EShipHitFace Own, Other;
+		bool Overlap = false;
+	};
+	bool SweepHull(ShipModel& Target, const FPVector3& Delta, Contact& Hit, float Margin = 0);
+	bool IsRamming() const;
+	bool SweepHitTest(const FPVector3& From, const FPVector3& To, float Radius, FShipHitResult& OutHit);
 	bool HitTest(const FPVector3& WorldPoint, float Radius);	//반지름 Radius 공이 상자에 닿았나 (구로 먼저 거르고 상자로 확인)
 	const FPBoxSphereBounds& GetHitBox() const { return HitBox; }
 	FPBoxSphereBounds GetHullBounds() const;	//이 종류 메쉬들을 합친 상자 (모델 기준, 모델 크기는 안 곱함). 물거품 크기 · 자리용
@@ -119,8 +140,15 @@ public:
 	//포구 : 사격 방식 (TargetFire · ScreenFire) 이 포를 골라 쏠 때 씀
 	const std::vector<Muzzle>& GetMuzzles() const { return Muzzles; }	//포구 (모델 기준)
 	void MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& OutPos, FPVector3& OutDir) const;	//포구 월드 위치 · 방향
-	void Shoot(const FPVector3& Pos, const FPVector3& Dir);	//포구 하나 : 이펙트 + 포탄
-	void ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipModel* HitShip);	//포구 하나 : 이펙트 + Point 에 바로 맞음 (히트스캔, HitShip 없으면 물)
+	const FShipCannonConfig& CannonConfig(EPlayerAttackDirection Side) const;
+	float GetDamageMultiplier(EShipHitFace Face) const;
+	FCannonStatus GetCannonStatus(EPlayerAttackDirection Side);
+	bool Ready(int Index);
+	bool Reserve(int Index);
+	void Release(int Index);
+	void ResetCannons();
+	bool Solve(int Index, const FPVector3& Target, FPVector3& Pos, FPVector3& Dir);
+	bool TryFireMuzzle(int Index, const FPVector3* Target = nullptr, bool Reserved = false, unsigned Mark = 0);
 	bool NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVector3& OutPos);	//P 에 가장 가까운 포 (RayDir 있으면 P 에서 뻗은 시선에 가장 가까운 포)
 	bool CanAim(const FTransform& Ship, const Muzzle& M, const FPVector3& Target, FPVector3& OutPos, FPVector3& OutDir) const;	//이 포가 Target 쪽을 보나 (수평 ±반각)
 	void ChargeGlow(const FPVector3& MuzzlePos, float k);	//발포 예고 : 이 포 자리 선체 겉면이 빨개짐 (k = 0 → 1, 매 프레임)

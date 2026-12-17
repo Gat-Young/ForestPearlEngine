@@ -48,7 +48,19 @@ private:
 	void FollowShipYaw(float DeltaTime, bool bSnap = false);	// CameraFollowYaw → 배 요 쪽으로 (bSnap = 바로)
 	void StopFollowShipYaw();
 	float TurnInput = 0.0f;
-	bool bBoostActive = false;
+	int SailSpeedLevel = 2;
+	float CurrentSailSpeed = 5.0f;
+	float TargetSailSpeed = 5.0f;
+	bool bRamming = false;
+	float RamRatio = 1, RegenWait = 0;
+	std::vector<ShipModel*> Contacts;
+	bool bRamView = false;
+	FCameraPreset SavedView{};
+	float SavedYaw = 0, SavedPitch = 0, SavedFov = 0, RamBlend = 0;
+	void UpdateRamCamera(float Dt);
+	void RestoreRamCamera();
+	void KeepCameraAboveWater();	// 카메라가 수면(파도 포함) 아래로 내려가지 않게 시선을 위로 들어 줌
+	void Sail(float Dt);
 	enum class EFireRequest { None, Sequence, Target };	//이번 프레임에 들어온 발사 요청 (순차 발사 · 조준 발사)
 	EFireRequest FireRequest = EFireRequest::None;
 	void UpdateMovement(float DeltaTime);
@@ -84,9 +96,23 @@ public:
 	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
 	ShipHealth Health;						// 체력 (맞으면 KMGameMode::ApplyHitDamage 가 깎음 · 처음부터 하면 가득)
 	float SailSpeed = 5.0f;
-	float BoostMultiplier = 1.8f;
+	void SetSailSpeedLevel(int Level);
+	void IncreaseSailSpeedLevel() { SetSailSpeedLevel(SailSpeedLevel + 1); }
+	void DecreaseSailSpeedLevel() { SetSailSpeedLevel(SailSpeedLevel - 1); }
+	int GetSailSpeedLevel() const { return SailSpeedLevel; }
+	float GetSailSpeedMultiplier() const;
+	float GetCurrentSailSpeed() const;
+	float GetRamGaugeRatio() const { return RamRatio; }
+	bool IsRamming() const { return bRamming; }
+	bool CanRam() const;
+	bool IsRecovering() const { return !bRamming && RamRatio < 1 && RegenWait <= 0; }
+	float DebugSpeedScale = 1.0f;			// 디버그 : 이동속도 배율 (PageUp / PageDown 으로 조절. 1.0 = 기본)
+	void AdjustDebugSpeed(int Direction);	// 디버그 : 이동속도 배율을 한 단계 올리거나(+1) 내림(-1)
 	void SetTurnInput(float Value);
-	void SetBoostActive(bool bActive) { bBoostActive = bActive; }
+	void StartRam();
+	void StopRam();
+	void ResolveRamContact(ShipModel* Other, EShipHitFace OwnFace, EShipHitFace OtherFace,
+		const FPVector3& Normal, const FPVector3& OtherVelocity);
 	void ClearInput();
 	void ResetShake();
 	void RequestFire() { if (!Volley.IsFiring()) FireRequest = EFireRequest::Sequence; }			//카메라가 보는 쪽 포를 순차 발사

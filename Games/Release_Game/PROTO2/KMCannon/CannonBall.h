@@ -1,8 +1,10 @@
 ﻿#pragma once
+#include "../GameStruct.h"
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include <vector>
 
+class HitIndicator;
 class FPSceneComponent;
 class FPStaticMeshComponent;
 class FPMaterialInterface;
@@ -40,14 +42,18 @@ private:
 		FPMaterialInterface* Material = nullptr;	//쏠 때 타입 색으로 바꿈 (포탄마다 따로)
 		AmmoType Type = AmmoType::Round;
 		ETeam Team = ETeam::Player;
-		FPVector3 Pos, Vel;		//위치, 속도 (m/s)
+		FPVector3 Pos, Vel, Start, InitialVelocity;
+		FShipCannonConfig Config;
+		unsigned Mark = 0;
+		float Duration = 0;
+		bool bWater = false;		//위치, 속도 (m/s)
 		float Age = 0;			//쏜 뒤 지난 시간 (초)
 		float TrailDist = 0;	//지난 꼬리 퍼프 뒤로 날아간 거리 (m)
 		bool  bLive = false;
 		int   Whoosh = -1;	//날아가는 소리 칸 (KMSound, -1 = 없음)
 	};
 
-	static constexpr int BALL_MAX = 48;	//배 포구 34개 일제 사격 + 여유
+	static constexpr int BALL_MAX = 192;	//배 포구 34개 일제 사격 + 여유
 
 	FPSceneComponent* Root = nullptr;		//월드 원점
 	Ball Balls[BALL_MAX];
@@ -57,7 +63,7 @@ private:
 	std::vector<ShipModel*> Ships;		//맞을 수 있는 배 (플레이어 · 적 모두. 쏜 쪽 팀은 안 맞음) : EnsureShips 가 프레임마다 모음
 	float ShipsStamp = -1.0f;
 	void EnsureShips();
-	ShipModel* FindHitShip(const Ball& b);	//이 포탄이 닿은 다른 팀 배 (없으면 nullptr)
+	HitIndicator* Marks = nullptr;
 
 public:
 	virtual void Initialize() override;
@@ -66,15 +72,16 @@ public:
 
 	//쏜 순간 한 번 : Pos = 총구 (월드), Dir = 포신 방향 (월드, 정규화), Team = 쏜 쪽. 빈 칸 없으면 무시
 	void KillAll();	//날아가는 포탄 전부 끝 (처음부터 하기)
-	void Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, AmmoType Type = AmmoType::Round);
+	bool Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, const FShipCannonConfig& Config, unsigned Mark = 0, AmmoType Type = AmmoType::Round);
 	//맞은 자리 처리 : 포탄이 떨어질 때 · 화면 중심 히트스캔이 같이 씀. Dir = 날아온 방향
 	//HitShip 이 있으면 배 명중 (이펙트 · 불 · 점수 · 내 배면 흔들림), 없으면 Surface 착탄 (물이면 근처 배 흔들림)
-	void Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface = SurfaceType::Water);
-	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
+	void Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface, float Damage, EShipHitFace Face);
 	static float GetGravity();
-	static float GetStraightRange(AmmoType Type = AmmoType::Round);	//직선 사거리 (m) : 화면 중심 모드가 히트스캔 / 포트리스를 고름
+	static FPVector3 Position(const FPVector3& Start, const FPVector3& Velocity, float Time);
+	static ShipModel* Sweep(const std::vector<ShipModel*>& Models, ETeam Team, const FPVector3& From,
+		const FPVector3& To, float& Fraction, EShipHitFace& Face);
 	static float GetWaterY();	//물 높이 : 착탄 예고 (HitIndicator) 가 같은 값으로 계산
 	static bool Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& OutPos, float& OutTime);	//Pos 에서 Vel 로 쏜 포탄이 수면에 닿는 자리 (y = 물 높이) · 시간
-	static bool CanReach(const FPVector3& Pos, const FPVector3& Aim);	//Pos 에서 포구 속도로 쏴서 Aim 에 닿을 수 있나 (ArcDir 이 45° 로 얼버무리지 않는 경우). 적 발사 직전 재검증이 씀
-	static FPVector3 ArcDir(const FPVector3& Pos, const FPVector3& Aim);	//Pos 에서 쏴서 Aim 에 떨어지는 발사 방향 (낮은 쪽 포물선). 닿을 수 없으면 45° (가장 멀리)
+	static bool CanReach(const FPVector3& Pos, const FPVector3& Aim, float Speed);
+	static FPVector3 ArcDir(const FPVector3& Pos, const FPVector3& Aim, float Speed);
 };

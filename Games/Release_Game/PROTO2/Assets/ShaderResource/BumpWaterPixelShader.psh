@@ -9,11 +9,10 @@
 // 1) Dual-Layer Bump : 서로 다른 Tiling/회전/스크롤 속도로 흐르는 높이맵 2장을 합성해(TextureLesson.hlsl의
 //    ReadBumpSurface 참고) 단일 레이어보다 반복이 덜 티나는 기울기(Gradient)를 구하고, 5-tap 중앙차분으로
 //    정확도를 높인다 (HeightBump.hlsli 참고)
-// 2) Cook-Torrance 기반 PBR 결과 위에, WaterFresnel.hlsli의 Schlick Fresnel(F0=0.02) 공식을 그대로 사용해
-//    보는 각도가 비스듬할수록 밝아지는 Fresnel 림(rim)을 추가로 덧붙여 수면 특유의 Fresnel Lighting 느낌을 보강한다
-//    (PBR의 Cook-Torrance Specular_BRDF 내부 Fresnel과는 별개의, 수면 가장자리를 강조하는 추가 연출 효과)
-// 3) Normal에 쓴 것과 같은 Gradient로 PlanarReflection의 ReflectionClip도 일그러뜨려서, 반사도
-//    Normal과 같은 물결을 따라 흔들리게 함 (WaterPixelShader.psh와 동일한 구조)
+// 2) Fresnel 은 PBR(CalculatePBR · IBL · Planar Reflection 의 F0 기반 Fresnel)이 계산하므로 이 셰이더에서 따로 계산하지 않는다
+// 3) Planar Reflection 은 Shadow 위치 왜곡과 같은 방식으로, 수면의 World 위치를 Bump Normal 기준으로 왜곡한 뒤
+//    ReflectionViewProj 로 다시 투영한 좌표로 샘플링해서, 반사도 Normal 과 같은 물결을 따라 흔들리게 함
+// 4) 윤슬(Sparkle)은 Shadow 를 곱해서 그림자 안에서는 약해지게 함
 
 //PBR 계산에 필요함 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
@@ -40,18 +39,6 @@
 //Bump(높이) 텍스처 : R 채널을 높이로 사용
 Texture2D BumpTex : register(t0);
 SamplerState BumpWrap : register(s0);
-
-//물의 기본 반사율 (WaterFresnel.hlsli의 WaterF0 그대로)
-static const float WaterF0 = 0.02f;
-
-//WaterFresnel.hlsli 참고 : Schlick 근사 Fresnel
-float SchlickFresnel(float Cosine, float F0)
-{
-    float OneMinusCosine = 1.0f - saturate(Cosine);
-    float Squared = OneMinusCosine * OneMinusCosine;
-    float FifthPower = Squared * Squared * OneMinusCosine;
-    return F0 + (1.0f - F0) * FifthPower;
-}
 
 //한 Bump 레이어를 지정한 각도로 회전한 UV에서 샘플링해, 5-tap 중앙차분으로 기울기(Gradient)를 구한다
 //(TextureLesson.hlsl의 SampleBumpLayer 참고 : 회전된 텍스처 공간에서 구한 기울기를 다시 원래 UV 기준으로 되돌린다)
@@ -168,12 +155,6 @@ float4 PS_Main(
     //CalculateShadow의 Slope-Scaled Bias가 Gerstner Wave 정점 Normal(N) 대신 이 Bump Normal을 쓰도록 함
     float3 BumpNormalVS;    // view 공간의 정점 노멀
     CalculateBumpNormal(TexNorm, T, N.xyz, mWV, Material.NormalStrength, BumpNormalVS);
-    float3 ViewDir = normalize(-posv.xyz);
-   
-    
-    float NdotV = saturate(dot(BumpNormalVS, ViewDir));
-    float Fresnel = SchlickFresnel(NdotV, WaterF0);
-    
 
     PBRSurfaceData SurfaceData;
     SurfaceData.BaseColor = col;
@@ -186,7 +167,8 @@ float4 PS_Main(
 
     //Cascade Shadow : DirectLighting에만 적용되도록 CalculatePBR에 그대로 전달 (IBL/Emissive는 영향받지 않음)
     //ViewNormal로 Gerstner Wave 정점 Normal(N) 대신 위에서 구한 Bump 기반 BumpNormalVS를 사용
-    float4 WorldPos = mul(mInverseView, posv); // world 공간의 정점 노멀
+    float4 WorldPos = mul(mInverseView, posv); // world 공간의 정점 위치
+    float4 SurfaceWorldPos = WorldPos;          // 왜곡하기 전의 수면 World 위치 (Planar Reflection 투영용으로 보존)
 
     //Shadow 샘플링용 World Normal (mInverseView는 회전만 가진 행렬이라 방향 벡터 변환에도 그대로 사용 가능)
     float3 WorldNormal = normalize(mul(mInverseView, float4(BumpNormalVS, 0.0f)).xyz);
@@ -205,7 +187,7 @@ float4 PS_Main(
     //WorldPos = CalculateFullDistortedShadowPosition(WorldPos, WorldNormal, NormalCenter, ShadowDistortionStrength, ShadowDistortionStrength);
 
     float Shadow = CalculateShadow(WorldPos, posv.z, BumpNormalVS);
-    Shadow = lerp(0.5, 1, Shadow);
+    //Shadow = lerp(0.5, 1, Shadow);
     //4) 높이맵(BumpTex) 기준 Self-Shadowing (Shadow 결과에 곱해서 사용)
     //NormalBumpUV = uv * NormalBumpParam.RepeatCount이므로, uv가 1 움직일 때 NormalBumpUV는 RepeatCount만큼 움직임
     //(Texel 크기가 아니라 RepeatCount를 넘겨야 함)
@@ -222,7 +204,15 @@ float4 PS_Main(
 
     float3 IBL = CalculatePBRIBL(SurfaceData, posv, N, T, mWV, mView, mInverseView);
 
-    float3 PlanarReflection = CalculatePBRPlanarReflection(SurfaceData, posv, N, T, mWV, mView, mInverseView, ReflectionClip);
+    //Planar Reflection 도 Shadow 와 같은 방식으로 Bump Normal 기준 위치 왜곡 후 샘플링
+    //Shadow 는 Normal 방향으로 위치를 밀지만, 반사는 평평한 수면(Normal = +Y)일 때 반사가 어긋나지 않도록
+    //"위쪽에서 기울어진 만큼(WorldNormal - Up)"만 밀어서 물결이 있을 때만 반사 샘플링 위치가 흔들리게 함
+    //ReflectionDistortionStrength : 기울기 1 당 밀어낼 거리(World 단위). 클수록 반사가 많이 일그러짐
+    const float ReflectionDistortionStrength = 5.0f;
+    float3 ReflectionWorldPos = SurfaceWorldPos.xyz + (WorldNormal - float3(0.0f, 1.0f, 0.0f)) * ReflectionDistortionStrength;
+    float4 DistortedReflectionClip = mul(ReflectionViewProj, float4(ReflectionWorldPos, 1.0f));   //VS 의 ReflectionClip 과 같은 계산 (w 는 나누지 않음)
+
+    float3 PlanarReflection = CalculatePBRPlanarReflection(SurfaceData, posv, N, T, mWV, mView, mInverseView, DistortedReflectionClip);
 
     float3 IndirectLighting = lerp(IBL, PlanarReflection, saturate(ReflectionWeight)) * LightColor.rgb * LightIntensity;
 
@@ -231,54 +221,18 @@ float4 PS_Main(
     ////////////////////////////////////////
     // 프레넬 값에따른 픽셀 색상 조정
     float result = dot(WorldNormal, float3(0.0f, 1.0f, 0.0f));
-    
-   
-     
-    //if (Fresnel <= 0.1f)
-    //    Fresnel = 0;
-    //else
-    //    Fresnel = 1;
+
+    //윤슬 : 현재 노멀이 정확히 위쪽 방향을 가리키는 픽셀만 밝은 회색을 더함 (Fresnel 은 PBR 이 계산하므로 고정 세기 사용)
+    const float3 SparkleColor = float3(0.8f, 0.8f, 0.8f);
+    const float SparkleIntensity = 0.3f;
     float4 sparkle = { 0.f, 0.f, 0.f, .0f };
-    
-    
-    // 현재 노멀이 정확히 위쪽 방향을 가리키고있다면 하얀색 
+
     if (result >= 0.9999)
-        sparkle = lerp(float4(0.0, 0.0, 0.0, 1), float4(0.8f, 0.8f, 0.8f, 1.0f), lerp(0.02, 3, Fresnel));
-    
-    //return lerp(float4(.0, .0, 0.0, 1), float4(1.0f, 1.0f, 1.0f, 1.0f), Fresnel * 8);
-    
-    
-    //if (result >= 0.9999)
-    //    return float4(1.0f, 1.0f, 1.0f, 1.0f);
-    
-    /////////////////////////////////////////////////
-    // GPT 기존 라이팅이 포함된 자유로운 윤슬 표현
-    //float3 FinalColor = DirectLighting + IndirectLighting + Emissive;
+        sparkle = float4(SparkleColor * SparkleIntensity, 1.0f);
 
-    //float UpFactor = saturate(WorldNormal.y);
+    //윤슬도 직접광의 일종이므로 Shadow 를 곱해서 그림자 안에서는 약해지게 함 (알파는 기존 합성 방식 그대로 유지)
+    sparkle.rgb *= Shadow;
 
-    //float SparkleMask = smoothstep(0.999f, 1.0f, UpFactor);
-
-    //float Sparkle = SparkleMask * Fresnel * 4.0f;
-
-    //FinalColor += Sparkle.xxx;
-
-    //return float4(FinalColor, Alpha);
-     
-    // GPT 윤슬
-    //float Sparkle = 0.0f;
-
-    //if (WorldNormal.y >= 0.9999f)
-    //{
-    //    Sparkle = 0.8f * lerp(0.02f, 2.0f, Fresnel);
-    //}
-
-    //float3 FinalColor = DirectLighting + IndirectLighting + Emissive;
-
-    //FinalColor += Sparkle.xxx;
-
-    //return float4(FinalColor, Alpha);
-    
     return float4(DirectLighting + IndirectLighting + Emissive, Alpha) + sparkle;
 
 }

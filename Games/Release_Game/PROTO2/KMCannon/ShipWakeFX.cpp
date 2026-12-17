@@ -23,7 +23,7 @@
 namespace
 {
 	const float WATER_LIFT = 0.03f;			//수면보다 이만큼 위 (같은 높이면 깜빡임). 뱃머리 판에만 씀 (고물 거품은 Decal 이라 필요 없음)
-	const float SPEED_FULL = 5.0f;			//이 속도(m/s) 이상 = 거품 최대 (항해 속도 5)
+
 	const float SPEED_SMOOTH = 3.0f;		//속도 따라가는 빠르기 (1/초). 켜지고 꺼지는 게 부드러움
 	const float TELEPORT = 20.0f;			//한 프레임에 이보다 많이 움직이면 순간이동 (속도 · 거품 무시)
 
@@ -295,7 +295,8 @@ void ShipWakeFX::UpdateBow(Bow& B, float dt)
 	B.bHasLast = true;
 	float Now = (dt > 0.0f) ? Moved / dt : 0.0f;
 	B.Speed += (Now - B.Speed) * (std::min)(1.0f, SPEED_SMOOTH * dt);
-	float Power = std::clamp(B.Speed / SPEED_FULL, 0.0f, 1.0f);
+	const float Ratio = B.Speed / (std::max)(0.01f, B.Model->GetType().SailSpeed);
+	const float Power = (std::min)(Ratio, 1.0f) + std::clamp((Ratio - 1.0f) * 0.32f, 0.0f, 0.35f);
 
 	bool bShow = B.Model->IsShown() && Power > 0.01f;
 	if (!B.Model->IsShown()) { B.Travel = 0; B.IdleAccum = 0; return; }

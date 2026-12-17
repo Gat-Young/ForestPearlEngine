@@ -8,6 +8,7 @@
     "PreLoad": {},
     "Load": {
         "VertexShader": [
+            "KM/AimRibbonVertexShader.json",
             "KM/ShipWakeVertexShader.json"
         ],
         "PixelShader": [
@@ -17,6 +18,7 @@
             "KM/BlenderCannonPixelShader.json",
             "KM/FXGlowFrontPixelShader.json",
             "KM/AimMarkPixelShader.json",
+            "KM/AimRibbonPixelShader.json",
             "KM/HitMarkPixelShader.json",
             "KM/FrigatePBRPixelShader.json",
             "KM/TurtlePBRPixelShader.json",
@@ -1330,6 +1332,7 @@
             "KM/FX/FX_MuzzleGlow_Material.json",
             "KM/ShipWake/ShipWake_FoamDecal_Material.json",
             "KM/Sky/Sky_Trapdoor_Material.json",
+            "KM/AimRibbonMaterial.json",
             "KM/AimMarkMaterial.json",
             "KM/HitMark_Material.json",
             "KM/turtleship/bottom_Material.json",

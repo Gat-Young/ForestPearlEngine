@@ -1,75 +1,66 @@
 ﻿#include "ChargeFire.h"
 #include "ShipModel.h"
-#include "CannonBall.h"
-#include "HitIndicator.h"
-#include "ForestPearlEngine/FPEffectSystemManager.h"
-#include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FTransform.h"
+#include "HitIndicator.h"
+#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include <algorithm>
 
-namespace
+void ChargeFire::Cancel(std::vector<Shot>& Shots)
 {
-	//지금 자리에서 이 포가 정해 둔 자리로 쏠 수 있나 : 포구가 남아 있고 · 그 자리 쪽을 보고 · 포탄이 거기까지 닿음
-	bool CanShoot(ShipModel& Self, const FTransform& Ship, const ChargeFire::Shot& S)
-	{
-		const std::vector<ShipModel::Muzzle>& All = Self.GetMuzzles();
-		if (S.Muzzle < 0 || S.Muzzle >= (int)All.size()) return false;
-
-		FPVector3 Pos, Dir;
-		if (!Self.CanAim(Ship, All[S.Muzzle], S.Spot, Pos, Dir)) return false;
-		return CannonBall::CanReach(Pos, S.Spot);
-	}
+	for (auto& S : Shots) if (S.Marks) S.Marks->Release(S.Id);
+	Shots.clear();
 }
 
 int ChargeFire::Lock(ShipModel& Self, const FPVector3& Target, std::vector<Shot>& Out)
 {
-	Out.clear();
-	FTransform Ship = Self.GetActorTransform();
-	const std::vector<ShipModel::Muzzle>& All = Self.GetMuzzles();
-	for (int i = 0; i < (int)All.size(); i++)
+	Cancel(Out);
+	auto* Marks = static_cast<HitIndicator*>(FPGameplayStatics::GetActorOfClass(Self.GetWorld(), "HitIndicator"));
+	const auto& All = Self.GetMuzzles();
+	for (int i = 0; i < (int)All.size(); ++i)
 	{
 		FPVector3 Pos, Dir, Spot;
-		float t;
-		if (!Self.CanAim(Ship, All[i], Target, Pos, Dir)) continue;	//FireAt 과 같은 포만
-		if (CannonBall::Landing(Pos, Dir * CannonBall::GetSpeed(), Spot, t)) Out.push_back({ i, Spot });
+		if (!Self.Ready(i) || !Self.CanAim(Self.GetActorTransform(), All[i], Target, Pos, Dir)) continue;
+		const auto& C = Self.CannonConfig(Self.GetMuzzleAttackDirection(All[i]));
+		float Time;
+		if (!CannonBall::Landing(Pos, Dir * C.ProjectileSpeed, Spot, Time)) continue;
+		if (!Self.Solve(i, Spot, Pos, Dir)) continue;
+		Out.push_back({ i, Spot, Marks, Marks ? Marks->Preview(Spot) : 0 });
 	}
 	return (int)Out.size();
 }
 
 void ChargeFire::Charge(ShipModel& Self, const std::vector<Shot>& Shots, float k)
 {
-	FTransform Ship = Self.GetActorTransform();
-	const std::vector<ShipModel::Muzzle>& All = Self.GetMuzzles();
-	HitIndicator* Mark = static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>();
 	for (const Shot& S : Shots)
 	{
-		if (S.Muzzle < 0 || S.Muzzle >= (int)All.size()) continue;
 		FPVector3 Pos, Dir;
-		Self.MuzzleWorld(Ship, All[S.Muzzle], Pos, Dir);
-		Self.ChargeGlow(Pos, k);								//포 자리 빨간 빛 : 배를 따라감
-		if (Self.GetTeam() == ETeam::Enemy) Mark->Preview(S.Spot, k);	//떨어질 자리 원 : 고정 (쏘면 AddShot 이 같은 자리에서 이어받음)
+		if (!Self.Solve(S.Muzzle, S.Spot, Pos, Dir)) continue;
+		Self.ChargeGlow(Pos, k);
+		if (S.Marks) S.Marks->UpdateMark(S.Id, k, false);
 	}
 }
 
 int ChargeFire::Validate(ShipModel& Self, std::vector<Shot>& Shots)
 {
-	FTransform Ship = Self.GetActorTransform();
-	Shots.erase(std::remove_if(Shots.begin(), Shots.end(), [&](const Shot& S) { return !CanShoot(Self, Ship, S); }), Shots.end());
+	Shots.erase(std::remove_if(Shots.begin(), Shots.end(), [&](const Shot& S)
+	{
+		FPVector3 Pos, Dir;
+		if (Self.Solve(S.Muzzle, S.Spot, Pos, Dir)) return false;
+		if (S.Marks) S.Marks->Release(S.Id);
+		return true;
+	}), Shots.end());
 	return (int)Shots.size();
 }
 
-int ChargeFire::Fire(ShipModel& Self, const std::vector<Shot>& Shots)
+int ChargeFire::Fire(ShipModel& Self, std::vector<Shot>& Shots)
 {
-	FTransform Ship = Self.GetActorTransform();
-	const std::vector<ShipModel::Muzzle>& All = Self.GetMuzzles();
 	int Count = 0;
-	for (const Shot& S : Shots)
-	{
-		if (!CanShoot(Self, Ship, S)) continue;	//예고한 자리에 닿을 수 없으면 쏘지 않음 (예전처럼 45° 로 얼버무려 쏘지 않음)
-		FPVector3 Pos, Dir;
-		Self.MuzzleWorld(Ship, All[S.Muzzle], Pos, Dir);
-		Self.Shoot(Pos, CannonBall::ArcDir(Pos, S.Spot));
-		++Count;
-	}
+	for (auto& S : Shots)
+		if (Self.TryFireMuzzle(S.Muzzle, &S.Spot, false, S.Id))
+		{
+			S.Id = 0;
+			++Count;
+		}
+	Cancel(Shots);
 	return Count;
 }

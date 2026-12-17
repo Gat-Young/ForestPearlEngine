@@ -176,6 +176,7 @@
     <ClInclude Include="FPSpringArmComponent.h" />
     <ClInclude Include="FPStaticMesh.h" />
     <ClInclude Include="FPStaticMeshComponent.h" />
+    <ClInclude Include="FPRibbonMeshComponent.h" />
     <ClInclude Include="FPStreamableRenderAssetr.h" />
     <ClInclude Include="FPTexture.h" />
     <ClInclude Include="FPTexture2D.h" />
@@ -283,6 +284,7 @@
     <ClCompile Include="FPSpringArmComponent.cpp" />
     <ClCompile Include="FPStaticMesh.cpp" />
     <ClCompile Include="FPStaticMeshComponent.cpp" />
+    <ClCompile Include="FPRibbonMeshComponent.cpp" />
     <ClCompile Include="FPTexture2D.cpp" />
     <ClCompile Include="FPViewPortClient.cpp" />
     <ClCompile Include="FPWorld.cpp" />

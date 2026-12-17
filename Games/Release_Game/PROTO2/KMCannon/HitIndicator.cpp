@@ -1,84 +1,93 @@
 ﻿#include "HitIndicator.h"
-#include "CannonBall.h"
-#include "ForestPearlEngine/FPEffectRenderList.h"
+#include "../AOcean.h"
+#include "ForestPearlEngine/FPSceneComponent.h"
+#include "ForestPearlEngine/FPDecalComponent.h"
 #include "ForestPearlEngine/FPAssetManager.h"
+#include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/FPGameInstance.h"
-#include <cmath>
+#include "ForestPearlEngine/Renderers/FPRenderingCommon.h"
 #include <algorithm>
+#include <iostream>
 
-namespace
+HitIndicator::~HitIndicator()
 {
-	const float SIZE_START = 3.0f;		//원 지름 (m) : 쏜 순간 → 도착 직전 SIZE_END 까지 커짐
-	const float SIZE_END = 6.0f;
-	const float ALPHA_START = 0.1f;		//쏜 순간 진하기 → 도착 직전 ALPHA_END 까지 진해짐
-	const float ALPHA_END = 0.5f;
-	const float MARK_LIFT = 0.05f;		//수면보다 이만큼 위 (같은 높이면 깜빡임)
-	const FPVector3 MARK_COLOR(1.0f, 0.05f, 0.05f);
+	delete Material;
 }
 
 void HitIndicator::Initialize()
 {
-	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	Material = AssetManager->MakeMaterial("HitMark_Material");
+	Root = new FPSceneComponent(this);
+	SetRootComponent(Root);
+	Material = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->MakeMaterial("HitMark_Material");
+	if (Material) Expand();
 }
 
-void HitIndicator::AddShot(const FPVector3& Pos, const FPVector3& Vel)
+void HitIndicator::Expand()
 {
-	FPVector3 At; float t;
-	if (!CannonBall::Landing(Pos, Vel, At, t)) return;
-	Mark& M = Marks[Next];
-	Next = (Next + 1) % MARK_MAX;
-	M.Pos = At + FPVector3(0, MARK_LIFT, 0);
-	M.Time = 0;
-	M.Life = t;
-}
-
-void HitIndicator::Preview(const FPVector3& Spot, float k)
-{
-	Previews.push_back({ FPVector3(Spot.x, CannonBall::GetWaterY() + MARK_LIFT, Spot.z), k });
-}
-
-void HitIndicator::Update(float DeltaTime)
-{
-	for (Mark& M : Marks)
+	for (int i = 0; i < 64; ++i)
 	{
-		if (M.Life <= 0) continue;
-		M.Time += DeltaTime;
-		if (M.Time >= M.Life) M.Life = 0;	//포탄 도착 → 지움
+		auto* D = new FPDecalComponent(this);
+		D->SetupAttachment(Root);
+		D->SetMaterial(Material);
+		D->SetStencilMask(OCEAN_STENCIL_MASK);
+		D->SetRelativeRotation({ 90, 0, 0 });
+		D->SetDecalColor({ 1, 0.035f, 0.01f, 1 });
+		D->SetLifeTime(-1);
+		D->SetActive(false);
+		Pool.push_back({ D });
 	}
 }
 
-void HitIndicator::CollectRenderData(FPEffectRenderList& RenderList)
+unsigned HitIndicator::Preview(const FPVector3& Spot)
 {
-	if (Material != nullptr)
+	if (!Material) return 0;
+	size_t i = 0;
+	while (i < Pool.size() && Pool[i].Id) ++i;
+	if (i == Pool.size())
 	{
-		//예고 : 크기 · 진하기 모두 0 → 쏜 순간 값 (SIZE_START · ALPHA_START) → 쏘면 아래 원이 같은 자리 · 크기로 이어받음
-		for (const PreviewMark& P : Previews)
-			Submit(RenderList, P.Pos, SIZE_START * P.k, ALPHA_START * P.k);
+		std::cout << "[HitIndicator] expanding pool from " << i << std::endl;
+		Expand();
+	}
+	auto& S = Pool[i];
+	if (++Serial == 0) ++Serial;
+	S.Id = Serial;
+	S.Phase = State::Preview;
+	S.Decal->SetRelativeLocation(Spot);
+	UpdateMark(S.Id, 0, false);
+	S.Decal->SetActive(true);
+	return S.Id;
+}
 
-		for (const Mark& M : Marks)
+void HitIndicator::UpdateMark(unsigned Id, float Progress, bool Flying)
+{
+	if (!Id) return;
+	for (auto& S : Pool)
+	{
+		if (S.Id != Id) continue;
+		if (Flying) S.Phase = State::Flying;
+		float K = std::clamp(Progress, 0.0f, 1.0f);
+		K = S.Phase == State::Flying ? 0.5f + K * 0.5f : K * 0.5f;
+		float Size = 6 - 3 * K;
+		S.Decal->SetDecalSize({ Size, Size, 16 });
+		S.Decal->SetOpacity(0.3f + 0.7f * K);
+		return;
+	}
+}
+
+void HitIndicator::Release(unsigned Id)
+{
+	if (!Id) return;
+	for (auto& S : Pool)
+		if (S.Id == Id)
 		{
-			if (M.Life <= 0) continue;
-			float r = M.Time / M.Life;	//비행 진행 (0 → 1)
-			Submit(RenderList, M.Pos, SIZE_START + (SIZE_END - SIZE_START) * r, ALPHA_START + (ALPHA_END - ALPHA_START) * r);
+			S.Id = 0;
+			S.Phase = State::Inactive;
+			S.Decal->SetActive(false);
+			return;
 		}
-	}
-	Previews.clear();
-}
-
-void HitIndicator::Submit(FPEffectRenderList& RenderList, const FPVector3& Pos, float Size, float Alpha)
-{
-	FPEffectRenderData Data;
-	Data.Position = Pos;
-	Data.Axis = FPVector4(1.0f, 0.0f, 0.0f, 0.0f);		//둥근 원이라 방향 상관없음
-	Data.Size = FPVector4(Size, Size, 0.0f, 0.0f);
-	Data.Color = FPVector4(MARK_COLOR.x, MARK_COLOR.y, MARK_COLOR.z, Alpha);
-	Data.Material = Material;
-	RenderList.Submit(Data);
 }
 
 void HitIndicator::Reset()
 {
-	for (Mark& M : Marks) M.Life = 0;
-	Previews.clear();
+	for (auto& S : Pool) Release(S.Id);
 }

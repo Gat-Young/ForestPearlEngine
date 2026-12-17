@@ -45,6 +45,7 @@ void AimHud::Update(const KMGameMode& Mode, const FPVector2& Size)
 	case EGameInputMode::Title:
 		Show(0, _T("A  또는 아무 버튼으로 시작"), 336, 0.9f);
 		Show(1, _T("RT  일제 발사      D-Pad 좌우  선박 선택      Start  메뉴"), 416, 0.58f);
+		Show(2, _T("항해 중    D-Pad ↑↓  속도 1~3단계      A 유지  돌진"), 466, 0.52f);
 		break;
 	case EGameInputMode::FreeCam:
 		Show(1, _T("L-Stick  이동     R-Stick  시점     Start  메뉴"), 485, 0.52f);

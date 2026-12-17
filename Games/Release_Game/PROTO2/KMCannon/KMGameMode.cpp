@@ -26,7 +26,6 @@ namespace
 	constexpr float LOBBY_CAMERA_BLEND = 2.0f;
 	constexpr float LOBBY_CAMERA_ORBIT = 10.0f;
 	const int SCORE_HIT = 100;
-	const float HIT_DAMAGE = 10.0f;			//포탄 한 발이 깎는 체력 (초기 테스트 값)
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
 
 	// 항해부터 전투까지는 조작과 제한 시간을 이어간다.
@@ -348,14 +347,14 @@ void KMGameMode::ClearBattleEffects()
 	//레벨의 배 모델 전부 (내 배 · 적) 붙은 불 · 흔들림 → 새 연기 안 나옴
 	std::vector<ShipModel*> Models;
 	ShipModel::GetAll(GetWorld(), Models);
-	for (ShipModel* m : Models) m->ClearDamage();
+	for (ShipModel* m : Models) { m->ClearDamage(); m->ResetCannons(); }
 
 	//멈춘 동안 공중에 있던 포탄 : 남기면 새 로비에서 내 배에 떨어져 맞은 수가 올라감
 	std::vector<FPActor*> Balls;
 	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "CannonBall", Balls);
 	for (FPActor* a : Balls) static_cast<CannonBall*>(a)->KillAll();
 	FPEffectSystemManager* Effects = static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager());
-	Effects->GetOrCreate<HitIndicator>()->Reset();				//착탄 예고 원
+	if (auto* Marks = static_cast<HitIndicator*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "HitIndicator"))) Marks->Reset();				//착탄 예고 원
 	Effects->GetOrCreate<CannonFireEffectSystem>()->Reset();	//이미 뿜은 연기 · 섬광 · 포구 빛 (불은 위에서 지웠지만 연기는 남아 있음)
 
 	//고물 거품(Decal Pool) : EffectSystem Reset 과 별개로 ShipWakeFX 가 들고 있으므로 이전 전투 자리에 남지 않게 함께 지움
@@ -404,16 +403,16 @@ void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 	UpdateScore();
 }
 
-void KMGameMode::ApplyHitDamage(ShipModel* Victim)
+void KMGameMode::ApplyHitDamage(ShipModel* Victim, float Damage)
 {
 	if (Victim == nullptr || Player == nullptr || !PHASE[(int)State.Phase].bEnemyAI) return;	//적 AI 가 켜진 상태 (적 배 · 체력 바가 보이는 동안) 만
 	if (Victim->GetTeam() == ETeam::Player)
 	{
-		Player->Health.TakeDamage(HIT_DAMAGE);
+		Player->Health.TakeDamage(Damage);
 		return;
 	}
 	for (EnemyShip* Enemy : Enemies)
-		if (Enemy->GetModel() == Victim) { Enemy->TakeDamage(HIT_DAMAGE); return; }
+		if (Enemy->GetModel() == Victim) { Enemy->TakeDamage(Damage); return; }
 }
 
 void KMGameMode::UpdateScore()

@@ -1,9 +1,6 @@
 ﻿#include "ShipModel.h"
 #include "../Ship.h"
 #include "CannonFireFX.h"
-#include "HitIndicator.h"
-#include "ForestPearlEngine/FPEffectSystemManager.h"
-#include "ForestPearlEngine/FPGameInstance.h"
 #include "CannonBall.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPStaticMesh.h"
@@ -105,6 +102,7 @@ void ShipModel::Initialize()
 
 	//이 종류의 메쉬를 만들고 숨김 → Setup 이 보임 여부를 정함
 	const FShipType& T = GetType();
+	std::vector<FPStaticMeshComponent*> HullParts;
 	for (const std::string& Name : T.MeshNames)
 	{
 		FPStaticMeshComponent* Mesh = new FPStaticMeshComponent(this, Name);
@@ -112,6 +110,7 @@ void ShipModel::Initialize()
 		Mesh->SetRelativeLocation(T.Offset);
 		Mesh->SetActive(false);
 		Meshes.push_back(Mesh);
+		HullParts.push_back(Mesh);
 		AttachCannons(Mesh, Name);
 
 		//부력 기준점 · 뱃머리 물결 자리는 선체 StaticMesh 의 소켓에서 가져옴 (소켓을 가진 메쉬 하나만 기억)
@@ -124,7 +123,84 @@ void ShipModel::Initialize()
 	}
 	FireArc = CalcFireArc(Muzzles, T.Id);
 	for (Muzzle& M : Muzzles) M.Pos = M.Pos + T.Offset;	//포구도 메쉬와 같이 옮김
+	CacheAimRibbonSockets(HullParts);
 	Camera = T.Camera;
+}
+
+void ShipModel::CacheAimRibbonSockets(const std::vector<FPStaticMeshComponent*>& HullParts)
+{
+	auto* Assets = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	const auto& Type = GetType();
+	const char* Names[] = { "None", "Front", "Left", "Right", "Rear" };
+	for (auto Side : { EPlayerAttackDirection::Front, EPlayerAttackDirection::Left,
+		EPlayerAttackDirection::Right, EPlayerAttackDirection::Rear })
+	{
+		const int Index = static_cast<int>(Side);
+		float Highest = -FLT_MAX;
+		for (const auto& M : Muzzles)
+			if (GetMuzzleAttackDirection(M) == Side) Highest = (std::max)(Highest, M.Pos.y);
+		if (Highest == -FLT_MAX) continue;
+
+		const std::string Prefix = std::string("AimRibbon_") + Names[Index] + "_";
+		const std::string Keys[] = { Prefix + "Origin", Prefix + "StartLeft", Prefix + "StartRight" };
+		RibbonSockets S;
+		FPVector3* Points[] = { &S.Origin, &S.Left, &S.Right };
+		int Mask = 0;
+		bool Valid = true;
+		for (size_t Part = 0; Part < Type.MeshNames.size(); ++Part)
+		{
+			const auto& Name = Type.MeshNames[Part];
+			for (const auto& Socket : Assets->GetStaticMeshData(Name).Sockets)
+			{
+				for (int i = 0; i < 3; ++i)
+				{
+					if (Socket.SocketName != Keys[i]) continue;
+					if ((Mask & (1 << i)) || (S.Mesh && S.Mesh != HullParts[Part])) Valid = false;
+					S.Mesh = HullParts[Part];
+					Mask |= 1 << i;
+					*Points[i] = { Socket.Location_x, Socket.Location_y, Socket.Location_z };
+				}
+			}
+		}
+		auto Axis = S.Right - S.Left;
+		Axis.y = 0;
+		float Width = Axis.Length();
+		const bool Broadside = Side == EPlayerAttackDirection::Left || Side == EPlayerAttackDirection::Right;
+		const float Span = Broadside ? Axis.z : Side == EPlayerAttackDirection::Front ? -Axis.x : Axis.x;
+		Valid = Valid && Mask == 7 && Width > 0.001f && Span > 0 && fabsf(Span - Width) < 0.001f
+			&& fabsf(S.Left.y + Type.Offset.y - Highest) < 0.01f
+			&& fabsf(S.Right.y - S.Left.y) < 0.01f && (S.Origin - (S.Left + S.Right) * 0.5f).Length() < 0.01f;
+		for (const auto& M : Muzzles)
+		{
+			if (!Valid || GetMuzzleAttackDirection(M) != Side) continue;
+			float Along = Dot(M.Pos - Type.Offset - S.Left, Axis) / Width;
+			Valid = Along >= -0.001f && Along <= Width + 0.001f;
+		}
+		if (!Valid)
+		{
+			std::cerr << "[ShipModel] " << Type.Id << " invalid or missing " << Prefix << " sockets\n";
+			continue;
+		}
+		Ribbons[Index] = S;
+	}
+}
+
+bool ShipModel::GetAimRibbonSockets(EPlayerAttackDirection Direction, FPVector3& Origin, FPVector3& Left, FPVector3& Right) const
+{
+	if (Direction <= EPlayerAttackDirection::None || Direction > EPlayerAttackDirection::Rear) return false;
+	const auto& S = Ribbons[static_cast<int>(Direction)];
+	if (!S.Mesh) return false;
+	const auto T = S.Mesh->GetComponentTransform();
+	auto World = [&](const FPVector3& P) { return T.Location + Rotate(T.QuaternionRotation, P * T.Scale); };
+	Origin = World(S.Origin);
+	Left = World(S.Left);
+	Right = World(S.Right);
+	auto Axis = Right - Left;
+	Axis.y = 0;
+	if (Axis.Length() > 0.001f) return true;
+	if (!S.bWarned) std::cerr << "[ShipModel] " << GetType().Id << " invalid horizontal ribbon width\n";
+	S.bWarned = true;
+	return false;
 }
 
 void ShipModel::AttachCannons(FPStaticMeshComponent* HullMesh, const std::string& MeshName)
@@ -210,6 +286,7 @@ void ShipModel::SetDepthOffset(float Depth)
 
 void ShipModel::BeginSinking()
 {
+	bSinking = true;
 	constexpr int SmokeSpotCount = 7;
 	constexpr float DeckClearance = 2.0f;
 	auto RandomBetween = [](float Min, float Max)
@@ -358,7 +435,7 @@ namespace
 	{
 		if (std::abs(Right) > std::abs(Forward))
 			return Right > 0.0f ? EPlayerAttackDirection::Right : EPlayerAttackDirection::Left;
-		return Forward > 0.0001f ? EPlayerAttackDirection::Front : EPlayerAttackDirection::None;
+		return Forward >= 0 ? EPlayerAttackDirection::Front : EPlayerAttackDirection::Rear;
 	}
 }
 
@@ -379,44 +456,125 @@ EPlayerAttackDirection ShipModel::GetMuzzleAttackDirection(const Muzzle& M) cons
 	return ClassifyAttackDirection(-Direction.z, -Direction.x);
 }
 
+const FShipCannonConfig& ShipModel::CannonConfig(EPlayerAttackDirection Side) const
+{
+	const auto& C = GetType().CannonSettings;
+	switch (Side)
+	{
+	case EPlayerAttackDirection::Front: return C.Front;
+	case EPlayerAttackDirection::Left: return C.Left;
+	case EPlayerAttackDirection::Right: return C.Right;
+	default: return C.Rear;
+	}
+}
+
+float ShipModel::GetDamageMultiplier(EShipHitFace Face) const
+{
+	const auto& D = GetType().DamageSettings;
+	switch (Face)
+	{
+	case EShipHitFace::Front: return D.Front;
+	case EShipHitFace::Rear: return D.Rear;
+	case EShipHitFace::Left: return D.Left;
+	case EShipHitFace::Right: return D.Right;
+	case EShipHitFace::Top: return D.Top;
+	case EShipHitFace::Bottom: return D.Bottom;
+	default: return 1;
+	}
+}
+
+FCannonStatus ShipModel::GetCannonStatus(EPlayerAttackDirection Side)
+{
+	FCannonStatus S;
+	float Now = GetWorld()->GetGameTimer()->TotalTime();
+	for (const auto& M : Muzzles)
+	{
+		if (GetMuzzleAttackDirection(M) != Side) continue;
+		++S.TotalCount;
+		float Wait = M.NextFireTime - Now;
+		if (Wait <= 0 && !M.bReserved) ++S.ReadyCount;
+		if (Wait <= 0) continue;
+		S.AllReadyTime = (std::max)(S.AllReadyTime, Wait);
+		if (S.NextReadyTime == 0 || Wait < S.NextReadyTime) S.NextReadyTime = Wait;
+	}
+	S.NextReadyProgress = 1 - S.NextReadyTime / (std::max)(0.001f, CannonConfig(Side).Cooldown);
+	return S;
+}
+
+bool ShipModel::Ready(int Index)
+{
+	return IsCombatTarget() && Index >= 0 && Index < (int)Muzzles.size() && !Muzzles[Index].bReserved
+		&& Muzzles[Index].NextFireTime <= GetWorld()->GetGameTimer()->TotalTime();
+}
+
+bool ShipModel::Reserve(int Index)
+{
+	if (!Ready(Index)) return false;
+	Muzzles[Index].bReserved = true;
+	return true;
+}
+
+void ShipModel::Release(int Index)
+{
+	if (Index >= 0 && Index < (int)Muzzles.size()) Muzzles[Index].bReserved = false;
+}
+
+void ShipModel::ResetCannons()
+{
+	for (auto& M : Muzzles) { M.NextFireTime = 0; M.bReserved = false; }
+}
+
+bool ShipModel::Solve(int Index, const FPVector3& Target, FPVector3& Pos, FPVector3& Dir)
+{
+	if (!Ready(Index)) return false;
+	const auto& M = Muzzles[Index];
+	const auto& C = CannonConfig(GetMuzzleAttackDirection(M));
+	if (!CanAim(GetActorTransform(), M, Target, Pos, Dir)) return false;
+	FPVector3 H = Target - Pos;
+	H.y = 0;
+	if (Pos.y < CannonBall::GetWaterY() || H.Length() > C.MaxRange || H.Length() < 0.001f || C.ProjectileSpeed <= 0 ||
+		!CannonBall::CanReach(Pos, Target, C.ProjectileSpeed)) return false;
+	Dir = CannonBall::ArcDir(Pos, Target, C.ProjectileSpeed);
+	return true;
+}
+
+bool ShipModel::TryFireMuzzle(int Index, const FPVector3* Target, bool Reserved, unsigned Mark)
+{
+	if (Index < 0 || Index >= (int)Muzzles.size() || !Balls) return false;
+	auto& M = Muzzles[Index];
+	if (M.bReserved != Reserved) return false;
+	Release(Index);
+	if (!Ready(Index)) return false;
+	const auto& C = CannonConfig(GetMuzzleAttackDirection(M));
+	FPVector3 Pos, Dir;
+	if (Target)
+	{
+		if (!Solve(Index, *Target, Pos, Dir)) return false;
+	}
+	else MuzzleWorld(GetActorTransform(), M, Pos, Dir);
+	if (!Balls->Launch(Pos, Dir, MyTeam, C, Mark)) return false;
+	M.NextFireTime = GetWorld()->GetGameTimer()->TotalTime() + C.Cooldown;
+	if (FireFX) FireFX->Fire(HullPoint(Pos), Dir);
+	return true;
+}
+
 int ShipModel::FireAttackDirection(EPlayerAttackDirection Direction)
 {
-	if (Direction == EPlayerAttackDirection::None) return 0;
-
-	const FTransform Transform = GetActorTransform();
 	int Count = 0;
-	for (const Muzzle& M : Muzzles)
-	{
-		if (GetMuzzleAttackDirection(M) != Direction) continue;
-		FPVector3 Position, Forward;
-		MuzzleWorld(Transform, M, Position, Forward);
-		Shoot(Position, Forward);
-		++Count;
-	}
+	for (int i = 0; i < (int)Muzzles.size(); ++i)
+		if (GetMuzzleAttackDirection(Muzzles[i]) == Direction && TryFireMuzzle(i)) ++Count;
 	return Count;
 }
 
 int ShipModel::Fire(API_KMCannon::ESide Side)
 {
-
-	//배의 지금 월드 transform (주인에 붙어 있으면 주인 이동 · 회전이 이미 반영됨)
-	FTransform Ship = GetActorTransform();
-
+	if (Side == API_KMCannon::ESide::Left) return FireAttackDirection(EPlayerAttackDirection::Left);
+	if (Side == API_KMCannon::ESide::Right) return FireAttackDirection(EPlayerAttackDirection::Right);
 	int Count = 0;
-	for (const Muzzle& M : Muzzles)
-	{
-		if (Side == API_KMCannon::ESide::Left && M.Pos.x >= 0.0f) continue;
-		if (Side == API_KMCannon::ESide::Right && M.Pos.x < 0.0f) continue;
-
-		FPVector3 Pos, Dir;
-		MuzzleWorld(Ship, M, Pos, Dir);
-		Shoot(Pos, Dir);
-		++Count;
-	}
+	for (int i = 0; i < (int)Muzzles.size(); ++i) if (TryFireMuzzle(i)) ++Count;
 	return Count;
 }
 
-//발포 예고 빨간 빛 : 섬광 뜨는 자리 (선체 겉면)
 void ShipModel::ChargeGlow(const FPVector3& MuzzlePos, float k)
 {
 	if (FireFX != nullptr) FireFX->Charge(HullPoint(MuzzlePos), k);
@@ -424,21 +582,13 @@ void ShipModel::ChargeGlow(const FPVector3& MuzzlePos, float k)
 
 int ShipModel::FireAt(const FPVector3& Target)
 {
-	FTransform Ship = GetActorTransform();
-
 	int Count = 0;
-	for (const Muzzle& M : Muzzles)
-	{
-		FPVector3 Pos, Dir;
-		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;	//이 포는 그쪽을 못 봄
-
-		Shoot(Pos, Dir);
-		++Count;
-	}
+	auto Side = GetAttackDirection(Target - GetActorTransform().Location);
+	for (int i = 0; i < (int)Muzzles.size(); ++i)
+		if (GetMuzzleAttackDirection(Muzzles[i]) == Side && TryFireMuzzle(i, &Target)) ++Count;
 	return Count;
 }
 
-//상자 기준으로 옮겨 축마다 들어가고 나오는 거리를 겹침 (slab). 옮겨도 From + Dir × t 의 t 는 그대로 = 월드 거리
 bool ShipModel::RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT)
 {
 	if (!IsShown()) return false;
@@ -488,12 +638,14 @@ bool ShipModel::NearestMuzzle(const FPVector3& P, const FPVector3* RayDir, FPVec
 void ShipModel::GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight)
 {
 	bLeft = bRight = false;
-	FTransform Ship = GetActorTransform();
-	for (const Muzzle& M : Muzzles)
+	auto Side = GetAttackDirection(Target - GetActorLocation());
+	for (int i = 0; i < (int)Muzzles.size(); ++i)
 	{
 		FPVector3 Pos, Dir;
-		if (!CanAim(Ship, M, Target, Pos, Dir)) continue;
-		if (M.Pos.x < 0.0f) bLeft = true; else bRight = true;	//Fire 의 Left / Right 와 같은 기준
+		if (GetMuzzleAttackDirection(Muzzles[i]) != Side || !Solve(i, Target, Pos, Dir)) continue;
+		bLeft = Side == EPlayerAttackDirection::Left;
+		bRight = Side == EPlayerAttackDirection::Right;
+		return;
 	}
 }
 
@@ -513,23 +665,6 @@ void ShipModel::MuzzleWorld(const FTransform& Ship, const Muzzle& M, FPVector3& 
 	FPVector3 Scaled(M.Pos.x * Ship.Scale.x, M.Pos.y * Ship.Scale.y, M.Pos.z * Ship.Scale.z);
 	OutPos = Ship.Location + Rotate(Ship.QuaternionRotation, Scaled);
 	OutDir = Rotate(Ship.QuaternionRotation * M.Rot, MUZZLE_FORWARD).Normalize();
-}
-
-void ShipModel::ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipModel* HitShip)
-{
-	FPVector3 Dir = (Point - Pos).Normalize();
-	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir);	//섬광 + 연기 : 포탄은 없음
-	if (Balls != nullptr) Balls->Impact(AmmoType::Round, MyTeam, Point, Dir, HitShip);	//같은 프레임에 맞음
-}
-
-void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir)
-{
-	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir);	//섬광 + 연기 : 선체 겉면에서. 포탄은 포구에서
-	if (Balls != nullptr) Balls->Launch(Pos, Dir, MyTeam);
-	if (MyTeam == ETeam::Enemy)	//적이 쏨 → 떨어질 자리에 빨간 원 (HitIndicator)
-	{
-		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->AddShot(Pos, Dir * CannonBall::GetSpeed());
-	}
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -651,4 +786,104 @@ void ShipModel::ApplyBuoyancyTilt(float Roll, float Pitch, const FPVector3& Buoy
 		}
 	}
 	RootComponent->SetRelativeRotation((Tilt * Base).ToEuler());
+}
+
+bool ShipModel::IsRamming() const
+{
+	return PlayerOwner && PlayerOwner->IsRamming();
+}
+
+namespace
+{
+	struct HullBox
+	{
+		FPVector3 Center, Axis[3], Extent;
+		explicit HullBox(ShipModel& Model)
+		{
+			auto T = Model.GetActorTransform();
+			const auto& Bounds = Model.GetHitBox();
+			Center = T.Location + Rotate(T.QuaternionRotation, Bounds.Origin * T.Scale);
+			Extent = Bounds.BoxExtent * T.Scale;
+			Axis[0] = Rotate(T.QuaternionRotation, FPVector3(1, 0, 0));
+			Axis[1] = Rotate(T.QuaternionRotation, FPVector3(0, 1, 0));
+			Axis[2] = Rotate(T.QuaternionRotation, FPVector3(0, 0, 1));
+		}
+
+		float Radius(const FPVector3& N) const
+		{
+			return fabsf(Dot(N, Axis[0]) * Extent.x) + fabsf(Dot(N, Axis[1]) * Extent.y)
+				+ fabsf(Dot(N, Axis[2]) * Extent.z);
+		}
+
+		EShipHitFace Face(const FPVector3& N) const
+		{
+			float X = Dot(N, Axis[0]), Y = Dot(N, Axis[1]), Z = Dot(N, Axis[2]);
+			if (fabsf(Y) > (std::max)(fabsf(X), fabsf(Z))) return Y > 0 ? EShipHitFace::Top : EShipHitFace::Bottom;
+			if (fabsf(X) > fabsf(Z)) return X > 0 ? EShipHitFace::Left : EShipHitFace::Right;
+			return Z < 0 ? EShipHitFace::Front : EShipHitFace::Rear;
+		}
+	};
+}
+
+// 두 선체의 면 법선 6개와 모서리 외적 9개에서 겹치는 시간 구간의 교집합을 구한다.
+bool ShipModel::SweepHull(ShipModel& Target, const FPVector3& Delta, Contact& Hit, float Margin)
+{
+	HullBox A(*this), B(Target);
+	FPVector3 Gap = B.Center - A.Center;
+	if (Gap.Length() > A.Extent.Length() + B.Extent.Length() + Delta.Length() + Margin) return false;
+	float Enter = 0, Exit = 1, Depth = 1e9f;
+	FPVector3 Nearest, Normal;
+	auto Test = [&](FPVector3 N)
+	{
+		if (N.Length() < 0.0001f) return true;
+		N = N.Normalize();
+		float R = A.Radius(N) + B.Radius(N) + Margin;
+		float P = Dot(Gap, N), Speed = Dot(Delta, N);
+		float D = R - fabsf(P);
+		if (D < Depth) { Depth = D; Nearest = N * (P < 0 ? -1.0f : 1.0f); }
+		if (fabsf(Speed) < 0.000001f) return D >= 0;
+		float Start = (P - R) / Speed, End = (P + R) / Speed;
+		if (Start > End) std::swap(Start, End);
+		if (Start > Enter) { Enter = Start; Normal = N * (Speed > 0 ? 1.0f : -1.0f); }
+		Exit = (std::min)(Exit, End);
+		return Enter <= Exit;
+	};
+	for (int i = 0; i < 3; ++i)
+	{
+		if (!Test(A.Axis[i]) || !Test(B.Axis[i])) return false;
+		for (const auto& Axis : B.Axis) if (!Test(Cross(A.Axis[i], Axis))) return false;
+	}
+	Hit.Time = Enter;
+	Hit.Overlap = Depth >= 0;
+	Hit.Normal = Hit.Overlap ? Nearest : Normal;
+	Hit.Own = A.Face(Hit.Normal);
+	Hit.Other = B.Face(Hit.Normal * -1.0f);
+	return true;
+}
+
+bool ShipModel::SweepHitTest(const FPVector3& From, const FPVector3& To, float Radius, FShipHitResult& OutHit)
+{
+	if (!IsCombatTarget()) return false;
+	auto Scale = GetActorTransform().Scale;
+	const auto& Box = HitBox;
+	FPVector3 A = ToLocal(From) - Box.Origin * Scale;
+	FPVector3 D = ToLocal(To) - Box.Origin * Scale - A;
+	FPVector3 E = Box.BoxExtent * Scale;
+	float Enter = 0, Exit = 1;
+	auto Side = EShipHitFace::Unknown;
+	auto Slab = [&](float P, float V, float Extent, EShipHitFace Negative, EShipHitFace Positive)
+	{
+		float R = fabsf(Extent) + Radius;
+		if (fabsf(V) < 0.000001f) return fabsf(P) <= R;
+		float Near = (-R - P) / V, Far = (R - P) / V;
+		if (Near > Far) std::swap(Near, Far);
+		if (Near >= Enter) { Enter = Near; Side = V > 0 ? Negative : Positive; }
+		Exit = (std::min)(Exit, Far);
+		return Enter <= Exit;
+	};
+	if (!Slab(A.z, D.z, E.z, EShipHitFace::Front, EShipHitFace::Rear)
+		|| !Slab(A.x, D.x, E.x, EShipHitFace::Right, EShipHitFace::Left)
+		|| !Slab(A.y, D.y, E.y, EShipHitFace::Bottom, EShipHitFace::Top)) return false;
+	OutHit = { From + (To - From) * Enter, Side, Enter };
+	return true;
 }

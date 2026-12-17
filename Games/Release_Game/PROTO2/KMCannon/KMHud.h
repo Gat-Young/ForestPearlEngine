@@ -6,6 +6,7 @@
 #include "PlayerAttackUIWidget.h"
 #include "GameResultUIWidget.h"
 #include "TimerUIWidget.h"
+#include "SailSpeedUIWidget.h"
 class KMGameMode;
 
 class KMHud : public FPActor
@@ -21,6 +22,7 @@ private:
 	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P1 ~ P7 · ESC 설정창)
 	PlayerAttackUIWidget AttackWheel;
 	TimerUIWidget BattleTimer;
+	SailSpeedUIWidget SailSpeedWidget;
 	GameWinUIWidget GameWin;
 	GameLoseUIWidget GameLose;
 

@@ -73,5 +73,5 @@ public:
 
 	void OnShot(int Count);						//플레이어가 쏨
 	void OnHit(ETeam Shooter, bool bCritical);	//포탄이 배를 맞힘 : 명중 판정이 생기면 CannonBall 이 부름
-	void ApplyHitDamage(ShipModel* Victim);		//맞은 배의 체력을 깎음 (전투 때만) : 플레이어 배 = Ship::Health, 적 배 = EnemyShip::TakeDamage
+	void ApplyHitDamage(ShipModel* Victim, float Damage);		//맞은 배의 체력을 깎음 (전투 때만) : 플레이어 배 = Ship::Health, 적 배 = EnemyShip::TakeDamage
 };

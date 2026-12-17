@@ -1,73 +1,153 @@
 ﻿#include "TargetFire.h"
 #include "ShipModel.h"
-#include "CannonBall.h"
-#include "ForestPearlEngine/FTransform.h"
 #include <algorithm>
-#include <vector>
-#include <cstdlib>
 #include <cmath>
+
+float TargetFire::AimLimit(ShipModel& Self)
+{
+	float Limit = 0;
+	auto T = Self.GetActorTransform();
+	for (const auto& M : Self.GetMuzzles())
+	{
+		FPVector3 Pos, Dir;
+		Self.MuzzleWorld(T, M, Pos, Dir);
+		auto H = Pos - T.Location;
+		H.y = 0;
+		const auto& C = Self.CannonConfig(Self.GetMuzzleAttackDirection(M));
+		float G = CannonBall::GetGravity(), V = C.ProjectileSpeed;
+		float Reach = V / G * sqrtf((std::max)(0.0f, V * V + 2 * G * (Pos.y - CannonBall::GetWaterY())));
+		Limit = (std::max)(Limit, H.Length() + (std::min)(Reach, C.MaxRange));
+	}
+	return Limit + 1.0f;
+}
 
 namespace
 {
-	const float TARGET_SPREAD = 0.04f;	//타겟 모드 산포 : 거리 × 이 값 = 원 반지름 (30 m → 1.2 m)
+	constexpr float EndWidthRatio = 1.4f;
 
-	float Rand01() { return rand() / (float)RAND_MAX; }
-
-	//Target 쪽으로 쏠 포. -1 = 뒤 (베럴 몫)
-	int Pick(ShipModel& Self, const FPVector3& Target, std::vector<const ShipModel::Muzzle*>& Out)
+	struct Broadside
 	{
-		Out.clear();
-		const std::vector<ShipModel::Muzzle>& All = Self.GetMuzzles();
-		if (All.empty()) return 0;
-		FPVector3 L = Self.ToLocal(Target);
-		float Deg = fabsf(atan2f(L.x, L.z)) * 180.0f / 3.14159265f;
-		if (Deg > 135.0f) return -1;	//뒤 = 베럴 4개 (아직 없음)
+		EPlayerAttackDirection Side = EPlayerAttackDirection::None;
+		FPVector3 Origin, Left, Right, EndLeft, EndRight;
+		FPVector3 Axis;
+		float LengthSq = 0;
 
-		bool bLeft = L.x < 0.0f;		//앞 타겟도 타겟이 있는 쪽 뱃전
-		for (const ShipModel::Muzzle& M : All)
-			if ((M.Pos.x < 0.0f) == bLeft) Out.push_back(&M);
-		if (Deg < 45.0f)
+		bool Setup(ShipModel& Self, const FPVector3& Target)
 		{
-			//앞 : 뱃머리(+z) 쪽 절반만
-			std::sort(Out.begin(), Out.end(), [](const ShipModel::Muzzle* a, const ShipModel::Muzzle* b) { return a->Pos.z > b->Pos.z; });
-			Out.resize((Out.size() + 1) / 2);
+			Side = Self.GetAttackDirection(Target - Self.GetActorLocation());
+			if (!Self.GetAimRibbonSockets(Side, Origin, Left, Right)) return false;
+			Axis = Right - Left;
+			float HalfWidth = Axis.Length() * EndWidthRatio * 0.5f;
+			Axis.y = 0;
+			LengthSq = Dot(Axis, Axis);
+			if (LengthSq <= 0.000001f) return false;
+			auto Half = Axis.Normalize() * HalfWidth;
+			EndLeft = Target - Half;
+			EndRight = Target + Half;
+			return true;
 		}
-		return (int)Out.size();
+
+		FPVector3 LandingPoint(const FPVector3& Pos) const
+		{
+			auto Offset = Pos - Left;
+			Offset.y = 0;
+			float U = std::clamp(Dot(Offset, Axis) / LengthSq, 0.0f, 1.0f);
+			return EndLeft + (EndRight - EndLeft) * U;
+		}
+	};
+
+	bool MakeEdge(const FPVector3& Start, const FPVector3& End, const FShipCannonConfig& C, TargetFire::Edge& Edge)
+	{
+		Edge.Start = Start;
+		auto H = End - Start;
+		H.y = 0;
+		float Distance = H.Length();
+		float V = C.ProjectileSpeed;
+		if (V > 0 && Distance > 0.001f && CannonBall::CanReach(Start, End, V))
+		{
+			Edge.Velocity = CannonBall::ArcDir(Start, End, V) * V;
+			auto Horizontal = Edge.Velocity;
+			Horizontal.y = 0;
+			Edge.Duration = Distance / (std::max)(Horizontal.Length(), 0.001f);
+			return Distance <= C.MaxRange && Start.y >= CannonBall::GetWaterY();
+		}
+		// 도달할 수 없는 경계도 목표 폭까지 경고색으로 표시한다. 실제 발사에는 사용하지 않는다.
+		float T = (std::max)(0.01f, Distance / (std::max)(V, 1.0f));
+		Edge.Duration = T;
+		Edge.Velocity = (End - Start) * (1.0f / T) + FPVector3(0, 0.5f * CannonBall::GetGravity() * T, 0);
+		return false;
+	}
+
+	bool PredictHit(const std::vector<ShipModel*>& Enemies, ETeam Team, const FPVector3& Pos, const FPVector3& Velocity)
+	{
+		FPVector3 Spot;
+		float Time;
+		if (Enemies.empty() || !CannonBall::Landing(Pos, Velocity, Spot, Time)) return false;
+		FPVector3 From = Pos;
+		for (float t = 0; t < Time;)
+		{
+			t = (std::min)(t + 1.0f / 60, Time);
+			auto To = CannonBall::Position(Pos, Velocity, t);
+			float Fraction;
+			EShipHitFace Face;
+			if (CannonBall::Sweep(Enemies, Team, From, To, Fraction, Face)) return true;
+			From = To;
+		}
+		return false;
+	}
+
+	template<class Func>
+	void ForEachMuzzle(ShipModel& Self, const Broadside& Area, Func Visit)
+	{
+		const auto& All = Self.GetMuzzles();
+		const auto T = Self.GetActorTransform();
+		for (int i = 0; i < (int)All.size(); ++i)
+		{
+			if (Self.GetMuzzleAttackDirection(All[i]) != Area.Side || !Self.Ready(i)) continue;
+			FPVector3 Pos, Dir;
+			Self.MuzzleWorld(T, All[i], Pos, Dir);
+			Visit(i, Pos, Area.LandingPoint(Pos));
+		}
 	}
 }
 
-int TargetFire::Count(ShipModel& Self, const FPVector3& Target)
+bool TargetFire::GetPreview(ShipModel& Self, const FPVector3& Target, const std::vector<ShipModel*>& Enemies, Preview& Out)
 {
-	std::vector<const ShipModel::Muzzle*> P;
-	return Pick(Self, Target, P);
-}
-
-bool TargetFire::GetArc(ShipModel& Self, const FPVector3& From, const FPVector3& Target, FPVector3& OutVel)
-{
-	std::vector<const ShipModel::Muzzle*> P;
-	if (Pick(Self, Target, P) <= 0) return false;
-	OutVel = CannonBall::ArcDir(From, Target) * CannonBall::GetSpeed();
+	Out = {};
+	Broadside Area;
+	if (!Area.Setup(Self, Target)) return false;
+	Out.Origin = Area.Origin;
+	const auto& C = Self.CannonConfig(Area.Side);
+	bool LeftValid = MakeEdge(Area.Left, Area.EndLeft, C, Out.Left);
+	bool RightValid = MakeEdge(Area.Right, Area.EndRight, C, Out.Right);
+	bool Ready = false;
+	ForEachMuzzle(Self, Area, [&](int Index, const FPVector3& Start, const FPVector3& Point)
+	{
+		Ready = true;
+		auto H = Point - Start;
+		H.y = 0;
+		if (H.Length() > C.MaxRange || !CannonBall::CanReach(Start, Point, C.ProjectileSpeed))
+		{
+			Out.OutOfRange = true;
+			return;
+		}
+		FPVector3 Pos, Dir;
+		if (Out.Hit || !Self.Solve(Index, Point, Pos, Dir)) return;
+		Out.HasShots = true;
+		Out.Hit = PredictHit(Enemies, Self.GetTeam(), Pos, Dir * C.ProjectileSpeed);
+	});
+	Out.OutOfRange = Ready && (!LeftValid || !RightValid || (!Out.HasShots && Out.OutOfRange));
 	return true;
 }
 
 int TargetFire::Fire(ShipModel& Self, const FPVector3& Target)
 {
-	std::vector<const ShipModel::Muzzle*> P;
-	int N = Pick(Self, Target, P);
-	if (N <= 0) return N;
-
-	FTransform Ship = Self.GetActorTransform();
-	for (const ShipModel::Muzzle* M : P)
+	Broadside Area;
+	if (!Area.Setup(Self, Target)) return Self.FireAt(Target);
+	int Count = 0;
+	ForEachMuzzle(Self, Area, [&](int Index, const FPVector3&, const FPVector3& Point)
 	{
-		FPVector3 Pos, Dir;
-		Self.MuzzleWorld(Ship, *M, Pos, Dir);
-
-		//산포 : 타겟 둘레 원 안 무작위 점
-		FPVector3 H = Target - Pos;	H.y = 0;
-		float R = H.Length() * TARGET_SPREAD * sqrtf(Rand01()), A = Rand01() * 6.2832f;
-		FPVector3 Aim = Target + FPVector3(cosf(A) * R, 0, sinf(A) * R);
-
-		Self.Shoot(Pos, CannonBall::ArcDir(Pos, Aim));
-	}
-	return N;
+		if (Self.TryFireMuzzle(Index, &Point)) ++Count;
+	});
+	return Count;
 }

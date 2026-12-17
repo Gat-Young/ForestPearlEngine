@@ -1,4 +1,6 @@
 ﻿#include "EnemyShip.h"
+#include "KMGameMode.h"
+#include "../Ship.h"
 #include "ShipModel.h"
 #include "../AOcean.h"
 #include "CannonBall.h"
@@ -100,10 +102,14 @@ void EnemyShip::ValidateSettings()
 		for (const ShipModel::Muzzle& M : Model->GetMuzzles())
 		{
 			FPVector3 Pos, Dir, Spot;
-			float t;
 			Model->MuzzleWorld(Pose, M, Pos, Dir);
-			if (!CannonBall::Landing(Pos, Dir * CannonBall::GetSpeed(), Spot, t)) continue;
-			Sum += std::sqrt((Spot.x - Pos.x) * (Spot.x - Pos.x) + (Spot.z - Pos.z) * (Spot.z - Pos.z));
+			const auto& C = Model->CannonConfig(Model->GetMuzzleAttackDirection(M));
+			float Time;
+			if (!CannonBall::Landing(Pos, Dir * C.ProjectileSpeed, Spot, Time)) continue;
+			FPVector3 H = Spot - Pos;
+			H.y = 0;
+			if (H.Length() > C.MaxRange) continue;
+			Sum += H.Length();
 			++Count;
 		}
 		if (Count > 0)
@@ -150,6 +156,7 @@ void EnemyShip::Tick()
 	UpdateBuoyancy();
 	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 
+	if (!bSinking && Health.IsDead()) BeginSinking();
 	AI->UpdateAttack(dt);			//포구 위치가 최신인 지금 사격
 #if ENEMY_AI_DEBUG
 	UpdateDebugRings();
@@ -193,7 +200,19 @@ void EnemyShip::UpdateMovement(float DeltaTime)
 	if (CurrentSpeed > 0.0f)
 	{
 		const float Radian = Yaw * PI / 180.0f;
-		Root->AddWorldOffset(FPVector3(std::sin(Radian), 0.0f, std::cos(Radian)) * (CurrentSpeed * DeltaTime));
+		FPVector3 Delta = FPVector3(std::sin(Radian), 0.0f, std::cos(Radian)) * (CurrentSpeed * DeltaTime);
+		// 양쪽 이동을 각자의 Tick에서 순서대로 검사해 상대 이동을 두 번 적용하지 않는다.
+		auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+		auto* Player = Mode ? Mode->GetPlayer() : nullptr;
+		ShipModel::Contact H;
+		if (Model && Model->IsCombatTarget() && Player && Player->GetModel() && Mode->CanMove()
+			&& Model->SweepHull(*Player->GetModel(), Delta, H) && Dot(Delta, H.Normal) > 0)
+		{
+			if (!H.Overlap && !Health.IsDead() && DeltaTime > 0)
+				Player->ResolveRamContact(Model, H.Other, H.Own, H.Normal * -1.0f, Delta * (1.0f / DeltaTime));
+			Delta = Delta * (std::max)(0.0f, H.Time - 0.01f / (std::max)(Delta.Length(), 0.01f));
+		}
+		Root->AddWorldOffset(Delta);
 	}
 }
 

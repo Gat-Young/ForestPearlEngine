@@ -5,5 +5,6 @@ enum class EPlayerAttackDirection
 	None,
 	Front,
 	Left,
-	Right
+	Right,
+	Rear
 };

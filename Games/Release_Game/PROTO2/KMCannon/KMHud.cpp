@@ -26,7 +26,13 @@ void KMHud::Tick()
 	auto* Setting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	const FPVector2 ScreenSize = { (float)Setting->GetDisplayWidth(), (float)Setting->GetDeisplayHeight() };
 	const auto Direction = bShowAttackWheel ? Player->GetAttackDirection() : EPlayerAttackDirection::None;
-	AttackWheel.UpdateLayout(ScreenSize, Direction, bShowAttackWheel);
+	AttackWheel.UpdateLayout(ScreenSize, Direction, bShowAttackWheel ? Player : nullptr);
+	if (bPlayUI && Mode->CanMove() && Player && Player->GetModel())
+	{
+		SailSpeedWidget.SetSpeedLevel(Player->GetSailSpeedLevel());
+		SailSpeedWidget.Show(ScreenSize);
+	}
+	else SailSpeedWidget.Hide();
 	UpdateMatchWidgets(Mode, ScreenSize);
 	if (Mode) Aim.Update(*Mode, ScreenSize);
 }

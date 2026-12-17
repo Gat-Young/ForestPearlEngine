@@ -15,7 +15,7 @@ int SequenceFire::Start(ShipModel& Self, EPlayerAttackDirection Direction)
 	Order.clear();
 	for (int i = 0; i < (int)Muzzles.size(); i++)
 	{
-		if (Self.GetMuzzleAttackDirection(Muzzles[i]) == Direction) Order.push_back(i);
+		if (Self.GetMuzzleAttackDirection(Muzzles[i]) == Direction && Self.Reserve(i)) Order.push_back(i);
 	}
 	//모델의 -Z 쪽인 선수부터 쏜다.
 	std::sort(Order.begin(), Order.end(), [&](int A, int B) { return Muzzles[A].Pos.z < Muzzles[B].Pos.z; });
@@ -30,23 +30,26 @@ int SequenceFire::Update(ShipModel& Self, float DeltaTime)
 	if (!IsFiring()) return 0;
 	if (ActiveModel != &Self)
 	{
-		Next = Order.size();
+		Cancel();
 		return 0;
 	}
 
-	const std::vector<ShipModel::Muzzle>& Muzzles = Self.GetMuzzles();
-	FTransform Ship = Self.GetActorTransform();
 	int Count = 0;
 	Wait -= DeltaTime;
 	while (IsFiring() && Wait <= 0.0f)
 	{
 		int i = Order[Next++];
-		FPVector3 Pos, Dir;
-		if (i >= (int)Muzzles.size()) continue;
-		Self.MuzzleWorld(Ship, Muzzles[i], Pos, Dir);
-		Self.Shoot(Pos, Dir);
+		if (!Self.TryFireMuzzle(i, nullptr, true)) continue;
 		Wait += SEQUENCE_INTERVAL;
 		++Count;
 	}
 	return Count;
+}
+
+void SequenceFire::Cancel()
+{
+	while (ActiveModel && IsFiring()) ActiveModel->Release(Order[Next++]);
+	ActiveModel = nullptr;
+	Order.clear();
+	Next = 0;
 }

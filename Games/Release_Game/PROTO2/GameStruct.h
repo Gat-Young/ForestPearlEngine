@@ -23,10 +23,59 @@ struct FCameraPreset
 //////////////////////////////////////////////////////////////////////////////
 
 //포구 하나 (배 모델 기준)
+enum class EShipHitFace { Unknown, Front, Rear, Left, Right, Top, Bottom };
+
+struct FShipHitResult
+{
+	FPVector3 Position;
+	EShipHitFace Face = EShipHitFace::Unknown;
+	float HitT = 1;
+};
+
+struct FShipCannonConfig
+{
+	float Damage = 10.0f;
+	float MaxRange = 40.0f;
+	float ProjectileSpeed = 20.0f;
+	float Cooldown = 5.0f;
+};
+
+struct FShipCannonSettings
+{
+	FShipCannonConfig Front, Left, Right, Rear;
+};
+
+struct FShipDamageSettings
+{
+	float Front = 0.8f, Rear = 1.5f, Left = 1.0f, Right = 1.0f, Top = 1.2f, Bottom = 1.0f;
+};
+
+struct FShipRamConfig
+{
+	float MaxGauge = 100.0f, MinStartGauge = 10.0f;
+	float ConsumePerSecond = 25.0f, RegenPerSecond = 15.0f, RegenDelay = 2.0f;
+	float SpeedMultiplier = 2.5f, TurnMultiplier = 0.5f;
+	float SelfDamage = 5.0f, EnemyDamage = 30.0f, MinImpactSpeed = 3.0f;
+};
+
+struct FShipRamCameraConfig
+{
+	FPVector3 Offset = { 0, 6, -3 };
+	float Pitch = 6.0f, BlendIn = 0.35f, BlendOut = 0.45f, FovBonus = 8.0f;
+};
+
+struct FCannonStatus
+{
+	int TotalCount = 0, ReadyCount = 0;
+	float NextReadyTime = 0, AllReadyTime = 0, NextReadyProgress = 1;
+};
+
 struct FShipMuzzle
 {
 	FPVector3 Pos;			//배 모델 기준 위치 (엔진 축)
-	FPQuaternion Rot;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Z
+	FPQuaternion Rot;
+	float NextFireTime = 0;
+	bool bReserved = false;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Z
 };
 
 //부력 설정 (배 종류마다 ShipModel_<Id>.cpp 의 Build() 에 직접 적음). 값은 모델이 정해질 때 FPBuoyancyComponent 에 복사됨 (SetupBuoyancy)
@@ -64,5 +113,11 @@ struct FShipType
 	float FoamSide = 0.4f;					//양 옆 조각 자리 = 배 폭 × 이 값 (가운데에서). 작을수록 배에 가까움
 	float FoamSideBack = 0.0f;				//양 옆 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
 	float FoamCenterBack = 0.0f;			//가운데 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
-	FShipBuoyancy Buoyancy;					//부력 설정 (자식 클래스의 Build() 에 하드 코딩)
+	FShipBuoyancy Buoyancy;
+	FShipCannonSettings CannonSettings;
+	FShipDamageSettings DamageSettings;
+	float SailSpeed = 5.0f;
+	float SailSpeedMultipliers[3] = { 0.6f, 1.0f, 1.3f };
+	FShipRamConfig RamConfig;
+	FShipRamCameraConfig RamCameraConfig;					//부력 설정 (자식 클래스의 Build() 에 하드 코딩)
 };

@@ -209,7 +209,7 @@ void EnemyAI::UpdateStateTree(float DeltaTime)
 void EnemyAI::CancelAttack()
 {
 	ChargeTime = -1.0f;
-	Shots.clear();
+	ChargeFire::Cancel(Shots);
 }
 
 void EnemyAI::UpdateAttack(float DeltaTime)
@@ -236,7 +236,7 @@ void EnemyAI::UpdateAttack(float DeltaTime)
 		if (FireTimer > 0.0f) return;
 		if (!Context.bCanAttack) { FireTimer = 0.0f; return; }		//조건이 될 때까지 대기 (시간이 마이너스로 쌓이지 않게)
 		ChargeTime = 0.0f;
-		Shots.clear();
+		ChargeFire::Cancel(Shots);
 		FireTimer += Owner->GetFireInterval();
 	}
 

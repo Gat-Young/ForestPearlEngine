@@ -567,6 +567,186 @@
                     "z": 34.0
                 }
             }
+        },
+        {
+            "Name": "AimRibbon_Right_Origin",
+            "Transform": {
+                "Location": {
+                    "x": -4.96,
+                    "y": 4.206,
+                    "z": 0.9055
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": -90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Right_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": -4.96,
+                    "y": 4.206,
+                    "z": -9.987
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": -90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Right_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": -4.96,
+                    "y": 4.206,
+                    "z": 11.798
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": -90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Left_Origin",
+            "Transform": {
+                "Location": {
+                    "x": 4.986,
+                    "y": 4.206,
+                    "z": 0.9025
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Left_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": 4.986,
+                    "y": 4.206,
+                    "z": -9.99
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Left_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": 4.986,
+                    "y": 4.206,
+                    "z": 11.795
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 90,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Rear_Origin",
+            "Transform": {
+                "Location": {
+                    "x": 0.014,
+                    "y": 2.268,
+                    "z": 16.103
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Rear_StartLeft",
+            "Transform": {
+                "Location": {
+                    "x": -1.252,
+                    "y": 2.268,
+                    "z": 16.103
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
+        },
+        {
+            "Name": "AimRibbon_Rear_StartRight",
+            "Transform": {
+                "Location": {
+                    "x": 1.28,
+                    "y": 2.268,
+                    "z": 16.103
+                },
+                "Rotation": {
+                    "x": 0.0,
+                    "y": 0,
+                    "z": 0.0
+                },
+                "Scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            }
         }
     ],
     "Material": {

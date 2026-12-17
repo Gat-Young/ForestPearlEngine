@@ -45,6 +45,7 @@ private:
 	// IA 콜백
 	void OnShipTurn(FInputValue Value);
 	void OnCameraMove(FInputValue Value);
+	void OnSailSpeed(FInputValue Value);
 	void OnBoostDown(FInputValue Value);
 	void OnBoostUp(FInputValue Value);
 	void OnAimDown(FInputValue Value);
@@ -67,6 +68,8 @@ private:
 	void OnHealPlayer(FInputValue Value);
 	void OnForcePrevShipModel(FInputValue Value);
 	void OnForceNextShipModel(FInputValue Value);
+	void OnSpeedUp(FInputValue Value);
+	void OnSpeedDown(FInputValue Value);
 
 	// IMC (이 Controller 가 소유 : 소멸자에서 InputSystem 의 활성 목록에서 뗀 뒤 지움)
 	FPInputMappingContext* IMC_Title = nullptr;

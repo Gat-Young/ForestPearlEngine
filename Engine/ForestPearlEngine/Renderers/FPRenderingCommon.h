@@ -899,6 +899,7 @@ struct RenderProxy
 
 	//false 면 이 Mesh 는 Frustum Culling 에서 제외 (정점 변위로 Bounds 가 실제 Geometry 를 못 담는 Mesh 용). nullptr = Culling 대상
 	bool* bFrustumCulling = nullptr;
+	bool bVisibleInCaptures = true;
 
 	//FPActor*
 	void* OwnActor = nullptr;
@@ -1731,6 +1732,7 @@ namespace RenderingData
 
 		//World Bounds : RenderList 수집 때 한 번만 계산 (Local Bounds 를 World Matrix 로 변환). Frustum Culling 은 이 값으로 검사
 		FPBoxSphereBounds WorldBounds;
+		bool bVisibleInCaptures = true;
 		bool bFrustumCullable = true;		//false : SkyBox 이거나 Component 가 Culling 에서 제외한 Mesh (항상 그림)
 
 		std::string ActorName;

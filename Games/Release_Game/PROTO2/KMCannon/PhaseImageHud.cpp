@@ -1,4 +1,5 @@
 ﻿#include "PhaseImageHud.h"
+#include "../GameFont.h"
 #include "TimerUIWidget.h"
 #include "KMGameMode.h"
 #include "ForestPearlEngine/FPCanvasPanel.h"
@@ -107,6 +108,7 @@ void PhaseImageHud::Initialize()
 		}
 		Entries.push_back(E);
 	}
+	InitializeControls();
 	std::cout << "[PhaseImageHud] UI 이미지 " << Entries.size() << " 개" << std::endl;
 
 	//UI_Layout.json 에 없는 이미지는 0, 0 으로 채워 저장 → 한 파일에서 모든 이미지 위치를 고칠 수 있게
@@ -122,6 +124,72 @@ void PhaseImageHud::Initialize()
 	}
 	if (bAdded) std::ofstream(LayoutPath) << J.dump(2);
 	LoadLayout();
+}
+
+// 메뉴 테두리와 버튼은 유지하고 항해 조작표는 글자로 표시
+void PhaseImageHud::InitializeControls()
+{
+	const TCHAR* Labels[ControlCount][2] = {
+		{ _T("L 스틱 좌우"), _T("선회") },
+		{ _T("D-Pad ↑↓"), _T("항해 속도 1~3단계 · 기본 2단계") },
+		{ _T("R 스틱"), _T("시점 회전") },
+		{ _T("A 유지"), _T("돌진 · 놓으면 선택 속도로 복귀") },
+		{ _T("LT 유지"), _T("조준") },
+		{ _T("LT + R 스틱"), _T("조준 목표 이동") },
+		{ _T("RT"), _T("발사 · 조준 중 표적 발사") }
+	};
+	ControlPanel.SetTextureName("LoadingWhite");
+	ControlPanel.SetTintColor({ 0.06f, 0.12f, 0.2f, 1 });
+	Canvas->AddChild(&ControlPanel);
+	for (int i = 0; i < ControlCount; ++i)
+	{
+		Keycaps[i].SetTextureName("LoadingWhite");
+		Keycaps[i].SetTintColor({ 0.98f, 0.9f, 0.72f, 1 });
+		Keys[i].SetFont(GameFont::NAME);
+		Keys[i].SetCenterHorizontally(true);
+		Keys[i].SetColor({ 0.06f, 0.12f, 0.2f, 1 });
+		Keys[i].SetText(Labels[i][0]);
+		Actions[i].SetFont(GameFont::NAME);
+		Actions[i].SetColor({ 1, 0.97f, 0.9f, 1 });
+		Actions[i].SetText(Labels[i][1]);
+		Canvas->AddChild(&Keycaps[i]);
+		Canvas->AddChild(&Keys[i]);
+		Canvas->AddChild(&Actions[i]);
+	}
+	ShowControls(false);
+}
+
+void PhaseImageHud::PlaceControls(const Entry& E, float Scale)
+{
+	auto Place = [&](FPWidget& Widget, float X, float Y, float W, float H)
+	{
+		auto* Slot = Canvas->GetSlot(&Widget);
+		Slot->AnchorMin = Slot->AnchorMax = { 0.5f, 0.5f };
+		Slot->Alignment = { 0, 0.5f };
+		Slot->Position = { (E.X + X - E.W * 0.5f) * Scale, (E.Y + Y - E.H * 0.5f) * Scale };
+		Slot->Size = { W * Scale, H * Scale };
+	};
+	Place(ControlPanel, 46, 386, 500, 264);
+	for (int i = 0; i < ControlCount; ++i)
+	{
+		const float Y = 275.0f + i * 37;
+		Place(Keycaps[i], 63, Y, 154, 30);
+		Place(Keys[i], 63, Y, 154, 19);
+		Place(Actions[i], 236, Y, 306, 19);
+		Keys[i].SetFontScale(0.5f * Scale);
+		Actions[i].SetFontScale(0.52f * Scale);
+	}
+}
+
+void PhaseImageHud::ShowControls(bool bShow)
+{
+	ControlPanel.SetVisibility(bShow);
+	for (int i = 0; i < ControlCount; ++i)
+	{
+		Keycaps[i].SetVisibility(bShow);
+		Keys[i].SetVisibility(bShow);
+		Actions[i].SetVisibility(bShow);
+	}
 }
 
 void PhaseImageHud::LoadLayout()
@@ -149,6 +217,7 @@ void PhaseImageHud::ApplyLayout(float ScreenW, float ScreenH)
 	Canvas->SetCanvasSize({ ScreenW, ScreenH });
 	for (Entry& E : Entries)
 	{
+		if (E.Key == ESC_KEY && E.Order == 2) PlaceControls(E, Scale);
 		if (FPCanvasPanelSlot* Slot = Canvas->GetSlot(E.Image)) { Slot->Size = { E.W * Scale, E.H * Scale }; Slot->Position = { E.X * Scale, E.Y * Scale }; }
 	}
 }
@@ -194,6 +263,7 @@ void PhaseImageHud::Tick(FPWorld* World)
 	if (Phase == LastPhase && bMenuOpen == bLastMenuOpen) return;
 	bool bPhaseChanged = Phase != LastPhase;
 	LastPhase = Phase; bLastMenuOpen = bMenuOpen;
+	ShowControls(bMenuOpen);
 	for (Entry& E : Entries)
 	{
 		const bool bShow = E.Key == Phase;

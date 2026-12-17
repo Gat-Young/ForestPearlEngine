@@ -321,6 +321,17 @@ static const char* const Panokseon_Meshes[] =
 	FShipType Build()
 	{
 		FShipType T;
+		T.SailSpeed = 5.0f;
+		T.SailSpeedMultipliers[0] = 0.6f;
+		T.SailSpeedMultipliers[1] = 1.0f;
+		T.SailSpeedMultipliers[2] = 1.3f;
+		T.CannonSettings.Front = { 15, 45, 23, 6 };
+		T.CannonSettings.Left = { 10, 40, 20, 5 };
+		T.CannonSettings.Right = T.CannonSettings.Left;
+		T.CannonSettings.Rear = { 8, 30, 18, 4 };
+		T.DamageSettings = { 0.8f, 1.5f, 1, 1, 1.2f, 1 };
+		T.RamConfig = {};
+		T.RamCameraConfig.Offset = { 0, 7, -3 };
 		T.Id = "panokseon";
 		T.Offset = { 0.0f, 0.0f, 0.0f };
 		T.BowTexture = "ShipBowWaveFoamWideC";

@@ -378,6 +378,7 @@ const char* FPAssetManager::GetAssetCreateKindName(FPAssetCreateKind Kind)
 	case FPAssetCreateKind::PixelShader:			return "PixelShader";
 	case FPAssetCreateKind::GeometryShader:			return "GeometryShader";
 	case FPAssetCreateKind::Sound:					return "Sound";
+	case FPAssetCreateKind::Font:					return "Font";
 	default:										return "Unknown";
 	}
 }
@@ -435,6 +436,7 @@ void FPAssetManager::CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJo
 	for (const auto& Pair : LoadedPixelShaderData)					Add(FPAssetCreateKind::PixelShader, Pair.first);
 	for (const auto& Pair : LoadedGeometryShaderInfo)				Add(FPAssetCreateKind::GeometryShader, Pair.first);
 	for (const auto& Pair : SoundInfoData)							Add(FPAssetCreateKind::Sound, Pair.first);
+	for (const auto& Pair : LoadedFontInfoData)						Add(FPAssetCreateKind::Font, Pair.first);
 }
 
 bool FPAssetManager::ExecuteAssetCreateJob(const FPAssetCreateJob& Job)
@@ -476,6 +478,15 @@ bool FPAssetManager::ExecuteAssetCreateJob(const FPAssetCreateJob& Job)
 	case FPAssetCreateKind::PixelShader:			bFound = Run(LoadedPixelShaderData, [&](FPPixelShaderData& Asset) { MakePixelShader(Asset); }); break;
 	case FPAssetCreateKind::GeometryShader:			bFound = Run(LoadedGeometryShaderInfo, [&](FPGeometryShaderInfo& Asset) { MakeGeometryShader(Asset); }); break;
 	case FPAssetCreateKind::Sound:					bFound = Run(SoundInfoData, [&](FPSoundInfo& Asset) { MakeSound(Asset); }); break;
+	case FPAssetCreateKind::Font:
+	{
+		//SpriteFont 생성에 실패하면(파일 없음 · 잘못된 .sfont) 생성 기록(CreatedAssetKeys)에 남기지 않고 실패로 돌려줌
+		auto FontIter = LoadedFontInfoData.find(Job.Name);
+		if (FontIter == LoadedFontInfoData.end() || !MakeFont(FontIter->second)) return false;
+
+		bFound = true;
+		break;
+	}
 	default: break;
 	}
 
@@ -761,6 +772,9 @@ void FPAssetManager::ReleaseAllAssetData()
 
 	ReleaseShaderData();
 	ReleaseMeshBufferData();
+
+	//SpriteFont 는 Device 의 Resource 를 가지고 있으므로 Device 해제 전에 소멸 (FontInfo 는 유지해 RecreateAllAssetData 가 다시 만듦)
+	ReleaseAllFontData();
 }
 
 //모든 GPU 객체를 일괄 재생성 (Device가 먼저 재생성되어 있어야 함)
@@ -3875,6 +3889,169 @@ void FPAssetManager::ReleaseSoundData(std::string SoundName)
 	}
 
 	SoundData.erase(SoundName);
+}
+
+////////////////////////////
+//
+// Font
+//
+FPFontInfo& FPAssetManager::GetFontInfoData(const std::string& FontName)
+{
+	auto Iter = this->LoadedFontInfoData.find(FontName);
+	if (Iter != this->LoadedFontInfoData.end())
+	{
+		return Iter->second;
+	}
+
+	std::cout << FontName << " : 존재하지 않는 Font 설명 데이터입니다." << "\n";
+	return this->LoadedFontInfoData[FontName];
+}
+
+void FPAssetManager::AddFontInfoData(const std::string& FontName, FPFontInfo& FontInfo)
+{
+	this->LoadedFontInfoData[FontName] = FontInfo;
+}
+
+bool FPAssetManager::HasFontInfoData(const std::string& FontName)
+{
+	return LoadedFontInfoData.count(FontName) > 0;
+}
+
+//FontInfo 로 SpriteFont 를 만들어 FontData 에 등록 (이미 만들어져 있으면 다시 만들지 않고 true)
+bool FPAssetManager::MakeFont(FPFontInfo& FontInfo)
+{
+	if (HasFontData(FontInfo.Name)) return true;
+
+	//Owner 에 맞는 Assets/Font 폴더 기준 경로. Path 는 JSON 의 UTF-8 문자열이므로 UTF-16 으로 바꿔 붙임 (경로 앞부분은 FPPathManager 가 주는 기존 방식)
+	const std::filesystem::path FontRoot = std::filesystem::path(
+		(FontInfo.Owner == AssetOwner::Engine) ? FPPathManager::Get().GetEngineAssetRoot() : FPPathManager::Get().GetAssetRoot()) / L"Font";
+
+	std::wstring WidePath;
+	if (!FontInfo.Path.empty())
+	{
+		const int WideLength = MultiByteToWideChar(CP_UTF8, 0, FontInfo.Path.c_str(), static_cast<int>(FontInfo.Path.size()), nullptr, 0);
+		if (WideLength > 0)
+		{
+			WidePath.resize(static_cast<size_t>(WideLength));
+			MultiByteToWideChar(CP_UTF8, 0, FontInfo.Path.c_str(), static_cast<int>(FontInfo.Path.size()), WidePath.data(), WideLength);
+		}
+	}
+
+	if (WidePath.empty())
+	{
+		std::cout << "[FPAssetManager] Font 생성 실패 : " << FontInfo.Name << " : Path 를 읽을 수 없습니다\n";
+		return false;
+	}
+
+	const std::wstring FilePath = (FontRoot / WidePath).lexically_normal().wstring();
+
+	DirectX::SpriteFont* Font = RenderingDevice::GetRenderingDevice().CreateSpriteFont(FilePath);
+	if (Font == nullptr)
+	{
+		std::cout << "[FPAssetManager] Font 생성 실패 : " << FontInfo.Name << " (" << FontInfo.Path << ")\n";
+		return false;
+	}
+
+	//LineSpacing 이 0 이면 .sfont 에 저장된 값을 그대로 씀
+	if (FontInfo.LineSpacing > 0.0f)
+	{
+		Font->SetLineSpacing(FontInfo.LineSpacing);
+	}
+
+	//대체 문자는 실제 Glyph 목록에 있을 때만 설정. 없으면 .sfont 에 저장된 대체 문자를 그대로 씀
+	const wchar_t DefaultCharacter = static_cast<wchar_t>(FontInfo.DefaultCharacter);
+	if (Font->ContainsCharacter(DefaultCharacter))
+	{
+		Font->SetDefaultCharacter(DefaultCharacter);
+	}
+	else
+	{
+		std::cout << "[FPAssetManager] Font " << FontInfo.Name << " : DefaultCharacter(U+" << std::hex << FontInfo.DefaultCharacter << std::dec << ") 가 Glyph 목록에 없어 .sfont 의 기본 대체 문자를 씁니다\n";
+	}
+
+	FPFontData Data;
+	Data.Font = Font;
+	this->FontData[FontInfo.Name] = Data;
+
+	return true;
+}
+
+FPFontData& FPAssetManager::GetFontData(const std::string& FontName)
+{
+	auto Iter = this->FontData.find(FontName);
+	if (Iter != this->FontData.end())
+	{
+		return Iter->second;
+	}
+
+	std::cout << FontName << " : 존재하지 않는 Font 입니다." << "\n";
+	return this->FontData[FontName];
+}
+
+bool FPAssetManager::HasFontData(const std::string& FontName)
+{
+	return FontData.count(FontName) > 0;
+}
+
+void FPAssetManager::ReleaseFontData(const std::string& FontName)
+{
+	auto Iter = FontData.find(FontName);
+	if (Iter == FontData.end()) return;
+
+	delete Iter->second.Font;
+	FontData.erase(Iter);
+}
+
+void FPAssetManager::ReleaseAllFontData()
+{
+	for (auto& Pair : FontData)
+	{
+		delete Pair.second.Font;
+		Pair.second.Font = nullptr;
+	}
+
+	FontData.clear();
+}
+
+//문자열의 화면 크기 : SpriteFont::MeasureString (Scale 1 기준 Pixel) × FontScale
+FPVector2 FPAssetManager::MeasureText(const std::string& FontName, const std::basic_string<TCHAR>& Text, float FontScale) const
+{
+	DirectX::SpriteFont* Font = GetFontOrDefault(FontName);
+	if (Font == nullptr || Text.empty()) return FPVector2{ 0.0f, 0.0f };
+
+	try
+	{
+		DirectX::XMFLOAT2 Size;
+		DirectX::XMStoreFloat2(&Size, Font->MeasureString(Text.c_str()));
+		return FPVector2{ Size.x * FontScale, Size.y * FontScale };
+	}
+	catch (...)
+	{
+		return FPVector2{ 0.0f, 0.0f };
+	}
+}
+
+//Font 이름으로 SpriteFont 조회 : 없거나 아직 만들어지지 않았으면 DefaultFont, DefaultFont 도 없으면 nullptr
+DirectX::SpriteFont* FPAssetManager::GetFontOrDefault(const std::string& FontName) const
+{
+	auto Iter = FontData.find(FontName);
+	if (Iter != FontData.end()) return Iter->second.Font;
+
+	//등록조차 되지 않은 Font 이름(오타 등)은 한 번만 알림. 등록은 됐고 아직 만들어지지 않았다면 Loading 중이라 조용히 DefaultFont 를 씀
+	if (LoadedFontInfoData.count(FontName) == 0 && ReportedMissingFontNames.insert(FontName).second)
+	{
+		std::cout << "[FPAssetManager] 등록되지 않은 Font 입니다. DefaultFont 를 대신 씁니다 : " << FontName << "\n";
+	}
+
+	auto DefaultIter = FontData.find(FPDefaultAssetName::Font_Default);
+	if (DefaultIter != FontData.end()) return DefaultIter->second.Font;
+
+	if (ReportedMissingFontNames.insert(FPDefaultAssetName::Font_Default).second)
+	{
+		std::cout << "[FPAssetManager] DefaultFont 가 없어 글자를 그리지 않습니다\n";
+	}
+
+	return nullptr;
 }
 
 

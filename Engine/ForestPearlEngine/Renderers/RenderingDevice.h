@@ -325,8 +325,8 @@ class RenderingDevice
 		//GetDXDeviceContext
 		ID3D11DeviceContext* GetDXDeviceContext() { return DeviceContext.Get(); };
 
-		//폰트 생성
-		SpriteFont* CreateSpriteFont();
+		//폰트 생성 : 지정한 .sfont 파일(전체 경로)로 SpriteFont 를 만듦. 실패하면 nullptr (LineSpacing · DefaultCharacter 는 FPAssetManager 가 FPFontInfo 로 설정)
+		SpriteFont* CreateSpriteFont(const std::wstring& FilePath);
 
 		SpriteBatch* CreateSpriteBatch();
 

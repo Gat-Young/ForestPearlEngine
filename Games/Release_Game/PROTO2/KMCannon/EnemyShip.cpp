@@ -1,14 +1,26 @@
 ﻿#include "EnemyShip.h"
 #include "ShipModel.h"
+#include "CannonBall.h"
+#if ENEMY_AI_DEBUG
+#include "EnemyDebugRing.h"
+#endif
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
-#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
 
 namespace
 {
-	const FPVector3 ENTRY_FROM = { 0.0f, 0.0f, 60.0f };	//등장 시작 = 제자리(플레이어 + Relative) 에서 이만큼 떨어진 곳 (월드, m) // 데이터읽어오도록 변경 예정 //@TODO
+	const float MODEL_FRONT_YAW = 180.0f;	//모델 앞 방향 보정 (배 기준 도) : 플레이어 Ship 과 같음. 항해 요와는 따로
+	const float SINK_TIME = 14.0f;			//가라앉는 데 걸리는 시간 (초). 시작은 느리고 점점 빨라짐
+	const float SINK_EXTRA = 2.0f;			//갑판 맨 위가 수면 아래로 이만큼 더 내려감 (m)
+	const int SMOKE_SPOT_COUNT = 7;			//연기 뿜는 자리 수
+	const float SMOKE_FADE_START = 0.6f;	//가라앉는 진행 (0 ~ 1) 이 이만큼 지나면 연기가 잦아듦
+	float Rand(float A, float B) { return A + (B - A) * (std::rand() / (float)RAND_MAX); }
+	const float MIN_ALIGN_SPEED = 0.4f;		//목표 방향과 반대로 틀어져 있을 때도 이 비율의 속도는 냄 (제자리에 서지 않고 큰 원을 그리며 돌게)
 }
 
 void EnemyShip::Initialize()
@@ -16,73 +28,305 @@ void EnemyShip::Initialize()
 	Root = new FPSceneComponent(this);
 	SetRootComponent(Root);
 	AI = std::make_unique<EnemyAI>(this);
+#if ENEMY_AI_DEBUG
+	CreateDebugRings();
+#endif
 }
 
 void EnemyShip::BeginPlay()
 {
 	Buoyancy.BindOcean();
-	Leader = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
-	Relative = GetActorLocation();
-	if (Leader != nullptr) Relative = Relative - Leader->GetActorLocation();
 
-	//모델 : 레벨 rotation.y = 모델 앞 방향 → 모델 쪽으로 넘기고 몸통은 안 돌림 (부력 기울기 축이 몸통 기준)
-	float Yaw = GetActorRotation().y;
-	SetActorRotation({ 0.0f, 0.0f, 0.0f });
-	ModelSlot.Init(this, nullptr, { 0.0f, 0.0f, 0.0f }, Yaw);
-	Model = ModelSlot.Get();
+	//레벨에 놓인 자리 · 방향이 처음 자리 (이후 AI 가 항해하며 옮김)
+	SpawnLocation = GetActorLocation();
+	SpawnRotation = GetActorRotation();
+
+	Health.Init(MaxHealth);
+	CreateModel();
+	ValidateSettings();
+}
+
+void EnemyShip::GetAll(FPWorld* World, std::vector<EnemyShip*>& Out)
+{
+	Out.clear();
+	for (FPActor* Actor : World->GetGameActorList())
+		if (EnemyShip* Enemy = dynamic_cast<EnemyShip*>(Actor))
+			Out.push_back(Enemy);
+}
+
+//모델 하나를 만들어 Root 에 붙임 (이름 "<이 배>_<배 종류 Id>"). 플레이어 Player = nullptr → 적 팀
+void EnemyShip::CreateModel()
+{
+	const std::string ClassName = GetShipModelClassName();
+
+	std::string Id = ClassName;
+	for (const FShipType* Type : ShipModel::GetShipTypes())
+		if (Type->ClassName == ClassName) { Id = Type->Id; break; }
+
+	Model = static_cast<ShipModel*>(GetWorld()->SpawnActor(ClassName, GetName() + "_" + Id));
+	if (Model == nullptr)
+	{
+		std::cout << "[EnemyShip] spawn failed : " << ClassName << " (GameProjectLoader.cpp 에 등록했는지 확인)" << std::endl;
+		return;
+	}
+	Model->Setup(this, nullptr, FPVector3(0.0f, 0.0f, 0.0f), MODEL_FRONT_YAW);
+	Model->SetShown(bShown);
+}
+
+//설정값 검사 (거리 · 속도) + AttackRange 를 실제 포 사거리에 맞춤
+void EnemyShip::ValidateSettings()
+{
+	const std::string Name = GetName();
+
+	//실제 포 사거리 : 포구가 지금 향한 방향으로 쏜 포탄이 수면에 닿는 수평 거리의 평균 (포 사격은 이 자리로 날아감)
+	//  AttackRange 가 이보다 길면 플레이어가 사거리 안에 있어도 포탄은 못 미치므로 AttackRange 를 이 값까지만
+	if (Model != nullptr && !Model->GetMuzzles().empty())
+	{
+		const FTransform Pose = Model->GetActorTransform();
+		float Sum = 0.0f;
+		int Count = 0;
+		for (const ShipModel::Muzzle& M : Model->GetMuzzles())
+		{
+			FPVector3 Pos, Dir, Spot;
+			float t;
+			Model->MuzzleWorld(Pose, M, Pos, Dir);
+			if (!CannonBall::Landing(Pos, Dir * CannonBall::GetSpeed(), Spot, t)) continue;
+			Sum += std::sqrt((Spot.x - Pos.x) * (Spot.x - Pos.x) + (Spot.z - Pos.z) * (Spot.z - Pos.z));
+			++Count;
+		}
+		if (Count > 0)
+		{
+			const float CannonRange = Sum / Count;
+			std::cout << "[EnemyShip] " << Name << " : 포 평균 사거리 " << CannonRange << " m (AttackRange " << AttackRange << ")" << std::endl;
+			if (AttackRange > CannonRange)
+			{
+				AttackRange = CannonRange;
+				if (PreferredRange >= AttackRange) PreferredRange = AttackRange * 0.75f;
+				if (MinAttackRange >= PreferredRange) MinAttackRange = PreferredRange * 0.5f;
+				std::cout << "[EnemyShip] " << Name << " : AttackRange 를 포 사거리로 줄임 → Attack " << AttackRange << " / Preferred " << PreferredRange << " / Min " << MinAttackRange << std::endl;
+			}
+		}
+	}
+
+	const float ReengageRadius = LimitAreaRadius - ReengageMargin;
+	const bool bValid =
+		MoveAreaRadius > 0.0f && SearchAreaRadius > 0.0f && LimitAreaRadius > MoveAreaRadius
+		&& ReengageMargin > 0.0f && ReengageRadius >= MoveAreaRadius
+		&& MinAttackRange > 0.0f && MinAttackRange < PreferredRange && PreferredRange < AttackRange
+		&& PatrolSpeed > 0.0f && ChaseSpeed > 0.0f && CombatSpeed > 0.0f && ReturnSpeed > 0.0f
+		&& MaxHealth > 0.0f && TurnSpeed > 0.0f && Acceleration > 0.0f && FireInterval > 0.0f && ChargeTime >= 0.0f;
+	if (!bValid)
+		std::cout << "[EnemyShip] " << Name << " : 설정값 오류 (MoveArea < Limit 안쪽 재추적 범위, Min < Preferred < Attack, 속도 · 회전 · 간격 > 0) 확인" << std::endl;
+
+	//선회 : 반지름 = 속도 ÷ 각속도. 선회 거리 (PreferredRange) 가 최소 선회 반지름보다 작으면 원을 그리지 못하고 밖으로 밀려남
+	const float TurnRadius = CombatSpeed / (TurnSpeed * PI / 180.0f);
+	if (TurnRadius > PreferredRange * 0.8f)
+		std::cout << "[EnemyShip] " << Name << " : 최소 선회 반지름 " << TurnRadius << " m 가 PreferredRange " << PreferredRange << " m 에 비해 큼 (CombatSpeed 를 줄이거나 TurnSpeed 를 올릴 것)" << std::endl;
 }
 
 void EnemyShip::Tick()
 {
-	float dt = GetWorld()->GetGameTimer()->DeltaTime();
+	const float dt = GetWorld()->GetGameTimer()->DeltaTime();
 
-	FPVector3 Pos = Spot();
-	if (EntryDuration > 0)
-	{
-		EntryTime += dt;
-		float t = (std::min)(EntryTime / EntryDuration, 1.0f);
-		t = t * t * (3 - 2 * t);		//처음 · 끝 부드럽게
-		Pos = Pos + ENTRY_FROM * (1 - t);
-		if (EntryTime >= EntryDuration) EntryDuration = 0;
-	}
-	SetSailingLocation(Pos);
+	if (!bSinking && Health.IsDead()) BeginSinking();	//체력 0 : AI 끄고 가라앉기 시작
+
+	AI->UpdateContext();
+	AI->UpdateStateTree(dt);		//가고 싶은 방향 · 속도를 정함
+	UpdateMovement(dt);				//실제 이동
+
 	Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 
-	if (bAIActive) AI->Tick(dt);
+	AI->UpdateAttack(dt);			//포구 위치가 최신인 지금 사격
+#if ENEMY_AI_DEBUG
+	UpdateDebugRings();
+#endif
+	if (bSinking && UpdateSinking(dt)) return;	//삭제를 요청했으면 더 건드리지 않음
 	__super::Tick();
 }
 
-void EnemyShip::SetShown(bool bShown)
+//AI 가 정한 방향으로 선체를 돌리고 (TurnSpeed 로 제한 · 최단 각도) 앞으로 항해. 옆으로 미끄러지지 않음
+//  앞 = (sin 요, 0, cos 요) : Ship 과 같음. 영역 경계는 State 가 방향으로 유도하고 위치를 강제로 옮기지 않음
+void EnemyShip::UpdateMovement(float DeltaTime)
 {
-	ModelSlot.SetShown(bShown);	//종류를 바꿔도 유지
+	const EnemyAIContext& C = AI->GetContext();
+
+	FPVector3 Rotation = GetActorRotation();
+	float Yaw = Rotation.y;
+	float TargetSpeed = C.DesiredSpeed;
+	float Remain = 0.0f;	//돌고 난 뒤에도 남은 각도 (도)
+
+	if (TargetSpeed > 0.0f)
+	{
+		const float TargetYaw = std::atan2(C.DesiredDirection.x, C.DesiredDirection.z) * 180.0f / PI;
+		const float Diff = std::remainder(TargetYaw - Yaw, 360.0f);		//가까운 쪽 (−180 ~ 180)
+		const float MaxStep = TurnSpeed * DeltaTime;
+		const float Step = (std::max)(-MaxStep, (std::min)(Diff, MaxStep));
+		Yaw += Step;
+		Remain = Diff - Step;
+		Rotation.y = Yaw;
+		SetActorRotation(Rotation);
+
+		//목표 방향과 많이 어긋나 있으면 속도를 줄여 큰 원 대신 제자리에서 방향부터 맞춤
+		const float Align = (std::max)(0.0f, std::cos(Remain * PI / 180.0f));
+		TargetSpeed *= MIN_ALIGN_SPEED + (1.0f - MIN_ALIGN_SPEED) * Align;
+	}
+
+	//가속 · 감속
+	const float MaxChange = Acceleration * DeltaTime;
+	CurrentSpeed += (std::max)(-MaxChange, (std::min)(TargetSpeed - CurrentSpeed, MaxChange));
+	if (C.DesiredSpeed <= 0.0f && CurrentSpeed < 0.01f) CurrentSpeed = 0.0f;
+
+	if (CurrentSpeed > 0.0f)
+	{
+		const float Radian = Yaw * PI / 180.0f;
+		Root->AddWorldOffset(FPVector3(std::sin(Radian), 0.0f, std::cos(Radian)) * (CurrentSpeed * DeltaTime));
+	}
 }
 
-void EnemyShip::SetSailingLocation(const FPVector3& Position)
+//체력 0 : AI 를 끄고 (발포 예고도 사라짐) 몸체 상자 안 무작위 자리 여러 곳을 연기 자리로 정함
+void EnemyShip::BeginSinking()
 {
-	SetActorLocation({Position.x, GetActorLocation().y, Position.z});
+	bSinking = true;
+	SinkTime = 0.0f;
+	SmokeSpots.clear();
+	AI->SetActive(false);
+	if (Model == nullptr) return;
+
+	const FPBoxSphereBounds& Box = Model->GetHitBox();	//모델 기준 충돌 상자
+	for (int i = 0; i < SMOKE_SPOT_COUNT; ++i)
+		SmokeSpots.push_back(FPVector3(
+			Box.Origin.x + Box.BoxExtent.x * Rand(-0.8f, 0.8f),
+			Box.Origin.y + Box.BoxExtent.y * Rand(0.0f, 1.0f),		//상자 위쪽 절반 (갑판 · 선루)
+			Box.Origin.z + Box.BoxExtent.z * Rand(-0.9f, 0.9f)));
+	SinkDepth = (std::max)(Box.Origin.y + Box.BoxExtent.y + SINK_EXTRA, 4.0f);
+	std::cout << "[EnemyShip] " << GetName() << " : 체력 0 → 침몰 시작 (연기 " << SmokeSpots.size() << " 곳, " << SINK_TIME << " 초 동안)" << std::endl;
+}
+
+//연기를 뿜으며 모델을 수면 아래로 내림 (시작은 느리고 점점 빨라짐). 다 내려가면 모델과 자신을 삭제
+bool EnemyShip::UpdateSinking(float DeltaTime)
+{
+	SinkTime += DeltaTime;
+	const float t = (std::min)(SinkTime / SINK_TIME, 1.0f);
+
+	if (Model != nullptr)
+	{
+		Model->SetDepthOffset(SinkDepth * (t * t * (3.0f - 2.0f * t)));
+
+		const float WaterY = Root->GetComponentLocation().y;	//부력이 따라가는 수면 높이 (모델은 이 아래로 내려감)
+		const float Fade = 1.0f - std::clamp((t - SMOKE_FADE_START) / (1.0f - SMOKE_FADE_START), 0.0f, 1.0f);
+		for (const FPVector3& Spot : SmokeSpots) Model->SinkSmoke(Spot, DeltaTime, Fade, WaterY);
+	}
+
+	if (t < 1.0f) return false;
+
+	//삭제 : Tick 순회 중에는 World 가 delete 를 순회가 끝난 뒤로 미룸. 모델 (부착된 자식) 을 먼저
+	FPWorld* World = GetWorld();
+	if (Model != nullptr) { World->DestroyActor(Model); Model = nullptr; }
+	World->DestroyActor(this);
+	return true;
+}
+
+void EnemyShip::SetSpawnPoint(const FPVector3& Location, const FPVector3& Rotation)
+{
+	SpawnLocation = Location;
+	SpawnRotation = Rotation;
+	ResetToSpawn();
+}
+
+//모델 클래스 이름 "ShipModel_<Id>" 의 앞을 바꿔 "EnemyShip_<Id>" (자식 클래스 이름 규칙)
+std::string EnemyShip::GetEnemyClassName() const
+{
+	std::string Name = GetShipModelClassName();
+	const std::string Prefix = "ShipModel_";
+	if (Name.compare(0, Prefix.size(), Prefix) == 0) Name.replace(0, Prefix.size(), "EnemyShip_");
+	return Name;
+}
+
+void EnemyShip::SetShown(bool bInShown)
+{
+	bShown = bInShown;
+	if (Model != nullptr) Model->SetShown(bShown);
 }
 
 void EnemyShip::SetAIActive(bool bActive)
 {
-	if (bActive && !bAIActive) AI->Restart();	//켜질 때마다 첫 발 엇갈리게
-	bAIActive = bActive;
+	if (bSinking) return;	//가라앉는 배는 AI 를 다시 켜지 않음
+	AI->SetActive(bActive);
 }
 
-void EnemyShip::BeginEntry(float Duration)
+void EnemyShip::ResetToSpawn()
 {
-	EntryTime = 0;
-	EntryDuration = Duration;
-	SetSailingLocation(Spot() + ENTRY_FROM);
+	SetActorLocation(SpawnLocation);
+	SetActorRotation(SpawnRotation);
+	CurrentSpeed = 0.0f;
+	Health.Reset();
+	bSinking = false;		//가라앉던 중이면 취소하고 원래 높이로
+	SinkTime = 0.0f;
+	SmokeSpots.clear();
+	if (Model != nullptr) Model->SetDepthOffset(0.0f);
+	Buoyancy.ResetMotion();
+	AI->Reset();
+	if (Model != nullptr) Model->ClearDamage();
 }
 
-void EnemyShip::EndEntry()
+#if ENEMY_AI_DEBUG
+bool EnemyShip::bDebugDraw = false;
+
+void EnemyShip::CreateDebugRings()
 {
-	EntryDuration = 0;
-	SetSailingLocation(Spot());
+	struct RingDesc { const char* Path; float R, G, B; };
+	static const RingDesc DESC[RING_COUNT] =
+	{
+		{ "EnemyDebug_Ring_Move", 0.1f, 0.4f, 1.0f },			//파랑
+		{ "EnemyDebug_Ring_Search", 0.1f, 1.0f, 0.2f },			//초록
+		{ "EnemyDebug_Ring_Limit", 1.0f, 0.1f, 0.1f },			//빨강
+		{ "EnemyDebug_Ring_Attack", 1.0f, 0.5f, 0.0f },			//주황
+		{ "EnemyDebug_Ring_Preferred", 1.0f, 1.0f, 0.1f },		//노랑
+		{ "EnemyDebug_Ring_Destination", 0.1f, 1.0f, 1.0f },	//하늘
+		{ "EnemyDebug_Ring_Target", 1.0f, 0.1f, 1.0f },			//보라
+	};
+	for (int i = 0; i < RING_COUNT; ++i)
+	{
+		DebugRings[i] = new EnemyDebugRing(this, DESC[i].Path, DESC[i].R, DESC[i].G, DESC[i].B);
+		DebugRings[i]->SetupAttachment(Root);
+	}
 }
 
-FPVector3 EnemyShip::Spot() const
+//매 Tick 끝 : 영역 중심 · 반지름을 지금 값으로. 선박 모델이 안 보이거나 표시가 꺼져 있으면 숨김
+void EnemyShip::UpdateDebugRings()
 {
-	return (Leader != nullptr) ? Leader->GetActorLocation() + Relative : Relative;
+	const bool bOn = bDebugDraw && bShown;
+	for (EnemyDebugRing* Ring : DebugRings) Ring->SetActive(bOn);
+	if (!bOn) return;
+
+	const EnemyAIContext& C = AI->GetContext();
+	const float Y = 2.0f;	//수면 위로 띄워 물결에 안 가리게
+	FPVector3 Self = GetActorLocation();	Self.y = Y;
+	FPVector3 Spawn = SpawnLocation;		Spawn.y = Y;
+
+	DebugRings[RingMove]->Place(Spawn, MoveAreaRadius);
+	DebugRings[RingSearch]->Place(Self, SearchAreaRadius);
+	DebugRings[RingLimit]->Place(Spawn, LimitAreaRadius);
+	DebugRings[RingAttack]->Place(Self, AttackRange);
+
+	const EEnemyState State = AI->GetState();
+	const bool bCombat = IsCombatState(State) && C.bTargetValid;
+	FPVector3 Target = C.TargetLocation;	Target.y = Y;
+	DebugRings[RingPreferred]->SetActive(bCombat);
+	DebugRings[RingTarget]->SetActive(bCombat);
+	if (bCombat)
+	{
+		DebugRings[RingPreferred]->Place(Target, PreferredRange);	//OrbitAttack 이 유지하려는 선회 원 (플레이어 중심)
+		DebugRings[RingTarget]->Place(Target, 3.0f);
+	}
+
+	const bool bMoving = (State == EEnemyState::Patrol || State == EEnemyState::Return);
+	DebugRings[RingDestination]->SetActive(bMoving);
+	if (bMoving)
+	{
+		FPVector3 Destination = C.Destination;	Destination.y = Y;
+		DebugRings[RingDestination]->Place(Destination, 3.0f);
+	}
 }
+#endif

@@ -76,6 +76,11 @@ private:
 	std::unordered_map<std::string, FPSoundInfo> SoundInfoData;
 	std::unordered_map<std::string, FPSoundData> SoundData;
 
+	//Font : Info = JSON 설명 데이터(Device 소실 후 복구에도 유지), FontData = 실제 SpriteFont (소유권은 이 클래스에만 있음)
+	std::unordered_map<std::string, FPFontInfo> LoadedFontInfoData;
+	std::unordered_map<std::string, FPFontData> FontData;
+	mutable std::unordered_set<std::string> ReportedMissingFontNames;	//없는 Font 이름을 매 프레임 반복 출력하지 않기 위한 기록
+
 	//Mip Chain RenderTarget (IBL PrefilteredMap)
 	//Mip Chain RenderTarget 생성 정보 저장 (일반 RenderTarget과 생성 호출이 달라 별도 map 사용, 범용 AssetManager 운용 함수로 남겨둠)
 	std::unordered_map<std::string, FPMipChainRenderTargetTexture2DInfo> LoadedMipChainRenderTargetTexture2DData;
@@ -161,7 +166,7 @@ private:
 
 public:
 	FPAssetManager() = default;
-	~FPAssetManager() = default;
+	~FPAssetManager() { ReleaseAllFontData(); }	//SpriteFont 는 이 클래스가 소유하므로 종료할 때 소멸
 
 	//Asset 설명 데이터로 GPU Resource 를 생성할 작업 목록을 만듦 (등록된 Loaded* 를 AllAssetDataCreate 의 기존 생성 순서대로 순회)
 	//  Filter : All = 전부, NotCreated = 아직 만들지 않은 것만 (PreLoad 에서 이미 만든 Asset 중복 생성 방지), CreatedOnly = 이미 만든 것만 (비동기 Loading 중 Device 복구)
@@ -555,6 +560,25 @@ public:
 	FPSoundData& GetSoundData(const std::string& SoundName);
 	bool HasSoundData(const std::string& SoundName);
 	void ReleaseSoundData(std::string SoundName);
+
+	//Font Info
+	FPFontInfo& GetFontInfoData(const std::string& FontName);
+	void AddFontInfoData(const std::string& FontName, FPFontInfo& FontInfo);
+	bool HasFontInfoData(const std::string& FontName);
+
+	//Font : MakeFont 는 만들었으면(이미 있어도) true, 파일 없음 · 잘못된 .sfont 등으로 만들지 못하면 false
+	bool MakeFont(FPFontInfo& FontInfo);
+	FPFontData& GetFontData(const std::string& FontName);
+	bool HasFontData(const std::string& FontName);
+	void ReleaseFontData(const std::string& FontName);
+	void ReleaseAllFontData();		//만든 SpriteFont 를 모두 소멸 (FontInfo 는 Device 복구를 위해 유지)
+
+	//Renderer 가 문자열을 그릴 때 쓰는 조회 : FontName 이 없거나 아직 만들어지지 않았으면 DefaultFont, 그것도 없으면 nullptr (그 문자열은 그리지 않음)
+	//반환한 포인터는 그 자리에서만 쓰고 저장하지 않음 (Device 소실 · Asset 해제 뒤에는 무효)
+	DirectX::SpriteFont* GetFontOrDefault(const std::string& FontName) const;
+
+	//문자열이 FontName 의 Font 로 FontScale 배율로 그려졌을 때의 화면 크기 (Pixel, 줄바꿈 포함). 가운데 · 오른쪽 맞춤 같은 배치에 씀. Font 가 없으면 {0, 0}
+	FPVector2 MeasureText(const std::string& FontName, const std::basic_string<TCHAR>& Text, float FontScale = 1.0f) const;
 
 	//GameSetting
 	bool HasGameSettingData();

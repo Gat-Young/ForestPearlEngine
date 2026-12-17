@@ -47,6 +47,8 @@
             "KM/UI/P1_1_Title_dds.json",
             "KM/UI/P5_1_proto2-timer-panel_dds.json",
             "KM/UI/T_CircularProgress03_3_dds.json",
+            "KM/UI/HP_Bar_BG.json",
+            "KM/UI/HP_Bar.json",
             "KM/UI/p5_2_proto2-timer-label-ko-panel-size_dds.json",
             "KM/ShipWake/SeaFoamParticle_png.json",
             "KM/ShipWake/ShipBowWaveFoamC_png.json",
@@ -1882,6 +1884,9 @@
             "KM/EasternCannon/EasternCannon_Box_StaticMesh_MaterialInstance.json",
             "KM/EasternCannon/EasternCannon_Cylinder_StaticMesh_MaterialInstance.json",
             "KM/EasternCannon/EasternCannon_Rope_StaticMesh_MaterialInstance.json"
+        ],
+        "Font": [
+            "JeonjuBold.json"
         ],
         "Sound": [
             "KM/BG_mel_P3.json",

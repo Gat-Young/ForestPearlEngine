@@ -5,6 +5,7 @@
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "KMCannon/KMHud.h"
 #include "KMCannon/AimHud.h"
+#include "KMCannon/HealthHud.h"
 #include "KMCannon/PhaseImageHud.h"
 
 class FPInputMappingContext;
@@ -28,6 +29,7 @@ private:
 
 	KMHud Hud;		//게임 HUD : 카메라 줄 · 상태 줄 · 결과
 	AimHud Aim;		//조준 줄 · 크로스헤어
+	HealthHud Health;			//체력 바 : 플레이어 (오른쪽 아래) · 전투 중인 적 (위 가운데)
 	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P1 ~ P7 · ESC 설정창)
 
 	FPTextComponent* Text1;

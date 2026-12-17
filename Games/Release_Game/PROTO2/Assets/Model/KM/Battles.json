@@ -1,7 +1,0 @@
-{
-  "Battles": [
-    { "Enemies": [ "frigate", "frigate", "frigate" ] },
-    { "Enemies": [ "turtleship", "frigate", "turtleship" ] },
-    { "Enemies": [ "turtleship" ] }
-  ]
-}

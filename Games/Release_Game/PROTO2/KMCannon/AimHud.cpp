@@ -9,6 +9,7 @@
 #include "ForestPearlEngine/FPImage.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "../GameFont.h"
 #include <tchar.h>
 #include <cmath>
 
@@ -30,6 +31,8 @@ AimHud::~AimHud()
 void AimHud::Initialize()
 {
 	AimText = new FPTextComponent();
+	AimText->SetFont(GameFont::NAME);
+	AimText->SetFontScale(GameFont::SCALE_HUD);
 	AimText->SetTextData(&bShow, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, _T(""));
 
 	//크로스헤어 : 화면 가운데 고정. 켜고 끄기는 Tick (화면 중심 모드일 때만)

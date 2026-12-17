@@ -88,6 +88,9 @@ public:
 	//맞은 배에 붙은 불 : 불이 붙어 있는 동안 매 프레임 (자리는 배가 정함). k = 1 → 0 (꺼져 갈수록 덜 뿜음)
 	void Burn(const FPVector3& Pos, float DeltaTime, float k);
 
+	//가라앉는 배 연기 : 배 위 한 자리에서 매 프레임 (자리는 배가 정함). k = 1 → 0 (잦아들수록 덜 뿜음). 불 없이 검은 연기만
+	void SinkSmoke(const FPVector3& Pos, float DeltaTime, float k);
+
 	//날아가는 포탄 꼬리 : CannonBall 이 TrailStep(m) 마다 한 번 → TRAIL 표대로
 	void Trail(AmmoType Ammo, const FPVector3& Pos);
 

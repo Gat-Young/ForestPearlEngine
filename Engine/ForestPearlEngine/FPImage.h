@@ -11,6 +11,7 @@ class FPImage : public FPWidget
 		std::string TextureName;
 		FPVector4 TintColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float Opacity = 1.0f;
+		float CropRight = 0.0f;
 
 		//Material을 사용자가 직접 지정하지 않아 CreateRenderData가 지연 생성한 경우에만 true, 소멸자에서 직접 해제할지 판단
 		bool bOwnsMaterial = false;
@@ -30,6 +31,9 @@ class FPImage : public FPWidget
 
 		void SetOpacity(float InOpacity) { Opacity = InOpacity; }
 		float GetOpacity() const { return Opacity; }
+
+		//기본 이미지 머티리얼에서 오른쪽부터 가릴 비율 (0~1)
+		void SetCropRight(float InFraction);
 
 		const FPMatrix& GetCachedWorldMatrix() const { return CachedWorldMatrix; }
 

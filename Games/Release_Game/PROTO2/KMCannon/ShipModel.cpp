@@ -1,5 +1,4 @@
 ﻿#include "ShipModel.h"
-#include "EnemyShip.h"
 #include "CannonFireFX.h"
 #include "HitIndicator.h"
 #include "ForestPearlEngine/FPEffectSystemManager.h"
@@ -180,6 +179,7 @@ void ShipModel::Setup(FPActor* Owner, Ship* Player, const FPVector3& Location, f
 	//주인 RootComponent 에 붙고 주인 기준 자리 · 앞 방향을 정함
 	AttachToActor(Owner);
 	RootComponent->SetRelativeLocation(Location);
+	BaseLocation = Location;
 	BaseRotation = { 0.0f, Yaw, 0.0f };	//SetRoll 이 이 위에 롤만 더함
 	RootComponent->SetRelativeRotation(BaseRotation);
 
@@ -199,6 +199,20 @@ void ShipModel::OnHit(const FPVector3& WorldPoint)
 	FPVector3 Local = ToLocal(WorldPoint);
 	Burn.Add(Local);	//모델 기준 자리로 기억 → 배가 움직이고 돌아도 같은 자리에서 탐
 	Rock.OnHit(Local, HitBox, GetWorld()->GetGameTimer()->TotalTime());	//롤 = 맞은 반대쪽으로 밀림
+}
+
+void ShipModel::SetDepthOffset(float Depth)
+{
+	RootComponent->SetRelativeLocation(BaseLocation - FPVector3(0.0f, Depth, 0.0f));
+}
+
+void ShipModel::SinkSmoke(const FPVector3& Local, float DeltaTime, float K, float WaterY)
+{
+	if (FireFX == nullptr || !IsShown()) return;
+	const FTransform T = GetActorTransform();
+	const FPVector3 World = T.Location + Rotate(T.QuaternionRotation, Local);
+	if (World.y < WaterY) return;	//물에 잠긴 자리는 연기 없음
+	FireFX->SinkSmoke(World, DeltaTime, K);
 }
 
 void ShipModel::OnSplash(const FPVector3& WorldPoint)

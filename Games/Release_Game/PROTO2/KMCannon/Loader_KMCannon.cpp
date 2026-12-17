@@ -9,7 +9,11 @@
 #include "ForestPearlEngine/Utility/FPPathManager.h"
 #include <filesystem>
 #include <iostream>
-#include "EnemyShip.h"
+#include "EnemyShip_Turtleship.h"
+#include "EnemyShip_Frigate.h"
+#include "EnemyShip_ShipPinnacePBR.h"
+#include "EnemyShip_TurtleshipHD.h"
+#include "EnemyShip_Panokseon.h"
 #include "KMGameMode.h"
 #include "KMSound.h"
 #include <string>
@@ -24,7 +28,12 @@ void Loader_KMCannon::RegisterClasses()
 	ClassRegistry->Register<CannonBall>("CannonBall");
 	ClassRegistry->Register<ShipWakeFX>("ShipWakeFX");	//배 물거품 : 뱃머리 V자 판 + 고물 거품 조각
 	ClassRegistry->Register<Ship>("Ship");
-	ClassRegistry->Register<EnemyShip>("EnemyShip");	//적 배 몸통 : 모델은 이름 "EnemyShip01_..." 으로 와서 붙음
+	//적 배 몸통 : 배 종류마다 Actor 하나 (EnemyShip 은 공통 부모라 직접 등록하지 않음). 각자 자기 ShipModel 하나만 만들어 붙임
+	ClassRegistry->Register<EnemyShip_Turtleship>("EnemyShip_Turtleship");
+	ClassRegistry->Register<EnemyShip_Frigate>("EnemyShip_Frigate");
+	ClassRegistry->Register<EnemyShip_ShipPinnacePBR>("EnemyShip_ShipPinnacePBR");
+	ClassRegistry->Register<EnemyShip_TurtleshipHD>("EnemyShip_TurtleshipHD");
+	ClassRegistry->Register<EnemyShip_Panokseon>("EnemyShip_Panokseon");
 
 	ClassRegistry->Register<KMSound>("KMSound");		//소리 : 배경음 (페이즈별)
 	ClassRegistry->Register<KMGameMode>("KMGameMode");	//레벨 JSON "gamemode"

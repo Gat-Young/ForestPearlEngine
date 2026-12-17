@@ -48,6 +48,12 @@ void CannonFireFX::Burn(const FPVector3& Pos, float DeltaTime, float k)
 	if (FireEffect != nullptr) FireEffect->Burn(Pos, DeltaTime, k);
 }
 
+void CannonFireFX::SinkSmoke(const FPVector3& Pos, float DeltaTime, float k)
+{
+	CannonFireEffectSystem* FireEffect = GetEffect();
+	if (FireEffect != nullptr) FireEffect->SinkSmoke(Pos, DeltaTime, k);
+}
+
 void CannonFireFX::Trail(AmmoType Ammo, const FPVector3& Pos)
 {
 	CannonFireEffectSystem* FireEffect = GetEffect();

@@ -31,6 +31,9 @@
         "Material": [
             "DefaultLoadingScreen_Material.json",
             "DefaultLoadingBar_Material.json"
+        ],
+        "Font": [
+            "DefaultFont.json"
         ]
     },
     "Load": {
@@ -185,6 +188,9 @@
             "DefaultUIImageMaterial.json",
             "DefaultUICanvasMaterial.json",
             "DefaultWidgetComponentMaterial.json"
+        ],
+        "Font": [
+            "DebugFont.json"
         ]
     }
 }

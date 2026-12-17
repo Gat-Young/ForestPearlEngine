@@ -49,6 +49,7 @@ void Ship::ResetShipToStart()
 	ShipRoll = 0.0f;
 	ShipPitch = 0.0f;
 	Buoyancy.ResetMotion();
+	Health.Reset();
 }
 
 void Ship::ResetToStart()

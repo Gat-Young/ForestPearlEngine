@@ -4,14 +4,19 @@
 #include "ForestPearlEngine/FPTextComponent.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/ForestPearlEngine.h"
+#include "ForestPearlEngine/FPAssetManager.h"
+#include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "../GameFont.h"
 #include <tchar.h>
 
 namespace
 {
-	FPTextComponent* MakeText(bool* Active, int x, int y, FPVector4 Color)
+	FPTextComponent* MakeText(bool* Active, int x, int y, FPVector4 Color, float FontScale = GameFont::SCALE_HUD)
 	{
 		FPTextComponent* T = new FPTextComponent();
+		T->SetFont(GameFont::NAME);
+		T->SetFontScale(FontScale);
 		T->SetTextData(Active, x, y, Color, _T(""));
 		return T;
 	}
@@ -21,13 +26,14 @@ void KMHud::Initialize()
 {
 	CameraInfoText = MakeText(&bShow, 1, 15, { 1.0f, 1.0f, 0.4f, 1.0f });
 	PhaseText = MakeText(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f });
-	ResultTitle = MakeText(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
-	ResultScore = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
-	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
-	ResultSave = MakeText(&bResultShow, 0, 0, { 0.6f, 1.0f, 1.0f, 1.0f });
-	ResultMessage = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 0.6f, 1.0f });
-	RankingTitle = MakeText(&bRankingShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
-	for (FPTextComponent*& T : RankingLines) T = MakeText(&bRankingShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
+	StartPrompt = MakeText(&bPromptShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, GameFont::SCALE_PROMPT);
+	ResultTitle = MakeText(&bResultShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f }, GameFont::SCALE_RESULT);
+	ResultScore = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, GameFont::SCALE_RESULT);
+	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f }, GameFont::SCALE_RESULT);
+	ResultSave = MakeText(&bResultShow, 0, 0, { 0.6f, 1.0f, 1.0f, 1.0f }, GameFont::SCALE_RESULT);
+	ResultMessage = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 0.6f, 1.0f }, GameFont::SCALE_RESULT);
+	RankingTitle = MakeText(&bRankingShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f }, GameFont::SCALE_RESULT);
+	for (FPTextComponent*& T : RankingLines) T = MakeText(&bRankingShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, GameFont::SCALE_RESULT);
 }
 
 void KMHud::Tick(FPWorld* World)
@@ -55,6 +61,8 @@ void KMHud::ShowGameState(FPWorld* World)
 	else if (S.Phase == EPhase::Battle) _stprintf_s(text, _T("[P+%d %s] 남은 시간 %.0f   발사 %d"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase], S.BattleTimeLeft, PlayerShip->PlayerState.Shots);
 	else                           _stprintf_s(text, _T("[P+%d %s]"), (int)S.Phase + 1, PHASE_NAME[(int)S.Phase]);
 	PhaseText->SetTextData(&bShow, 1, 29, { 0.6f, 1.0f, 0.6f, 1.0f }, text);
+
+	ShowStartPrompt(Mode);
 
 	bResultShow = (S.Phase == EPhase::Result) && !bHidden;
 	bRankingShow = false;
@@ -87,6 +95,42 @@ void KMHud::ShowGameState(FPWorld* World)
 	const std::vector<std::wstring>& Lines = R.GetRanking();
 	for (int i = 0; i < ResultRecord::RANK_MAX; i++)
 		RankingLines[i]->SetTextData(&bRankingShow, x, y + 140 + i * 18, { 1.0f, 1.0f, 1.0f, 1.0f }, (i < (int)Lines.size()) ? Lines[i] : std::wstring());
+}
+
+//타이틀(로비) 하단 안내 문구 : 화면 가로 가운데, 세로 아래쪽에 JeonjuBold 로 출력
+//시작(P+2 LobbyToSail) 동안에는 타이틀 이미지 · Letterbox 와 똑같이(1 → 0 직선, 같은 시간) 서서히 사라짐
+void KMHud::ShowStartPrompt(const KMGameMode* Mode)
+{
+	static const TCHAR* PROMPT = _T("- 아무 버튼이나 눌러서 시작 -");
+	const KMGameState& S = Mode->GetState();
+
+	float Alpha = 0.0f;
+	if (S.Phase == EPhase::Lobby)
+	{
+		Alpha = 1.0f;
+	}
+	else if (S.Phase == EPhase::LobbyToSail)
+	{
+		const float Duration = Mode->GetPhaseDuration();
+		Alpha = (Duration > 0.0f) ? (std::max)(1.0f - S.PhaseTime / Duration, 0.0f) : 0.0f;
+	}
+
+	bPromptShow = Alpha > 0.0f && !bHidden;
+	if (!bPromptShow) return;
+
+	//크기 : 1080p 높이 기준 SCALE_PROMPT 를 지금 해상도 높이 비율만큼 키우거나 줄임 (PhaseImageHud 의 이미지 크기와 같은 방식)
+	const float W = (float)ForestPearlEngine::GetGameEngine().GetWidth();
+	const float H = (float)ForestPearlEngine::GetGameEngine().GetHeight();
+	const float Scale = GameFont::SCALE_PROMPT * (H / 1080.0f);
+
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	const FPVector2 Size = AssetManager->MeasureText(GameFont::NAME, PROMPT, Scale);
+
+	const int x = (int)((W - Size.x) * 0.5f);
+	const int y = (int)(H * 0.90f - Size.y * 0.5f);		//세로 위치 : 화면 높이의 90% 근처 (보면서 조절)
+
+	StartPrompt->SetFontScale(Scale);
+	StartPrompt->SetTextData(&bPromptShow, x, y, { 1.0f, 1.0f, 1.0f, Alpha }, PROMPT);
 }
 
 void KMHud::ShowCameraInfo(FPWorld* World)

@@ -729,7 +729,7 @@ void FPAssetLoadingSystem::RunCreateJobs(std::chrono::steady_clock::time_point D
 
 		if (!AssetManager->ExecuteAssetCreateJob(Job))
 		{
-			ReportError(std::string("Asset 설명 데이터가 없어 GPU Resource 를 만들 수 없습니다 : ") + FPAssetManager::GetAssetCreateKindName(Job.Kind) + " " + Job.Name);
+			ReportError(std::string("Asset 설명 데이터가 없거나 GPU Resource 생성에 실패했습니다 : ") + FPAssetManager::GetAssetCreateKindName(Job.Kind) + " " + Job.Name);
 		}
 
 		if (Job.Kind == FPAssetCreateKind::Texture && TextureJobsPending > 0) --TextureJobsPending;

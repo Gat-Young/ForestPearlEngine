@@ -62,6 +62,7 @@ enum class FPAssetCreateKind : int
 	PixelShader,
 	GeometryShader,
 	Sound,
+	Font,			//SpriteFont (Main Thread 에서 생성 : FontData 를 Worker Thread 가 건드리지 않음)
 
 	FPAssetCreateKind_MAX_
 };

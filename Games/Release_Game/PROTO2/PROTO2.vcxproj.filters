@@ -120,6 +120,9 @@
     <ClInclude Include="UI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="GameFont.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\API_KMCannon.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -142,6 +145,27 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\EnemyShip.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyShip_Turtleship.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyShip_Frigate.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyShip_ShipPinnacePBR.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyShip_TurtleshipHD.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyShip_Panokseon.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyAIState.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyDebugRing.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\Input_Camera.h">
@@ -219,6 +243,21 @@
     <ClInclude Include="KMCannon\AimHud.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\HealthBarWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\EnemyHealthBarWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\PlayerHealthBarWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\HealthHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\ShipHealth.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ScreenFire.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -276,6 +315,12 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyAI.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemyAIState.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemyDebugRing.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyShip.cpp">
@@ -354,6 +399,18 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\AimHud.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\HealthBarWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\EnemyHealthBarWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\PlayerHealthBarWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\HealthHud.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ScreenFire.cpp">

@@ -6,6 +6,8 @@
 #include <set>
 #include <cstring>
 #include <filesystem>
+#include <algorithm>
+#include <cctype>
 #include "Libraries/nlohmann/json.hpp"
 #include "Utility/FPPathManager.h"
 #include "Renderers/RenderingDevice.h"
@@ -1658,6 +1660,114 @@ bool FPAssetLoader::LoadSound(const std::string& SoundPath, AssetOwner EngineAss
 
 ////////////////////////////
 //
+// Font
+//
+//Font JSON : { "Name": "...", "Path": "<.sfont 상대 경로>", "LineSpacing": 0.0, "DefaultCharacter": 95 }
+//  Path 는 Owner 의 Assets/Font 폴더 기준 상대 경로 (UTF-8). LineSpacing · DefaultCharacter 는 생략 가능
+bool FPAssetLoader::LoadFont(const std::string& FontPath, AssetOwner Owner)
+{
+	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	std::ifstream File(MakeAssetFilePath("Font/", FontPath, Owner));
+
+	if (!File.is_open())
+	{
+		std::cerr << FontPath << " : 파일 열기 실패\n";
+		return false;
+	}
+
+	json JsonFontData;
+
+	try
+	{
+		File >> JsonFontData;
+	}
+	catch (const json::parse_error& Error)
+	{
+		std::cerr << "JSON 파싱 실패 : " << Error.what() << '\n';
+		return false;
+	}
+
+	if (!JsonFontData.contains("Name") || !JsonFontData.contains("Path") || !JsonFontData["Name"].is_string() || !JsonFontData["Path"].is_string())
+	{
+		std::cerr << FontPath << " : Name 또는 Path 필드가 없거나 문자열이 아닙니다.\n";
+		return false;
+	}
+
+	FPFontInfo FontInfo;
+	FontInfo.Name = JsonFontData["Name"].get<std::string>();
+	FontInfo.Path = JsonFontData["Path"].get<std::string>();
+	FontInfo.Owner = Owner;
+
+	if (FontInfo.Name.empty())
+	{
+		std::cerr << FontPath << " : Name 이 비어 있습니다.\n";
+		return false;
+	}
+
+	//Optional 필드 : 형식이 틀리면 조용히 기본값으로 두지 않고 실패로 알림
+	if (JsonFontData.contains("LineSpacing"))
+	{
+		if (!JsonFontData["LineSpacing"].is_number() || JsonFontData["LineSpacing"].get<float>() < 0.0f)
+		{
+			std::cerr << FontPath << " : LineSpacing 은 0 이상의 숫자여야 합니다.\n";
+			return false;
+		}
+
+		FontInfo.LineSpacing = JsonFontData["LineSpacing"].get<float>();
+	}
+
+	if (JsonFontData.contains("DefaultCharacter"))
+	{
+		if (!JsonFontData["DefaultCharacter"].is_number_unsigned() || JsonFontData["DefaultCharacter"].get<uint32_t>() > 0xFFFF)
+		{
+			std::cerr << FontPath << " : DefaultCharacter 는 0 ~ 65535 의 Unicode 값이어야 합니다.\n";
+			return false;
+		}
+
+		FontInfo.DefaultCharacter = JsonFontData["DefaultCharacter"].get<uint32_t>();
+	}
+
+	//Font 파일 확장자와 경로 검증 : .sfont 만 허용하고 절대 경로 · Asset Root 밖으로 나가는 경로는 막음
+	const std::filesystem::path RelativePath = std::filesystem::u8path(FontInfo.Path);
+	std::string Extension = RelativePath.extension().string();
+	std::transform(Extension.begin(), Extension.end(), Extension.begin(), [](unsigned char C) { return static_cast<char>(std::tolower(C)); });
+
+	if (FontInfo.Path.empty() || Extension != ".sfont")
+	{
+		std::cerr << FontPath << " : Path 는 .sfont 파일이어야 합니다 : " << FontInfo.Path << '\n';
+		return false;
+	}
+
+	if (RelativePath.is_absolute() || RelativePath.has_root_name() || RelativePath.has_root_directory())
+	{
+		std::cerr << FontPath << " : Path 는 Assets/Font 기준 상대 경로여야 합니다 : " << FontInfo.Path << '\n';
+		return false;
+	}
+
+	for (const std::filesystem::path& Part : RelativePath.lexically_normal())
+	{
+		if (Part == "..")
+		{
+			std::cerr << FontPath << " : Path 가 Assets/Font 폴더를 벗어납니다 : " << FontInfo.Path << '\n';
+			return false;
+		}
+	}
+
+	if (AssetManager->HasFontInfoData(FontInfo.Name))
+	{
+		std::cout << FontInfo.Name << " : 같은 이름의 Font가 존재합니다." << "\n";
+		return false;
+	}
+
+	//AssetManager에 Load한 정보만 등록 (SpriteFont 는 만들지 않음)
+	AssetManager->AddFontInfoData(FontInfo.Name, FontInfo);
+
+	return true;
+}
+
+////////////////////////////
+//
 // Asset Manifest
 //
 ////////////////////////////
@@ -1666,7 +1776,7 @@ namespace
 {
 	//Manifest 에 쓸 수 있는 Asset Type. 처리 순서 = 이 표의 순서 (JSON 객체의 Key 순서에 의존하지 않음)
 	//Asset 설명 데이터만 등록하는 단계라 Type 사이에 의존은 없지만, 기존 EngineLoader / GameProjectLoader 의 큰 흐름
-	//(BuiltIn → Shader → RenderTarget · DepthStencil · State → Texture → StaticMesh → Material → Sound) 을 유지함
+	//(BuiltIn → Shader → RenderTarget · DepthStencil · State → Texture → StaticMesh → Material → Sound → Font) 을 유지함
 	enum class EAssetKind
 	{
 		BuiltInStaticMesh,
@@ -1689,7 +1799,8 @@ namespace
 		Texture2DArray,
 		StaticMesh,
 		Material,
-		Sound
+		Sound,
+		Font
 	};
 
 	struct FAssetKindInfo
@@ -1722,6 +1833,7 @@ namespace
 		{ "StaticMesh",                     EAssetKind::StaticMesh,                     false },
 		{ "Material",                       EAssetKind::Material,                       false },
 		{ "Sound",                          EAssetKind::Sound,                          false },
+		{ "Font",                           EAssetKind::Font,                           false },
 	};
 
 	//Asset Type 에 맞는 기존 Load 함수를 호출 (Manifest 는 Asset 설명 데이터 등록만 요청하고 GPU Resource 는 만들지 않음)
@@ -1750,6 +1862,7 @@ namespace
 		case EAssetKind::StaticMesh:					return Loader.LoadStaticMesh(AssetPath, Owner);
 		case EAssetKind::Material:						return Loader.LoadMaterial(AssetPath, Owner);
 		case EAssetKind::Sound:							return Loader.LoadSound(AssetPath, Owner);
+		case EAssetKind::Font:							return Loader.LoadFont(AssetPath, Owner);
 		}
 
 		return false;

@@ -34,9 +34,8 @@ class Renderer
 	private:
 		RenderingDevice& Device;
 
-		//Font
+		//Font : SpriteBatch 하나를 모든 Text 가 공용으로 씀. SpriteFont 는 FPAssetManager 가 소유하고 FontName 으로 조회해서 씀 (Renderer 는 SpriteFont 를 만들거나 지우지 않음)
 		SpriteBatch* FontBatch = nullptr;
-		SpriteFont* Font = nullptr;
 
 		//셰이더 팩토리
 		ShaderFactory* shaderFactory = nullptr;
@@ -56,7 +55,7 @@ class Renderer
 		//폰트 해제
 		void FontRelease();
 
-		//Device 의존 객체 생성 (Factory, Device, SwapChain, BackBuffer RTV, Font, 상수 버퍼) : 최초 초기화와 Device 복구가 공유
+		//Device 의존 객체 생성 (Factory, Device, SwapChain, BackBuffer RTV, FontBatch, 상수 버퍼) : 최초 초기화와 Device 복구가 공유
 		HRESULT CreateDeviceResources(HWND hwnd);
 
 		////////////////////////////////////
@@ -352,7 +351,7 @@ class Renderer
 
 		HRESULT InitializeRenderer(HWND hwnd);
 
-		//Device 소실 대응 : Device가 소유한 객체(Font, Factory, Device, SwapChain, BackBuffer RTV, 상수 버퍼)의 해제/재생성
+		//Device 소실 대응 : Device가 소유한 객체(FontBatch, Factory, Device, SwapChain, BackBuffer RTV, 상수 버퍼)의 해제/재생성
 		//Asset(GPU 리소스)은 FPAssetManager가 담당하며, 두 계층의 복구 순서는 ForestPearlEngine::RecoverDevice가 관리한다.
 		void ReleaseDeviceResources();
 		HRESULT RecreateDeviceResources(HWND hwnd);

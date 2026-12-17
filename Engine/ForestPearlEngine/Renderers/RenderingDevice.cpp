@@ -1991,48 +1991,35 @@ void RenderingDevice::OMSetBlendState(void* InBlendState)
 
 
 //Font Create
-SpriteFont* RenderingDevice::CreateSpriteFont()
+//지정한 .sfont 로 SpriteFont 를 만듦 (DirectXTK). 경로 · LineSpacing · DefaultCharacter 는 하드코딩하지 않고 호출한 쪽(FPAssetManager::MakeFont)이 정함
+SpriteFont* RenderingDevice::CreateSpriteFont(const std::wstring& FilePath)
 {
-	HRESULT hr = S_OK;
+	if (Device == nullptr)
+	{
+		std::wcout << L"폰트 생성 실패 : Device 가 없습니다 : " << FilePath << L"\n";
+		return nullptr;
+	}
 
-	//장치 목록 획득
-	ID3D11DeviceContext* DC = nullptr;
-	Device->GetImmediateContext(&DC);
+	//파일 유효성 확인 (없는 파일을 열려 해서 DirectXTK 가 예외를 던지기 전에 알림)
+	std::error_code Error;
+	if (FilePath.empty() || !std::filesystem::is_regular_file(std::filesystem::path(FilePath), Error))
+	{
+		std::wcout << L"폰트 생성 실패 : 파일이 없습니다 : " << FilePath << L"\n";
+		return nullptr;
+	}
 
-	//DirectX Toolkit : Sprite Font 객체 생성
-	//ASCII 0 ~ 255 + 특수문자'■' + Unicode 한글 완성형 총 11,440 글자, 크기:9	
-	//exe 실행파일 기준의 경로
-	std::wstring WidePath = std::filesystem::path(FPPathManager::Get().GetEngineAssetPath("Font/굴림9k.sfont").c_str()).wstring();
-	const TCHAR* Filename = WidePath.c_str();
-
-	SpriteFont* Font = nullptr;
 	try
 	{
-		Font = new SpriteFont(Device.Get(), Filename);
-		Font->SetLineSpacing(14.0f);					//폰트 9 기준, 줄간격 설정, '다중라인 출력시 흐려짐 방지용'
-		Font->SetDefaultCharacter('_');					//출력 글자값 미검색시 대신 출력할 키값.
+		return new SpriteFont(Device.Get(), FilePath.c_str());
 	}
 	catch (std::exception& e)
 	{
-		TCHAR msg[1024] = L"";
-		size_t converted = 0;
-
-		errno_t result = mbstowcs_s(
-			&converted,
-			msg,
-			_countof(msg),
-			e.what(),
-			_TRUNCATE
-		);
-
-		std::wcout << L"폰트 생성 실패 : " << msg << Filename << "\n";
-		assert(FALSE && "폰트 생성 실패");
+		//잘못된 .sfont 형식 등
+		std::wcout << L"폰트 생성 실패 : " << FilePath << L" : ";
+		std::cout << e.what() << "\n";
 	}
 
-	//사용 후, 장치 목록 해제
-	SafeRelease(DC);
-
-	return Font;
+	return nullptr;
 }
 
 //Font Batch Create

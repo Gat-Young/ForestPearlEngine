@@ -116,6 +116,14 @@ bool CannonBall::Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& 
 	return true;
 }
 
+bool CannonBall::CanReach(const FPVector3& Pos, const FPVector3& Aim)
+{
+	const float V = GetSpeed(), G = GRAVITY;
+	FPVector3 H = Aim - Pos;	H.y = 0;
+	float X = H.Length(), Y = Aim.y - Pos.y;
+	return V * V * V * V - G * (G * X * X + 2.0f * Y * V * V) >= 0.0f;	//ArcDir 의 판별식 : 음수 = 가장 높은 각(45°) 으로도 못 닿음
+}
+
 FPVector3 CannonBall::ArcDir(const FPVector3& Pos, const FPVector3& Aim)
 {
 	const float V = GetSpeed(), G = GRAVITY;
@@ -168,7 +176,11 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 		if (FireFX != nullptr) FireFX->Impact(Type, SurfaceType::Ship, Pos);
 		HitShip->OnHit(Pos);	//맞은 자리에 불
 		KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-		if (Mode != nullptr) Mode->OnHit(Team, false);
+		if (Mode != nullptr)
+		{
+			Mode->OnHit(Team, false);
+			Mode->ApplyHitDamage(HitShip);	//맞은 배 체력 깎기
+		}
 		return;
 	}
 	if (FireFX != nullptr) FireFX->Impact(Type, Surface, Pos);

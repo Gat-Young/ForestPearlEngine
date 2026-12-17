@@ -224,6 +224,7 @@ void FPCanvasPanel::CreateRenderData()
 			TextItem.Color = ChildText->GetColor();
 			TextItem.Color.w *= ChildText->GetRenderOpacity();
 			TextItem.Scale = ChildText->GetFontScale();
+			TextItem.FontName = ChildText->GetFontName();
 			TextItem.Text = ChildText->GetText();
 
 			TextDrawItems.push_back(std::move(TextItem));

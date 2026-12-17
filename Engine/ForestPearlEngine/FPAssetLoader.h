@@ -180,4 +180,7 @@ class FPAssetLoader : public FPGameInstanceSubSystem
 
 		//Sound Load
 		bool LoadSound(const std::string& SoundPath, AssetOwner EngineAsset);
+
+		//Font Load : Font JSON(Assets/Font/<FontPath>)을 읽어 FPFontInfo 설명 데이터만 등록 (SpriteFont 는 AssetManager 의 Font 생성 Job 이 만듦)
+		bool LoadFont(const std::string& FontPath, AssetOwner Owner);
 };

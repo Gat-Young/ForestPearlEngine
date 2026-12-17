@@ -5,6 +5,7 @@
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/ForestPearlEngine.h"
+#include "GameFont.h"
 #include <iostream>
 #include <Windows.h>
 
@@ -15,6 +16,7 @@ void UI::Initialize()
 
 	Hud.Initialize();	//게임 HUD : 카메라 줄 · 상태 줄 · 결과
 	Aim.Initialize();	//조준 줄 · 크로스헤어
+	Health.Initialize();	//체력 바 (크로스헤어 위 · 상태 이미지 아래)
 	PhaseImages.Initialize();	//상태별 UI 이미지 (크로스헤어보다 위)
 
 	SetUIContext(&bShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f }, _T(""));
@@ -90,6 +92,7 @@ void UI::Tick()
 	Hud.SetShow(bShow);	//F1 → 카메라 줄 · 상태 줄
 	Aim.SetShow(bShow);	//F1 → 조준 줄
 	Aim.Tick(GetWorld());
+	Health.Tick(GetWorld());
 	PhaseImages.Tick(GetWorld());
 
 	//오른Shift + I : 상태와 관계없이 UI 전체 (글자 · 이미지 · 크로스헤어) 끄기 · 켜기
@@ -102,7 +105,8 @@ void UI::Tick()
 		bShow = bAllHidden ? false : bShowBeforeHide;
 		AlwaysOn = !bAllHidden;
 		Hud.SetHidden(bAllHidden);
-		Aim.SetHidden(bAllHidden);			//크로스헤어 먼저 → 이미지 UI 가 위 (처음 등록 순서 그대로)
+		Aim.SetHidden(bAllHidden);			//크로스헤어 먼저 → 체력 바 → 이미지 UI 가 위 (처음 등록 순서 그대로)
+		Health.SetHidden(bAllHidden);
 		PhaseImages.SetHidden(bAllHidden);
 		std::cout << "[UI] 전체 " << (bAllHidden ? "끔" : "켬") << std::endl;
 	}
@@ -209,6 +213,8 @@ void UI::ShowInfo()
 void UI::SetUIContext(bool* actieve, int x, int y, FPVector4 color, std::basic_string<TCHAR> text)
 {
 	FPTextComponent* TextComponet = new FPTextComponent();
+	TextComponet->SetFont(GameFont::NAME);
+	TextComponet->SetFontScale(GameFont::SCALE_HUD);
 	TextComponet->SetTextData(actieve, x, y, color, text);
 	TextComponets.push_back(TextComponet);
 }

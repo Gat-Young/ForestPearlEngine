@@ -110,7 +110,7 @@ bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
 	float Acc = (Player.Shots > 0) ? 100.0f * Player.Hits / Player.Shots : 0.0f;
 
 	wchar_t Line[256];
-	swprintf_s(Line, L"%s,%s,%d,%s,%d,%d,%d,%d,%.0f%%,%d", When, Number.c_str(), State.BattleIndex + 1, RESULT_NAME[(int)State.Result],
+	swprintf_s(Line, L"%s,%s,-,%s,%d,%d,%d,%d,%.0f%%,%d", When, Number.c_str(), RESULT_NAME[(int)State.Result],
 		Player.Score, Player.Shots, Player.Hits, Player.CriticalHits, Acc, Player.Damaged);
 	Out << ToUtf8(Line) << "\r\n";
 	if (!Out) return false;
@@ -121,7 +121,7 @@ bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
 
 void ResultRecord::LoadRanking()
 {
-	//저장 열 순서 : 저장시각,번호,전투,결과,점수,... (새 열은 뒤에만 붙임 → 예전 줄도 그대로 읽힘)
+	//저장 열 순서 : 저장시각,번호,전투,결과,점수,... (새 열은 뒤에만 붙임 → 예전 줄도 그대로 읽힘. 전투 열은 이제 쓰지 않아 "-" 로 채움 : 예전 기록 파일의 열 위치를 유지)
 	struct Row { int Score; std::wstring When, Number, Result; };
 	std::vector<Row> Rows;
 	std::ifstream In(RecordFile(), std::ios::binary);

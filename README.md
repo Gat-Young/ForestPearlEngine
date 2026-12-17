@@ -5780,8 +5780,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 1000 · `OceanPlaneSize` 1000, Gerstner Wave 2개 — 파장 30 · 진폭 1.0/0.5 · 방향 +X / −Z) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
 | `ADirectionalLight` · `ASkyLight` · `ASkyBox` | 1 | `FPActor` | 빛 방향 `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`, `SetStrength(3.0f)`. `ASkyBox`는 <kbd>F8</kbd>로 기본 하늘(`DefaultSkyBoxMaterial` · `DefaultSphereMap`) ↔ **Trapdoor 360° 이미지**(`Sky_Trapdoor_Material` · `Sky_Trapdoor_jpg`)를 바꾸며 `ASkyLight`의 SphereMap도 함께 교체 |
 | `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. BeginPlay에서 `ShipModelSlot`이 등록한 모든 종류의 `ShipModel` 자식을 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고, 종류를 바꿀 때는 메쉬 `Active`만 켜고 끔 |
-| `EnemyShip` × 3 | 3 | `FPActor` | 적 배 **몸통**(`EnemyShip01~03`). 레벨 `location` = 플레이어 기준 제자리, `rotation.y` = 모델 앞 방향. 모델은 `Ship`과 같이 `ShipModelSlot`이 모든 종류를 미리 만들어 `Root`에 붙이고 하나만 보이게 함. 배 모델(`ShipModel_<Id>`)은 레벨에 놓지 않음 |
-| `EnemyShip` × 3 | 3 | `FPActor` | 적 배 **몸통**. 자리는 `플레이어 배 위치 + 레벨에서의 상대 위치`를 매 프레임 따라가고(진형 유지, 회전은 따라가지 않음), `EnemyAI`를 가짐. 전투 때만 보이고 AI가 켜짐 |
+| `EnemyShip_<배 종류>` × 3 | 3 | `FPActor` | 적 배 **몸통**(`EnemyShip_Frigate` · `_Turtleship` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon` 중 레벨에 `EnemyShip01~03`으로 배치). 공통 부모 `EnemyShip`이 자기 종류의 `ShipModel` **하나만** BeginPlay에서 만들어 붙이고(바꾸지 않음), 자식은 모델 종류와 설정값(영역 · 속도 · 사거리 · 사격 간격)만 줌. 레벨 `location` · `rotation.y` = 처음 자리(`SpawnLocation`) · 항해 방향이며 이후 **플레이어와 상관없이 독립 항해**. `EnemyAI`(State Tree : `Patrol` → `Chase` → `OrbitAttack` ↔ `KeepDistance`, `Return`)가 방향 · 속도를 정하고 `EnemyShip::UpdateMovement`가 `TurnSpeed`로 회전하며 항해. 영역은 `MoveArea`(순찰, `SpawnLocation` 중심) · `SearchArea`(탐색, 내 위치 중심) · `LimitArea`(추적 한계, `SpawnLocation` 중심). Debug 빌드에서 오른 <kbd>Shift</kbd> + <kbd>N</kbd>으로 영역 원 표시 |
 | `Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` | 각 1 | `FPActor` | 별도 대포 1정과 소켓(`Cannon01_Muzzle`), 점광원 풀, 포탄 풀. DEMO_WATER_SHIP과 같은 구조 — 연기 · 섬광은 `CannonFireEffectSystem`([Effect System](#effect-system-fpeffectsystem)) |
 | `UI` · `Grid` · `Axis` | 각 1 | `FPActor` | 화면 텍스트(FPS · 카메라 숫자 · 상태 · 전투 시간 · 결과 점수) 와 디버그용 Grid · Axis |
 
@@ -5791,28 +5790,35 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 |---|---|
 | `KMCannon/ShipModel_<Id>.h/.cpp` (`ShipModel_Turtleship` · `_Frigate` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon`) | `ShipModel`을 상속한 **배 종류(ID)별 Actor**. 종류마다 에셋 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`)와 **코드에 적은 메쉬 이름 목록** · 포구 위치 · 회전 · 카메라 프리셋 · 뱃머리 물결 값을 `Type()`으로 가짐. **json은 읽지 않음**. 배를 추가하려면 폴더를 넣고 `ShipModel_Frigate`를 본떠 한 쌍을 만든 뒤 `GameProjectLoader.cpp`에 등록 한 줄과 에셋 로드 함수를 추가 |
 | `<id>/Cannon_Muzzles.json` | Blender에서 내보낸 포구 원본(참고용). 실제 값은 `ShipModel_<Id>.cpp`의 `<id>_Muzzles`에 엔진 축으로 옮겨 적어 둠 |
-| `Battles.json` | 전투마다 적 배 종류 · 수(`{"Enemies": ["frigate", "frigate", "frigate"]}` 등 3전투). 적 배는 `SailToBattle` 때 이 목록의 종류로 바뀜. 파일이 없으면 레벨 그대로 |
 
-`GameProjectLoader.cpp`가 **배 모델의 클래스 등록**을, `Assets/GameAssets.json`이 **에셋 등록**을 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `GameAssets.json`에 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 경로가 전부 적혀** 있습니다(코드에 이름 표 없음). 레벨에는 배 모델을 놓지 않고, `Ship` · `EnemyShip`이 가진 `ShipModelSlot`이 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 둡니다(`Ship::NextShipType` · `EnemyShip::SetShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔). `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip` · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
+`GameProjectLoader.cpp`가 **배 모델의 클래스 등록**을, `Assets/GameAssets.json`이 **에셋 등록**을 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `GameAssets.json`에 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 경로가 전부 적혀** 있습니다(코드에 이름 표 없음). 레벨에는 배 모델을 놓지 않고, `Ship`의 `ShipModelSlot`이 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고(`Ship::NextShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔), 적은 `EnemyShip_<Id>`가 자기 종류 하나만 만듭니다. `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip_<배 종류>` 5개 · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
 
 ### 게임 흐름 — `KMGameMode`
 
-`EPhase`(`Lobby` · `LobbyToSail` · `Sail` · `SailToBattle` · `Battle` · `Result` · `ResultToLobby`)를 표(`PHASE[]`)로 정의하고, 상태마다 카메라 프리셋 · 이동 시간 · 요 회전 속도 · 항해 속도 · 적 표시 여부 · 적 AI 여부를 정합니다. 레벨의 `GameMode`는 액터보다 먼저 `BeginPlay`하므로 **첫 `Tick`에서 `Start()`**(플레이어 · 적 수집, `Battles.json` 로드, `Lobby` 진입)가 실행됩니다.
+`EPhase`(`Lobby` · `LobbyToSail` · `Sail` · `SailToBattle` · `Battle` · `Result` · `ResultToLobby`)를 표(`PHASE[]`)로 정의하고, 상태마다 카메라 프리셋 · 이동 시간 · 요 회전 속도 · 항해 속도 · 적 표시 여부 · 적 AI 여부를 정합니다. 레벨의 `GameMode`는 액터보다 먼저 `BeginPlay`하므로 **첫 `Tick`에서 `Start()`**(플레이어 · 적 수집, `Lobby` 진입)가 실행됩니다.
 
 | 상태 | 키 | 카메라 | 배 | 적 |
 |---|:-:|---|---|---|
 | `Lobby` | P+1 | V+4 위치로 2초 이동 후 요 회전 10°/초 | 정지 | 숨김 |
 | `LobbyToSail` | P+2 | V+2 위치로 2초 이동, 2초 뒤 `Sail` | 정지 | 숨김 |
-| `Sail` | P+3 | V+2 | 5 m/s 항해 | 숨김 |
-| `SailToBattle` | P+4 | V+2 | 5 m/s | 4초 동안 등장 이동(`BeginEntry`) 후 `Battle` |
+| `Sail` | P+3 | V+2 | 5 m/s 항해 | 보임 + AI(순찰 · 탐색 · 추적, 사거리 안이면 사격) |
+| `SailToBattle` | P+4 | V+2 | 5 m/s | 보임 + AI(카메라만 이동, 4초 후 `Battle`) |
 | `Battle` | P+5 | V+2 | 5 m/s | 보임 + AI 사격, **120초** 뒤 `Result`(현재 판정은 **무승부**만) |
 | `Result` | P+6 | V+2 | 정지 | 보임, 결과 화면(점수 · 쏜 수 · 맞힌 수 · 크리티컬 · 명중률) |
 | `ResultToLobby` | P+7 | V+3 위치로 1초 이동 | 정지 | 숨김 |
 
-- <kbd>Enter</kbd>만: `Lobby` → `LobbyToSail`, `Result` → `ResultToLobby`(= P+7과 같음). <kbd>P</kbd>를 누른 채 <kbd>1</kbd>~<kbd>7</kbd>은 **그 상태로 강제 이동**(초기값으로), <kbd>P</kbd>+<kbd>8</kbd>은 **다음 전투**(`Battles.json` 순환)로 바로 등장.
+- <kbd>Enter</kbd>만: `Lobby` → `LobbyToSail`, `Result` → `ResultToLobby`(= P+7과 같음). <kbd>P</kbd>를 누른 채 <kbd>1</kbd>~<kbd>7</kbd>은 **그 상태로 강제 이동**(초기값으로), 적 배는 상태가 바뀔 때 위치를 건드리지 않고, 처음부터 하기(`Lobby` 진입)에서만 처음 자리로 되돌립니다(`ResetToSpawn`).
 - 카메라 이동은 **지금 보이는 카메라(사용자가 돌리고 옮긴 그대로)에서 목표 프리셋까지** smoothstep(`t²(3−2t)`)으로 보간(`Ship::BlendCamera`)하고, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 돌린 화살표 회전량도 0으로 되돌립니다.
 - 점수는 `OnHit(Shooter, bCritical)`에서 **명중 100점, 크리티컬은 +200점**이며 플레이어가 `Battle` 중에 맞힌 것만 셉니다. 격침 판정이 아직 없어 `Win` / `Lose`는 쓰이지 않고(코드에 `ponytail` 주석), 시간이 끝나면 `Draw`입니다.
 - 표의 `ResultToLobby`는 `Duration`이 `0`이라 코드상 시간이 지나도 자동으로 `Lobby`로 넘어가지 않습니다(주석은 "시간 끝 = 로비"). P+1로 돌아가야 합니다.
+
+### 체력 바
+
+- 체력은 `ShipHealth`(최대 · 현재)로 `Ship`(플레이어, 기본 100)과 `EnemyShip`(배 종류별 `MaxHealth`)이 같은 방식으로 가집니다. 포탄이 배에 맞으면 `CannonBall::Impact` → `KMGameMode::ApplyHitDamage`가 **적 AI가 켜진 상태**(`Sail` · `SailToBattle` · `Battle`)에서 한 발당 10을 깎습니다(초기 테스트 값). 0이 돼도 침몰 · 승패 판정은 아직 없습니다.
+- 위젯은 `HealthBarWidget`(배경 + 채움, 비율만 받음) → `PlayerHealthBarWidget` · `EnemyHealthBarWidget`(이름 글자 포함, 이름 = **Actor 이름**)로 나뉘고, `HealthHud`가 둘을 화면에 놓습니다.
+- 플레이어 바 : 시작(`LobbyToSail`)부터 `Battle`까지 화면 왼쪽 아래. 적 바 : 그 적이 **전투 상태**(`Chase` · `OrbitAttack` · `KeepDistance`)인 동안만 화면 위 가운데(여럿이면 위에서부터 쌓음). 복귀 · 순찰 · AI 꺼짐이 되면 사라집니다.
+- 적은 `Return`에서 처음 자리에 돌아와 나갈 때(`ReturnState::Exit`) 체력이 가득 차고, 처음부터 하기(`ResetToSpawn`)에서도 가득 찹니다.
+- 적 체력이 0이 되면 `EnemyShip`이 AI를 끄고 **침몰**합니다. 몸체 상자 안 무작위 7곳에서 검은 연기(`CannonFireEffectSystem::SinkSmoke`)를 뿜으며 14초 동안 모델을 수면 아래로 내린 뒤(`ShipModel::SetDepthOffset`, 시작은 느리고 점점 빠르게) 모델과 자신을 `DestroyActor`로 지웁니다. 수면 밑으로 잠긴 자리는 연기를 내지 않고, 진행 60% 이후 연기가 잦아듭니다. 침몰해서 지워진 적은 처음부터 하기(로비 진입)에서 `KMGameMode::RespawnEnemies`가 시작 때 기억해 둔 클래스 · 이름 · 처음 자리로 다시 만듭니다.
 
 ### 조작법
 
@@ -5827,7 +5833,6 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | 왼 <kbd>Shift</kbd> + <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Q</kbd><kbd>E</kbd> / + <kbd>↑</kbd><kbd>↓</kbd> | 카메라 회전 중심(`CameraPivot`) 이동 / 스프링암 길이 조절(UI 숫자를 보며 프리셋 값을 찾는 용도). 이 동안엔 배가 움직이지 않음 |
 | 오른 <kbd>Shift</kbd> + <kbd>V</kbd> | 지금 카메라를 마지막으로 고른 프리셋 자리에 덮어쓰고, 콘솔에 `ShipModel_<Id>.cpp`의 `<id>_Camera`에 붙여넣을 코드를 출력(파일은 쓰지 않음) |
 | 왼 <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> | 플레이어 배 종류 이전 / 다음(**`Lobby`에서만**) |
-| 왼 <kbd>Shift</kbd> + <kbd>,</kbd> <kbd>.</kbd> | 적 배 종류 이전 / 다음(테스트용, 상태 상관없이 적 전부) |
 | <kbd>Enter</kbd> + <kbd>1</kbd>~<kbd>6</kbd> | 사격(`Sail` · `Battle`에서만): 1 = 전체, 2 = 왼쪽 뱃전, 3 = 오른쪽 뱃전(**빛 켬**), 4 · 5 · 6 = 같은 뱃전을 빛 없이 |
 | <kbd>Space</kbd> | 카메라가 보는 쪽을 볼 수 있는 포만 발사(빛 없음, `FireAt`) |
 | <kbd>F8</kbd> | 하늘(스카이박스 + 스카이라이트) 교체 |

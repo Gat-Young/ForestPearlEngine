@@ -10,6 +10,7 @@
 #include "KMCannon/SequenceFire.h"
 #include "KMCannon/KMGameState.h"
 #include "KMCannon/ShipModelSlot.h"
+#include "KMCannon/ShipHealth.h"
 #include <vector>
 
 class FPInputMappingContext;
@@ -85,6 +86,7 @@ public:
 
 	// 게임 상태 (쓰는 곳 = KMGameMode)
 	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
+	ShipHealth Health;						// 체력 (맞으면 KMGameMode::ApplyHitDamage 가 깎음 · 처음부터 하면 가득)
 	float SailSpeed = 0.0f;					// 항해 속도 (m/s) : 상태마다 KMGameMode 가 정함
 	bool bSailStopped = false;				// X = 정지 (항해 멈춤) · W = 다시 항해
 	bool bShipSwitchHeld = false;			// 왼Shift + ← → 이전 프레임에 눌려 있었나 (누른 순간 한 번만 배 바꾸기)

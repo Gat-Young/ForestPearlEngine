@@ -95,30 +95,10 @@
     },
 
     {
-      "class": "EnemyShip",
+      "class": "EnemyShip_Turtleship",
       "name": "EnemyShip01",
       "transform": {
-        "location": { "x": 0.0, "y": 0.0, "z": 60.0 },
-        "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
-        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
-      }
-    },
-
-    {
-      "class": "EnemyShip",
-      "name": "EnemyShip02",
-      "transform": {
-        "location": { "x": 30.0, "y": 0.0, "z": 0.0 },
-        "rotation": { "x": 0.0, "y": 180.0, "z": 0.0 },
-        "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
-      }
-    },
-
-    {
-      "class": "EnemyShip",
-      "name": "EnemyShip03",
-      "transform": {
-        "location": { "x": -30.0, "y": 0.0, "z": 0.0 },
+        "location": { "x": 40.0, "y": 0.0, "z": 190.0 },
         "rotation": { "x": 0.0, "y": 180.0, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }

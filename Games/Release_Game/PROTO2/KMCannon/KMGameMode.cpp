@@ -12,18 +12,16 @@
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
-#include "ForestPearlEngine/Utility/FPPathManager.h"
-#include "ForestPearlEngine/Libraries/nlohmann/json.hpp"
 #include <Windows.h>
 #include <algorithm>
 #include <cmath>
 #include <iostream>
-#include <fstream>
 
 namespace
 {
 	const float BATTLE_TIME = 60.0f;		//전투 시간 (초) : 끝나면 무승부
 	const int SCORE_HIT = 100;
+	const float HIT_DAMAGE = 10.0f;			//포탄 한 발이 깎는 체력 (초기 테스트 값)
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
 
 	//상태 표 : 순서 = EPhase = P+1 ~ P+7
@@ -34,8 +32,8 @@ namespace
 		int    Cam;				//도착 카메라 = Ship 카메라 프리셋 번호 (V+1 = 0)
 		float  CamBlend;		//지금 카메라(사용자가 돌리고 옮긴 그대로) → Cam 까지 걸리는 시간 (초). 0 = 상태 들어갈 때 바로 Cam
 		float  OrbitSpeed;		//카메라가 CameraPivot 중심으로 도는 요 속도 (도/초). 0 = 안 돎. 상태가 바뀌면 원래 방향으로
-		float  SailSpeed;		//배 앞으로 (m/s). 적 배는 플레이어를 따라 같이 감 (EnemyShip)
-		bool   bEnemyShown, bEnemyAI;
+		float  SailSpeed;		//배 앞으로 (m/s). 적 배는 따로 항해 (EnemyShip · EnemyAI)
+		bool   bEnemyShown, bEnemyAI;	//적 배가 보이나 · AI 가 도나 (항해 중에도 순찰 · 탐색 · 전투)
 		bool   bMouseAlways;	//true = 마우스만 움직여도 카메라 회전 / false = 오른쪽 버튼 누른 동안만 (; 로 바꾼 것도 상태 바뀌면 이 값으로)
 		bool   bCanMove;		//W A S D 로 배 움직임 (Ship::Move)
 		bool   bCanFire;		//포 발사 (Ship::CannonInput)
@@ -46,9 +44,9 @@ namespace
 		{ 0.0f, EPhase::LobbyToSail,   3, 2.0f, 10.0f, 0.0f, false, false, false, true,  true  },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
 
 		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 0.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
-		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false, true,  true,  true  },	//P+3 Sail          : 배 이동
+		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+3 Sail          : 배 이동 (적도 순찰 · 탐색)
 
-		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, false,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
+		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  true,  false, false,  false },	//P+4 SailToBattle  : 카메라 이동 (적은 이미 항해 중)
 		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
 		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, false, false, false },	//P+6 Result        : 결과 화면, Enter → 로비로
@@ -57,6 +55,8 @@ namespace
 	};
 	static_assert(sizeof(PHASE) / sizeof(PHASE[0]) == (int)EPhase::COUNT, "PHASE 표 줄 수 = EPhase 개수");
 
+	const float LETTERBOX_MARGIN = 0.25f;	//로비(타이틀)에서의 Letterbox 두께 (Cinema_Letterbox_Material 의 Margin 기본값과 같음)
+
 	bool IsKeyHeld(int K) { return (GetAsyncKeyState(K) & 0x8000) != 0; }
 }
 
@@ -64,41 +64,36 @@ void KMGameMode::Start()
 {
 	Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
 
-	std::vector<FPActor*> Found;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "EnemyShip", Found);
-	for (FPActor* a : Found) Enemies.push_back(static_cast<EnemyShip*>(a));
-	std::sort(Enemies.begin(), Enemies.end(), [](EnemyShip* A, EnemyShip* B) { return A->GetName() < B->GetName(); });	//찾은 순서는 보장 안 됨
-	EnemyCount = (int)Enemies.size();
-
-	LoadBattles();
+	RefreshEnemies();
+	EnemySpawns.clear();
+	for (EnemyShip* e : Enemies)
+		EnemySpawns.push_back({ e->GetEnemyClassName(), e->GetName(), e->GetSpawnLocation(), e->GetSpawnRotation() });
 	SetPhase(EPhase::Lobby);
 }
 
-void KMGameMode::LoadBattles()
+//처음 놓였던 적 중 지금 없는 것 (체력 0 으로 침몰해 삭제됨) 을 같은 이름 · 처음 자리로 다시 만듦
+//  SpawnActor 는 BeginPlay 까지 부른 뒤에 이름을 붙이므로 처음 자리는 SetSpawnPoint 로 따로 정함
+void KMGameMode::RespawnEnemies()
 {
-	std::ifstream File(FPPathManager::Get().GetAssetPath("Model/KM/Battles.json"));
-	nlohmann::json Json = File ? nlohmann::json::parse(File, nullptr, false) : nlohmann::json(nlohmann::json::value_t::discarded);
-	if (Json.is_discarded() || !Json.contains("Battles"))
+	for (const EnemySpawn& S : EnemySpawns)
 	{
-		std::cout << "[GameMode] Battles.json not found / parse failed → 레벨 그대로" << std::endl;
-		return;
+		bool bAlive = false;
+		for (EnemyShip* e : Enemies)
+			if (e->GetName() == S.Name) { bAlive = true; break; }
+		if (bAlive) continue;
+
+		EnemyShip* e = dynamic_cast<EnemyShip*>(GetWorld()->SpawnActor(S.ClassName, S.Name));
+		if (e == nullptr) continue;
+		e->SetSpawnPoint(S.Location, S.Rotation);
 	}
-	for (const nlohmann::json& B : Json["Battles"])
-		Battles.push_back(B.value("Enemies", std::vector<std::string>()));
-	State.BattleCount = (int)Battles.size();
+	RefreshEnemies();	//새로 만든 적 · 모델이 목록 · Actor 수에 들어가게
 }
 
-void KMGameMode::ApplyBattle()
+//GetAllActorsOfClass 는 클래스 이름이 정확히 같은 것만 찾아서 자식 EnemyShip 을 못 찾음 → EnemyShip::GetAll (dynamic_cast)
+void KMGameMode::RefreshEnemies()
 {
-	if (Battles.empty()) return;	//파일 없음 = 레벨 · 왼Shift + , . 로 바꾼 그대로
-	const std::vector<std::string>& Ids = Battles[State.BattleIndex];
-	EnemyCount = (std::min)((int)Ids.size(), (int)Enemies.size());
-	for (int i = 0; i < EnemyCount; i++)
-	{
-		if (Enemies[i]->GetModel() != nullptr && !Enemies[i]->SetShipType(Ids[i]))
-			std::cout << "[GameMode] Battles.json : 없는 배 종류 " << Ids[i] << " (GameProjectLoader.cpp 에 등록한 배 종류 확인)" << std::endl;
-	}
-	std::cout << "[GameMode] battle " << State.BattleIndex + 1 << " / " << State.BattleCount << " : enemies " << EnemyCount << std::endl;
+	KnownActorCount = GetWorld()->GetGameActorList().size();
+	EnemyShip::GetAll(GetWorld(), Enemies);
 }
 
 void KMGameMode::SetPhase(EPhase P)
@@ -145,17 +140,40 @@ void KMGameMode::SetPhase(EPhase P)
 	Player->bMouseLookNeedsRButton = !d.bMouseAlways;
 	if (FPCameraComponent* Cam = Player->GetPlayerCamera()) { if (P == EPhase::Lobby) Cam->BloomON(); else Cam->BloomOFF(); }	//블룸 : P1 (로비) 에서만 켬
 
-	if (P == EPhase::SailToBattle) ApplyBattle();	//적 등장 직전에 이번 전투 배 종류 · 수
+	UpdateLetterbox();								//Letterbox : 로비에서만 켬
 
-	for (int i = 0; i < (int)Enemies.size(); i++)	//자리는 EnemyShip 이 플레이어를 따라가며 정함
+	//적 배 : 자리 · 항해 · 전투는 EnemyShip 이 독립적으로 정함. 여기서는 보임 · AI 켜기만 지시
+	RefreshEnemies();
+	if (P == EPhase::Lobby) RespawnEnemies();	//침몰해서 삭제된 적을 다시 만듦
+	if (P == EPhase::Lobby)		//게임 (다시) 시작 : 처음 자리 · 방향 · AI · 맞은 불 · 흔들림으로 (다른 상태로 넘어갈 때는 위치를 건드리지 않음)
+		for (EnemyShip* e : Enemies) e->ResetToSpawn();
+	for (EnemyShip* e : Enemies)
 	{
-		EnemyShip* e = Enemies[i];
-		bool bIn = i < EnemyCount;					//이번 전투에 안 나오는 적 = 숨김 · AI 끔
-		e->SetShown(d.bEnemyShown && bIn);
-		e->SetAIActive(d.bEnemyAI && bIn);
-		if (P == EPhase::SailToBattle) e->BeginEntry(d.Duration);
-		else e->EndEntry();
+		e->SetShown(d.bEnemyShown);
+		e->SetAIActive(d.bEnemyAI);
 	}
+}
+
+//Letterbox 두께 : 로비(P+1, 타이틀 이미지가 보이는 동안)에서만 LETTERBOX_MARGIN, 그 밖의 상태는 0
+//Enter 로 시작하면 P+2(LobbyToSail) 동안 Margin 이 LETTERBOX_MARGIN → 0 으로 점점 줄어 사라짐
+//  PhaseImageHud 의 타이틀 이미지 FadeOut(P+2 의 Duration 동안 투명도 1 → 0, 게임 시간)과 같은 시간 · 같은 직선 곡선이라 둘이 함께 사라짐 (일시정지 중엔 같이 멈춤)
+void KMGameMode::UpdateLetterbox()
+{
+	if (Player == nullptr) return;
+
+	float Margin = 0.0f;
+	if (State.Phase == EPhase::Lobby)
+	{
+		Margin = LETTERBOX_MARGIN;
+	}
+	else if (State.Phase == EPhase::LobbyToSail)
+	{
+		const float Duration = PHASE[(int)State.Phase].Duration;
+		const float Left = (Duration > 0.0f) ? (std::max)(1.0f - State.PhaseTime / Duration, 0.0f) : 0.0f;	//타이틀 이미지의 FadeLeft / FadeTime 과 같은 값
+		Margin = LETTERBOX_MARGIN * Left;
+	}
+
+	Player->SetLetterboxMargin(Margin);
 }
 
 void KMGameMode::Tick()
@@ -185,17 +203,31 @@ void KMGameMode::Tick()
 	}
 	if (bPaused) { __super::Tick(); return; }	//멈춘 동안 다른 처리 안 함
 
-	UpdateEnemySwitch();
+	//적 배가 새로 생기거나 사라졌으면 목록을 다시 모으고 지금 상태의 보임 · AI 를 맞춤
+	if (GetWorld()->GetGameActorList().size() != KnownActorCount)
+	{
+		RefreshEnemies();
+		const PhaseDesc& Desc = PHASE[(int)State.Phase];
+		for (EnemyShip* e : Enemies) { e->SetShown(Desc.bEnemyShown); e->SetAIActive(Desc.bEnemyAI); }
+	}
 	Record.Update(State, Player->PlayerState);	//결과 화면 R : 기록 저장 입력
 
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	const PhaseDesc& d = PHASE[(int)State.Phase];
 	State.PhaseTime += dt;
+	UpdateLetterbox();
 
 	//오른Shift + Y : 누른 순간 자동 회전 켬/끔
 	bool bPrevOrbitKey = bOrbitToggleHeld;
 	bOrbitToggleHeld = IsKeyHeld(VK_RSHIFT) && IsKeyHeld('Y');
 	if (bOrbitToggleHeld && !bPrevOrbitKey) bOrbitOn = !bOrbitOn;
+
+#ifdef _DEBUG
+	//오른Shift + N : 적 AI 영역 · 사거리 원 표시 켬/끔 (Debug 빌드만)
+	bool bPrevDebugKey = bEnemyDebugHeld;
+	bEnemyDebugHeld = IsKeyHeld(VK_RSHIFT) && IsKeyHeld('N');
+	if (bEnemyDebugHeld && !bPrevDebugKey) EnemyShip::SetDebugDraw(!EnemyShip::IsDebugDraw());
+#endif
 
 	if (State.PhaseTime - dt < d.CamBlend)	//카메라 이동 중 (끝 프레임 = t 1 까지 한 번 더)
 	{
@@ -229,39 +261,12 @@ void KMGameMode::EndBattle(EResult R)
 	SetPhase(EPhase::Result);
 }
 
-void KMGameMode::UpdateEnemySwitch()
-{
-	// OnKey 는 대포 입력 때만 불려서 매 프레임 확인하려고 Tick 에서
-	int Dir = 0;
-	if (IsKeyHeld(VK_LSHIFT))
-	{
-		if (IsKeyHeld(VK_OEM_PERIOD)) Dir = +1;		// .
-		else if (IsKeyHeld(VK_OEM_COMMA)) Dir = -1;	// ,
-	}
-	bool bPrev = bEnemySwitchHeld;
-	bEnemySwitchHeld = (Dir != 0);
-	if (Dir == 0 || bPrev)
-		return;
-
-	for (EnemyShip* e : Enemies)
-	{
-		if (e->GetModel() == nullptr) continue;
-		e->NextShipType(Dir);
-		std::cout << "[GameMode] enemy ship type : " << e->GetModel()->GetShipType() << std::endl;
-	}
-}
-
 bool KMGameMode::OnKey()
 {
 	if (IsKeyHeld('P'))
 	{
 		for (int i = 0; i < (int)EPhase::COUNT; i++)
 			if (IsKeyHeld('1' + i)) { SetPhase((EPhase)i); break; }
-		if (IsKeyHeld('8') && State.BattleCount > 0)	//P+8 : 다음 전투 (끝 → 처음) 바로 등장
-		{
-			State.BattleIndex = (State.BattleIndex + 1) % State.BattleCount;
-			SetPhase(EPhase::SailToBattle);
-		}
 		return true;		//P 누른 채 숫자 = 상태 키 (대포 · 카메라 안 함)
 	}
 
@@ -292,9 +297,8 @@ float KMGameMode::GetPhaseDuration() const
 void KMGameMode::Restart()
 {
 	SetPaused(false);
-	State.BattleIndex = 0;			//전투 1 부터
 	Player->ResetToStart();			//배 · 카메라 처음 자리 (F9)
-	//레벨의 배 모델 전부 (내 배 · 적 · 전투에 안 나온 배) 붙은 불 · 흔들림 → 새 연기 안 나옴
+	//레벨의 배 모델 전부 (내 배 · 적) 붙은 불 · 흔들림 → 새 연기 안 나옴
 	std::vector<ShipModel*> Models;
 	ShipModel::GetAll(GetWorld(), Models);
 	for (ShipModel* m : Models) m->ClearDamage();
@@ -340,6 +344,18 @@ void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 	S.Hits++;
 	if (bCritical) S.CriticalHits++;
 	UpdateScore();
+}
+
+void KMGameMode::ApplyHitDamage(ShipModel* Victim)
+{
+	if (Victim == nullptr || Player == nullptr || !PHASE[(int)State.Phase].bEnemyAI) return;	//적 AI 가 켜진 상태 (적 배 · 체력 바가 보이는 동안) 만
+	if (Victim->GetTeam() == ETeam::Player)
+	{
+		Player->Health.TakeDamage(HIT_DAMAGE);
+		return;
+	}
+	for (EnemyShip* Enemy : Enemies)
+		if (Enemy->GetModel() == Victim) { Enemy->TakeDamage(HIT_DAMAGE); return; }
 }
 
 void KMGameMode::UpdateScore()

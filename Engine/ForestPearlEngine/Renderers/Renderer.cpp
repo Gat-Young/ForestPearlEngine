@@ -298,7 +298,12 @@ void Renderer::DrawLoadingQuad(FPMaterialInterface* Material, float X, float Y, 
 
 void Renderer::DrawLoadingText(float Width, float Height)
 {
-	if (Font == nullptr || FontBatch == nullptr) return;
+	if (FontBatch == nullptr) return;
+
+	//Loading Screen 은 Engine Asset 의 DefaultFont 를 씀 (일반 Load 그룹의 Font 가 아직 없어도 동작해야 하므로 PreLoad 로 만들어 둔 것). 없으면 글자를 그리지 않음
+	FPAssetManager* FontAssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	SpriteFont* Font = FontAssetManager->GetFontOrDefault(FPDefaultAssetName::Font_Default);
+	if (Font == nullptr) return;
 
 	FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
 
@@ -320,6 +325,9 @@ void Renderer::DrawLoadingText(float Width, float Height)
 
 	try
 	{
+		//SpriteBatch 는 Geometry Shader 를 쓰지 않으므로, 이전 Pass 의 Geometry Shader 가 남아 있지 않게 먼저 해제
+		Device.ResetGeometryShader();
+
 		FontBatch->Begin();
 
 		XMFLOAT4 White = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -775,6 +783,8 @@ void Renderer::CreateUIRenderList()
 		UIRenderingData.y = *(UIItem.y);
 		UIRenderingData.color = *(UIItem.color);
 		UIRenderingData.msg = *(UIItem.msg);
+		UIRenderingData.FontName = *(UIItem.FontName);
+		UIRenderingData.FontScale = *(UIItem.FontScale);
 
 
 		UIRenderList.push_back(UIRenderingData);
@@ -1753,10 +1763,10 @@ HRESULT Renderer::CreateDeviceResources(HWND hwnd)
 
 	Device.GetDeviceInfo();
 
-	//Device 복구로 재호출되어도 이전 Font가 누수되지 않도록 먼저 해제
+	//Device 복구로 재호출되어도 이전 SpriteBatch가 누수되지 않도록 먼저 해제
+	//SpriteFont 는 여기서 만들지 않음 : FPAssetManager 가 Font Asset 으로 만들고 (PreLoad 의 DefaultFont 포함) Device 복구 때도 다시 만듦
 	FontRelease();
 	FontBatch = Device.CreateSpriteBatch();
-	Font = Device.CreateSpriteFont();
 
 	shaderFactory = &ShaderFactory::GetShaderFactory();
 
@@ -1771,7 +1781,7 @@ HRESULT Renderer::CreateDeviceResources(HWND hwnd)
 	return hr;
 }
 
-//Device 소유 객체 해제 (Font는 Device의 Context를 붙잡고 있으므로 Device보다 먼저 해제)
+//Device 소유 객체 해제 (SpriteBatch는 Device의 Context를 붙잡고 있으므로 Device보다 먼저 해제)
 //Asset은 해제하지 않음 : FPAssetManager::ReleaseAllAssetData가 별도로 담당
 void Renderer::ReleaseDeviceResources()
 {
@@ -4034,18 +4044,39 @@ void Renderer::RenderCanvasToRenderTarget(FPCanvasPanel* Canvas)
 		DrawWidgetItem(Item, AssetManager, CanvasSize.x, CanvasSize.y);
 	}
 
-	for (const RenderingData::WidgetTextDrawItem& TextItem : Canvas->GetTextDrawItems())
+	//Canvas 의 Text : 연속된 Text 는 하나의 Begin / End 로 묶어 제출 순서를 그대로 유지해서 그림 (SpriteBatch 가 같은 Font Texture 의 연속 Glyph 를 알아서 묶음)
+	//SpriteBatch 는 Geometry Shader 를 쓰지 않으므로 Begin 전에 이전 Pass 의 Geometry Shader 를 해제. 그릴 Text 가 하나도 없으면 Begin 도 하지 않음
 	{
-		if (!TextItem.Active || TextItem.Text.empty()) continue;
+		bool bBatchBegun = false;
+		const std::string* LastFontName = nullptr;
+		SpriteFont* Font = nullptr;
 
-		FontBatch->Begin();
+		for (const RenderingData::WidgetTextDrawItem& TextItem : Canvas->GetTextDrawItems())
+		{
+			if (!TextItem.Active || TextItem.Text.empty()) continue;
 
-		XMFLOAT4 TextColor = { TextItem.Color.x, TextItem.Color.y, TextItem.Color.z, TextItem.Color.w };
-		XMFLOAT2 TextPosition = { TextItem.Position.x, TextItem.Position.y };
-		XMFLOAT2 TextOrigin = { 0.0f, 0.0f };
-		Font->DrawString(FontBatch, TextItem.Text.c_str(), TextPosition, XMLoadFloat4(&TextColor), 0.0f, TextOrigin, TextItem.Scale);
+			//같은 Font 가 이어지면 직전 조회 결과를 이 구간에서만 재사용 (장기간 SpriteFont 포인터를 저장하지 않음)
+			if (LastFontName == nullptr || *LastFontName != TextItem.FontName)
+			{
+				Font = AssetManager->GetFontOrDefault(TextItem.FontName);
+				LastFontName = &TextItem.FontName;
+			}
+			if (Font == nullptr) continue;
 
-		FontBatch->End();
+			if (!bBatchBegun)
+			{
+				Device.ResetGeometryShader();
+				FontBatch->Begin();
+				bBatchBegun = true;
+			}
+
+			XMFLOAT4 TextColor = { TextItem.Color.x, TextItem.Color.y, TextItem.Color.z, TextItem.Color.w };
+			XMFLOAT2 TextPosition = { TextItem.Position.x, TextItem.Position.y };
+			XMFLOAT2 TextOrigin = { 0.0f, 0.0f };
+			Font->DrawString(FontBatch, TextItem.Text.c_str(), TextPosition, XMLoadFloat4(&TextColor), 0.0f, TextOrigin, TextItem.Scale);
+		}
+
+		if (bBatchBegun) FontBatch->End();
 	}
 
 	//RenderTargetView(Texture)에 그린 내용을 ShaderResourceView가 실제로 읽는 ResolveTexture로 복사한다
@@ -4273,19 +4304,39 @@ void Renderer::UIRenderPass()
 	Device.SetViewPort(0.0f, 0.0f, (float)BackBufferDepthStencilInfo.SizeX, (float)BackBufferDepthStencilInfo.SizeY, 0.0f, 1.0f);
 
 	//UI : 지정된 Priority
+	//Priority 순서를 그대로 지키면서 하나의 Begin / End 로 묶어 그림 (Font 별로 순서를 바꾸지 않음)
+	//SpriteBatch 는 Geometry Shader 를 쓰지 않으므로 Begin 전에 이전 Pass 의 Geometry Shader 를 해제. 그릴 Text 가 하나도 없으면 Begin 도 하지 않음
 	std::vector<size_t> SortedIndex = SortUIIndexByPriority(UIRenderList);
+	bool bBatchBegun = false;
+	const std::string* LastFontName = nullptr;
+	SpriteFont* Font = nullptr;
+
 	for (size_t Index : SortedIndex)
 	{
 		const RenderingData::UIContextItem& UIData = UIRenderList[Index];
 
-		FontBatch->Begin();
+		//같은 Font 가 이어지면 직전 조회 결과를 이 구간에서만 재사용 (장기간 SpriteFont 포인터를 저장하지 않음)
+		if (LastFontName == nullptr || *LastFontName != UIData.FontName)
+		{
+			Font = AssetManager->GetFontOrDefault(UIData.FontName);
+			LastFontName = &UIData.FontName;
+		}
+		if (Font == nullptr) continue;
+
+		if (!bBatchBegun)
+		{
+			Device.ResetGeometryShader();
+			FontBatch->Begin();
+			bBatchBegun = true;
+		}
 
 		XMFLOAT4 Color = { (UIData.color.x), (UIData.color.y), (UIData.color.z), (UIData.color.w) };
 		XMFLOAT2 Position = { (float)((UIData.x)), (float)((UIData.y)) };
-		Font->DrawString(FontBatch, UIData.msg.c_str(), Position, XMLoadFloat4(&Color));
-
-		FontBatch->End();
+		XMFLOAT2 Origin = { 0.0f, 0.0f };
+		Font->DrawString(FontBatch, UIData.msg.c_str(), Position, XMLoadFloat4(&Color), 0.0f, Origin, UIData.FontScale);
 	}
+
+	if (bBatchBegun) FontBatch->End();
 
 }
 
@@ -4337,10 +4388,10 @@ void Renderer::RenderTargetPresent()
 	Device.RenderTargetPresent();
 }
 
+//SpriteBatch 만 해제 : SpriteFont 는 FPAssetManager 가 소유하므로 여기서 지우지 않음 (중복 해제 방지)
 void Renderer::FontRelease()
 {
 	SafeDelete(FontBatch);
-	SafeDelete(Font);
 }
 
 //RenderTarget 재생성 (임시)

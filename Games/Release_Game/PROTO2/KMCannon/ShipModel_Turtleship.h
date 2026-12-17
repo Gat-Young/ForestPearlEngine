@@ -5,7 +5,7 @@
 //
 // 거북선 (기본) (id = turtleship) : ShipModel 의 이 배 종류 Actor
 //
-//  - 레벨 JSON "class": "ShipModel_Turtleship" · 이름 "<주인>_turtleship" (예 : EnemyShip01_turtleship)
+//  - 레벨에는 안 놓음 : 플레이어 Ship (ShipModelSlot) 또는 EnemyShip_Turtleship 가 SpawnActor 로 만듦 · 이름 "<주인>_turtleship" (예 : EnemyShip01_turtleship)
 //  - 데이터 (이름 목록 · 포구 · 카메라 · 뱃머리 값) 는 ShipModel_Turtleship.cpp
 //  - 이 배만의 동작이 생기면 여기서 Fire · FireAt 등을 덮어씀
 //

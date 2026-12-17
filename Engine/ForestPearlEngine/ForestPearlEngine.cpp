@@ -327,7 +327,7 @@ bool ForestPearlEngine::RecoverDevice()
     //2. Asset 일괄 해제
     AssetManager->ReleaseAllAssetData();
 
-    //3. Device 일괄 해제 (Font, 상수 버퍼, BackBuffer RTV, SwapChain, Context, Device, Factory)
+    //3. Device 일괄 해제 (FontBatch, 상수 버퍼, BackBuffer RTV, SwapChain, Context, Device, Factory) : SpriteFont 는 2단계의 Asset 해제에서 이미 소멸
     Render->ReleaseDeviceResources();
 
     //4. Device 재생성 (실패하면 Device가 아직 준비되지 않은 것이므로 다음 Frame에 다시 시도)

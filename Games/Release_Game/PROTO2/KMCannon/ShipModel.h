@@ -66,8 +66,8 @@ struct FShipType
 // 배 모델 : 배 종류(ID) 하나의 몸체. 종류마다 이 클래스를 상속한 Actor 를 만들어 관리 (ShipModel_Frigate …)
 //
 //  - 자식은 GetType() 하나만 만들면 됨 (ShipModel_<Id>.h / .cpp : 이름 목록 · 포구 · 카메라 · 뱃머리 값)
-//  - 레벨에 놓지 않음 : 주인(Ship · EnemyShip)의 ShipModelSlot 이 모든 종류를 BeginPlay 에서 SpawnActor 로 미리 만들어
-//    주인의 RootComponent 에 붙여 둠 (종류를 바꿀 때는 새로 만들지 않고 SetShown 으로 메쉬 Active 만 켜고 끔)
+//  - 레벨에 놓지 않음 : 플레이어 Ship 은 ShipModelSlot 이 모든 종류를 BeginPlay 에서 SpawnActor 로 미리 만들어 RootComponent 에 붙여 두고
+//    (종류를 바꿀 때는 새로 만들지 않고 SetShown 으로 메쉬 Active 만 켜고 끔), 적 EnemyShip_<Id> 는 자기 종류 하나만 만들어 붙임
 //  - 메쉬 · 포구 · 카메라는 자기 종류 것만 들고 있음
 //  - 클래스 등록 · 에셋 로드는 GameProjectLoader.cpp
 //
@@ -105,6 +105,7 @@ protected:
 	ETeam MyTeam = ETeam::Player;				//붙은 주인으로 정해짐
 	Ship* PlayerOwner = nullptr;				//플레이어 배일 때 주인 (종류 바꾸면 카메라 값 넘김)
 	FPVector3 BaseRotation = { 0, 0, 0 };		//붙을 때 주인 기준 회전 (SetRoll 은 이 위에 롤만 더함)
+	FPVector3 BaseLocation = { 0, 0, 0 };		//붙을 때 주인 기준 자리 (SetDepthOffset 이 이 아래로 내림)
 	CannonFireFX* FireFX = nullptr;
 	CannonBall* Balls = nullptr;
 
@@ -128,7 +129,7 @@ public:
 	void SaveCameraPresets(const std::vector<FCameraPreset>& Presets);	//이 종류의 카메라 위치표 교체 + 콘솔에 ShipModel_<Id>.cpp 에 붙여넣을 코드 출력 (파일은 안 씀)
 
 	//주인에게 붙임 (ShipModelSlot 이 SpawnActor 직후에 부름) : 주인 RootComponent 에 붙고 · 충돌 상자 · 부력 준비 (처음엔 숨김)
-	//  Player = 플레이어 배 주인 (nullptr = 적 EnemyShip). Location · Yaw = 주인 기준 자리 · 앞 방향(도)
+	//  Player = 플레이어 배 주인 (nullptr = 적 EnemyShip 자식). Location · Yaw = 주인 기준 자리 · 앞 방향(도)
 	void Setup(FPActor* Owner, Ship* Player, const FPVector3& Location, float Yaw);
 	const std::vector<FCameraPreset>& GetCamera() const { return Camera; }	//이 종류의 카메라 위치표 (ShipModelSlot 이 고를 때 Ship 에 넘김)
 
@@ -167,6 +168,8 @@ public:
 
 	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
 
+	void SetDepthOffset(float Depth);				//모델만 주인 기준 아래로 Depth (m) 내림 (가라앉는 연출. 주인 · 부력은 그대로). 0 = 원래 자리
+	void SinkSmoke(const FPVector3& Local, float DeltaTime, float K, float WaterY);	//모델 기준 Local 자리에서 침몰 연기 (매 프레임). 그 자리가 수면 (WaterY) 아래면 안 뿜음
 	void OnHit(const FPVector3& WorldPoint);		//포탄에 맞음 : 그 자리에 불 + 맞은 반대쪽으로 롤
 	void OnSplash(const FPVector3& WorldPoint);		//근처 물에 포탄이 떨어짐 : 가까울수록 세게, 떨어진 반대쪽으로 흔들림
 	void ApplyHitRock();							//파도 흔들림을 모델 회전에 덧씌움 (Ship · EnemyShip 이 UpdatePose 바로 뒤에 부름)

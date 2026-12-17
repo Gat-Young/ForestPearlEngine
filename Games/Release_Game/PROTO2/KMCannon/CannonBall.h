@@ -75,5 +75,6 @@ public:
 	static float GetStraightRange(AmmoType Type = AmmoType::Round);	//직선 사거리 (m) : 화면 중심 모드가 히트스캔 / 포트리스를 고름
 	static float GetWaterY();	//물 높이 : 착탄 예고 (HitIndicator) 가 같은 값으로 계산
 	static bool Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& OutPos, float& OutTime);	//Pos 에서 Vel 로 쏜 포탄이 수면에 닿는 자리 (y = 물 높이) · 시간
+	static bool CanReach(const FPVector3& Pos, const FPVector3& Aim);	//Pos 에서 포구 속도로 쏴서 Aim 에 닿을 수 있나 (ArcDir 이 45° 로 얼버무리지 않는 경우). 적 발사 직전 재검증이 씀
 	static FPVector3 ArcDir(const FPVector3& Pos, const FPVector3& Aim);	//Pos 에서 쏴서 Aim 에 떨어지는 발사 방향 (낮은 쪽 포물선). 닿을 수 없으면 45° (가장 멀리)
 };

@@ -68,6 +68,10 @@ namespace
 	const SmokeDesc BURN_FIRE = { 1, 0.5f, 0.9f, 0.4f, 0.7f, FIRE_A, FIRE_B, 0.0f, 0.3f, 0.9f };
 	const SmokeDesc BURN_SMOKE = { 1, 0.8f, 1.4f, 2.5f, 3.5f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.5f };
 
+	//가라앉는 배 연기 : 불 없이 굵고 오래 가는 검은 연기 (한 자리에서 초당 SINK_SMOKE_RATE 개)
+	const float SINK_SMOKE_RATE = 6.0f;
+	const SmokeDesc SINK_SMOKE = { 1, 1.2f, 2.2f, 3.5f, 5.0f, BLACK_A, BLACK_B, 0.0f, 0.8f, 0.55f };
+
 	//초당 Rate 개를 이번 프레임에 몇 개 : 소수점 아래는 확률로 (느린 프레임에도 평균이 맞게)
 	int EmitCount(float Rate, float DeltaTime)
 	{
@@ -138,6 +142,15 @@ void CannonFireEffectSystem::Burn(const FPVector3& Pos, float DeltaTime, float k
 	{
 		Puff* p = EmitSmoke(Pos + FPVector3(0.0f, 0.5f, 0.0f), BURN_SMOKE);
 		p->Vel = FPVector3(Rand(-0.3f, 0.3f), Rand(1.0f, 2.0f), Rand(-0.3f, 0.3f));
+	}
+}
+
+void CannonFireEffectSystem::SinkSmoke(const FPVector3& Pos, float DeltaTime, float k)
+{
+	for (int i = EmitCount(SINK_SMOKE_RATE * k, DeltaTime); i > 0; i--)
+	{
+		Puff* p = EmitSmoke(Pos, SINK_SMOKE);
+		p->Vel = FPVector3(Rand(-0.4f, 0.4f), Rand(1.2f, 2.5f), Rand(-0.4f, 0.4f));	//위로 피어오름
 	}
 }
 

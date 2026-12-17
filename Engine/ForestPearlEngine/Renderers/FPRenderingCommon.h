@@ -11,6 +11,9 @@
 #include <functional>
 #include <memory>
 
+//DirectXTK 의 SpriteFont 전방 선언 (DirectXTK 는 DirectX::DX11 inline namespace 안에 있으므로 같은 모양으로 선언해야 같은 형식이 됨)
+namespace DirectX { inline namespace DX11 { class SpriteFont; } }
+
 //Project Setting
 struct FPGameSettingData
 {
@@ -311,6 +314,25 @@ struct FPMipChainRenderTargetData
 	void* Texture = nullptr;
 	std::vector<void*> MipRenderTargetViews;
 	void* ShaderResourceView = nullptr;
+};
+
+//Font Info (JSON 에서 읽은 SpriteFont 설명 데이터)
+//.sfont 는 만들 때 글자 크기가 정해진 Bitmap Font Asset : 같은 TTF 라도 크기가 다르면 서로 다른 Font Asset 으로 등록하고, 화면에서의 확대 · 축소는 FontScale 로 함
+struct FPFontInfo
+{
+	std::string Name;				//Font 를 찾을 때 쓰는 Asset 이름
+	std::string Path;				//.sfont 파일의 Assets/Font 기준 상대 경로 (UTF-8)
+
+	float LineSpacing = 0.0f;		//줄 간격 (0 이면 .sfont 에 저장된 값을 그대로 씀)
+	uint32_t DefaultCharacter = 0x005F;	//Font 에 없는 글자 대신 출력할 글자 ('_')
+
+	AssetOwner Owner = AssetOwner::User;
+};
+
+//Font Data (실제로 만들어진 SpriteFont : 소유권은 FPAssetManager 에만 있음. 다른 곳에서 만들거나 지우지 않고 장기간 포인터를 저장하지도 않음)
+struct FPFontData
+{
+	DirectX::SpriteFont* Font = nullptr;
 };
 
 //IBL 굽기 대기 요청 (FPSkyLightComponent::SetSphereMap에서 큐에 쌓고, Renderer::IBLBakeRenderPass에서 한 번에 소비)
@@ -1174,6 +1196,8 @@ struct UIContextProxy
 	int* y;
 	FPVector4* color;
 	std::basic_string<TCHAR>* msg;
+	std::string* FontName;		//FPTextComponent 의 Font 이름 (FPAssetManager 에서 SpriteFont 를 찾는 키)
+	float* FontScale;			//이미 만들어진 글자를 화면에서 확대 · 축소하는 배율
 };
 
 struct FPViewPort
@@ -1357,6 +1381,8 @@ namespace RenderingData
 		int y;
 		FPVector4 color;
 		std::basic_string<TCHAR> msg;
+		std::string FontName;
+		float FontScale = 1.0f;
 	};
 
 	//FPImage 하나를 Canvas RenderTarget에 그리기 위한 Draw 단위 데이터
@@ -1387,6 +1413,7 @@ namespace RenderingData
 		FPVector4 Color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float Scale = 1.0f;
 
+		std::string FontName;
 		std::basic_string<TCHAR> Text;
 	};
 
@@ -1904,6 +1931,9 @@ namespace FPDefaultAssetName
 	const static std::string BlendState_Default = "BS_DEFAULT";
 	const static std::string BlendState_PremultAlpha = "BS_PREMULT_ALPHA";
 	const static std::string BlendState_DecalAlpha = "BS_DECAL_ALPHA";
+
+	//Font
+	const static std::string Font_Default = "DefaultFont";
 
 	//SamplerState
 	const static std::string SamplerState_TriLinearClamp = "Filter_Tri_Linear_Sampler_CLAMP";

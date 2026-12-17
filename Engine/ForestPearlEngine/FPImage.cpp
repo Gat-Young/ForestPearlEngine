@@ -2,6 +2,7 @@
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include "FPMaterialInterface.h"
+#include <algorithm>
 
 FPImage::FPImage()
 {
@@ -15,6 +16,11 @@ FPImage::~FPImage()
 		delete Material;
 		Material = nullptr;
 	}
+}
+
+void FPImage::SetCropRight(float InFraction)
+{
+	CropRight = std::clamp(InFraction, 0.0f, 1.0f);
 }
 
 void FPImage::CreateRenderData()
@@ -33,6 +39,10 @@ void FPImage::CreateRenderData()
 
 	Material->SetParameter(FPShaderType::PS, "UIConstantBuffer", "TintColor", TintColor);
 	Material->SetParameter(FPShaderType::PS, "UIConstantBuffer", "Opacity", Opacity);
+	if (bOwnsMaterial)
+	{
+		Material->SetParameter(FPShaderType::PS, "UIConstantBuffer", "CropRight", CropRight);
+	}
 
 	if (!TextureName.empty())
 	{

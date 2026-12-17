@@ -121,7 +121,7 @@ Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 
 ## 선박별 조정값
 
-`Assets/Model/KM/Buoyancy.json`에서 `Ships.json`과 같은 모델 ID를 사용한다. 해당 ID의 부력 설정을 생략하면 엔진 기본값을 사용한다.
+부력 설정은 JSON이 아니라 각 모델 클래스(`KMCannon/ShipModel_<Id>.cpp`)의 `Build()`에서 `T.Buoyancy.*`로 직접 적는다(`FShipBuoyancy`, `ShipModel.h`). 값을 바꾸면 다시 빌드해야 한다. 아래 표의 설정 이름은 `T.Buoyancy`의 멤버 이름과 같다(점 오프셋은 `FrontOffset`·`BackLeftOffset`·`BackRightOffset`의 `x`=OffsetX, `y`=OffsetZ, 무게중심은 `bCustomCenterOfMass = true`일 때만 `CenterOfMass`를 쓴다).
 
 | 설정 | 조정되는 동작 |
 |---|---|
@@ -145,6 +145,6 @@ Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 
 ## 병합 후 확인
 
-- `Debug | x64`로 빌드한다. 게임 프로젝트에 `KMCannon/ShipModelBuoyancy.cpp`가 컴파일 대상으로 포함돼 있어야 한다.
+- `Debug | x64`로 빌드한다. 게임 프로젝트에 `KMCannon/ShipBuoyancy.cpp`가 컴파일 대상으로 포함돼 있어야 한다.
 - 부력 설정을 바꿨다면 게임을 재시작하고 `AOcean`을 활성화한다. 기본 수면 모드에서는 **F11**로 Ocean을 켜고, 잔잔한 수면에서 흘수를 비교할 때는 **F10**으로 파도를 평평하게 할 수 있다.
 - **W와 A/D**를 함께 눌러 전진 피치와 조향 롤이 모두 보이는지 확인한다. 파도를 켰을 때는 적 선박도 입력 없이 수면을 따라 움직여야 한다.

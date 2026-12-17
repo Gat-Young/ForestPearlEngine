@@ -347,7 +347,7 @@
     <ClCompile Include="KMCannon\ShipModel_Panokseon.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
-    <ClCompile Include="KMCannon\ShipModelBuoyancy.cpp">
+    <ClCompile Include="KMCannon\ShipBuoyancy.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipWeapons.cpp">

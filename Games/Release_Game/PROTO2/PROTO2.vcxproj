@@ -101,7 +101,7 @@
     <ClCompile Include="KMCannon\ShipModel_ShipPinnacePBR.cpp" />
     <ClCompile Include="KMCannon\ShipModel_TurtleshipHD.cpp" />
     <ClCompile Include="KMCannon\ShipModel_Panokseon.cpp" />
-    <ClCompile Include="KMCannon\ShipModelBuoyancy.cpp" />
+    <ClCompile Include="KMCannon\ShipBuoyancy.cpp" />
     <ClCompile Include="KMCannon\ShipWeapons.cpp" />
     <ClCompile Include="KMCannon\PlayerAim.cpp" />
     <ClCompile Include="KMCannon\HitIndicator.cpp" />

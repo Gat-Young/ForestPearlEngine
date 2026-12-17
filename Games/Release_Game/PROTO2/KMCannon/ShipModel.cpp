@@ -430,3 +430,106 @@ void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir)
 		static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->GetOrCreate<HitIndicator>()->AddShot(Pos, Dir * CannonBall::GetSpeed());
 	}
 }
+
+//////////////////////////////////////////////////////////////////////////////
+//
+// 부력 : 설정은 JSON 이 아니라 각 ShipModel_<Id>.cpp 의 FShipType::Buoyancy 에 하드 코딩됨
+//
+//////////////////////////////////////////////////////////////////////////////
+
+void ShipModel::LoadBuoyancyPoints()
+{
+	const auto& Type = GetType();
+	const FShipBuoyancy& Config = Type.Buoyancy;
+	const auto Mount = RootComponent->GetRelativeTransform();
+	const auto ModelToShip = MatrixScaling(Mount.Scale) * MatrixRotationQuaternion(FromEuler(BaseRotation))
+		* MatrtixTranslation(Mount.Location);
+
+	//하드 코딩된 모델 기준 삼각형이 이루는 평평한 상자의 네 모서리를 배 기준으로 옮겨 최소 · 최대를 구함 (메쉬 경계는 계산하지 않음)
+	//Yaw 가 180 이면 앞뒤 · 좌우가 뒤집히므로, 옮긴 뒤 다시 최소 · 최대로 앞 · 뒤왼쪽 · 뒤오른쪽을 고름
+	const FPVector3 Corners[4] =
+	{
+		{ Config.BackLeft.x, Config.BackLeft.y, Config.BackLeft.z },
+		{ Config.BackLeft.x, Config.BackLeft.y, Config.Front.z },
+		{ Config.BackRight.x, Config.BackLeft.y, Config.BackLeft.z },
+		{ Config.BackRight.x, Config.BackLeft.y, Config.Front.z },
+	};
+	FPVector3 Min = TransformCoord(Corners[0], ModelToShip);
+	FPVector3 Max = Min;
+	for (int i = 1; i < 4; ++i)
+	{
+		const FPVector3 P = TransformCoord(Corners[i], ModelToShip);
+		Min = { (std::min)(Min.x, P.x), (std::min)(Min.y, P.y), (std::min)(Min.z, P.z) };
+		Max = { (std::max)(Max.x, P.x), (std::max)(Max.y, P.y), (std::max)(Max.z, P.z) };
+	}
+	const float CenterX = (Min.x + Max.x) * 0.5f;
+
+	auto& Points = Hull.Points;
+	Points[0].BaseLocalPosition = {CenterX, Min.y, Max.z};
+	Points[1].BaseLocalPosition = Min;
+	Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
+
+	//이 배 종류의 하드 코딩된 설정 (위에서 읽은 Config)
+	Hull.MaxPitchDegrees = Config.MaxPitchDegrees;
+	Hull.MaxRollDegrees = Config.MaxRollDegrees;
+	Hull.PointScale = Config.PointScale;
+	Hull.ReferenceDraft = Config.ReferenceDraft;
+	Hull.InertiaScale = Config.InertiaScale;
+
+	Hull.CenterOfMass = (Points[0].BaseLocalPosition + Points[1].BaseLocalPosition
+		+ Points[2].BaseLocalPosition) * (1.0f / 3);
+	Hull.CenterOfMass.y += Hull.ReferenceDraft * 0.5f;
+	if (Config.bCustomCenterOfMass) Hull.CenterOfMass = Config.CenterOfMass;
+
+	Points[0].OffsetX = Config.FrontOffset.x;		Points[0].OffsetZ = Config.FrontOffset.y;
+	Points[1].OffsetX = Config.BackLeftOffset.x;	Points[1].OffsetZ = Config.BackLeftOffset.y;
+	Points[2].OffsetX = Config.BackRightOffset.x;	Points[2].OffsetZ = Config.BackRightOffset.y;
+
+	bHasBuoyancyPoints = true;
+}
+
+const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
+{
+	const auto* BuoyancyHull = GetBuoyancyHull();
+	return BuoyancyHull ? &BuoyancyHull->Points : nullptr;
+}
+
+const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
+{
+	return bHasBuoyancyPoints ? &Hull : nullptr;
+}
+
+FPVector3 ShipModel::GetBuoyancyPivot() const
+{
+	return RootComponent->GetRelativeTransform().Location;
+}
+
+FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const
+{
+	if (const auto* BuoyancyHull = GetBuoyancyHull())
+		Degrees = Clamp(Degrees, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+	const auto Base = FromEuler(BaseRotation);
+	return Base * FromEuler({0, 0, Degrees}) * Conjugate(Base);
+}
+
+void ShipModel::ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt)
+{
+	const auto* BuoyancyHull = GetBuoyancyHull();
+	if (BuoyancyHull) Roll = Clamp(Roll, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+	const auto Base = FromEuler(BaseRotation);
+	//입력만으로 SetRoll 했을 때의 자세를 모델 장착 기준 좌표계에서 그대로 맞춤
+	const auto InputPose = FromEuler({BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Roll});
+	auto Tilt = WaveTilt * (InputPose * Conjugate(Base));
+	if (BuoyancyHull)
+	{
+		//바다가 꺼져 있어 풀이기가 기울기를 주지 않을 때도 조향 기울기를 제한함
+		auto Euler = Tilt.ToEuler();
+		if (std::abs(Euler.x) > BuoyancyHull->MaxPitchDegrees || std::abs(Euler.z) > BuoyancyHull->MaxRollDegrees)
+		{
+			Euler.x = Clamp(Euler.x, -BuoyancyHull->MaxPitchDegrees, BuoyancyHull->MaxPitchDegrees);
+			Euler.z = Clamp(Euler.z, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+			Tilt = FromEuler(Euler);
+		}
+	}
+	RootComponent->SetRelativeRotation((Tilt * Base).ToEuler());
+}

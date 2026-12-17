@@ -97,6 +97,21 @@ static const FCameraPreset ShipPinnacePBR_Camera[] =
 		T.MeshNames.assign(std::begin(ShipPinnacePBR_Meshes), std::end(ShipPinnacePBR_Meshes));
 
 		T.Camera.assign(std::begin(ShipPinnacePBR_Camera), std::end(ShipPinnacePBR_Camera));
+
+		//부력 설정 (예전 Assets/Model/KM/Buoyancy.json 값)
+		T.Buoyancy.MaxPitchDegrees = 20.0f;
+		T.Buoyancy.MaxRollDegrees = 35.0f;
+		T.Buoyancy.PointScale = 1.0f;
+		T.Buoyancy.ReferenceDraft = 2.0f;
+		T.Buoyancy.InertiaScale = { 1.0f, 100.0f };
+		T.Buoyancy.bCustomCenterOfMass = false;
+		T.Buoyancy.Front = { -0.024f, -2.5993f, 20.8129f };
+		T.Buoyancy.BackLeft = { -4.7888f, -2.5993f, -18.9761f };
+		T.Buoyancy.BackRight = { 4.7408f, -2.5993f, -18.9761f };
+		T.Buoyancy.FrontOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackLeftOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackRightOffset = { 0.0f, 0.0f };
+
 		return T;
 	}
 }

@@ -75,6 +75,21 @@ static const FCameraPreset Frigate_Camera[] =
 		T.MeshNames.assign(std::begin(Frigate_Meshes), std::end(Frigate_Meshes));
 
 		T.Camera.assign(std::begin(Frigate_Camera), std::end(Frigate_Camera));
+
+		//부력 설정 (예전 Assets/Model/KM/Buoyancy.json 값)
+		T.Buoyancy.MaxPitchDegrees = 20.0f;
+		T.Buoyancy.MaxRollDegrees = 35.0f;
+		T.Buoyancy.PointScale = 1.0f;
+		T.Buoyancy.ReferenceDraft = 2.0f;
+		T.Buoyancy.InertiaScale = { 1.0f, 100.0f };
+		T.Buoyancy.bCustomCenterOfMass = false;
+		T.Buoyancy.Front = { -0.0305f, -2.2342f, 30.133f };
+		T.Buoyancy.BackLeft = { -9.2957f, -2.2342f, -25.0943f };
+		T.Buoyancy.BackRight = { 9.2347f, -2.2342f, -25.0943f };
+		T.Buoyancy.FrontOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackLeftOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackRightOffset = { 0.0f, 0.0f };
+
 		return T;
 	}
 }

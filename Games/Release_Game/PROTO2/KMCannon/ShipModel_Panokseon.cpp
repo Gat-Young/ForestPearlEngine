@@ -332,6 +332,21 @@ static const char* const Panokseon_Meshes[] =
 		T.FoamCenterBack = 0.0f;
 		T.ClassName = "ShipModel_Panokseon";
 		T.MeshNames.assign(std::begin(Panokseon_Meshes), std::end(Panokseon_Meshes));
+
+		//부력 설정 (예전 Assets/Model/KM/Buoyancy.json 값 - 이 종류는 항목이 없어 기본값을 쓰던 것)
+		T.Buoyancy.MaxPitchDegrees = 20.0f;
+		T.Buoyancy.MaxRollDegrees = 35.0f;
+		T.Buoyancy.PointScale = 1.0f;
+		T.Buoyancy.ReferenceDraft = 0.5f;
+		T.Buoyancy.InertiaScale = { 1.0f, 1.0f };
+		T.Buoyancy.bCustomCenterOfMass = false;
+		T.Buoyancy.Front = { 0.0f, -0.8802f, 15.9569f };
+		T.Buoyancy.BackLeft = { -6.8839f, -0.8802f, -16.1137f };
+		T.Buoyancy.BackRight = { 6.8839f, -0.8802f, -16.1137f };
+		T.Buoyancy.FrontOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackLeftOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackRightOffset = { 0.0f, 0.0f };
+
 		return T;
 	}
 }

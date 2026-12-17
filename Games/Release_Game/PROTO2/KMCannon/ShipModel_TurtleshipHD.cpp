@@ -131,6 +131,21 @@ static const char* const TurtleshipHD_Meshes[] =
 		T.FoamCenterBack = 0.0f;
 		T.ClassName = "ShipModel_TurtleshipHD";
 		T.MeshNames.assign(std::begin(TurtleshipHD_Meshes), std::end(TurtleshipHD_Meshes));
+
+		//부력 설정 (예전 Assets/Model/KM/Buoyancy.json 값 - 이 종류는 항목이 없어 기본값을 쓰던 것)
+		T.Buoyancy.MaxPitchDegrees = 20.0f;
+		T.Buoyancy.MaxRollDegrees = 35.0f;
+		T.Buoyancy.PointScale = 1.0f;
+		T.Buoyancy.ReferenceDraft = 0.5f;
+		T.Buoyancy.InertiaScale = { 1.0f, 1.0f };
+		T.Buoyancy.bCustomCenterOfMass = false;
+		T.Buoyancy.Front = { -0.1628f, -0.9206f, 21.3337f };
+		T.Buoyancy.BackLeft = { -6.1912f, -0.9206f, -16.9427f };
+		T.Buoyancy.BackRight = { 5.8656f, -0.9206f, -16.9427f };
+		T.Buoyancy.FrontOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackLeftOffset = { 0.0f, 0.0f };
+		T.Buoyancy.BackRightOffset = { 0.0f, 0.0f };
+
 		return T;
 	}
 }

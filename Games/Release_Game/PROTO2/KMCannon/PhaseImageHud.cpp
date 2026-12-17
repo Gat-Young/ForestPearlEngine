@@ -29,6 +29,24 @@ namespace
 		return 0.0f;
 	}
 
+	//상태 안 시간표 : 그 상태에 들어온 뒤 (PhaseTime) 몇 초에 서서히 켜고 · 끌지 (음수 = 안 함 → 들어오자마자 보임 · 안 사라짐)
+	struct FTimeline { float InStart = -1, OutStart = -1; };
+	const float FADE_IN_TIME = 1.0f;	//서서히 켜지는 시간 (초)
+	const float FADE_OUT_TIME = 1.0f;	//서서히 사라지는 시간 (초)
+	FTimeline GetTimeline(const std::string& Name)
+	{
+		if (Name == "P3_1_ready_dds") return { 3.0f, -1.0f };	//P3 : 3 초 뒤 서서히 켬
+		if (Name == "P5_1_Fight_dds") return { -1.0f, 3.0f };	//P5 : 바로 보이고 3 초 뒤 서서히 사라짐
+		return {};												//P4_1_ready 등 : 들어오자마자 보이고 그대로
+	}
+	float TimelineOpacity(const FTimeline& T, float Time)
+	{
+		float A = 1.0f;
+		if (T.InStart >= 0) A = (std::min)((std::max)((Time - T.InStart) / FADE_IN_TIME, 0.0f), 1.0f);
+		if (T.OutStart >= 0) A = (std::min)(A, (std::max)(1.0f - (Time - T.OutStart) / FADE_OUT_TIME, 0.0f));
+		return A;
+	}
+
 	//파일 이름 "<키>_<순서>_..." 에서 키 · 순서 읽기. 규칙에 안 맞으면 false
 	bool ParseName(const std::string& Stem, int EscKey, int& OutKey, int& OutOrder)
 	{
@@ -223,6 +241,19 @@ void PhaseImageHud::Tick(FPWorld* World)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(World->GetAuthGameMode());
 	int Phase = Mode != nullptr ? (int)Mode->GetState().Phase : -1;
 	bool bPaused = Mode != nullptr && Mode->IsPaused();
+
+	//시간표 있는 이미지 : 지금 상태 것만 매 프레임 투명도 (상태 들어온 뒤 시간 기준)
+	if (Mode != nullptr)
+	{
+		float Time = Mode->GetState().PhaseTime;
+		for (Entry& E : Entries)
+		{
+			if (E.Key != Phase) continue;
+			FTimeline T = GetTimeline(E.Name);
+			if (T.InStart >= 0 || T.OutStart >= 0) E.Image->SetOpacity(TimelineOpacity(T, Time));
+		}
+	}
+
 	if (Phase == LastPhase && bPaused == bLastPaused) return;
 	bool bPhaseChanged = Phase != LastPhase;
 	int PrevPhase = LastPhase;

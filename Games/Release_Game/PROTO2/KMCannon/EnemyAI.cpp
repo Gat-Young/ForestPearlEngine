@@ -9,7 +9,11 @@
 
 namespace
 {
-	const float FIRE_INTERVAL = 10.0f;		//사격 간격 (초) : 예고 시작 사이 간격
+	const float FIRE_INTERVAL = 8.0f;		//사격 간격 기준 (초) : 예고 시작 사이 간격
+	const float FIRE_JITTER = 2.0f;			//간격 흔들기 (초) : 매번 FIRE_INTERVAL ± 이 값 사이에서 고름
+	const float FIRE_RANGE = 40.0f;			//사거리 (m) : 플레이어 배가 이 수평 거리 (배 피벗끼리) 안일 때만 쏨. 포탄 최대 사거리 ≈ 속도² ÷ 중력 = 20² ÷ 9.8 ≈ 41
+
+	float Rand01() { return rand() / (float)RAND_MAX; }
 	const float CHARGE_TIME = 2.0f;			//발포 예고 : 쏠 포 자리가 이만큼 서서히 빨개진 뒤 발사
 }
 
@@ -20,25 +24,30 @@ EnemyAI::EnemyAI(EnemyShip* InOwner) : Owner(InOwner)
 
 void EnemyAI::Restart()
 {
-	FireTimer = 1.0f + FIRE_INTERVAL * (rand() / (float)RAND_MAX);	//적 배끼리 첫 발 엇갈리게
+	FireTimer = 1.0f + FIRE_INTERVAL * Rand01();	//적 배끼리 첫 발 엇갈리게
 	ChargeTime = -1;
 	Shots.clear();
 }
 
 void EnemyAI::Tick(float dTime)
 {
+	if (Target == nullptr) Target = FindTarget();	//플레이어 = Ship 액터 (어떤 배 모델이든)
+	ShipModel* Model = Owner->GetModel();	//모델이 아직 안 붙음 (레벨에 짝 모델 없음) → 안 쏨
+	if (Target == nullptr || Model == nullptr) { ChargeTime = -1; return; }
+
 	FireTimer -= dTime;
 	if (FireTimer <= 0 && ChargeTime < 0)
 	{
-		FireTimer += FIRE_INTERVAL;
+		//사거리 밖 = 기다림 (타이머 0 에 멈춰 있다가 들어오는 순간 예고 시작)
+		FPVector3 d = Target->GetActorTransform().Location - Model->GetActorTransform().Location;
+		d.y = 0.0f;
+		if (d.Length() > FIRE_RANGE) { FireTimer = 0; return; }
+
+		FireTimer = FIRE_INTERVAL + FIRE_JITTER * (Rand01() * 2.0f - 1.0f);	//다음 사격까지 : 기준 ± 흔들기
 		ChargeTime = 0;					//예고 시작
 		Shots.clear();
 	}
 	if (ChargeTime < 0) return;
-
-	if (Target == nullptr) Target = FindTarget();	//플레이어 = Ship 액터 (어떤 배 모델이든)
-	ShipModel* Model = Owner->GetModel();	//모델이 아직 안 붙음 (레벨에 짝 모델 없음) → 안 쏨
-	if (Target == nullptr || Model == nullptr) { ChargeTime = -1; return; }
 
 	//예고 첫 프레임 : 플레이어 쪽을 보는 포마다 지금 포신 방향으로 떨어질 자리를 정해 둠 (예고 동안 원이 그 자리에 고정)
 	if (Shots.empty() && ChargeFire::Lock(*Model, Target->GetActorTransform().Location, Shots) == 0)

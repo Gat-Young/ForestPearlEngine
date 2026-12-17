@@ -43,8 +43,6 @@ class GameController : public FPAController
 
 		void SetActiveViewHelp(FInputValue Value);
 		void SetActiveDepthStencilBuffer(FInputValue Value);
-		void SetGridOn(FInputValue Value);
-		void SetAxisOn(FInputValue Value);
 
 		void SetDirectionalLight(FInputValue Value);
 

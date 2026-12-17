@@ -5,8 +5,6 @@
 #include "ASkyLight.h"
 #include "ASkyBox.h"
 #include "AOcean.h"
-#include "Axis.h"
-#include "Grid.h"
 #include "Ship.h"
 #include "UI.h"
 #include "KMCannon/Loader_KMCannon.h"
@@ -61,8 +59,6 @@ void LoadClassRegist()
 
 	//KM_Cannon
 	ClassRegistry->Register<UI>("UI");
-	ClassRegistry->Register<Grid>("Grid");
-	ClassRegistry->Register<Axis>("Axis");
 
 	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · EnemyShip · KMGameMode · CannonFireEffectSystem
 	RegisterShipModels(ClassRegistry);	//배 모델 : ShipModel_<Id> (배 종류마다 Actor 하나)

@@ -15,7 +15,6 @@
 class FPInputMappingContext;
 class FPInputAction;
 struct FInputValue;
-class FPStaticMeshComponent;
 class FPSpringArmComponent;
 class FPCameraComponent;
 class ShipModel;
@@ -61,9 +60,6 @@ private:
 	float ShipPitch = 0.0f;			// 지금 피치 (도). W 누르는 동안 앞머리 들림
 	void UpdateRoll(float DeltaTime);
 private:
-
-	//JosenShip Model
-	std::vector<FPStaticMeshComponent*> JosenShipMeshes;
 
 	FPSceneComponent* CameraPivot;		// 카메라 회전 중심 (배 기준). SpringArm 이 상대 위치 0 으로 붙음
 	FPSpringArmComponent* SpringArm;

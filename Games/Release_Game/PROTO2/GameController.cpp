@@ -11,8 +11,6 @@
 
 //UI 처리
 #include "UI.h"
-#include "Axis.h"
-#include "Grid.h"
 
 //Directional Light 변경
 #include "ADirectionalLight.h"
@@ -50,8 +48,6 @@ void GameController::Initialize()
 #ifdef _DEBUG
 	// 디버그 토글 : Debug 빌드에서만 등록 → 전시(Release) 빌드에서 관람객이 눌러도 아무 일 없음
 	GetInputComponent().AddMappingKey("IA_SetUITriangel", VK_F1, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetGrid", VK_F2, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetAxis", VK_F3, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetCullTriangel", VK_F4, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetDepthStencilBuffer", VK_F5, ModifyInfoTriger);
 	GetInputComponent().AddMappingKey("IA_SetNormalLine", VK_F6, ModifyInfoTriger);
@@ -84,8 +80,6 @@ void GameController::Initialize()
 	//UI
 	GetInputComponent().BindMethod("IA_SetUITriangel", this, EKeyState::Down, &GameController::SetActiveViewHelp);
 	GetInputComponent().BindMethod("IA_SetDepthStencilBuffer", this, EKeyState::Down, &GameController::SetActiveDepthStencilBuffer);
-	GetInputComponent().BindMethod("IA_SetGrid", this, EKeyState::Down, &GameController::SetGridOn);
-	GetInputComponent().BindMethod("IA_SetAxis", this, EKeyState::Down, &GameController::SetAxisOn);
 	GetInputComponent().BindMethod("IA_SetNormalLine", this, EKeyState::Down, &GameController::SetNormalLine);
 
 	//Direction Light 바인딩
@@ -206,46 +200,6 @@ void GameController::SetActiveDepthStencilBuffer(FInputValue Value)
 	{
 		UI* GameUI = static_cast<UI*>(Actor);
 		GameUI->SetActiveDepthStencilBuffer(Value);
-	}
-	ActorList.clear();
-}
-
-void GameController::SetGridOn(FInputValue Value)
-{
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "Grid", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		Grid* GameGrid = static_cast<Grid*>(Actor);
-		GameGrid->SetActiveViewHelp(Value);
-	}
-	ActorList.clear();
-
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetGridOn(Value);
-	}
-	ActorList.clear();
-}
-
-void GameController::SetAxisOn(FInputValue Value)
-{
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "Axis", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		Axis* GameAxis = static_cast<Axis*>(Actor);
-		GameAxis->SetActiveViewHelp(Value);
-	}
-	ActorList.clear();
-
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetAxisOn(Value);
 	}
 	ActorList.clear();
 }

@@ -53,8 +53,7 @@ struct FShipType
 	std::vector<FCameraPreset> Camera;		//V+숫자 카메라 위치표 (비면 Ship 기본값)
 	FPVector3 Offset;						//배 모델 기준 위치 보정 (엔진 축, Y 위). 메쉬 · 포구에 같이 더함
 	std::string BowTexture = "ShipBowWaveFoam";	//뱃머리 물결 텍스처 = TextureResource/ShipWake/<이름>.png (확장자 뺌)
-	float BowWidth = 1.8f;					//뱃머리 판 폭 = 배 폭 × 이 값
-	float BowAhead = -0.03f;				//판 끝을 뱃머리보다 배 길이 × 이 값만큼 앞에 (음수 = 배 안쪽)
+	float BowTipU = 0.18f;					//뱃머리 물결 텍스처의 앞 끝(뾰족한 끝 · 앞 가장자리) U 좌표 (0 = 텍스처 왼쪽 끝). BowWave 소켓 자리에 이 U 가 오도록 판을 놓음
 	bool FoamSideOn = true;					//고물 양 옆 거품 조각을 낼지 (false = 가운데만)
 	float FoamSide = 0.4f;					//양 옆 조각 자리 = 배 폭 × 이 값 (가운데에서). 작을수록 배에 가까움
 	float FoamSideBack = 0.0f;				//양 옆 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
@@ -125,7 +124,7 @@ public:
 	virtual void Tick() override;				//붙은 불 뿜기
 
 	const std::string& GetShipType() const { return GetType().Id; }
-	const FShipType& GetCurrentType() const { return GetType(); }	//ShipWakeFX 가 BowTexture · BowWidth · BowAhead · FoamSideOn · FoamSide 를 씀
+	const FShipType& GetCurrentType() const { return GetType(); }	//ShipWakeFX 가 BowTexture · BowTipU · FoamSideOn · FoamSide 를 씀
 	void SaveCameraPresets(const std::vector<FCameraPreset>& Presets);	//이 종류의 카메라 위치표 교체 + 콘솔에 ShipModel_<Id>.cpp 에 붙여넣을 코드 출력 (파일은 안 씀)
 
 	//주인에게 붙임 (ShipModelSlot 이 SpawnActor 직후에 부름) : 주인 RootComponent 에 붙고 · 충돌 상자 · 부력 준비 (처음엔 숨김)

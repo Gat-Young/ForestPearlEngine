@@ -31,9 +31,6 @@
     <Filter Include="Assets\Material">
       <UniqueIdentifier>{8554B1AE-C836-5296-A0BD-C5FECEE90123}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Assets\Material\Box">
-      <UniqueIdentifier>{E1CAC16B-5EFD-56CA-8E20-83FE0DB00417}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Assets\Material\KM">
       <UniqueIdentifier>{CD9FD9D9-8D46-5A4A-972C-A8AC319946A6}</UniqueIdentifier>
     </Filter>
@@ -111,16 +108,10 @@
     <ClInclude Include="AOcean.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Axis.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="GameController.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GameMode.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Grid.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Ship.h">
@@ -145,9 +136,6 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\ShipWakeFX.h">
-      <Filter>KMCannon</Filter>
-    </ClInclude>
-    <ClInclude Include="KMCannon\ShipWakeEffectSystem.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\EnemyAI.h">
@@ -254,9 +242,6 @@
     <ClCompile Include="AOcean.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Axis.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="GameController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -264,9 +249,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="GameProjectLoader.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Grid.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Ship.cpp">
@@ -291,9 +273,6 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipWakeFX.cpp">
-      <Filter>KMCannon</Filter>
-    </ClCompile>
-    <ClCompile Include="KMCannon\ShipWakeEffectSystem.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyAI.cpp">
@@ -450,18 +429,6 @@
     <None Include="Assets\Level\Proto2.json">
       <Filter>Assets\Level</Filter>
     </None>
-    <None Include="Assets\Material\Box\Box_Blue_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
-    <None Include="Assets\Material\Box\Box_Green_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
-    <None Include="Assets\Material\Box\Box_Orange_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
-    <None Include="Assets\Material\Box\Box_Red_Material.json">
-      <Filter>Assets\Material\Box</Filter>
-    </None>
     <None Include="Assets\Material\BumpWaterMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
@@ -488,9 +455,6 @@
     </None>
     <None Include="Assets\Material\KM\HitMark_Material.json">
       <Filter>Assets\Material\KM</Filter>
-    </None>
-    <None Include="Assets\Material\KM\ShipWake\ShipWake_Bow_Material.json">
-      <Filter>Assets\Material\KM\ShipWake</Filter>
     </None>
     <None Include="Assets\Material\KM\ShipWake\ShipWake_FoamDecal_Material.json">
       <Filter>Assets\Material\KM\ShipWake</Filter>
@@ -545,18 +509,6 @@
     </None>
     <None Include="Assets\Shader\KM\ShipORMPBRPixelShader.json">
       <Filter>Assets\Shader\KM</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Blue_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Green_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Orange_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
-    </None>
-    <None Include="Assets\StaticMesh\ColorBox_Red_StaticMesh.json">
-      <Filter>Assets\StaticMesh</Filter>
     </None>
     <None Include="Assets\StaticMesh\KM\Canon_T2\Canon_1_StaticMesh.json">
       <Filter>Assets\StaticMesh\KM\Canon_T2</Filter>

@@ -16,8 +16,8 @@ namespace
 {
 	const float CROSSHAIR_SIZE = 64.0f;	//크로스헤어 크기 (픽셀)
 	//크로스헤어 색 (R, G, B, A) : 흰 텍스처에 곱해짐
-	const FPVector4 CROSSHAIR_READY = { 1.0f, 0.55f, 0.1f, 1.0f };	//직선탄으로 쏠 수 있음 (사거리 안 목표) : 주황
-	const FPVector4 CROSSHAIR_OUT = { 1.0f, 0.95f, 0.2f, 1.0f };	//사거리 밖 · 목표 없음 (포트리스 방식) : 노랑
+	const FPVector4 CROSSHAIR_ENEMY = { 1.0f, 0.05f, 0.05f, 1.0f };	//적 배를 바로 맞힐 수 있음 (사거리 안) : 빨강
+	const FPVector4 CROSSHAIR_OTHER = { 1.0f, 1.0f, 1.0f, 1.0f };	//물 · 사거리 밖 · 목표 없음 : 흰색
 }
 
 AimHud::~AimHud()
@@ -65,8 +65,9 @@ void AimHud::Tick(FPWorld* World)
 		FPVector3 Cam = PlayerShip->GetCameraLocation(), Point;
 		float Dist = 0.0f;
 		TCHAR text[128];
-		bool bReady = ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist);
-		Crosshair->SetTintColor(bReady ? CROSSHAIR_READY : CROSSHAIR_OUT);
+		ShipModel* HitShip = nullptr;	//물이면 nullptr
+		bool bReady = ScreenFire::Aim(*Model, Cam, (Look - Cam).Normalize(), Point, &Dist, &HitShip);
+		Crosshair->SetTintColor(bReady && HitShip != nullptr ? CROSSHAIR_ENEMY : CROSSHAIR_OTHER);
 		if (bReady) _stprintf_s(text, _T("조준 [화면]  Space → 바로 명중 %.0fm"), Dist);
 		else _stprintf_s(text, _T("조준 [화면]  Space → 각도 발사 (사거리 밖)"));
 		AimText->SetTextData(&bShow, 1, 43, { 1.0f, 0.7f, 0.4f, 1.0f }, text);

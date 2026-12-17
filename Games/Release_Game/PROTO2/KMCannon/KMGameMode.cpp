@@ -1,4 +1,4 @@
-#include "KMGameMode.h"
+﻿#include "KMGameMode.h"
 #include "EnemyShip.h"
 #include "ShipModel.h"
 #include "HitIndicator.h"
@@ -49,10 +49,10 @@ namespace
 		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 3.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
 		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false, true,  true,  true  },	//P+3 Sail          : 배 이동
 
-		{ 12.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, false,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
+		{ 12.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, true,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
 		{ 0.0f, EPhase::Result,        1, 2.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
-		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true, true, true },	//P+6 Result        : 결과 화면, Enter → 로비로
+		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true,  false, false },	//P+6 Result        : 결과 화면, Enter → 로비로
 
 		{ 1.0f, EPhase::PreLobby,      2, 1.0f,  0.0f, 0.0f, false, false, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = P0
 	};
@@ -156,8 +156,12 @@ void KMGameMode::SetPhase(EPhase P)
 		bool bIn = i < EnemyCount;					//이번 전투에 안 나오는 적 = 숨김 · AI 끔
 		e->SetShown(d.bEnemyShown && bIn);
 		e->SetAIActive(d.bEnemyAI && bIn);
+		if (P == EPhase::SailToBattle) e->SetMoveMode(EEnemyMove::Formation);	//P4 등장 = 진형 고정으로 되돌림
 		if (P == EPhase::SailToBattle) e->BeginEntry(d.Duration);
 		else e->EndEntry(!(d.bEnemyShown && bIn));	//보이는 중이면 순간이동 없이 조향으로 계속
+		if (P == EPhase::Battle) e->SetMoveMode(EEnemyMove::Steer);	//P5 전투 시작 = 조향 이동으로 (지금 자리에서 이어서)
+		if (P == EPhase::Result) e->SetMoveMode(EEnemyMove::Formation);	//P6 결과 = 진형 고정으로
+		e->SetMoveStopped(P == EPhase::Result);		//P6 결과 화면 = 적 배 그 자리에 멈춤
 	}
 }
 

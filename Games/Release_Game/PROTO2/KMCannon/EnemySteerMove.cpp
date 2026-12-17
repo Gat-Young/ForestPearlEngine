@@ -24,7 +24,7 @@ namespace
 	const float FRAME_DELAY = 2.0f;			//궤도가 플레이어 방향을 늦게 따라가는 정도 (초) : 플레이어가 돌아도 휙 안 돎
 
 	//궤도대 : 레벨 자리 (모델 location) 기준. 각도 · 반지름 = 레벨 자리 그대로, 거기서 아래만큼 오감
-	const float SIDE_SWING = 15.0f;			//좌우로 오가는 폭 (m, 궤도 따라)
+	const float SIDE_SWING = 10.0f;			//좌우로 오가는 폭 (m, 궤도 따라)
 	const float RADIUS_SWING = 12.0f;		//가까워졌다 멀어졌다 폭 (m)
 	const float RADIUS_MIN = 40.0f;			//이보다 가까이는 안 옴 (m)
 	const float SWING_PERIOD_MIN = 80.0f;	//한 번 오가는 시간 (초) 최소 ~ 최대 사이 랜덤 (짧으면 플레이어 속도 ± 로 못 따라감)
@@ -34,7 +34,7 @@ namespace
 	//충돌 피하기 (다른 적 · 플레이어) : 지금 속도로 LOOKAHEAD 초 가면 SAFE_DIST 보다 가까워지나 미리 봄 (배 3 + 플레이어 = 몇 쌍뿐이라 가벼움)
 	//  가까워지면 → 자리를 비켜 가는 쪽으로 밀어서 뱃머리를 돌려 피함 (옆으로 미끄러지지 않음)
 	//            → 상대가 앞에 있으면 감속, 뒤 · 옆이면 BURST_TIME 동안 빠르게 지나감 (플레이어 W 처럼)
-	const float SAFE_DIST = 35.0f;			//배끼리 이 거리 (중심 사이) 안으로 안 들어오게 (m). 배 길이 ≈ 40 m. 진형 간격 (≈ 50 m) 보다 작아야 평소엔 안 피함
+	const float SAFE_DIST = 50.0f;			//배끼리 이 거리 (중심 사이) 안으로 안 들어오게 (m). 배 길이 ≈ 40 m. 진형 간격 (≈ 50 m) 보다 작아야 평소엔 안 피함
 	const float DANGER_SCALE = 0.6f;		//SAFE_DIST × 이 값 안으로 DANGER_TIME 초 안에 닥치면 감속 · 빠르게 지나가기까지 (그 전엔 돌기만)
 	const float DANGER_TIME = 3.0f;
 	const float LOOKAHEAD = 6.0f;			//몇 초 앞까지 미리 보나 (초). 회전이 느리니 길게

@@ -79,7 +79,7 @@ void EnemyShip::SetMoveMode(EEnemyMove M)
 void EnemyShip::Tick()
 {
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
-	GetMove().Tick(*this, dt);
+	if (!bMoveStopped) GetMove().Tick(*this, dt);
 	Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
 	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 

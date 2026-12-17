@@ -25,12 +25,12 @@ namespace
 		return Out;
 	}
 
-	//ForestPearlEngine/Saved/KM_Records.csv (x64/Debug(Release)/Runner.exe 기준 두 단계 위)
+	//Runner.exe 가 있는 폴더/Saved/KM_Records.csv (Release 폴더만 옮겨도 기록이 같이 따라감)
 	std::filesystem::path RecordFile()
 	{
 		wchar_t Exe[MAX_PATH] = {};
 		GetModuleFileNameW(nullptr, Exe, MAX_PATH);
-		return std::filesystem::path(Exe).parent_path().parent_path().parent_path() / "Saved" / "KM_Records.csv";
+		return std::filesystem::path(Exe).parent_path() / "Saved" / "KM_Records.csv";
 	}
 }
 
@@ -86,7 +86,7 @@ void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
 	bOpen = false;
 	bWaitEnterUp = true;
 	bSaved = Save(State, Player);
-	if (!bSaved) Message = L"저장 실패 : Saved 폴더에 쓸 수 없음";
+	if (!bSaved) Message = L"저장 실패 : 실행 파일 옆 Saved 폴더에 쓸 수 없음";
 }
 
 bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)

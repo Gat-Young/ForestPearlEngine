@@ -23,16 +23,18 @@ namespace
 	//타겟
 	const bool  TARGET_ALWAYS_SHOW = true;	//테스트용 : 조준 안 할 때도 타겟 4개 보이기. 나중에 false = 조준할 때 그쪽 하나만
 	const float TARGET_DEFAULT_DIST = 20.0f;	//처음 위치 : 배 피벗에서 앞 · 뒤 · 왼쪽 · 오른쪽으로 이만큼 (m)
-	const float TARGET_MAX_DIST = 40.0f;		//배 피벗에서 이보다 멀리 못 감 (포탄 최대 사거리 ≈ 속도² / 중력 = 40.8 m)
+	//배 피벗에서 이보다 멀리 못 감 = 포탄 최대 사거리 (속도² / 중력). 사거리는 CannonBall.cpp AMMO 의 Speed 로 바꿈
+	float MaxDist() { float V = CannonBall::GetSpeed(); return V * V / CannonBall::GetGravity() * 0.98f; }
 	const float TARGET_Y = 0.0f;				//타겟 높이 = 수면 (CannonBall 의 WATER_Y)
 	const float TARGET_MOVE_SPEED = 15.0f;		//왼Shift + WASD 이동 속도 (m/s)
 	const float TARGET_SIZE = 0.8f;				//구슬 크기 (지름, m)
 	const float TARGET_SIZE_ACTIVE = 1.4f;		//고른 타겟은 크게
 	const float ENEMY_FIND_COS = 0.866f;		//카메라 앞 ±30° 안의 적만 "보는 쪽 적"
-	//타겟 색 : 0 = 평소 흰색, 1 = 적 배 상자와 겹침 빨강, 2 = 사거리 끝이라 더 못 감 노랑 (적과 겹치면 빨강이 먼저)
-	enum { COLOR_NORMAL, COLOR_ON_ENEMY, COLOR_MAX_RANGE };
+	//타겟 색 : 0 = 평소 흰색, 1 = 적 배 상자와 겹침 빨강, 2 = 사거리 끝이라 더 못 감 노랑, 3 = 적과 겹쳤지만 그쪽을 쏠 포가 없음 진한 회색 (적과 겹치면 빨강 · 회색이 먼저)
+	enum { COLOR_NORMAL, COLOR_ON_ENEMY, COLOR_MAX_RANGE, COLOR_CANT_FIRE };
 	const float TARGET_ALPHA = 0.7f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
-	const FPVector4 MARK_COLORS[] = { { 1.0f, 1.0f, 1.0f, TARGET_ALPHA }, { 1.0f, 0.05f, 0.05f, TARGET_ALPHA }, { 1.0f, 0.85f, 0.0f, TARGET_ALPHA } };
+	const float TARGET_ALPHA_CANT_FIRE = 0.9f;	//진한 회색 구슬은 바다 위에서 잘 보이게 더 불투명
+	const FPVector4 MARK_COLORS[] = { { 1.0f, 1.0f, 1.0f, TARGET_ALPHA }, { 1.0f, 0.05f, 0.05f, TARGET_ALPHA }, { 1.0f, 0.85f, 0.0f, TARGET_ALPHA }, { 0.15f, 0.15f, 0.15f, TARGET_ALPHA_CANT_FIRE } };
 
 	//포물선 점선 (배 피벗 → 고른 타겟)
 	const float ARC_DOT_ALPHA = 0.5f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
@@ -96,10 +98,12 @@ void PlayerAim::Update(float dTime, const FPVector3& CamPos, const FPVector3& Ca
 	bCycleHeld = bHeld;
 	if (Owner == nullptr) return;
 
-	//조준 상태 : 타겟 · 혼합 모드에서 왼Shift 누르는 동안. 조준을 시작해도 타겟은 놓았던 위치 그대로
+	//조준 상태 : 타겟 · 혼합 모드에서 왼Shift 누르는 동안. 누른 순간 처음 위치는 PlaceOnAimStart
 	EFireMode M = GetMode();
+	bool bWasAiming = bAiming;
 	bAiming = (M == EFireMode::Target || M == EFireMode::Mixed) && IsKeyHeld(KEY_AIM);
 	if (!bAiming) Active = PickByCamera(CamForward);
+	if (bAiming && !bWasAiming) PlaceOnAimStart(CamForward);	//왼Shift 누른 순간 : 처음 위치 정하기
 
 	//왼Shift + F : 누른 순간 한 번, 보는 쪽 적이 있으면 그 뱃머리로 (없으면 그대로)
 	bool bSnap = bAiming && IsKeyHeld(KEY_SNAP_ENEMY);
@@ -122,9 +126,13 @@ void PlayerAim::Update(float dTime, const FPVector3& CamPos, const FPVector3& Ca
 			float Rt = (IsKeyHeld('D') ? 1.0f : 0.0f) - (IsKeyHeld('A') ? 1.0f : 0.0f);
 			FPVector3& O = Offsets[Active];
 			O = O + (F * Fw + R * Rt) * (TARGET_MOVE_SPEED * dTime);
-			if (O.Length() > TARGET_MAX_DIST) O = O.Normalize() * TARGET_MAX_DIST;
+			if (O.Length() > MaxDist()) O = O.Normalize() * MaxDist();
 		}
 	}
+
+	//같은 적을 다시 조준할 때 쓰도록 : 그 적 기준 구슬 위치를 기억
+	if (bAiming && LastEnemy != nullptr)
+		LastEnemyOffset = Flat(Owner->GetActorTransform().Location + Offsets[Active] - LastEnemy->GetActorTransform().Location);
 
 	//구슬 놓기 : 배 회전을 안 따라가게 월드 위치 → 배 기준 위치로 되돌려서 넣음
 	FTransform T = Owner->GetActorTransform();
@@ -133,6 +141,7 @@ void PlayerAim::Update(float dTime, const FPVector3& CamPos, const FPVector3& Ca
 	bool bModeShow = M == EFireMode::Target || bAiming;
 	std::vector<ShipModel*> Enemies;
 	if (bModeShow) CollectEnemies(Enemies);
+	ShipModel* Model = Owner->GetModel();
 	for (int i = 0; i < TARGET_COUNT; i++)
 	{
 		bool bShow = bModeShow && (bAiming ? i == Active : TARGET_ALWAYS_SHOW);
@@ -149,8 +158,11 @@ void PlayerAim::Update(float dTime, const FPVector3& CamPos, const FPVector3& Ca
 
 		//적 배 상자와 겹치면 빨강 (구슬 반지름 = 지름 / 2)
 		float Radius = (i == Active ? TARGET_SIZE_ACTIVE : TARGET_SIZE) * 0.5f;
-		bool bMaxRange = Offsets[i].Length() >= TARGET_MAX_DIST - 0.01f;
-		SetMarkColor(i, IsOnEnemy(World, Radius, Enemies) ? COLOR_ON_ENEMY : bMaxRange ? COLOR_MAX_RANGE : COLOR_NORMAL);
+		bool bMaxRange = Offsets[i].Length() >= MaxDist() - 0.01f;
+		//적과 겹쳐도 포구 방향 때문에 그쪽을 쏠 포가 없으면 회색 (실제 발사와 같은 판정 TargetFire::Count)
+		bool bCanFire = Model != nullptr && TargetFire::Count(*Model, World) > 0;
+		int Color = IsOnEnemy(World, Radius, Enemies) ? (bCanFire ? COLOR_ON_ENEMY : COLOR_CANT_FIRE) : bMaxRange ? COLOR_MAX_RANGE : COLOR_NORMAL;
+		SetMarkColor(i, Color);
 	}
 
 	UpdateArc(bModeShow, Enemies);
@@ -233,33 +245,70 @@ bool PlayerAim::IsOnEnemy(const FPVector3& World, float Radius, const std::vecto
 	return false;
 }
 
-bool PlayerAim::FindEnemyBow(const FPVector3& CamForward, FPVector3& OutOffset)
+ShipModel* PlayerAim::FindLookEnemy(const FPVector3& CamForward) const
 {
 	FPVector3 F = Flat(CamForward);
-	if (F.Length() < 0.001f) return false;
+	if (F.Length() < 0.001f) return nullptr;
 	F = F.Normalize();
 	FPVector3 Me = Owner->GetActorTransform().Location;
 
 	std::vector<ShipModel*> Enemies;
 	CollectEnemies(Enemies);
+	ShipModel* Found = nullptr;
 	float Best = 1e30f;
 	for (ShipModel* s : Enemies)
 	{
-		FTransform E = s->GetActorTransform();
-		FPVector3 To = Flat(E.Location - Me);
+		FPVector3 To = Flat(s->GetActorTransform().Location - Me);
 		float Dist = To.Length();
 		if (Dist < 0.001f || Dot(To * (1.0f / Dist), F) < ENEMY_FIND_COS || Dist >= Best) continue;
-
-		//뱃머리 = 적 위치 + 적 앞방향 × 상자 앞끝
-		const FPBoxSphereBounds& B = s->GetHitBox();
-		FPVector3 Fwd = Flat(Rotate(E.QuaternionRotation, FPVector3(0, 0, 1)));
-		if (Fwd.Length() < 0.001f) continue;
 		Best = Dist;
-		OutOffset = Flat(E.Location + Fwd.Normalize() * ((B.Origin.z + B.BoxExtent.z) * E.Scale.z) - Me);
+		Found = s;
 	}
-	if (Best == 1e30f) return false;
-	if (OutOffset.Length() > TARGET_MAX_DIST) OutOffset = OutOffset.Normalize() * TARGET_MAX_DIST;
+	return Found;
+}
+
+bool PlayerAim::FindEnemyBow(const FPVector3& CamForward, FPVector3& OutOffset)
+{
+	ShipModel* s = FindLookEnemy(CamForward);
+	if (s == nullptr) return false;
+
+	//뱃머리 = 적 위치 + 적 앞방향 × 상자 앞끝
+	FTransform E = s->GetActorTransform();
+	const FPBoxSphereBounds& B = s->GetHitBox();
+	FPVector3 Fwd = Flat(Rotate(E.QuaternionRotation, FPVector3(0, 0, 1)));
+	if (Fwd.Length() < 0.001f) return false;
+	OutOffset = Flat(E.Location + Fwd.Normalize() * ((B.Origin.z + B.BoxExtent.z) * E.Scale.z) - Owner->GetActorTransform().Location);
+	if (OutOffset.Length() > MaxDist()) OutOffset = OutOffset.Normalize() * MaxDist();
+	LastEnemy = s;
 	return true;
+}
+
+//보는 쪽 적이 있으면 : 지난번과 같은 적 = 그 적 기준 지난 자리, 다른 적 = 적 상자 가운데
+//없으면 : 카메라 쪽으로 사거리 끝
+void PlayerAim::PlaceOnAimStart(const FPVector3& CamForward)
+{
+	FPVector3 Me = Owner->GetActorTransform().Location;
+	FPVector3& O = Offsets[Active];
+	ShipModel* s = FindLookEnemy(CamForward);
+	if (s != nullptr)
+	{
+		FTransform E = s->GetActorTransform();
+		if (s == LastEnemy) O = Flat(E.Location + LastEnemyOffset - Me);
+		else
+		{
+			FPVector3 C = s->GetHitBox().Origin;
+			C = FPVector3(C.x * E.Scale.x, C.y * E.Scale.y, C.z * E.Scale.z);
+			O = Flat(E.Location + Rotate(E.QuaternionRotation, C) - Me);
+		}
+		LastEnemy = s;
+	}
+	else
+	{
+		FPVector3 F = Flat(CamForward);
+		if (F.Length() > 0.001f) O = F.Normalize() * MaxDist();
+		LastEnemy = nullptr;
+	}
+	if (O.Length() > MaxDist()) O = O.Normalize() * MaxDist();
 }
 
 int PlayerAim::PickByCamera(const FPVector3& CamForward) const

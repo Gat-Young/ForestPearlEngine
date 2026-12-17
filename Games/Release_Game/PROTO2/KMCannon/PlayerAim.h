@@ -21,7 +21,7 @@ enum class EFireMode
 
 //플레이어 조준 입력 : 발사 모드 + 타겟 구슬 4개 (흰색, 적 배와 겹치면 빨강, 항상 맨 앞) (Ship 이 하나 가짐)
 //  타겟 = Ship 자식 컴포넌트지만 배 회전은 안 따라감 : 위치 = 배 위치 + 월드 축 오프셋 (매 프레임 다시 넣음)
-//  왼Shift 누르는 동안 = 조준 상태 : 카메라 쪽 타겟만 보이고 (놓았던 위치 그대로) 왼Shift + WASD 로 이동 (Ship 은 배 이동 · 카메라 회전을 막음)
+//  왼Shift 누르는 동안 = 조준 상태 : 카메라 쪽 타겟만 보이고 (처음 위치 = 보는 쪽 적 가운데 · 같은 적이면 지난 자리 · 적 없으면 사거리 끝) 왼Shift + WASD 로 이동 (Ship 은 배 이동 · 카메라 회전을 막음)
 //  왼Shift + F = 보는 쪽 적 뱃머리로 옮기기
 class PlayerAim
 {
@@ -37,7 +37,9 @@ public:
 private:
 	static const int TARGET_COUNT = 4;	//앞 · 뒤 · 왼쪽 · 오른쪽
 
+	ShipModel* FindLookEnemy(const FPVector3& CamForward) const;	//카메라 앞 ±30° 안 가장 가까운 적 (없으면 nullptr)
 	bool FindEnemyBow(const FPVector3& CamForward, FPVector3& OutOffset);	//보는 쪽 적 배의 뱃머리 (배 피벗 기준 오프셋)
+	void PlaceOnAimStart(const FPVector3& CamForward);	//왼Shift 누른 순간 고른 타겟의 처음 위치
 	int  PickByCamera(const FPVector3& CamForward) const;	//카메라가 보는 쪽에 가장 가까운 타겟
 	void UpdateArc(bool bShow, const std::vector<ShipModel*>& Enemies);	//포물선 점선 : 배 피벗 → 고른 타겟. 적 배 상자 안 점은 진하게
 	void Place(FPStaticMeshComponent* Mesh, const FPVector3& World, float Size);	//월드 위치 · 크기로 놓기 (배 회전 안 따라감)
@@ -59,5 +61,7 @@ private:
 	EFireMode Mode = EFireMode::Mixed;	//기본 발포 모드. Tab 을 누르는 동안은 화면 중심 조준
 	bool bCycleHeld = false;			//발사 모드 순환 키를 할당했을 때 누른 순간을 구분
 	bool bAiming = false;
+	ShipModel* LastEnemy = nullptr;		//지난번 조준한 적 (같은 적이면 그 자리 다시)
+	FPVector3 LastEnemyOffset;			//그 적 위치 → 구슬 (월드 축, 수평)
 	bool bSnapHeld = false;				//이전 프레임에 왼Shift + F 가 눌려 있었나 (누른 순간 한 번만 적 뱃머리로)
 };

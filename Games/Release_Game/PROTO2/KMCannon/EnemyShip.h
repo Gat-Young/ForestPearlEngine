@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/FTransform.h"
 #include "ShipBuoyancy.h"
@@ -30,6 +30,7 @@ class EnemyShip : public FPActor
 	std::unique_ptr<EnemyAI> AI;
 	bool bAIActive = false;					//KMGameMode 가 전투 때만 켬
 	bool bShown = false;
+	bool bMoveStopped = false;				//KMGameMode 가 결과 화면에서 켬
 
 	FPActor* Leader = nullptr;				//따라가는 플레이어 배 (Ship)
 	FPVector3 Slot = { 0, 0, 0 };			//레벨에 놓인 자리 − 레벨의 플레이어 배 자리 (플레이어 배 기준 : +z = 뱃머리 앞)
@@ -53,6 +54,7 @@ public:
 	void SetShown(bool bShown);
 	bool IsShown() const { return bShown; }
 	void SetAIActive(bool bActive);
+	void SetMoveStopped(bool bStop) { bMoveStopped = bStop; }	//true = 이동 멈춤 (결과 화면)
 	void BeginEntry(float Duration);		//P+4 : 멀리서 나타나 자리로 (방식마다 다름)
 	void EndEntry(bool bSnap);				//등장 끝. bSnap = 바로 자리로 (안 보일 때)
 

@@ -26,6 +26,7 @@ void KMHud::Initialize()
 	ResultDetail = MakeText(&bResultShow, 0, 0, { 0.8f, 0.8f, 0.8f, 1.0f });
 	ResultSave = MakeText(&bResultShow, 0, 0, { 0.6f, 1.0f, 1.0f, 1.0f });
 	ResultMessage = MakeText(&bResultShow, 0, 0, { 1.0f, 1.0f, 0.6f, 1.0f });
+	ResultBest = MakeText(&bBestShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
 	RankingTitle = MakeText(&bRankingShow, 0, 0, { 1.0f, 0.9f, 0.3f, 1.0f });
 	for (FPTextComponent*& T : RankingLines) T = MakeText(&bRankingShow, 0, 0, { 1.0f, 1.0f, 1.0f, 1.0f });
 }
@@ -58,6 +59,7 @@ void KMHud::ShowGameState(FPWorld* World)
 
 	bResultShow = (S.Phase == EPhase::Result) && !bHidden;
 	bRankingShow = false;
+	bBestShow = false;
 	if (!bResultShow)
 	{
 		return;
@@ -74,11 +76,14 @@ void KMHud::ShowGameState(FPWorld* World)
 	ResultDetail->SetTextData(&bResultShow, x, y + 40, { 0.8f, 0.8f, 0.8f, 1.0f }, text);
 
 	const ResultRecord& R = Mode->GetRecord();
-	if (R.IsOpen()) _stprintf_s(text, _T("기록 저장 - 번호 : [%s_]   (숫자 입력 · Enter 저장 · Esc 취소)"), R.GetNumber().c_str());
-	else if (R.IsSaved()) _stprintf_s(text, _T("기록 저장 완료"));
+	if (R.IsSaved()) _stprintf_s(text, _T("기록 저장 완료"));
 	else            _stprintf_s(text, _T("R : 기록 저장   L : 랭킹"));
 	ResultSave->SetTextData(&bResultShow, x, y + 70, { 0.6f, 1.0f, 1.0f, 1.0f }, text);
 	ResultMessage->SetTextData(&bResultShow, x, y + 90, { 1.0f, 1.0f, 0.6f, 1.0f }, R.GetNotice());
+
+	//1위 기록 : 화면 위쪽 가운데쯤. 파일에 기록이 없으면 안 띄움
+	bBestShow = !R.GetBest().empty();
+	if (bBestShow) ResultBest->SetTextData(&bBestShow, x, 60, { 1.0f, 0.9f, 0.3f, 1.0f }, R.GetBest());
 
 	//랭킹 (L) : 결과 아래에 1위부터. ponytail: 글자 줄, 이미지 UI 로 바꿀 때 R.GetRanking() 만 그리면 됨
 	bRankingShow = R.IsRankingOpen() && !bHidden;

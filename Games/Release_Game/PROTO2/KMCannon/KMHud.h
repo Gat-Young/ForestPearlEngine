@@ -29,6 +29,8 @@ private:
 	FPTextComponent* ResultDetail = nullptr;	//쏜 수 · 맞힌 수 · 크리티컬 · 명중률 · 맞은 수
 	FPTextComponent* ResultSave = nullptr;		//R : 기록 저장 / 번호 입력 칸
 	FPTextComponent* ResultMessage = nullptr;	//저장됨 · 실패 · 안내
+	bool bBestShow = false;				//결과 화면 + 저장된 기록이 있을 때
+	FPTextComponent* ResultBest = nullptr;		//1위 기록 (화면 위쪽)
 	bool bRankingShow = false;			//결과 화면 + L 랭킹 열림
 	FPTextComponent* RankingTitle = nullptr;
 	FPTextComponent* RankingLines[ResultRecord::RANK_MAX] = {};	//1위 ~ RANK_MAX 위

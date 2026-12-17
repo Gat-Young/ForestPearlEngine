@@ -96,6 +96,7 @@ ShipModel* CannonBall::FindHitShip(const Ball& b)
 
 float CannonBall::GetSpeed(AmmoType Type) { return AMMO[(int)Type].Speed; }
 float CannonBall::GetGravity() { return GRAVITY; }
+float CannonBall::GetMaxRange(AmmoType Type) { float V = GetSpeed(Type); return V * V / GRAVITY * 0.98f; }
 float CannonBall::GetStraightRange(AmmoType Type) { return AMMO[(int)Type].StraightRange; }
 float CannonBall::GetWaterY() { return WATER_Y; }
 

@@ -1,4 +1,4 @@
-#include "KMSound.h"
+﻿#include "KMSound.h"
 #include "KMGameMode.h"
 #include "ForestPearlEngine/FPAudioComponent.h"
 #include "ForestPearlEngine/FPAssetManager.h"
@@ -29,6 +29,7 @@ const float PLAYER_FIRE_RAND_FADE = 0.5f;	//순차 발사가 끝난 뒤 줄어�
 const float PLAYER_HIT_VOLUME = 0.3f;	//내 배 피격음
 const float SYSTEM_ESC_VOLUME = 1.0f;	//설정창 열림
 const float SYSTEM_PICK_VOLUME = 1.0f;	//설정창 키 입력
+const float PHASE_P4_VOLUME = 1.0f;	//P4 (적 출현) 시작할 때 한 번
 //위치 있는 소리 : RADIUS 안은 최대 음량, 거기서 FALLOFF 만큼 더 멀어지면 0 (m)
 const float ENEMY_FIRE_VOLUME = 1.0f;	//적 발사음
 const float ENEMY_FIRE_RADIUS = 30.0f;
@@ -77,6 +78,7 @@ void KMSound::Initialize()
 	PlayerHit = MakeSfx("Player_Hit", PLAYER_HIT_VOLUME);
 	SystemEsc = MakeSfx("SYSTEM_ESC", SYSTEM_ESC_VOLUME);
 	SystemPick = MakeSfx("SYSTEM_PICK", SYSTEM_PICK_VOLUME);
+	PhaseP4 = MakeSfx("Phase_P4", PHASE_P4_VOLUME);
 
 	//위치 있는 효과음 : 소리 자리 = 이 컴포넌트 자리 (액터가 월드 원점이라 상대 위치 = 월드 위치)
 	auto MakeSpatial = [&](const char* Name, float Volume, float Radius, float Falloff)
@@ -278,6 +280,7 @@ void KMSound::Tick()
 		const KMGameState& S = Mode->GetState();
 		if (S.Phase != LastPhase || S.Result != LastResult)
 		{
+			if (S.Phase != LastPhase && S.Phase == EPhase::SailToBattle) PhaseP4->Play();	//P4 들어온 순간 한 번
 			LastPhase = S.Phase;
 			LastResult = S.Result;
 			ApplyPhase(S.Phase, S.Result);

@@ -7,8 +7,6 @@
 
 namespace
 {
-	const size_t NUMBER_MAX = 12;	//번호 최대 자리 수
-
 	std::string ToUtf8(const std::wstring& W)
 	{
 		int n = WideCharToMultiByte(CP_UTF8, 0, W.c_str(), (int)W.size(), nullptr, 0, nullptr, nullptr);
@@ -45,23 +43,18 @@ bool ResultRecord::Pressed(int Key)
 void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
 {
 	//키 상태는 매 프레임 갱신 (결과 화면 들어오기 전에 누르고 있던 키가 바로 눌린 걸로 안 잡히게)
-	bool bR = Pressed('R'), bL = Pressed('L'), bEnter = Pressed(VK_RETURN), bEsc = Pressed(VK_ESCAPE), bBack = Pressed(VK_BACK);
-	int Digit = -1;
-	for (int i = 0; i < 10; i++)
-	{
-		bool bTop = Pressed('0' + i), bPad = Pressed(VK_NUMPAD0 + i);	//둘 다 불러서 둘 다 갱신
-		if (bTop || bPad) Digit = i;
-	}
-	if (bWaitEnterUp && !Held[VK_RETURN]) bWaitEnterUp = false;
+	bool bR = Pressed('R'), bL = Pressed('L'), bEsc = Pressed(VK_ESCAPE);
 
 	if (State.Phase != EPhase::Result)	//결과 화면을 벗어나면 정리
 	{
-		bOpen = false;
 		bRanking = false;
 		bSaved = false;
+		bLoaded = false;
 		Message.clear();
 		return;
 	}
+
+	if (!bLoaded) { LoadRanking(); bLoaded = true; }	//결과 화면 들어온 첫 프레임 : 1위 표시용
 
 	if (bRanking)	//랭킹 보는 중 : L · Esc 로 닫기만
 	{
@@ -69,24 +62,12 @@ void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
 		return;
 	}
 
-	if (!bOpen)
-	{
-		if (bL) { LoadRanking(); bRanking = true; Message.clear(); return; }
-		if (bR && bSaved) Message = L"이번 결과는 이미 저장했습니다";
-		else if (bR) { bOpen = true; Number.clear(); Message.clear(); }
-		return;
-	}
-
-	if (Digit >= 0 && Number.size() < NUMBER_MAX) Number += (wchar_t)(L'0' + Digit);
-	if (bBack && !Number.empty()) Number.pop_back();
-	if (bEsc) { bOpen = false; Message = L"저장 취소"; return; }
-	if (!bEnter) return;
-
-	if (Number.empty()) { Message = L"번호를 입력하세요"; return; }
-	bOpen = false;
-	bWaitEnterUp = true;
-	bSaved = Save(State, Player);
-	if (!bSaved) Message = L"저장 실패 : 실행 파일 옆 Saved 폴더에 쓸 수 없음";
+	if (bL) { LoadRanking(); bRanking = true; Message.clear(); return; }
+	if (!bR) return;
+	if (bSaved) { Message = L"이번 결과는 이미 저장했습니다"; return; }
+	bSaved = Save(State, Player);	//R = 바로 저장 (번호 입력 없음)
+	if (bSaved) LoadRanking();		//방금 기록이 1위가 될 수 있음
+	else Message = L"저장 실패 : 실행 파일 옆 Saved 폴더에 쓸 수 없음";
 }
 
 bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
@@ -110,7 +91,8 @@ bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
 	float Acc = (Player.Shots > 0) ? 100.0f * Player.Hits / Player.Shots : 0.0f;
 
 	wchar_t Line[256];
-	swprintf_s(Line, L"%s,%s,%d,%s,%d,%d,%d,%d,%.0f%%,%d", When, Number.c_str(), State.BattleIndex + 1, RESULT_NAME[(int)State.Result],
+	//번호 열은 빈칸 : 예전 기록 · 랭킹 읽기와 열 순서를 맞추려고 남겨 둠 (번호 입력이 생기면 여기에 넣음)
+	swprintf_s(Line, L"%s,,%d,%s,%d,%d,%d,%d,%.0f%%,%d", When, State.BattleIndex + 1, RESULT_NAME[(int)State.Result],
 		Player.Score, Player.Shots, Player.Hits, Player.CriticalHits, Acc, Player.Damaged);
 	Out << ToUtf8(Line) << "\r\n";
 	if (!Out) return false;
@@ -122,7 +104,7 @@ bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
 void ResultRecord::LoadRanking()
 {
 	//저장 열 순서 : 저장시각,번호,전투,결과,점수,... (새 열은 뒤에만 붙임 → 예전 줄도 그대로 읽힘)
-	struct Row { int Score; std::wstring When, Number, Result; };
+	struct Row { int Score; std::vector<std::wstring> F; };	//F = 그 줄의 열 전부
 	std::vector<Row> Rows;
 	std::ifstream In(RecordFile(), std::ios::binary);
 	std::string Line;
@@ -137,16 +119,26 @@ void ResultRecord::LoadRanking()
 		while ((b = W.find(L',', a)) != std::wstring::npos) { F.push_back(W.substr(a, b - a)); a = b + 1; }
 		F.push_back(W.substr(a));
 		if (F.size() < 5) continue;		//깨진 줄 건너뜀
-		Rows.push_back({ _wtoi(F[4].c_str()), F[0], F[1], F[3] });
+		F.resize(10);					//뒤 열이 없는 예전 줄 = 빈칸
+		Rows.push_back({ _wtoi(F[4].c_str()), F });
 	}
 	//점수 높은 순, 같으면 먼저 저장한 기록이 위 (stable)
 	std::stable_sort(Rows.begin(), Rows.end(), [](const Row& A, const Row& B) { return A.Score > B.Score; });
 
 	Ranking.clear();
+	Best.clear();
+	if (!Rows.empty())
+	{
+		const std::vector<std::wstring>& F = Rows[0].F;
+		wchar_t Buf[256];
+		swprintf_s(Buf, L"최고 기록   점수 %d   %s   전투 %s   발사 %s   명중 %s   크리티컬 %s   명중률 %s   맞은 수 %s   %s",
+			Rows[0].Score, F[3].c_str(), F[2].c_str(), F[5].c_str(), F[6].c_str(), F[7].c_str(), F[8].c_str(), F[9].c_str(), F[0].c_str());
+		Best = Buf;
+	}
 	for (size_t i = 0; i < Rows.size() && i < RANK_MAX; i++)
 	{
 		wchar_t Buf[160];
-		swprintf_s(Buf, L"%2d위   번호 %-12s   점수 %6d   %s   %s", (int)i + 1, Rows[i].Number.c_str(), Rows[i].Score, Rows[i].Result.c_str(), Rows[i].When.c_str());
+		swprintf_s(Buf, L"%2d위   점수 %6d   %s   %s", (int)i + 1, Rows[i].Score, Rows[i].F[3].c_str(), Rows[i].F[0].c_str());
 		Ranking.push_back(Buf);
 	}
 	if (Ranking.empty()) Ranking.push_back(L"저장된 기록이 없습니다");

@@ -42,6 +42,7 @@ private:
 	FPAudioComponent* PlayerHit = nullptr;		//내 배 피격 (위치 없음)
 	FPAudioComponent* SystemEsc = nullptr;		//설정창 열림 (위치 없음)
 	FPAudioComponent* SystemPick = nullptr;	//설정창에서 키 입력 (위치 없음)
+	FPAudioComponent* PhaseP4 = nullptr;		//P4 (적 출현) 시작할 때 한 번 (위치 없음)
 	FPAudioComponent* EnemyFire[2] = {};	//적 발사 A · B 번갈아 (위치 있음 : 쏜 배 자리)
 	int EnemyFireNext = 0;
 	float EnemyFireLeft = 0;	//적 발사음 남은 재생 시간 (0 이 되면 끊음)

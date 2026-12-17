@@ -24,6 +24,7 @@ namespace
 	const float BATTLE_TIME = 90.0f;		//전투 시간 (초) : 끝나면 무승부
 	const int SCORE_HIT = 100;
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
+	const int SCORE_DAMAGED = 50;			//맞은 수 1 번당 감점
 
 	//상태 표 : 순서 = EPhase = P+0 ~ P+7
 	struct PhaseDesc
@@ -49,10 +50,10 @@ namespace
 		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 3.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
 		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false, true,  true,  true  },	//P+3 Sail          : 배 이동
 
-		{ 12.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, true,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
+		{ 12.0f, EPhase::Battle,        1, 2.0f,  0.0f, 5.0f, true,  false, false, true,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
 		{ 0.0f, EPhase::Result,        1, 2.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
-		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true,  false, false },	//P+6 Result        : 결과 화면, Enter → 로비로
+		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true, true, true },	//P+6 Result        : 결과 화면, Enter → 로비로
 
 		{ 1.0f, EPhase::PreLobby,      2, 1.0f,  0.0f, 0.0f, false, false, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = P0
 	};
@@ -156,12 +157,10 @@ void KMGameMode::SetPhase(EPhase P)
 		bool bIn = i < EnemyCount;					//이번 전투에 안 나오는 적 = 숨김 · AI 끔
 		e->SetShown(d.bEnemyShown && bIn);
 		e->SetAIActive(d.bEnemyAI && bIn);
-		if (P == EPhase::SailToBattle) e->SetMoveMode(EEnemyMove::Formation);	//P4 등장 = 진형 고정으로 되돌림
+		if (P == EPhase::SailToBattle) e->SetMoveMode(EEnemyMove::Formation);	//P+4 등장 = 진형 고정
+		else if (P == EPhase::Battle) e->SetMoveMode(EEnemyMove::Steer);	//P+5 전투 = 조향 (보이는 중이라 지금 자리에서 이어서)
 		if (P == EPhase::SailToBattle) e->BeginEntry(d.Duration);
 		else e->EndEntry(!(d.bEnemyShown && bIn));	//보이는 중이면 순간이동 없이 조향으로 계속
-		if (P == EPhase::Battle) e->SetMoveMode(EEnemyMove::Steer);	//P5 전투 시작 = 조향 이동으로 (지금 자리에서 이어서)
-		if (P == EPhase::Result) e->SetMoveMode(EEnemyMove::Formation);	//P6 결과 = 진형 고정으로
-		e->SetMoveStopped(P == EPhase::Result);		//P6 결과 화면 = 적 배 그 자리에 멈춤
 	}
 }
 
@@ -170,10 +169,10 @@ void KMGameMode::Tick()
 	if (!bStarted) { bStarted = true; Start(); }
 	if (Player == nullptr) { __super::Tick(); return; }
 
-	//Esc : 설정창 열기 / 닫기 (누른 순간 한 번만). 결과 화면 번호 입력 · 랭킹이 열려 있으면 그쪽이 먼저 씀
+	//Esc : 설정창 열기 / 닫기 (누른 순간 한 번만). 결과 화면 랭킹이 열려 있으면 그쪽이 먼저 씀
 	bool bPrevEsc = bEscHeld;
 	bEscHeld = IsKeyHeld(VK_ESCAPE);
-	if (bEscHeld && !bPrevEsc && !Record.IsOpen() && !Record.IsRankingOpen())
+	if (bEscHeld && !bPrevEsc && !Record.IsRankingOpen())
 	{
 		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
 		{
@@ -286,7 +285,7 @@ bool KMGameMode::OnKey()
 	}
 
 	//오른Shift + Enter : 어느 상태든 다음 상태로 (표의 Next)
-	if (IsKeyHeld(VK_RSHIFT) && IsKeyHeld(VK_RETURN) && !Record.OwnsKeys())
+	if (IsKeyHeld(VK_RSHIFT) && IsKeyHeld(VK_RETURN))
 	{
 		SetPhase(PHASE[(int)State.Phase].Next);
 		return true;
@@ -296,7 +295,7 @@ bool KMGameMode::OnKey()
 	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('0' + i);
 
 	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음)
-	if (IsKeyHeld(VK_RETURN) && !bDigit && !Record.OwnsKeys() && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
+	if (IsKeyHeld(VK_RETURN) && !bDigit && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
 	{
 		SetPhase(PHASE[(int)State.Phase].Next);
 		return true;
@@ -353,14 +352,17 @@ void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 {
 	if (Player == nullptr || State.Phase != EPhase::Battle) return;	//전투 때만
 	KMPlayerState& S = Player->PlayerState;
-	if (Shooter != ETeam::Player) { S.Damaged++; return; }	//적이 맞힘 = 내 배가 맞음 (점수에는 아직 안 넣음)
-	S.Hits++;
-	if (bCritical) S.CriticalHits++;
+	if (Shooter != ETeam::Player) S.Damaged++;	//적이 맞힘 = 내 배가 맞음 → 감점
+	else
+	{
+		S.Hits++;
+		if (bCritical) S.CriticalHits++;
+	}
 	UpdateScore();
 }
 
 void KMGameMode::UpdateScore()
 {
 	KMPlayerState& S = Player->PlayerState;
-	S.Score = S.Hits * SCORE_HIT + S.CriticalHits * SCORE_CRITICAL_BONUS;
+	S.Score = S.Hits * SCORE_HIT + S.CriticalHits * SCORE_CRITICAL_BONUS - S.Damaged * SCORE_DAMAGED;	//음수 가능
 }

@@ -31,7 +31,7 @@ class KMGameMode : public GameMode
 	bool bEnemySwitchHeld = false;		//오른Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
 	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
-	ResultRecord Record;				//결과 화면 기록 저장 (R → 번호 입력 → Enter)
+	ResultRecord Record;				//결과 화면 기록 저장 (R = 바로 저장)
 	bool bPaused = false;				//설정창 (Esc) : 게임 타이머 멈춤
 	bool bEscHeld = false;				//Esc 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bRestartHeld = false;			//P 이전 프레임에 눌려 있었나 (설정창에서 처음부터 하기)

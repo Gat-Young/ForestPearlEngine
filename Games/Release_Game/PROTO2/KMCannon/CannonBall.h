@@ -70,6 +70,7 @@ public:
 	void Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface = SurfaceType::Water);
 	static float GetSpeed(AmmoType Type = AmmoType::Round);	//포구 속도 : 포물선 계산용
 	static float GetGravity();
+	static float GetMaxRange(AmmoType Type = AmmoType::Round);	//최대 사거리 (m) = 속도² ÷ 중력 (조금 덜). 플레이어 조준 구슬 · 적 사격 사거리가 같이 씀
 	static float GetStraightRange(AmmoType Type = AmmoType::Round);	//직선 사거리 (m) : 화면 중심 모드가 히트스캔 / 포트리스를 고름
 	static float GetWaterY();	//물 높이 : 착탄 예고 (HitIndicator) 가 같은 값으로 계산
 	static bool Landing(const FPVector3& Pos, const FPVector3& Vel, FPVector3& OutPos, float& OutTime);	//Pos 에서 Vel 로 쏜 포탄이 수면에 닿는 자리 (y = 물 높이) · 시간

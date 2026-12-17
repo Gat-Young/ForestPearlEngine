@@ -24,7 +24,7 @@ namespace
 	const bool  TARGET_ALWAYS_SHOW = true;	//테스트용 : 조준 안 할 때도 타겟 4개 보이기. 나중에 false = 조준할 때 그쪽 하나만
 	const float TARGET_DEFAULT_DIST = 20.0f;	//처음 위치 : 배 피벗에서 앞 · 뒤 · 왼쪽 · 오른쪽으로 이만큼 (m)
 	//배 피벗에서 이보다 멀리 못 감 = 포탄 최대 사거리 (속도² / 중력). 사거리는 CannonBall.cpp AMMO 의 Speed 로 바꿈
-	float MaxDist() { float V = CannonBall::GetSpeed(); return V * V / CannonBall::GetGravity() * 0.98f; }
+	float MaxDist() { return CannonBall::GetMaxRange(); }
 	const float TARGET_Y = 0.0f;				//타겟 높이 = 수면 (CannonBall 의 WATER_Y)
 	const float TARGET_MOVE_SPEED = 15.0f;		//왼Shift + WASD 이동 속도 (m/s)
 	const float TARGET_SIZE = 0.8f;				//구슬 크기 (지름, m)
@@ -34,7 +34,7 @@ namespace
 	enum { COLOR_NORMAL, COLOR_ON_ENEMY, COLOR_MAX_RANGE, COLOR_CANT_FIRE };
 	const float TARGET_ALPHA = 0.7f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
 	const float TARGET_ALPHA_CANT_FIRE = 0.9f;	//진한 회색 구슬은 바다 위에서 잘 보이게 더 불투명
-	const FPVector4 MARK_COLORS[] = { { 1.0f, 1.0f, 1.0f, TARGET_ALPHA }, { 1.0f, 0.05f, 0.05f, TARGET_ALPHA }, { 1.0f, 0.85f, 0.0f, TARGET_ALPHA }, { 0.15f, 0.15f, 0.15f, TARGET_ALPHA_CANT_FIRE } };
+	const FPVector4 MARK_COLORS[] = { { 1.0f, 1.0f, 1.0f, TARGET_ALPHA }, { 1.0f, 0.05f, 0.05f, TARGET_ALPHA }, { 1.0f, 0.85f, 0.0f, TARGET_ALPHA * 1.4f }, { 0.15f, 0.15f, 0.15f, TARGET_ALPHA_CANT_FIRE } };
 
 	//포물선 점선 (배 피벗 → 고른 타겟)
 	const float ARC_DOT_ALPHA = 0.5f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임

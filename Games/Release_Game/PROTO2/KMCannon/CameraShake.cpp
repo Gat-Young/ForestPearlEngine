@@ -11,8 +11,8 @@ namespace
 	const float FIRE_KICK_PEAK = 0.12f;		//이 비율 시간에 가장 멀리 (짧을수록 "탁" 튕김)
 
 	//흔들림 (맞음) : 각도 (°), 시간 (초)
-	const float HIT_DEG = .8f;
-	const float HIT_TIME = 0.9f;
+	const float HIT_DEG = .5f;
+	const float HIT_TIME = 0.6f;
 }
 
 void CameraShake::OnFire()

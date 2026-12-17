@@ -2,6 +2,7 @@
 #include "EnemyShip.h"
 #include "ShipModel.h"
 #include "KMSound.h"
+#include "CannonBall.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
 #include "ForestPearlEngine/FTransform.h"
 #include <cstdlib>
@@ -9,9 +10,10 @@
 
 namespace
 {
-	const float FIRE_INTERVAL = 8.0f;		//사격 간격 기준 (초) : 예고 시작 사이 간격
-	const float FIRE_JITTER = 2.0f;			//간격 흔들기 (초) : 매번 FIRE_INTERVAL ± 이 값 사이에서 고름
-	const float FIRE_RANGE = 40.0f;			//사거리 (m) : 플레이어 배가 이 수평 거리 (배 피벗끼리) 안일 때만 쏨. 포탄 최대 사거리 ≈ 속도² ÷ 중력 = 20² ÷ 9.8 ≈ 41
+	const float FIRE_INTERVAL = 5.0f;		//사격 간격 기준 (초) : 예고 시작 사이 간격
+	const float FIRE_JITTER = 1.0f;			//간격 흔들기 (초) : 매번 FIRE_INTERVAL ± 이 값 사이에서 고름
+	//사거리 : 플레이어 배가 이 수평 거리 (배 피벗끼리) 안일 때만 쏨. 플레이어와 같은 포탄 최대 사거리 (CannonBall.cpp AMMO 의 Speed 로 바꿈) × 이 비율
+	const float FIRE_RANGE_SCALE = 1.0f;
 
 	float Rand01() { return rand() / (float)RAND_MAX; }
 	const float CHARGE_TIME = 2.0f;			//발포 예고 : 쏠 포 자리가 이만큼 서서히 빨개진 뒤 발사
@@ -41,7 +43,7 @@ void EnemyAI::Tick(float dTime)
 		//사거리 밖 = 기다림 (타이머 0 에 멈춰 있다가 들어오는 순간 예고 시작)
 		FPVector3 d = Target->GetActorTransform().Location - Model->GetActorTransform().Location;
 		d.y = 0.0f;
-		if (d.Length() > FIRE_RANGE) { FireTimer = 0; return; }
+		if (d.Length() > CannonBall::GetMaxRange() * FIRE_RANGE_SCALE) { FireTimer = 0; return; }
 
 		FireTimer = FIRE_INTERVAL + FIRE_JITTER * (Rand01() * 2.0f - 1.0f);	//다음 사격까지 : 기준 ± 흔들기
 		ChargeTime = 0;					//예고 시작

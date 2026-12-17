@@ -193,12 +193,18 @@ float4 CalculateIBL(float3 N, float3 V, float3 Albedo, float Roughness, float Me
 //동일하게 거치고 난 뒤 위 CalculateIBL을 호출한다
 //(PBRSurfaceData를 필요로 해서 PBR.hlsli가 아니라 여기로 옮겼다 : PBR.hlsli -> IBL.hlsli는
 //이미 있는 include 방향이라 순환이 생기지 않는다)
-float3 CalculatePBRIBL(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView)
+float3 CalculatePBRIBL(MATERIAL M, PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView)
 {
-    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(InPBRSurfaceData, T, nrm.xyz, mWV);
-    PBRWorldData WorldData = CalculatePBRWorldData(MaterialSurfaceData, posv, mInverseView);
+    PBRSurfaceData MaterialSurfaceData = CalculateMaterialSurfaceData(M, InPBRSurfaceData, T, nrm.xyz, mWV);
+    PBRWorldData WorldData = CalculatePBRWorldData(M, MaterialSurfaceData, posv, mInverseView);
 
     return CalculateIBL(WorldData.WorldNormal, WorldData.WorldViewDir, MaterialSurfaceData.BaseColor.rgb, MaterialSurfaceData.Roughness, MaterialSurfaceData.Metallic, MaterialSurfaceData.AmbientOcclusion, WorldData.F0.rgb).rgb;
+}
+
+//기존 호출 형태 유지 (전역 MaterialConstBuffer 사용)
+float3 CalculatePBRIBL(PBRSurfaceData InPBRSurfaceData, float4 posv, float4 nrm, float4 T, matrix mWV, matrix mView, matrix mInverseView)
+{
+    return CalculatePBRIBL(Material, InPBRSurfaceData, posv, nrm, T, mWV, mView, mInverseView);
 }
 
 #endif

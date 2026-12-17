@@ -1,4 +1,6 @@
 ﻿#include "FPAssetManager.h"
+#include "Renderers/FPEngineMaterial.h"
+#include <algorithm>
 #include <iostream>
 #include <filesystem>
 #include <set>
@@ -186,6 +188,82 @@ void FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
 	AddTangentVertexBuffer(MeshData.NodeName, TangentVB, static_cast<unsigned long>(MeshData.Tangent_Vertices.size() * sizeof(TANGENT_VERTEX)), static_cast<unsigned long>(MeshData.Tangent_Vertices.size()), sizeof(TANGENT_VERTEX), 0);
 }
 
+//Reflection 으로 얻은 StructuredBuffer 에 Engine 정의 또는 Shader Asset JSON(InstanceBuffers)의 Layout 을 합치고 검증
+//- Engine StructuredBuffer(MeshMVPBuffer · ShadowWorldBuffer · PBR/PixelLight MaterialBuffer)는 이름 · Slot · Stride 가 Engine 정의와 같아야 함
+//- 사용자 정의 StructuredBuffer 는 Engine 예약 Slot(t118 ~ t127)을 쓸 수 없고, JSON 의 Stride 와 Shader 의 Stride 가 같아야 하며 Member 가 Element 범위 안에 있어야 함
+static void FinalizeShaderResourceLayout(const std::string& ShaderName, FPShaderType Stage, FPShaderResourceLayout& Layout, const std::vector<FPStructuredBufferLayout>& Defs)
+{
+	std::vector<std::string> UsedDefs;
+
+	for (std::shared_ptr<const FPStructuredBufferLayout>& Reflected : Layout.StructuredBuffers)
+	{
+		std::shared_ptr<FPStructuredBufferLayout> Buffer = std::make_shared<FPStructuredBufferLayout>(*Reflected);
+
+		const bool bEngineName = (Buffer->Name == FPEngineMaterial::MeshMVPBufferName || Buffer->Name == FPEngineMaterial::ShadowWorldBufferName
+			|| Buffer->Name == FPEngineMaterial::DecalDataBufferName || Buffer->Name == FPEngineMaterial::PBRMaterialBufferName || Buffer->Name == FPEngineMaterial::PixelLightMaterialBufferName);
+
+		if (bEngineName)
+		{
+			if (!FPEngineMaterial::IsEngineStructuredBuffer(Buffer->Name, Buffer->Slot, Buffer->StructureByteStride))
+			{
+				std::cout << "[Shader Layout] Engine StructuredBuffer 정의와 다름 : " << ShaderName << "." << Buffer->Name << " (Slot " << Buffer->Slot << ", Stride " << Buffer->StructureByteStride << ")\n";
+			}
+			else
+			{
+				Buffer->bEngineResource = true;
+				if (Buffer->Name == FPEngineMaterial::PBRMaterialBufferName) { const FPStructuredBufferLayout& Src = *FPEngineMaterial::GetPBRMaterialLayout(); Buffer->Members = Src.Members; Buffer->Aliases = Src.Aliases; Buffer->bHasMemberLayout = true; }
+				if (Buffer->Name == FPEngineMaterial::PixelLightMaterialBufferName) { const FPStructuredBufferLayout& Src = *FPEngineMaterial::GetPixelLightMaterialLayout(); Buffer->Members = Src.Members; Buffer->Aliases = Src.Aliases; Buffer->bHasMemberLayout = true; }
+			}
+		}
+		else
+		{
+			if (Buffer->Slot >= 118 && Buffer->Slot <= 127)
+			{
+				std::cout << "[Shader Layout] 사용자 정의 StructuredBuffer 가 Engine 예약 Slot(t118 ~ t127)을 사용함 : " << ShaderName << "." << Buffer->Name << " (t" << Buffer->Slot << ")\n";
+			}
+
+			for (const FPStructuredBufferLayout& Def : Defs)
+			{
+				if (Def.Name != Buffer->Name) continue;
+
+				UsedDefs.push_back(Def.Name);
+
+				if (Def.StructureByteStride != Buffer->StructureByteStride)
+				{
+					std::cout << "[Shader Layout] StructureByteStride 불일치 : " << ShaderName << "." << Buffer->Name << " (JSON " << Def.StructureByteStride << " / Shader " << Buffer->StructureByteStride << ")\n";
+					break;
+				}
+
+				bool bValid = true;
+				for (const FPStructuredBufferMember& Member : Def.Members)
+				{
+					if (Member.Offset + Member.Size > Def.StructureByteStride)
+					{
+						std::cout << "[Shader Layout] Member 가 Element 범위를 벗어남 : " << ShaderName << "." << Buffer->Name << "." << Member.Name << "\n";
+						bValid = false;
+					}
+				}
+				if (!bValid) break;
+
+				Buffer->Members = Def.Members;
+				Buffer->Aliases = Def.Aliases;
+				Buffer->bHasMemberLayout = true;
+				break;
+			}
+		}
+
+		Reflected = Buffer;
+	}
+
+	for (const FPStructuredBufferLayout& Def : Defs)
+	{
+		if (std::find(UsedDefs.begin(), UsedDefs.end(), Def.Name) == UsedDefs.end())
+		{
+			std::cout << "[Shader Layout] JSON 에 등록된 InstanceBuffer 가 이 Shader 에서 사용되지 않음(최적화로 제거됐거나 이름이 다름) : " << ShaderName << "." << Def.Name << "\n";
+		}
+	}
+}
+
 //Vertex Shader 제작
 void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 {
@@ -215,6 +293,12 @@ void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	AssetManager->AddVertexShader(VertexShaderData.Name, VertexShader, VSCode, VBLayout);
+
+	//Shader Resource Layout 은 Shader Asset 이 한 번만 분석해 보관 (같은 Shader 를 쓰는 Material 이 공유)
+	if (RenderingDevice::GetRenderingDevice().ReflectShaderResources(VSCode, FPShaderType::VS, VertexShaderData.ResourceLayout))
+	{
+		FinalizeShaderResourceLayout(VertexShaderData.Name, FPShaderType::VS, VertexShaderData.ResourceLayout, VertexShaderData.InstanceBufferDefs);
+	}
 }
 
 //Pixel Shader 제작
@@ -231,6 +315,11 @@ void FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	AssetManager->AddPixelShader(PixelShaderData.Name, PixelShader, PSCode);
+
+	if (RenderingDevice::GetRenderingDevice().ReflectShaderResources(PSCode, FPShaderType::PS, PixelShaderData.ResourceLayout))
+	{
+		FinalizeShaderResourceLayout(PixelShaderData.Name, FPShaderType::PS, PixelShaderData.ResourceLayout, PixelShaderData.InstanceBufferDefs);
+	}
 }
 
 //Geometry Shader 제작 (Visual Studio에서 미리 컴파일된 목적 파일을 로드. Cascade Count별 Variant는 Name으로 구분된 별도 Asset)
@@ -2186,7 +2275,25 @@ bool FPAssetManager::HasStructuredBufferData(const std::string& Name)
 
 void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
 {
-	//Effect Instance Buffer처럼 같은 이름으로 매 Batch/매 프레임 다시 만드는 경우, 이전 GPU 자원이 새지 않도록 먼저 해제
+	//같은 이름으로 매 Batch/매 프레임 호출되는 Instance Buffer 는 Capacity 가 충분하면 기존 Buffer 를 재사용하고 내용만 갱신함
+	//(Buffer 와 SRV 를 매번 해제 · 재생성하는 CPU 비용을 줄임). Element 크기가 다르거나 Capacity 가 부족할 때만 다시 만듦
+	//ElementCount 는 이번에 필요한 실제 Instance 개수 : Draw 에는 Capacity 가 아니라 이 개수를 전달해야 함
+	if (HasStructuredBufferData(Name) && HasStructuredBufferDataInfo(Name))
+	{
+		FPStructuredBufferData& OldData = GetStructuredBufferData(Name);
+		StructuredBufferDataInfo& OldInfo = GetStructuredBufferDataInfo(Name);
+
+		if (OldData.Buffer != nullptr && OldData.ShaderResourceView != nullptr && OldInfo.StructureByteStride == StructureByteStride && OldInfo.ElementCount >= ElementCount)
+		{
+			if (BufferData != nullptr && ElementCount > 0)
+			{
+				RenderingDevice::GetRenderingDevice().UpdateStructuredBuffer(OldData.Buffer, BufferData, StructureByteStride * ElementCount);
+			}
+			return;
+		}
+	}
+
+	//이전 GPU 자원이 새지 않도록 먼저 해제
 	if (HasStructuredBufferData(Name))
 	{
 		FPStructuredBufferData& OldData = GetStructuredBufferData(Name);
@@ -2194,16 +2301,25 @@ void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferD
 		if (OldData.Buffer != nullptr) static_cast<ID3D11Buffer*>(OldData.Buffer)->Release();
 	}
 
+	//Capacity 는 필요한 개수보다 넉넉하게 (2의 거듭제곱) : 다음 프레임에 Instance 가 조금 늘어도 다시 만들지 않도록 함
+	unsigned int Capacity = 16;
+	while (Capacity < ElementCount) Capacity <<= 1;
+
 	FPStructuredBufferData Data;
 
-	RenderingDevice::GetRenderingDevice().CreateStructuredBuffer(BufferData, StructureByteStride, ElementCount, &Data.Buffer);
-	RenderingDevice::GetRenderingDevice().CreateStructuredBufferSRV(Data.Buffer, ElementCount, &Data.ShaderResourceView);
+	RenderingDevice::GetRenderingDevice().CreateStructuredBuffer(nullptr, StructureByteStride, Capacity, &Data.Buffer);
+	RenderingDevice::GetRenderingDevice().CreateStructuredBufferSRV(Data.Buffer, Capacity, &Data.ShaderResourceView);
+
+	if (BufferData != nullptr && ElementCount > 0)
+	{
+		RenderingDevice::GetRenderingDevice().UpdateStructuredBuffer(Data.Buffer, BufferData, StructureByteStride * ElementCount);
+	}
 
 	AddStructuredBufferData(Name, Data);
 
 	StructuredBufferDataInfo Info;
 	Info.StructureByteStride = StructureByteStride;
-	Info.ElementCount = ElementCount;
+	Info.ElementCount = Capacity;
 	AddStructuredBufferDataInfo(Name, Info);
 }
 
@@ -3252,23 +3368,56 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialNam
 	const FPVertexShaderData& VS = GetVertexShaderData(MaterialData.VertexShader);
 	const FPPixelShaderData& PS = GetPixelShaderData(MaterialData.PixelShader);
 
-	//Relflection 분석을 위한 구조체
+	//Shader Resource Layout 은 Shader Asset 생성 시 한 번 분석해 둔 것을 공유 (Material 마다 Reflection 을 반복하지 않음)
+	const FPShaderResourceLayout& VSLayout = GetVertexShaderData(bPostProcess ? MaterialVertexShaderName : VS.Name).ResourceLayout;
+	const FPShaderResourceLayout& PSLayout = PS.ResourceLayout;
 
-	//input
-	void* VScode = std::get<1>(GetVertexShader(bPostProcess ? MaterialVertexShaderName : VS.Name));
-	void* PScode = std::get<1>(GetPixelShader(PS.Name));
-	std::set<std::pair<FPShaderType, std::string> > ManagedCBs;			//실수형 파라미터의 정보를 담은 자료구조
-	for (const FPFloatParameterData& P : MaterialData.Parameters) ManagedCBs.insert({ P.Type, P.ConstantBufferName });
+	//MeshMVPBuffer 를 읽는 VS 를 쓰는 Material 은 Mesh GPU Instancing Material : ConstantBuffer Reflection 없이 Layout 으로 구성
+	const bool bInstancedMeshMaterial = !bPostProcess && VSLayout.bReflected && PSLayout.bReflected && VSLayout.UsesMeshMVP();
 
-	//Reflection 결과 pointer를 활용해 객체에 바로 데이터를 갱신
 	FPShaderReflectionData* ReflectionData = Material->GetReflectionData();
-	FPConstantBufferRenderData* VertexConstantBuffer = Material->GetVertexConstantBufferRenderData();
-	FPConstantBufferRenderData* PixelConstantBuffer = Material->GetPixelConstantBufferRenderData();
 
-	HRESULT hr = S_OK;
-	//Reflection 분석은 RenderingDevice가 담당
-	hr = RenderingDevice::GetRenderingDevice().ReflectionShader(VScode, PScode, ManagedCBs, ReflectionData, VertexConstantBuffer, PixelConstantBuffer);
-	if (FAILED(hr)) { std::cout << "마테리얼 셰이더 리플렉션 Fail!" << "\n"; }
+	if (bInstancedMeshMaterial)
+	{
+		//Texture / Sampler : PS Layout 에서 가져옴 (기존 Reflection 과 같은 항목 · 같은 이름 규칙)
+		ReflectionData->Resources = PSLayout.Resources;
+		ReflectionData->Samplers = PSLayout.Samplers;
+
+		//Instance 별 StructuredBuffer 데이터 : Engine Material(PBR / PixelLight)과 사용자 정의 Buffer. Engine 전용 MVP / Shadow World 는 Renderer 가 만들므로 제외
+		auto AddInstanceBuffers = [&](const FPShaderResourceLayout& Layout, const std::string& ShaderName)
+		{
+			for (const std::shared_ptr<const FPStructuredBufferLayout>& Buffer : Layout.StructuredBuffers)
+			{
+				//MVP / Shadow World / Decal Property 는 Renderer 가 Batch 마다 직접 만드는 Engine 전용 Buffer
+				if (Buffer->Name == FPEngineMaterial::MeshMVPBufferName || Buffer->Name == FPEngineMaterial::ShadowWorldBufferName || Buffer->Name == FPEngineMaterial::DecalDataBufferName) continue;
+
+				if (!Buffer->bEngineResource && !Buffer->bHasMemberLayout)
+				{
+					std::cout << "[Material] 사용자 정의 StructuredBuffer 의 Layout 이 Shader Asset JSON(InstanceBuffers)에 등록되지 않음 : " << ShaderName << "." << Buffer->Name << "\n";
+				}
+				Material->AddInstanceBuffer(Buffer);
+			}
+		};
+		AddInstanceBuffers(VSLayout, MaterialVertexShaderName);
+		AddInstanceBuffers(PSLayout, PS.Name);
+	}
+	else
+	{
+		//input
+		void* VScode = std::get<1>(GetVertexShader(bPostProcess ? MaterialVertexShaderName : VS.Name));
+		void* PScode = std::get<1>(GetPixelShader(PS.Name));
+		std::set<std::pair<FPShaderType, std::string> > ManagedCBs;			//실수형 파라미터의 정보를 담은 자료구조
+		for (const FPFloatParameterData& P : MaterialData.Parameters) ManagedCBs.insert({ P.Type, P.ConstantBufferName });
+
+		//Reflection 결과 pointer를 활용해 객체에 바로 데이터를 갱신
+		FPConstantBufferRenderData* VertexConstantBuffer = Material->GetVertexConstantBufferRenderData();
+		FPConstantBufferRenderData* PixelConstantBuffer = Material->GetPixelConstantBufferRenderData();
+
+		HRESULT hr = S_OK;
+		//Reflection 분석은 RenderingDevice가 담당 (UI · Effect · PostProcess 등 Mesh 가 아닌 Material 의 ConstantBuffer Parameter)
+		hr = RenderingDevice::GetRenderingDevice().ReflectionShader(VScode, PScode, ManagedCBs, ReflectionData, VertexConstantBuffer, PixelConstantBuffer);
+		if (FAILED(hr)) { std::cout << "마테리얼 셰이더 리플렉션 Fail!" << "\n"; }
+	}
 
 	for (const FPFloatParameterData& P : MaterialData.Parameters)
 	{

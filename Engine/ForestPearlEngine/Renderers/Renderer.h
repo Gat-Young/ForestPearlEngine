@@ -3,6 +3,7 @@
 #include <queue>
 #include <unordered_map>
 #include "RenderingDevice.h"
+#include "FPShaderSlot.h"
 #include "../Shader/ShaderFactory.h"
 
 class FPAssetManager;
@@ -162,9 +163,6 @@ class Renderer
 		//Aspect-corrected ViewPort size (Letterbox / Pillarbox)
 		void CalculateViewPortSize(float Width, float Height, float& OutTopLeftX, float& OutTopLeftY, float& OutWidth, float& OutHeight);
 
-		//MeshRenderPass 서브 패스: Opaque/Masked/Translucent가 공유하는 단일 RenderItem Draw 함수
-		void DrawMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false, bool bFlipCull = false, bool bClipPlaneEnabled = false, const FPVector4& ClipPlane = FPVector4(), const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1);
-
 		//RenderItem이 샘플링하는 RenderTarget을 찾아 ReflectionMatrix * CamItem.View * (RT 화면비 보정) Projection을 반환. 없으면 Identity 반환
 		FPMatrix ComputePlanarReflectionViewProj(const std::vector<FPReflectionResourceInfo>& Resources, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, float& OutReflectionWeight, float& OutFresnelBias);
 
@@ -180,9 +178,10 @@ class Renderer
 		void ResolveDecalSceneDepth();
 
 		//MeshRenderPass/PlanarReflectionRenderPass에서 Masked 이후, Translucent 이전에 View(또는 Reflection View)당 1회만 호출
+		//Decal 도 Mesh 와 같은 GPU Instancing : 리스트 순서(Alpha Blending 순서)를 유지한 채 연속된 같은 Material 의 Decal 을 한 번의 DrawIndexedInstanced 로 그림
 		//공용 Cube(DecalCube)로 Pixel Shader 실행 영역을 제한하고, Scene Depth로부터 World Position을 복원해 투영함
 		//bUseResolvedSceneDepth가 true면 SceneDepth 대신 ResolveDecalSceneDepth가 만들어 둔 1-Sample 사본을 사용함
-		void DrawDecalRenderItem(const RenderingData::DecalRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull = false, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, bool bUseResolvedSceneDepth = false);
+		void DrawDecalBatch(const std::vector<const RenderingData::DecalRenderItem*>& Items, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull = false, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, bool bUseResolvedSceneDepth = false);
 		//HiddenActors가 주어지면(Reflection View) 해당 Actor 소유의 Decal은 제외함
 		void DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull = false, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, const std::vector<std::string>* HiddenActors = nullptr, bool bUseResolvedSceneDepth = false);
 
@@ -198,10 +197,73 @@ class Renderer
 		//(FPAssetManager::MakeStructuredBuffer로 생성한 FPStructuredBufferData::ShaderResourceView)
 		//VSInstanceBufferSRVs/PSInstanceBufferSRVs : StructuredBuffer마다 (ShaderResourceView, Bind Slot)을 담아 배열로 넘김 - VS와 PS에 각각 따로 바인딩됨
 		//(현재 EffectRenderPass는 VS·PS 양쪽 모두에 MVPConstBuffer 배열(Slot 0)과 FXInstanceItem : Axis/Size/Color 배열(Slot 10) 2개를 넘김)
-		void DrawIndexedInstancedMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::vector<RenderingData::StructuredBufferBindingInfo>& VSInstanceBufferSRVs, const std::vector<RenderingData::StructuredBufferBindingInfo>& PSInstanceBufferSRVs, UINT InstanceCount, const std::string& DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false, bool bFlipCull = false, bool bClipPlaneEnabled = false, const FPVector4& ClipPlane = FPVector4(), const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1);
+		void DrawIndexedInstancedMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const std::vector<RenderingData::StructuredBufferBindingInfo>& VSInstanceBufferSRVs, const std::vector<RenderingData::StructuredBufferBindingInfo>& PSInstanceBufferSRVs, UINT InstanceCount, const std::string& DepthStencilState, UINT StencilRef = 0, bool bDisablePixelShader = false, bool bFlipCull = false, bool bClipPlaneEnabled = false, const FPVector4& ClipPlane = FPVector4(), const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, bool bFillSolid = true);
+
+		////////////////////////////////////////
+		// 일반 Mesh GPU Instancing
+		//
+		// Renderer 안에서 자동으로 처리된다 : 같은 Mesh · Shader · Material 상태(MeshBatchingKey)인 MeshRenderItem 을 한 번의 DrawIndexedInstanced 로 그리고,
+		// Instancing 을 지원하지 않는 Shader 이거나 Batch 로 구성할 수 없으면 기존 DrawMeshRenderItem 으로 그린다
+		// (같은 Shader 가 InstancingConstBuffer 의 UseInstancing 값으로 두 방식을 모두 지원하므로 Shader Variant 는 없음)
+		//
+
+		//Batch 를 구성하는 방식
+		enum class EMeshBatchMode
+		{
+			Grouped,		//Opaque 계열 : 같은 Key 의 항목을 (떨어져 있어도) 모아 그리고, Group 의 가장 가까운 항목 거리로 Group 을 Front to Back 정렬
+			Consecutive		//Masked / Translucent : 호출한 쪽이 정렬해 준 순서를 유지한 채 연속으로 같은 Key 가 나오는 구간만 묶음 (Alpha Blending 순서 보존)
+		};
+
+		//Mesh Draw 에 쓰는 렌더링 상태 (DrawIndexedInstancedMeshRenderItem 의 인자 묶음)
+		struct MeshDrawParams
+		{
+			std::string DepthStencilState;
+			UINT StencilRef = 0;
+			bool bPerItemStencil = false;				//true : bCustomDepthStencil 항목은 DepthStencilState_DepthOnStencilOn + 항목의 StencilRefValue 사용
+			bool bDisablePixelShader = false;
+			bool bFlipCull = false;
+			bool bClipPlaneEnabled = false;
+			FPVector4 ClipPlane;
+			bool bComputePlanarReflection = false;		//true : 항목(Batch 의 대표 항목)의 Resources 로 ReflectionViewProj / Weight / FresnelBias 를 계산
+			bool bFillSolid = true;						//false : Wireframe 디버그 (Scene Capture 의 bFill)
+			const RenderingData::CascadeShadowConstBuffer* ShadowItem = nullptr;	//nullptr 이면 Shadow 없음(기본값)
+			unsigned int ShadowIndex = (unsigned int)-1;
+		};
+
+		//Batch 한 번에 담을 수 있는 최대 Instance 수 (이를 넘으면 여러 Batch 로 나눔)
+		static constexpr size_t MaxMeshInstanceCount = 2048;
+
+		//RenderList 의 Indices 항목을 Mode 방식으로 Batching 해서 그린다
+		void DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, EMeshBatchMode Mode, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params);
+
+		//같은 MeshBatchingKey 인 항목들(Items[0..Count)) 을 한 번의 DrawIndexedInstanced 로 그린다 (항목이 1개여도 동일)
+		void DrawMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params);
+
+		//Mesh Shader(VS · PS)가 GPU Instancing 을 지원하는지(변환이 끝났는지). Shader 이름별로 판정해 캐싱하며, 미지원이면 Log 를 한 번 남기고 그 Mesh 는 그리지 않음
+		bool IsInstancedMeshShader(const RenderingData::MeshRenderItem& RenderItem, bool bDepthOnly, FPAssetManager* AssetManager);
+		std::unordered_map<std::string, bool> InstancedShaderCache;
+
+		//Batch 안의 항목들이 가진 Instance StructuredBuffer(Engine Material · 사용자 정의 Buffer)를 같은 Instance 순서로 모아 GPU Buffer 를 만들고 VS/PS Binding 목록을 채운다
+		//GetBuffers(i) : i 번째 Instance 의 StructuredBuffer 데이터. bDepthOnly 이면 Pixel Shader 용 Buffer 는 만들지 않음. NamePrefix 는 GPU Buffer 이름 구분용
+		void GatherInstanceBuffers(size_t Count, const std::function<const std::vector<FPInstanceBufferData>&(size_t)>& GetBuffers, bool bDepthOnly, const std::string& NamePrefix, FPAssetManager* AssetManager, std::vector<RenderingData::StructuredBufferBindingInfo>& OutVSBuffers, std::vector<RenderingData::StructuredBufferBindingInfo>& OutPSBuffers, std::vector<std::pair<FPShaderType, unsigned int>>& OutBoundSlots);
+		std::vector<RenderingData::FPDecalInstanceData> DecalInstanceScratch;
+
+		//Frame 공용 Lighting Resource : Mesh · Ocean · Decal 이 RenderItem 마다 복사하던 Light / SkyLight 를 한 번만 만들어 바인딩
+		RenderingData::LightItem GlobalLightData;
+		RenderingData::FPSkyLightDataItem GlobalSkyLightData;
+		void BindGlobalLightingResources();							//Light(b2) · SkyLight(b1) ConstantBuffer 바인딩
+		void BindGlobalIBLResources(FPAssetManager* AssetManager);	//EnvironmentMap · IrradianceMap · PrefilteredMap · BRDF LUT · IBL Sampler 바인딩
+
+		//Batch 구성에 쓰는 임시 배열 (매 Batch 마다 할당하지 않도록 재사용)
+		std::vector<RenderingData::MVPConstBuffer> MeshInstanceMVPScratch;
+		std::vector<std::vector<uint8_t>> MeshInstanceBufferScratch;
+		std::vector<DirectX::XMMATRIX> ShadowInstanceWorldScratch;
+
+		//Shadow Draw : 같은 Mesh(ShadowBatchingKey) 를 Instance 별 World Matrix StructuredBuffer 로 한 번에 그린다 (Count == 1 이면 일반 Draw)
+		void DrawShadowMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager);
 
 		//FPEffectRenderList로부터 현재 프레임의 Effect(빌보드) 렌더링 데이터를 받아 View 기준(Back to Front)으로 정렬한 뒤,
-		//같은 Mesh/Material(EffectBatchingKey)이 연속으로 나오는 구간을 Instance Batching해서 DrawIndexedInstancedMeshRenderItem으로 한 번에 그린다
+		//같은 Mesh/Material(MeshBatchingKey)이 연속으로 나오는 구간을 Instance Batching해서 DrawIndexedInstancedMeshRenderItem으로 한 번에 그린다
 		//Renderer는 EffectSystem의 내부 시뮬레이션 상태에 접근하지 않으며, FPEffectRenderData(값 복사본)만 처리한다.
 		void EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager);
 
@@ -219,8 +281,7 @@ class Renderer
 		//Quad2D 모델/뷰/투영 행렬 (Quad2DRenderPass와 PostProcessRenderPass가 공유)
 		void MakeQuad2DMVP(RenderingData::MVPConstBuffer& MVPCB, float DisplayWidth, float DisplayHeight);
 
-		//SceneCaptureRenderPass sub-pass: single RenderItem draw
-		void DrawSceneCaptureMeshItem(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::SceneCaptureItem& CaptureItem, FPAssetManager* AssetManager, const std::string& DepthStencilState, const FPMatrix& ReflectionViewProj = FPMatrix(), float ReflectionWeight = 0.0f, float FresnelBias = 0.0f, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1);
+
 
 
 		//카메라 Near/Far, Light의 CascadeCount/DynamicShadowDistance/CascadeSplitLambda로 Cascade별 Near/Far 계산
@@ -244,7 +305,7 @@ class Renderer
 		//Position Vertex Buffer만 사용하고, Material/Light/IBL/CascadeShadowMap SRV 등은 전혀 Binding하지 않는다.
 		//ShadowGeometryShaderName : CascadeCount에 맞는 Variant Asset Name(RenderPass가 CascadeCount로부터 선택해 넘김)
 		//ShadowCascadeItem : 해당 Light의 Cascade별 LightViewProj(GS b0)
-		void DrawShadowMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager);
+		void DrawShadowMeshRenderItem(const RenderingData::MeshRenderItem& RenderItem, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager, const std::vector<DirectX::XMMATRIX>* InstanceWorlds = nullptr);
 
 		//RenderItem의 Bounding Sphere 중심과 CamItem의 월드 위치 사이의 거리 계산
 		float CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem);
@@ -270,6 +331,9 @@ class Renderer
 		void CreateUIRenderList();
 		void CreateLightRenderList();
 		void CreateSkyLightRenderList();
+
+		//Frame 공용 Light(b2) · SkyLight(b1) 데이터를 만든다. CreateLightRenderList / CreateSkyLightRenderList 가 끝난 뒤 Frame 당 1회 호출
+		void UpdateGlobalLightingData();
 		void CreateCascadeShadowRenderList();
 
 		void CreateNormalRenderList();
@@ -331,6 +395,7 @@ class Renderer
 		//렌더링 속성 변경
 		void SetZEnable(bool State) { ZEnable = State; };
 		void SetbFill(bool State) { bFill = State; };
+
 		void SetbCull(bool State) { bCull = State; };
 		void SetbNormal(bool State) { bNormal = State; };
 };

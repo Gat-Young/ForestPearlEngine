@@ -1,33 +1,13 @@
 //Decal 전용 VertexShader 소스
 //공용 Cube의 Position Buffer만 사용함 (Cube의 Normal/UV/Tangent는 실제 Decal 투영/Lighting에 사용하지 않음)
+//Decal 도 GPU Instancing : Instance 별 MVP 는 MeshMVPBuffer(t120)에서 SV_InstanceID 로 읽고, PS 가 같은 Instance 의 데이터를 읽도록 InstanceID 를 전달
 
-//기존 Object 상수 버퍼 규약 그대로 사용 (DefaultVertexShader.vsh와 동일 레이아웃)
-cbuffer ObejctConstBuffer : register(b0)
+#include "MVPData.hlsli"
+
+struct DecalVSOutput
 {
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
-
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
+    float4 Position : SV_POSITION;
+    nointerpolation uint InstanceID : TEXCOORD7;	//GPU Instancing Instance 번호 (보간하지 않음)
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -37,10 +17,12 @@ cbuffer ObejctConstBuffer : register(b0)
 //
 //////////////////////////////////////////////////////////////////////////////
 
-float4 VS_Main(float4 Position : POSITION) : SV_POSITION
+DecalVSOutput VS_Main(float4 Position : POSITION, uint InstanceID : SV_InstanceID)
 {
+    MVPConstBuffer MVP = MeshMVPBuffer[InstanceID];
+
     //View Space로 먼저 변환 (mWV = World * View)
-    float4 ViewPos = mul(mWV, Position);
+    float4 ViewPos = mul(MVP.mWV, Position);
 
     //카메라가 Decal Box에 가까워지거나 내부로 들어가면 공용 Cube의 일부 정점이 Near Plane 뒤로 넘어가
     //Clipping되어 Decal이 부분적으로 또는 전체가 사라져 보일 수 있다. View Space Z(LH 기준, +Z가 카메라 전방
@@ -49,5 +31,8 @@ float4 VS_Main(float4 Position : POSITION) : SV_POSITION
     //정점 위치를 살짝 밀어도 화면에 보이는 결과(투영 결과)는 달라지지 않고 Clipping만 방지된다.
     ViewPos.z = max(ViewPos.z, 0.01f);
 
-    return mul(mProj, ViewPos);
+    DecalVSOutput Output;
+    Output.Position = mul(MVP.mProj, ViewPos);
+    Output.InstanceID = InstanceID;
+    return Output;
 }

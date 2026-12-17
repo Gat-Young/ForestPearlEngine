@@ -223,6 +223,8 @@
     <ClInclude Include="Object\Object.h" />
     <ClInclude Include="Renderers\FPConstantBufferCommon.h" />
     <ClInclude Include="Renderers\FPRenderingCommon.h" />
+    <ClInclude Include="Renderers\FPShaderSlot.h" />
+    <ClInclude Include="Renderers\FPEngineMaterial.h" />
     <ClInclude Include="Renderers\RenderingDevice.h" />
     <ClInclude Include="Renderers\Renderer.h" />
     <ClInclude Include="Shader\ShaderFactory.h" />
@@ -318,6 +320,7 @@
     <ClCompile Include="Renderers\FPConstantBufferCommon.cpp" />
     <ClCompile Include="Renderers\FPRenderingCommon.cpp" />
     <ClCompile Include="Renderers\RenderingDevice.cpp" />
+    <ClCompile Include="Renderers\FPEngineMaterial.cpp" />
     <ClCompile Include="Renderers\Renderer.cpp" />
     <ClCompile Include="Shader\ShaderFactory.cpp" />
     <ClCompile Include="SoundCommon.cpp" />
@@ -350,6 +353,8 @@
     <None Include="Assets\BuiltIn\ShaderResource\BloomCommon.hlsli" />
     <None Include="Assets\ShaderResource\PBR.hlsli" />
     <None Include="Assets\ShaderResource\PBRMaterialData.hlsli" />
+    <None Include="Assets\ShaderResource\ShaderSlot.hlsli" />
+    <None Include="Assets\ShaderResource\MVPData.hlsli" />
     <None Include="Assets\ShaderResource\PixelLight.hlsli" />
     <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli" />
     <None Include="Assets\ShaderResource\PlanarReflection.hlsli" />

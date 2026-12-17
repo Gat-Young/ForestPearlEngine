@@ -240,6 +240,12 @@
     <ClInclude Include="Renderers\FPRenderingCommon.h">
       <Filter>Renderers</Filter>
     </ClInclude>
+    <ClInclude Include="Renderers\FPShaderSlot.h">
+      <Filter>Renderers</Filter>
+    </ClInclude>
+    <ClInclude Include="Renderers\FPEngineMaterial.h">
+      <Filter>Renderers</Filter>
+    </ClInclude>
     <ClInclude Include="Libraries\nlohmann\json.hpp">
       <Filter>Libraries\nlohmann</Filter>
     </ClInclude>
@@ -516,6 +522,9 @@
       <Filter>Renderers</Filter>
     </ClCompile>
     <ClCompile Include="Renderers\RenderingDevice.cpp">
+      <Filter>Renderers</Filter>
+    </ClCompile>
+    <ClCompile Include="Renderers\FPEngineMaterial.cpp">
       <Filter>Renderers</Filter>
     </ClCompile>
     <ClCompile Include="Shader\ShaderFactory.cpp">
@@ -863,6 +872,12 @@
       <Filter>Assets\Shader\PS</Filter>
     </None>
     <None Include="Assets\ShaderResource\PBRMaterialData.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\ShaderSlot.hlsli">
+      <Filter>Assets\ShaderResource\Common\Material</Filter>
+    </None>
+    <None Include="Assets\ShaderResource\MVPData.hlsli">
       <Filter>Assets\ShaderResource\Common\Material</Filter>
     </None>
     <None Include="Assets\ShaderResource\PixelLightMaterialData.hlsli">

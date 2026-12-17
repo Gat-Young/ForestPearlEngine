@@ -17,43 +17,29 @@
 //Shadow 운용
 #include "CascadeShadow.hlsli"
 
-cbuffer ObejctConstBuffer : register(b0)
-{
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
-
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
-};
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
 
 //b3 은 PBR.hlsli 의 MaterialConstBuffer 가 쓰므로 b4 (엔진은 이름으로 찾아 BindPoint 에 묶음)
-cbuffer WaterSettings : register(b4)
+//물 설정 Instance StructuredBuffer (Material 마다 값이 다른 사용자 정의 Parameter. ConstantBuffer 를 쓰지 않음)
+//Layout 은 Shader Asset JSON(InstanceBuffers) 의 WaterSettings 와 같아야 함 (Stride 32 Byte)
+struct WATER_SETTINGS_DATA
 {
     float FlowOffset;
     float DistortionStrength;
     float Tiling;
-    float ReflectionAmount; //IBL과 Planar Reflection을 섞는 가중치 (DefaultOceanPixelShader의 ReflectionWeight와 동일한 역할)
-    float4 WaterColor; //PBR BaseColor (Material.BaseColor 와 곱해짐)
+    float ReflectionAmount;
+    float4 WaterColor;
 };
+StructuredBuffer<WATER_SETTINGS_DATA> WaterSettings : register(t112);
+
+//기존 코드(FlowOffset 등을 전역 변수처럼 사용)를 유지하기 위한 전역 변수. PS_Main 맨 앞에서 이 Instance 의 값을 채움
+static float FlowOffset;
+static float DistortionStrength;
+static float Tiling;
+static float ReflectionAmount;
+static float4 WaterColor;
+
 
 //Bump map (R channel = height) : 흐르는 물결 (노멀 + 반사 일그러짐)
 //Reflection Texture/Sampler(PlanarReflectionTex/PlanarReflectionSampler, t122/s12)는 PlanarReflection.hlsli가 고정 슬롯으로 선언
@@ -68,10 +54,23 @@ struct PSInput
     float4 T : TEXCOORD2;
     float4 N : TEXCOORD3;
     float4 ReflectionClip : TEXCOORD4;
+    nointerpolation uint InstanceID : TEXCOORD7;   //GPU Instancing Instance 번호 (VS 가 전달)
 };
 
 float4 PS_Main(PSInput input) : SV_TARGET
 {
+    //이 Instance 의 MVP / Material / 물 설정을 전역 변수에 채움 (GPU Instancing : StructuredBuffer)
+    LoadMVPGlobals(input.InstanceID);
+    Material = PBRMaterialBuffer[input.InstanceID];
+    {
+        WATER_SETTINGS_DATA WaterData = WaterSettings[input.InstanceID];
+        FlowOffset = WaterData.FlowOffset;
+        DistortionStrength = WaterData.DistortionStrength;
+        Tiling = WaterData.Tiling;
+        ReflectionAmount = WaterData.ReflectionAmount;
+        WaterColor = WaterData.WaterColor;
+    }
+
     float2 bumpUV = input.uv * Tiling + float2(FlowOffset, 0);
 
     uint width, height;

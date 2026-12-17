@@ -270,6 +270,14 @@ class RenderingDevice
 		//StructuredBuffer SRV 만들기
 		HRESULT CreateStructuredBufferSRV(void* InBuffer, UINT ElementCount, void** OutSRV);
 
+		//StructuredBuffer 내용 갱신 (Dynamic Buffer 의 Map(WRITE_DISCARD)). 이전 Draw 가 참조 중인 내용은 Driver 가 새 메모리로 바꿔 주므로 덮어쓰이지 않음
+		//ByteSize 는 Buffer 전체 크기(Capacity)를 넘으면 안 됨 : 실제 Instance 개수만큼만 복사하고 나머지는 갱신하지 않음
+		HRESULT UpdateStructuredBuffer(void* InBuffer, const void* Data, UINT ByteSize);
+
+		//Shader Asset 하나(VS 또는 PS)의 Resource Binding(Texture / Sampler / StructuredBuffer / ConstantBuffer 이름)을 분석 (Material ConstantBuffer 의 Parameter 는 분석하지 않음)
+		//StructuredBuffer 의 Member Layout 은 여기서 알 수 없으므로 비워 두며, Engine 정의 또는 Shader Asset JSON 의 Layout 을 호출한 쪽이 합친다
+		bool ReflectShaderResources(void* ShaderByteCode, FPShaderType Stage, FPShaderResourceLayout& OutLayout);
+
 		//CB 만들기
 		HRESULT CreateVertexShaderConstBuffer(UINT Size);
 		HRESULT CreatePixelShaderConstBuffer(UINT Size);

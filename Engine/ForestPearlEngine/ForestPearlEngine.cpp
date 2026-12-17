@@ -404,6 +404,7 @@ void ForestPearlEngine::GameLoop()
         Render->CreatePostProcessList();
         Render->CreateLightRenderList();
         Render->CreateSkyLightRenderList();
+        Render->UpdateGlobalLightingData();
         Render->CreateMeshRenderList();
         Render->CreateDecalRenderList();
         Render->CreateOceanRenderList();

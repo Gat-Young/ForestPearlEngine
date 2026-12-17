@@ -1241,10 +1241,11 @@ HRESULT RenderingDevice::CreateStructuredBuffer(void* BufferData, UINT Structure
 
 	D3D11_BUFFER_DESC Bd = {};
 	ZeroMemory(&Bd, sizeof(Bd));
-	Bd.Usage				= D3D11_USAGE_DEFAULT;								//버퍼 사용방식
+	//Dynamic : 같은 Buffer 를 Batch / Frame 마다 Map(WRITE_DISCARD) 로 다시 채워 재사용 (Buffer 를 매번 만들고 해제하지 않기 위함)
+	Bd.Usage				= D3D11_USAGE_DYNAMIC;								//버퍼 사용방식
 	Bd.ByteWidth			= StructureByteStride * ElementCount;				//버퍼 전체 크기
 	Bd.BindFlags			= D3D11_BIND_SHADER_RESOURCE;						//버퍼 용도 : Shader Resource
-	Bd.CPUAccessFlags		= 0;
+	Bd.CPUAccessFlags		= D3D11_CPU_ACCESS_WRITE;
 	Bd.MiscFlags			= D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;			//StructuredBuffer 플래그
 	Bd.StructureByteStride	= StructureByteStride;
 
@@ -1268,6 +1269,117 @@ HRESULT RenderingDevice::CreateStructuredBuffer(void* BufferData, UINT Structure
 	*OutBuffer = StructuredBuffer;
 
 	return hr;
+}
+
+//StructuredBuffer 내용 갱신 (Dynamic Buffer)
+HRESULT RenderingDevice::UpdateStructuredBuffer(void* InBuffer, const void* Data, UINT ByteSize)
+{
+	if (InBuffer == nullptr || Data == nullptr || ByteSize == 0) return E_INVALIDARG;
+
+	ID3D11Buffer* Buffer = static_cast<ID3D11Buffer*>(InBuffer);
+
+	D3D11_MAPPED_SUBRESOURCE Mapped{};
+	HRESULT hr = DeviceContext->Map(Buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
+	if (FAILED(hr)) return hr;
+
+	memcpy(Mapped.pData, Data, ByteSize);
+	DeviceContext->Unmap(Buffer, 0);
+
+	return S_OK;
+}
+
+//Shader Asset 하나의 Resource Binding 분석
+bool RenderingDevice::ReflectShaderResources(void* ShaderByteCode, FPShaderType Stage, FPShaderResourceLayout& OutLayout)
+{
+	OutLayout = FPShaderResourceLayout{};
+	if (ShaderByteCode == nullptr) return false;
+
+	ID3DBlob* ByteCode = static_cast<ID3DBlob*>(ShaderByteCode);
+
+	ID3D11ShaderReflection* Reflection = nullptr;
+	if (FAILED(D3DReflect(ByteCode->GetBufferPointer(), ByteCode->GetBufferSize(), IID_ID3D11ShaderReflection, reinterpret_cast<void**>(&Reflection))) || Reflection == nullptr)
+	{
+		std::cout << "Shader Resource Reflection Fail!" << "\n";
+		return false;
+	}
+
+	D3D11_SHADER_DESC ShaderDesc = {};
+	if (FAILED(Reflection->GetDesc(&ShaderDesc)))
+	{
+		Reflection->Release();
+		return false;
+	}
+
+	bool bResult = true;
+	for (UINT Index = 0; Index < ShaderDesc.BoundResources && bResult; ++Index)
+	{
+		D3D11_SHADER_INPUT_BIND_DESC Binding = {};
+		if (FAILED(Reflection->GetResourceBindingDesc(Index, &Binding))) continue;
+
+		const std::string Name = Binding.Name;
+
+		if (Binding.Type == D3D_SIT_CBUFFER)
+		{
+			OutLayout.ConstantBuffers.push_back({ Name, Binding.BindPoint });
+		}
+		else if (Binding.Type == D3D_SIT_STRUCTURED)
+		{
+			//StructuredBuffer 는 NumSamples 에 Element 크기(Stride) 가 담김. Member Layout 은 합치는 쪽에서 채움
+			std::shared_ptr<FPStructuredBufferLayout> Buffer = std::make_shared<FPStructuredBufferLayout>();
+			Buffer->Name = Name;
+			Buffer->ShaderType = Stage;
+			Buffer->Slot = Binding.BindPoint;
+			Buffer->StructureByteStride = Binding.NumSamples;
+			OutLayout.StructuredBuffers.push_back(Buffer);
+		}
+		else if (Binding.Type == D3D_SIT_TEXTURE || Binding.Type == D3D_SIT_SAMPLER)
+		{
+			// 배열은 BindPoint에서 시작하여 BindCount개의 연속 슬롯을 점유
+			const unsigned int Limit = Binding.Type == D3D_SIT_TEXTURE ? 128u : 16u;
+			if (Binding.BindCount == 0 || Binding.BindPoint >= Limit || Binding.BindCount > Limit - Binding.BindPoint)
+			{
+				std::cout << "셰이더 리소스의 슬롯 범위가 유효하지 않음: " + Name << "\n";
+				bResult = false;
+				break;
+			}
+
+			if (Binding.Type == D3D_SIT_SAMPLER)
+			{
+				for (unsigned int ArrayIndex = 0; ArrayIndex < Binding.BindCount; ++ArrayIndex)
+				{
+					FPReflectionSamplerInfo Entry;
+					Entry.Name = Binding.BindCount > 1 ? Name + "[" + std::to_string(ArrayIndex) + "]" : Name;
+					Entry.Slot = Binding.BindPoint + ArrayIndex;
+					Entry.BindCount = Binding.BindCount;
+					OutLayout.Samplers.push_back(Entry);
+				}
+			}
+			else
+			{
+				FPTextureType TextureType = Texture2D;
+				if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2D) { TextureType = Texture2D; }
+				else if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2DARRAY) { TextureType = Texture2DArray; }
+				else if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURECUBE) { TextureType = CubeMap; }
+				else if (Binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2DMS) { TextureType = Texture2DMS; }
+				else { std::cout << "지원하지 않는 텍스처 차원: " + Name << "\n"; bResult = false; break; }
+
+				// 배열 요소마다 AssetName을 개별 관리할 수 있도록 항목을 나눔
+				for (unsigned int ArrayIndex = 0; ArrayIndex < Binding.BindCount; ++ArrayIndex)
+				{
+					FPReflectionResourceInfo Entry;
+					Entry.Name = Binding.BindCount > 1 ? Name + "[" + std::to_string(ArrayIndex) + "]" : Name;
+					Entry.TextureType = TextureType;
+					Entry.Slot = Binding.BindPoint + ArrayIndex;
+					Entry.BindCount = Binding.BindCount;
+					OutLayout.Resources.push_back(Entry);
+				}
+			}
+		}
+	}
+
+	Reflection->Release();
+	OutLayout.bReflected = bResult;
+	return bResult;
 }
 
 // StructuredBuffer SRV 생성

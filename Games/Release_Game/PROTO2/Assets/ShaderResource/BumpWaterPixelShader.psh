@@ -17,6 +17,8 @@
 
 //PBR 계산에 필요함 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
+//Ocean Pass 는 아직 Material ConstantBuffer(b3)를 사용 (일반 Mesh 와 달리 GPU Instancing 이 아님)
+#define FP_MATERIAL_CBUFFER
 #include "PBR.hlsli"
 
 //IBL / Planar Reflection 연산 (PBR.hlsli는 이 둘을 모르므로 쓰는 쪽에서 직접 include)

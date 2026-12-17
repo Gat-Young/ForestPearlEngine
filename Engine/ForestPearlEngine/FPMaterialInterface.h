@@ -19,6 +19,9 @@ class FPMaterialInterface : public FPObject
 		virtual FPConstantBufferRenderData* GetPixelConstantBufferRenderData() = 0;
 		virtual FPShaderReflectionData* GetReflectionData() = 0;
 
+		//Mesh GPU Instancing : Material Instance 하나의 StructuredBuffer CPU 데이터 (PBR/PixelLight Material 과 사용자 정의 StructuredBuffer). 없는 Material(UI · Effect 등)은 nullptr
+		virtual std::vector<FPInstanceBufferData>* GetInstanceBuffers() { return nullptr; }
+
 		// 기존 인터페이스의 하위 클래스와 호환되는 선택적 Parameter 함수
 		virtual bool SetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, const std::vector<float>&) = 0;
 		virtual bool SetParameter(FPShaderType, const std::string& ConstantBufferName, const std::string& ParameterName, const FPVector4&) = 0;

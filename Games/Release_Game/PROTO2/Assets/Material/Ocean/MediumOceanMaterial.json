@@ -1,0 +1,150 @@
+{
+    "Material": {
+        "Name": "MediumOceanMaterial",
+        "VertexShader": "DefaultOceanVertexShader",
+        "PixelShader": "BumpWaterPixelShader",
+        "TwoSided": true,
+        "BlendState": "BS_ADD",
+        "Details": "Opaque",
+        "bIsSky": false,
+        "bUsePlanarForwardReflections": true,
+        "Parameters": [
+            {
+                "Type": "PS",
+                "ConstantBuffer": "MaterialConstBuffer",
+                "Values": {
+                    "Material.BaseColor": [
+                        0.16,
+                        0.27,
+                        0.4,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.18,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 0.0015,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 0.5
+                }
+            }
+        ],
+        "Textures": [
+            {
+                "Type": "PS",
+                "Parameter": "BumpTex",
+                "Asset": "OceanBump",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "PlanarReflectionTex",
+                "Asset": "Ocean_RenderTarget",
+                "TextureType": "RenderTargetTexture2D"
+            }
+        ],
+        "Samplers": [
+            {
+                "Type": "PS",
+                "Parameter": "BumpWrap",
+                "SamplerType": "Filter_Bi_Linear_Sampler_Mirror"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "PlanarReflectionSampler",
+                "SamplerType": "Filter_Bi_Linear_Sampler_Clamp"
+            }
+        ]
+    },
+    "OceanMaterial": {
+        "Waves": [
+            {
+                "Direction": [
+                    1.0,
+                    0.2
+                ],
+                "Amplitude": 0.16,
+                "Wavelength": 62.5,
+                "Steepness": 0.32,
+                "Phase": 2.0
+            },
+            {
+                "Direction": [
+                    0.1,
+                    -1.0
+                ],
+                "Amplitude": 0.16,
+                "Wavelength": 62.5,
+                "Steepness": 0.16,
+                "Phase": 4.0
+            },
+            {
+                "Direction": [
+                    0.0,
+                    0.1
+                ],
+                "Amplitude": 0.24,
+                "Wavelength": 56.25,
+                "Steepness": 0.08,
+                "Phase": 2.0
+            },
+            {
+                "Direction": [
+                    0.9135,
+                    0.4067
+                ],
+                "Amplitude": 0.12,
+                "Wavelength": 25.0,
+                "Steepness": 0.144,
+                "Phase": 5.4
+            },
+            {
+                "Direction": [
+                    0.9877,
+                    -0.1564
+                ],
+                "Amplitude": 0.08,
+                "Wavelength": 15.0,
+                "Steepness": 0.12,
+                "Phase": 2.6
+            },
+            {
+                "Direction": [
+                    0.9945,
+                    -0.1045
+                ],
+                "Amplitude": 0.096,
+                "Wavelength": 31.25,
+                "Steepness": 0.096,
+                "Phase": 4.5
+            }
+        ],
+        "WaterBumpParameters": [
+            {
+                "RepeatCount": 10.0,
+                "ScrollSpeedU": 0.04,
+                "ScrollSpeedV": 0.025
+            }
+        ],
+        "WaveVariation": {
+            "Enabled": true,
+            "WaveIndices": [
+                2,
+                3,
+                4,
+                5
+            ],
+            "MinAmplitudeScale": 0.85,
+            "MaxAmplitudeScale": 1.8,
+            "MinChangeInterval": 1.0,
+            "MaxChangeInterval": 5.0,
+            "TransitionTime": 5.0,
+            "InitialIntervalStep": 4.0,
+            "RandomSeed": 42
+        }
+    }
+}

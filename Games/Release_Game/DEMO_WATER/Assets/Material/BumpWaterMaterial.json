@@ -12,31 +12,40 @@
             {
                 "Type": "PS",
                 "ConstantBuffer": "MaterialConstBuffer",
-              "Values": {
-                "Material.BaseColor": [ 0.02, 0.22, 0.30, 1.0 ],
-                "Material.Metallic": 0.0,
-                "Material.Roughness": 0.08,
-                "Material.AmbientOcclusion": 1.0,
-                "Material.NormalStrength": 1.0,
-                "Material.Emissive": [ 0.0, 0.0, 0.0 ],
-                "Material.EmissiveIntensity": 1.0,
-                "Material.Specular": 1.00
-              }
+                "Values": {
+                    "Material.BaseColor": [
+                        0.02,
+                        0.22,
+                        0.3,
+                        1.0
+                    ],
+                    "Material.Metallic": 0.0,
+                    "Material.Roughness": 0.08,
+                    "Material.AmbientOcclusion": 1.0,
+                    "Material.NormalStrength": 1.0,
+                    "Material.Emissive": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "Material.EmissiveIntensity": 1.0,
+                    "Material.Specular": 1.0
+                }
             }
         ],
         "Textures": [
-          {
-            "Type": "PS",
-            "Parameter": "BumpTex",
-            "Asset": "Default_Texture512",
-            "TextureType": "Texture2D"
-          },
-          {
-            "Type": "PS",
-            "Parameter": "PlanarReflectionTex",
-            "Asset": "Ocean_RenderTarget",
-            "TextureType": "RenderTargetTexture2D"
-          }
+            {
+                "Type": "PS",
+                "Parameter": "BumpTex",
+                "Asset": "Default_Texture512",
+                "TextureType": "Texture2D"
+            },
+            {
+                "Type": "PS",
+                "Parameter": "PlanarReflectionTex",
+                "Asset": "Ocean_RenderTarget",
+                "TextureType": "RenderTargetTexture2D"
+            }
         ],
         "Samplers": [
             {
@@ -50,5 +59,49 @@
                 "SamplerType": "Filter_Bi_Linear_Sampler_CLAMP"
             }
         ]
+    },
+    "OceanMaterial": {
+        "Waves": [
+            {
+                "Direction": [
+                    0.958,
+                    0.287
+                ],
+                "Amplitude": 0.6,
+                "Wavelength": 25.0,
+                "Steepness": 0.6,
+                "Phase": 0.0
+            },
+            {
+                "Direction": [
+                    0.371,
+                    -0.928
+                ],
+                "Amplitude": 0.35,
+                "Wavelength": 14.0,
+                "Steepness": 0.5,
+                "Phase": 1.0
+            },
+            {
+                "Direction": [
+                    -0.651,
+                    0.759
+                ],
+                "Amplitude": 0.2,
+                "Wavelength": 7.0,
+                "Steepness": 0.4,
+                "Phase": 2.0
+            }
+        ],
+        "WaterBumpParameters": [
+            {
+                "RepeatCount": 6.0,
+                "ScrollSpeedU": 0.03,
+                "ScrollSpeedV": 0.02
+            }
+        ],
+        "WaveVariation": {
+            "Enabled": false
+        }
     }
 }

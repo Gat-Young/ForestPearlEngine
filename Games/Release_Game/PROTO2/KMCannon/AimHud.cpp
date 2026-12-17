@@ -1,5 +1,6 @@
 ﻿#include "AimHud.h"
 #include "PlayerAim.h"
+#include "KMGameMode.h"
 #include "ShipModel.h"
 #include "TargetFire.h"
 #include "ScreenFire.h"
@@ -24,8 +25,9 @@ namespace
 AimHud::~AimHud()
 {
 	//Canvas 는 자식을 지우지 않음 → 만든 쪽에서 지움
-	delete Crosshair;
 	delete Canvas;	//~FPCanvasPanel 이 화면 등록을 풂
+	delete Crosshair;
+	delete AimText;
 }
 
 void AimHud::Initialize()
@@ -54,7 +56,9 @@ void AimHud::Initialize()
 void AimHud::Tick(FPWorld* World)
 {
 	Ship* PlayerShip = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
-	bool bScreen = PlayerShip != nullptr && PlayerShip->GetModel() != nullptr && PlayerShip->Aim.GetMode() == EFireMode::Screen;
+	KMGameMode* Mode = dynamic_cast<KMGameMode*>(World->GetAuthGameMode());
+	const bool bPlayUI = Mode == nullptr || Mode->IsPlayUI();	//타이틀 · 시작 연출 (Letterbox 가 남은 동안) · 결과에서는 크로스헤어 숨김. GameMode 없는 레벨은 항상
+	bool bScreen = bPlayUI && PlayerShip != nullptr && PlayerShip->GetModel() != nullptr && PlayerShip->Aim.GetMode() == EFireMode::Screen;
 	Crosshair->SetVisibility(bScreen);
 	if (PlayerShip == nullptr || PlayerShip->GetModel() == nullptr)
 	{
@@ -109,5 +113,5 @@ void AimHud::Tick(FPWorld* World)
 void AimHud::SetHidden(bool bHide)
 {
 	if (bHide) Canvas->UnregisterAsRootCanvas();
-	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (UI::Tick)
+	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (KMHud::Tick)
 }

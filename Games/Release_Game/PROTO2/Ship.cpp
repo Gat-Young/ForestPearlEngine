@@ -1,4 +1,5 @@
 ﻿#include "Ship.h"
+#include "AOcean.h"
 #include "KMCannon/ShipModel.h"
 #include "KMCannon/TargetFire.h"
 #include "KMCannon/ScreenFire.h"
@@ -36,6 +37,7 @@ namespace
 
 void Ship::ResetView(FInputValue Value)
 {
+	if (IsResultSequence()) return;
 	ResetToStart();
 }
 
@@ -48,6 +50,9 @@ void Ship::ResetShipToStart()
 	FollowShipYaw(0.0f, true);	// 배 방향이 처음으로 돌아갔으니 카메라도 바로
 	ShipRoll = 0.0f;
 	ShipPitch = 0.0f;
+	bSailStopped = false;
+	Volley.Cancel();
+	if (ShipModel* Model = GetModel()) Model->SetDepthOffset(0.0f);
 	Buoyancy.ResetMotion();
 	Health.Reset();
 }
@@ -226,8 +231,6 @@ void Ship::SetLetterboxMargin(float Margin)
 
 void Ship::BeginPlay()
 {
-	Buoyancy.BindOcean();
-
 	InitialShipTransform = GetActorTransform();
 	InitialPivotLocation = CameraPivot->GetRelativeLocation();
 	InitialArmTransform = SpringArm->GetRelativeTransform();
@@ -237,9 +240,117 @@ void Ship::BeginPlay()
 	CameraPitchOffset = 0.0f;
 	CameraFollowYaw = GetActorRotation().y;
 
-	//배 모델 : 첫 종류를 만들어 RootComponent 에 붙임 (앞 방향 = 배 기준 180°)
-	ModelSlot.Init(this, this, { 0.0f, 0.0f, 0.0f }, 180.0f);
-	Model = ModelSlot.Get();
+	//부력 : 수면은 AOcean 의 Material 을 받음 (부력 설정은 아래 모델 선택 때 OnShipModelChanged 가 넘김)
+	Buoyancy.SetOceanMaterial(AOcean::FindOceanMaterial(GetWorld()));
+
+	//배 모델 : 모든 종류를 만들어 RootComponent 에 붙이고 첫 종류를 고름
+	InitializeShipModels();
+}
+
+void Ship::InitializeShipModels()
+{
+	if (!Models.empty()) return;
+
+	CurrentModelIndex = -1;
+
+	//등록한 모든 종류를 미리 만들어 붙임 (이름 "<주인>_<Id>"). 앞 방향 = 배 기준 180°
+	for (const FShipType* Type : ShipModel::GetShipTypes())
+	{
+		ShipModel* NewModel = static_cast<ShipModel*>(GetWorld()->SpawnActor(Type->ClassName, GetName() + "_" + Type->Id));
+		if (NewModel == nullptr)
+		{
+			std::cout << "[Ship] spawn failed : " << Type->ClassName << std::endl;
+			continue;
+		}
+		NewModel->Setup(this, this, { 0.0f, 0.0f, 0.0f }, 180.0f);
+		Models.push_back(NewModel);
+	}
+	if (Models.empty())
+	{
+		std::cout << "[Ship] no ship types registered" << std::endl;
+		return;
+	}
+
+	CurrentModelIndex = 0;
+	ApplyShipModelVisibility();
+	OnShipModelChanged();
+}
+
+void Ship::ApplyShipModelVisibility()
+{
+	for (int i = 0; i < static_cast<int>(Models.size()); ++i)
+	{
+		const bool bShown = (i == CurrentModelIndex);
+		if (Models[i]->IsShown() != bShown)
+			Models[i]->SetShown(bShown);
+	}
+}
+
+void Ship::OnShipModelChanged()
+{
+	ShipModel* Model = GetModel();
+	if (Model == nullptr)
+	{
+		Buoyancy.ClearBuoyancyPoints();
+		return;
+	}
+
+	SetCameraPresets(Model->GetCamera());	//V+숫자 위치표 (비면 Ship 기본값 그대로)
+
+	//현재 모델의 부력 설정을 넘기고 물리 상태를 초기화 (숨은 모델은 설정을 덮어쓰지 않음)
+	Model->SetupBuoyancy(Buoyancy);
+}
+
+bool Ship::SetShipType(const std::string& Id)
+{
+	for (int i = 0; i < static_cast<int>(Models.size()); ++i)
+	{
+		if (Models[i]->GetShipType() != Id) continue;
+
+		if (CurrentModelIndex != i)
+		{
+			CurrentModelIndex = i;
+			ApplyShipModelVisibility();
+			OnShipModelChanged();
+		}
+		return true;
+	}
+	std::cout << "[Ship] unknown ship type : " << Id << std::endl;
+	return false;
+}
+
+void Ship::NextShipType(int Direction)
+{
+	const int Count = static_cast<int>(Models.size());
+	if (Count == 0) return;
+
+	const int NextIndex = ((CurrentModelIndex + Direction) % Count + Count) % Count;
+	if (NextIndex == CurrentModelIndex) return;
+
+	CurrentModelIndex = NextIndex;
+	ApplyShipModelVisibility();
+	OnShipModelChanged();
+}
+
+void Ship::UpdateBuoyancy()
+{
+	ShipModel* Model = GetModel();
+	if (Model == nullptr) return;
+
+	const auto* Timer = GetWorld()->GetGameTimer();
+	float HeightChange = 0.0f;
+	FPVector3 BuoyancyRotation{ 0.0f, 0.0f, 0.0f };
+	if (Buoyancy.CalculateBuoyancy(Timer->TotalTime(), Timer->DeltaTime(), BuoyancyRotation, HeightChange))
+		RootComponent->AddWorldOffset({ 0.0f, HeightChange, 0.0f });
+
+	//계산이 실패해도 (수면 없음) 조향 기울기는 적용함
+	Model->ApplyBuoyancyTilt(ShipRoll, ShipPitch, BuoyancyRotation);
+}
+
+bool Ship::IsResultSequence()
+{
+	const auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
+	return Mode != nullptr && Mode->GetState().Phase == EPhase::Result;
 }
 
 void Ship::Tick()
@@ -254,6 +365,23 @@ void Ship::Tick()
 	float mov = 180.0f * GetWorld()->GetGameTimer()->DeltaTime();
 	//RootComponent->AddLocalRotation(FPVector3{ 0.0f, -mov, 0.0f });
 
+	if (IsResultSequence())
+	{
+		Volley.Cancel();
+		if (bVolleySound)
+		{
+			if (auto* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
+				Sound->StopPlayerFireRand();
+			bVolleySound = false;
+		}
+		const float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();
+		UpdateRoll(DeltaTime);
+		Shake.Update(DeltaTime);
+		UpdateBuoyancy();
+		__super::Tick();
+		return;
+	}
+
 	AdjustPivot(GetWorld()->GetGameTimer()->DeltaTime());
 	FollowShipYaw(GetWorld()->GetGameTimer()->DeltaTime());
 	RecenterCamera(GetWorld()->GetGameTimer()->DeltaTime());
@@ -264,9 +392,9 @@ void Ship::Tick()
 		FPVector3 Cam = PlayerCamera->GetComponentLocation();
 		Aim.Update(GetWorld()->GetGameTimer()->DeltaTime(), Cam, CameraPivot->GetComponentLocation() - Cam);
 	}
-	if (Model != nullptr)	//순차 발사 : 남은 포를 간격마다
+	if (ShipModel* Model = GetModel())	//순차 발사 : 남은 포를 간격마다
 	{
-		int Shot = Volley.Update(*Model, GetLookTarget(), GetWorld()->GetGameTimer()->DeltaTime());
+		int Shot = Volley.Update(*Model, GetWorld()->GetGameTimer()->DeltaTime());
 		if (Shot > 0)
 		{
 			Shake.OnFire();
@@ -293,8 +421,8 @@ void Ship::Tick()
 		RootComponent->AddWorldOffset(Forward * (SailSpeed * GetWorld()->GetGameTimer()->DeltaTime()));
 	}
 
-	Buoyancy.UpdatePose(Model, *RootComponent, ShipRoll, ShipPitch);
-	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
+	UpdateBuoyancy();
+	if (ShipModel* Model = GetModel()) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 
 	__super::Tick();
 }
@@ -310,23 +438,24 @@ void Ship::UpdateShipSwitch()
 	}
 	bool bPrev = bShipSwitchHeld;
 	bShipSwitchHeld = (Dir != 0);
-	if (Dir == 0 || bPrev || Model == nullptr)
+	if (Dir == 0 || bPrev || GetModel() == nullptr)
 		return;
 
-	// 로비 · 항해 · 전투에서만 (카메라 이동 페이즈는 배 종류별 카메라 값이 바뀌면 튀어서 제외. GameMode 없는 레벨은 항상 허용)
+	// 타이틀(로비)에서만 (GameMode 없는 레벨은 항상 허용)
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
 	EPhase Phase = Mode != nullptr ? Mode->GetState().Phase : EPhase::Lobby;
-	if (IsTransition(Phase) || Phase == EPhase::Result)
+	if (Phase != EPhase::Lobby)
 		return;
 
 	NextShipType(Dir);	// 메쉬 · 포구 · 카메라 값 함께 바뀜 (배 종류마다 ShipModel 자식 Actor 가 따로 있어 보이는 것을 바꿈)
-	std::cout << "[Ship] ship type : " << Model->GetShipType() << std::endl;
+	std::cout << "[Ship] ship type : " << GetModel()->GetShipType() << std::endl;
 }
 
 void Ship::UpdateCameraSave()
 {
 	bool bPrev = bCameraSaveHeld;
 	bCameraSaveHeld = IsKeyHeld(VK_RSHIFT) && IsKeyHeld('V');
+	ShipModel* Model = GetModel();
 	if (!bCameraSaveHeld || bPrev || Model == nullptr)
 		return;
 	if (CurrentPreset < 0 || CurrentPreset >= static_cast<int>(CameraPresets.size()))
@@ -351,7 +480,7 @@ void Ship::Move(FInputValue Value)
 		return;
 	}
 	// 조준 중(타겟 · 혼합 모드 + 왼Shift)엔 W A S D 가 타겟 이동 (PlayerAim) → 배 안 움직임
-	if (Aim.IsAiming())
+	if (Aim.IsAiming() || IsResultSequence())
 	{
 		return;
 	}
@@ -437,7 +566,7 @@ void Ship::TurnCamera(float move_x, float move_y)
 {
 	// 1인칭은 "고개 돌리기" 라서 3인칭(궤도)과 방향이 반대
 	// 조준 중엔 카메라 고정 (화살표 · 마우스 모두 여기로 옴)
-	if (Aim.IsAiming())
+	if (Aim.IsAiming() || IsResultSequence())
 	{
 		return;
 	}
@@ -483,6 +612,7 @@ FPVector3 Ship::GetPivotLocation() const
 
 void Ship::AddArmLength(float Delta)
 {
+	if (IsResultSequence()) return;
 	SpringArm->TargetArmLength = std::clamp(SpringArm->TargetArmLength + Delta, ArmLengthMin, ArmLengthMax);
 }
 
@@ -509,6 +639,7 @@ void Ship::AdjustPivot(float DeltaTime)
 }
 void Ship::ToggleCameraMode(FInputValue Value)
 {
+	if (IsResultSequence()) return;
 	// 오른Shift + T 일 때만 (T 만 누르면 무시)
 	if (!IsKeyHeld(VK_RSHIFT))
 	{
@@ -572,6 +703,19 @@ FPVector3 Ship::GetCameraLocation() const
 	return PlayerCamera->GetComponentLocation();
 }
 
+EPlayerAttackDirection Ship::GetAttackDirection() const
+{
+	ShipModel* Model = GetModel();
+	if (Model == nullptr) return EPlayerAttackDirection::None;
+	return Model->GetAttackDirection(GetLookTarget() - GetCameraLocation());
+}
+
+bool Ship::UsesAttackWheel() const
+{
+	const EFireMode Mode = Aim.GetMode();
+	return Mode == EFireMode::Look || (Mode == EFireMode::Mixed && !Aim.FiresAtTarget());
+}
+
 FCameraPreset Ship::GetCamera() const
 {
 	return { SpringArm->TargetArmLength, CameraPivot->GetRelativeLocation(), SpringArm->GetRelativeTransform().Rotation };
@@ -617,6 +761,8 @@ void Ship::CannonInput(FInputValue Value)
 	}
 
 	// 키 조합 해석은 Input_KMCannon, 무엇을 쏠지는 Weapons
+	ShipModel* Model = GetModel();
+	if (Model == nullptr) return;
 	int Count = 0;
 	bool bScreen = false;	//화면 중심으로 쐈나 (소리가 다름)
 	if (Aim.FiresAtTarget() && IsKeyHeld(VK_SPACE))	//타겟 모드, 또는 혼합 모드 + 왼Shift
@@ -625,7 +771,7 @@ void Ship::CannonInput(FInputValue Value)
 	}
 	else if (Aim.GetMode() == EFireMode::Mixed && IsKeyHeld(VK_SPACE))	//혼합 : 보는 쪽 포를 순차로. 첫 발만 여기서, 나머지는 Tick
 	{
-		Count = Volley.Start(*Model, GetLookTarget());
+		Count = Volley.Start(*Model, GetAttackDirection());
 		if (Count > 0)
 		{
 			Shake.OnFire();
@@ -644,6 +790,10 @@ void Ship::CannonInput(FInputValue Value)
 		bScreen = true;
 		FPVector3 Cam = GetCameraLocation();
 		Count = ScreenFire::Fire(*Model, Cam, (GetLookTarget() - Cam).Normalize());
+	}
+	else if (Aim.GetMode() == EFireMode::Look && IsKeyHeld(VK_SPACE))
+	{
+		Count = Model->FireAttackDirection(GetAttackDirection());
 	}
 	else
 	{

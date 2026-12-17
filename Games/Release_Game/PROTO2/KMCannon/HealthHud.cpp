@@ -14,10 +14,10 @@
 namespace
 {
 	//2560×1440 기준 크기 · 위치 (px). 실제 화면에선 비율 (가로 · 세로 중 작은 쪽) 만큼 곱함
-	const float PLAYER_BAR_W = 520.0f;
+	const float PLAYER_BAR_W = 416.0f;
 	const float PLAYER_BAR_H = 28.0f;
-	const float PLAYER_MARGIN_X = 70.0f;	//화면 왼쪽에서
-	const float PLAYER_MARGIN_Y = 70.0f;	//화면 아래에서
+	const float PLAYER_MARGIN_X = 304.0f;	//공격 휠 오른쪽 아래
+	const float PLAYER_MARGIN_Y = 116.0f;	//화면 아래에서
 
 	const float ENEMY_BAR_W = 640.0f;
 	const float ENEMY_BAR_H = 26.0f;		//바만 (이름 글자 영역 EnemyHealthBarWidget::NameHeight 는 따로)
@@ -93,11 +93,9 @@ void HealthHud::Tick(FPWorld* World)
 
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(World->GetAuthGameMode());
 	Ship* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
-	const EPhase Phase = Mode != nullptr ? Mode->GetState().Phase : EPhase::Lobby;
 
-	//플레이어 : 게임 시작 (Enter) 부터 전투 끝까지 (화면 왼쪽 아래)
-	const bool bPlaying = Mode != nullptr && Player != nullptr
-		&& (Phase == EPhase::LobbyToSail || Phase == EPhase::Sail || Phase == EPhase::SailToBattle || Phase == EPhase::Battle);
+	//플레이어 : Letterbox 가 다 사라진 직후 (Sail) 부터 전투 끝까지 (화면 왼쪽 아래)
+	const bool bPlaying = Mode != nullptr && Player != nullptr && Mode->IsPlayUI();
 	PlayerBar->SetVisibility(bPlaying);
 	if (bPlaying)
 	{
@@ -133,5 +131,5 @@ void HealthHud::Tick(FPWorld* World)
 void HealthHud::SetHidden(bool bHide)
 {
 	if (bHide) Canvas->UnregisterAsRootCanvas();
-	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (UI::Tick)
+	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (KMHud::Tick)
 }

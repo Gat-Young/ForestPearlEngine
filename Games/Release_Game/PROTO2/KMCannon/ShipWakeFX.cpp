@@ -3,14 +3,15 @@
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPDecalComponent.h"
 #include "ForestPearlEngine/FPOceanComponent.h"
+#include "ForestPearlEngine/FPOceanMaterial.h"
 #include "../AOcean.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPGameTimer.h"
 #include "ForestPearlEngine/FPWorld.h"
-#include "ForestPearlEngine/FTransform.h"
 #include "ForestPearlEngine/Utility/FPGameplayStatics.h"
+#include "ForestPearlEngine/FTransform.h"
 #include "ForestPearlEngine/Renderers/FPRenderingCommon.h"
 #include <algorithm>
 #include <cmath>
@@ -151,14 +152,13 @@ void ShipWakeFX::BeginPlay()
 	FindOcean();
 }
 
-//수면 높이 = 레벨의 AOcean 의 FPOceanComponent 월드 위치 Y. AOcean 이 없으면 bHasOcean = false 로 두고 Wake 를 새로 만들지 않음 (임의의 Y = 0 에 거품을 만들지 않음)
-//AOcean 이 BeginPlay 이후에 생기는 경우를 위해 Tick 에서 한 번 더 찾음
+//수면 높이 = 레벨의 AOcean 의 OceanComponent 가 가진 OceanMaterial 의 SurfaceLevel. OceanMaterial 이 없으면 bHasOcean = false 로 두고 Wake 를 새로 만들지 않음 (임의의 Y = 0 에 거품을 만들지 않음)
+//OceanMaterial 이 BeginPlay 이후에 생기는 경우를 위해 Tick 에서 한 번 더 찾음
 void ShipWakeFX::FindOcean()
 {
-	AOcean* Ocean = static_cast<AOcean*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "AOcean"));
-	FPOceanComponent* OceanComponent = (Ocean != nullptr) ? Ocean->GetOceanComponent() : nullptr;
-	bHasOcean = (OceanComponent != nullptr);
-	if (bHasOcean) WaterY = OceanComponent->GetComponentLocation().y;
+	const FPOceanMaterial* Ocean = AOcean::FindOceanMaterial(GetWorld());
+	bHasOcean = (Ocean != nullptr);
+	if (bHasOcean) WaterY = Ocean->GetSurfaceReference().SurfaceLevel;
 }
 
 //모델은 주인의 BeginPlay 에서 만들어지므로 매 프레임 목록을 맞춤 : 새 모델은 넣고 사라진 모델은 뺌 (남은 모델의 속도 상태는 유지)
@@ -194,7 +194,7 @@ void ShipWakeFX::Tick()
 	if (!bHasOcean) FindOcean();
 
 	SyncBows();
-	//AOcean 이 없으면 새 Wake(뱃머리 판 · 고물 거품)를 만들지 않음. 이미 낸 고물 거품은 수명이 끝날 때까지 갱신함
+	//OceanMaterial 이 없으면 새 Wake(뱃머리 판 · 고물 거품)를 만들지 않음. 이미 낸 고물 거품은 수명이 끝날 때까지 갱신함
 	if (bHasOcean)
 	{
 		for (int i = 0; i < BowCount; ++i) UpdateBow(Bows[i], dt);

@@ -336,6 +336,12 @@
     <ClInclude Include="FPOceanComponent.h">
       <Filter>Component</Filter>
     </ClInclude>
+    <ClInclude Include="FPOceanMaterial.h">
+      <Filter>Material</Filter>
+    </ClInclude>
+    <ClInclude Include="FPOceanMath.h">
+      <Filter>Material</Filter>
+    </ClInclude>
     <ClInclude Include="FPOceanRenderProxyList.h">
       <Filter>Component</Filter>
     </ClInclude>
@@ -614,6 +620,12 @@
     <ClCompile Include="FPOceanComponent.cpp">
       <Filter>Component</Filter>
     </ClCompile>
+    <ClCompile Include="FPOceanMaterial.cpp">
+      <Filter>Material</Filter>
+    </ClCompile>
+    <ClCompile Include="FPOceanMath.cpp">
+      <Filter>Material</Filter>
+    </ClCompile>
     <ClCompile Include="FPOceanRenderProxyList.cpp">
       <Filter>Component</Filter>
     </ClCompile>
@@ -770,9 +782,6 @@
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\DefaultPBRMaterial.json">
-      <Filter>Assets\Material</Filter>
-    </None>
-    <None Include="Assets\Material\DefaultOceanMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\DefaultDecalMaterial.json">

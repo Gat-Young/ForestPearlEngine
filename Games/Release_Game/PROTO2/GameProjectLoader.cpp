@@ -6,7 +6,7 @@
 #include "ASkyBox.h"
 #include "AOcean.h"
 #include "Ship.h"
-#include "UI.h"
+#include "KMCannon/KMHud.h"
 #include "KMCannon/Loader_KMCannon.h"
 #include "KMCannon/ShipModel_Turtleship.h"
 #include "KMCannon/ShipModel_Frigate.h"
@@ -18,7 +18,7 @@
 // 배 모델 (ShipModel 자식 · 배 종류(ID)마다 하나) : 클래스 등록 (에셋은 Assets/GameAssets.json)
 //   - 등록 순서 = 선택 순서 (플레이어 LShift + ← → · 처음 보이는 배 = 첫 번째)
 //   - 배 추가 = KMCannon/ShipModel_<Id>.h / .cpp 를 만들고 (ShipModel_Frigate 를 본뜸) 여기 등록 한 줄 + Assets/GameAssets.json 에 그 배의 Texture · Material · StaticMesh 경로
-//   - 레벨 JSON 에는 안 놓음 : 플레이어 Ship 은 ShipModelSlot 이 모든 종류를 SpawnActor 로 미리 만들어 Active 만 바꾸고, 적은 EnemyShip_<Id> 가 자기 종류 하나만 만듦
+//   - 레벨 JSON 에는 안 놓음 : 플레이어 Ship 은 자기 안에서 모든 종류를 SpawnActor 로 미리 만들어 Active 만 바꾸고, 적은 EnemyShip_<Id> 가 자기 종류 하나만 만듦
 //////////////////////////////////////////////////////////////////////////////
 
 template <typename T>
@@ -58,7 +58,7 @@ void LoadClassRegist()
 	ClassRegistry->Register<AOcean>("AOcean");
 
 	//KM_Cannon
-	ClassRegistry->Register<UI>("UI");
+	ClassRegistry->Register<KMHud>("KMHud");
 
 	Loader_KMCannon::RegisterClasses();	//대포 모듈 : Cannon · CannonFireFX · CannonBall · EnemyShip_<배 종류> · KMGameMode · CannonFireEffectSystem
 	RegisterShipModels(ClassRegistry);	//배 모델 : ShipModel_<Id> (배 종류마다 Actor 하나)

@@ -26,7 +26,7 @@
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameMode.h" />
     <ClInclude Include="Ship.h" />
-    <ClInclude Include="UI.h" />
+    <ClInclude Include="GameStruct.h" />
     <ClInclude Include="GameFont.h" />
     <ClInclude Include="KMCannon\API_KMCannon.h" />
     <ClInclude Include="KMCannon\Cannon.h" />
@@ -49,13 +49,11 @@
     <ClInclude Include="KMCannon\KMGameState.h" />
     <ClInclude Include="KMCannon\Loader_KMCannon.h" />
     <ClInclude Include="KMCannon\ShipModel.h" />
-    <ClInclude Include="KMCannon\ShipModelSlot.h" />
     <ClInclude Include="KMCannon\ShipModel_Turtleship.h" />
     <ClInclude Include="KMCannon\ShipModel_Frigate.h" />
     <ClInclude Include="KMCannon\ShipModel_ShipPinnacePBR.h" />
     <ClInclude Include="KMCannon\ShipModel_TurtleshipHD.h" />
     <ClInclude Include="KMCannon\ShipModel_Panokseon.h" />
-    <ClInclude Include="KMCannon\ShipBuoyancy.h" />
     <ClInclude Include="KMCannon\PlayerAim.h" />
     <ClInclude Include="KMCannon\HitIndicator.h" />
     <ClInclude Include="KMCannon\CameraShake.h" />
@@ -68,6 +66,10 @@
     <ClInclude Include="KMCannon\ResultRecord.h" />
     <ClInclude Include="KMCannon\PhaseImageHud.h" />
     <ClInclude Include="KMCannon\AimHud.h" />
+    <ClInclude Include="KMCannon\GameResultUIWidget.h" />
+    <ClInclude Include="KMCannon\TimerUIWidget.h" />
+    <ClInclude Include="KMCannon\PlayerAttackUIWidget.h" />
+    <ClInclude Include="KMCannon\PlayerAttackDirection.h" />
     <ClInclude Include="KMCannon\EnemyHealthBarWidget.h" />
     <ClInclude Include="KMCannon\HealthBarWidget.h" />
     <ClInclude Include="KMCannon\HealthHud.h" />
@@ -86,7 +88,6 @@
     <ClCompile Include="GameMode.cpp" />
     <ClCompile Include="GameProjectLoader.cpp" />
     <ClCompile Include="Ship.cpp" />
-    <ClCompile Include="UI.cpp" />
     <ClCompile Include="KMCannon\API_KMCannon.cpp" />
     <ClCompile Include="KMCannon\Cannon.cpp" />
     <ClCompile Include="KMCannon\CannonBall.cpp" />
@@ -102,13 +103,11 @@
     <ClCompile Include="KMCannon\KMGameMode.cpp" />
     <ClCompile Include="KMCannon\Loader_KMCannon.cpp" />
     <ClCompile Include="KMCannon\ShipModel.cpp" />
-    <ClCompile Include="KMCannon\ShipModelSlot.cpp" />
     <ClCompile Include="KMCannon\ShipModel_Turtleship.cpp" />
     <ClCompile Include="KMCannon\ShipModel_Frigate.cpp" />
     <ClCompile Include="KMCannon\ShipModel_ShipPinnacePBR.cpp" />
     <ClCompile Include="KMCannon\ShipModel_TurtleshipHD.cpp" />
     <ClCompile Include="KMCannon\ShipModel_Panokseon.cpp" />
-    <ClCompile Include="KMCannon\ShipBuoyancy.cpp" />
     <ClCompile Include="KMCannon\ShipWeapons.cpp" />
     <ClCompile Include="KMCannon\PlayerAim.cpp" />
     <ClCompile Include="KMCannon\HitIndicator.cpp" />
@@ -122,6 +121,9 @@
     <ClCompile Include="KMCannon\ResultRecord.cpp" />
     <ClCompile Include="KMCannon\PhaseImageHud.cpp" />
     <ClCompile Include="KMCannon\AimHud.cpp" />
+    <ClCompile Include="KMCannon\GameResultUIWidget.cpp" />
+    <ClCompile Include="KMCannon\TimerUIWidget.cpp" />
+    <ClCompile Include="KMCannon\PlayerAttackUIWidget.cpp" />
     <ClCompile Include="KMCannon\EnemyHealthBarWidget.cpp" />
     <ClCompile Include="KMCannon\HealthBarWidget.cpp" />
     <ClCompile Include="KMCannon\HealthHud.cpp" />
@@ -139,7 +141,10 @@
     <None Include="Assets\Shader\BumpWaterPixelShader.json" />
     <None Include="Assets\Shader\CinemaLetterboxPixelShader.json" />
     <None Include="Assets\Texture\OceanBump.json" />
-    <None Include="Assets\Material\BumpWaterMaterial.json" />
+    <None Include="Assets\Material\Ocean\RoughOceanMaterial.json" />
+    <None Include="Assets\Material\Ocean\MediumOceanMaterial.json" />
+    <None Include="Assets\Material\Ocean\CalmOceanMaterial.json" />
+    <None Include="Assets\Material\Ocean\FlatOceanMaterial.json" />
     <None Include="Assets\Material\PostProcess\Cinema_Letterbox_Material.json" />
     <None Include="Assets\Shader\KM\BlenderCannonPixelShader.json" />
     <None Include="Assets\Shader\KM\BlenderShipPixelShader.json" />

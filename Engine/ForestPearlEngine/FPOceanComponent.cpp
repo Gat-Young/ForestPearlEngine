@@ -3,25 +3,26 @@
 #include "FPGameInstance.h"
 #include "FPGameTimer.h"
 #include "FPOceanRenderProxyList.h"
-#include "FPMaterialInterface.h"
+#include "FPOceanMaterial.h"
 #include "Renderers/FPRenderingCommon.h"
 #include <cmath>
+#include <iostream>
 
 FPOceanComponent::FPOceanComponent(FPActor* Owner) : FPPrimitiveComponent(Owner)
 {
-	// 생성 시점의 초기값으로 Mesh와 Material을 생성
+	// 생성 시점의 초기값으로 Mesh를 생성 (Material 은 SetOceanMaterial 로 받으며, 받기 전에는 RenderItem 을 등록하지 않음)
 	MakeOceanGrid();
-
-	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-	Material = AssetManager->MakeMaterial("DefaultOceanMaterial");
-
-	RegistOceanRenderList();
 }
 
 FPOceanComponent::~FPOceanComponent()
 {
-	FPOceanRenderProxyList* OceanRenderList = static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList());
-	OceanRenderList->UnregistRenderList(RenderItem);
+	delete OceanMaterial;
+
+	if (RenderItem != nullptr)
+	{
+		FPOceanRenderProxyList* OceanRenderList = static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList());
+		OceanRenderList->UnregistRenderList(RenderItem);
+	}
 }
 
 void FPOceanComponent::RegistOceanRenderList()
@@ -56,24 +57,24 @@ void FPOceanComponent::SetRenderItemData()
 	RenderItem->Rotation = &(this->WorldTransform.RotationMatrix);
 	RenderItem->Scale = &(this->WorldTransform.ScaleMatrix);
 
-	RenderItem->VertexShaderPath = Material->GetVertexShader();
-	RenderItem->PixelShaderPath = Material->GetPixelShader();
+	RenderItem->VertexShaderPath = OceanMaterial->GetVertexShader();
+	RenderItem->PixelShaderPath = OceanMaterial->GetPixelShader();
 
-	RenderItem->TwoSided = Material->GetTwoSided();
+	RenderItem->TwoSided = OceanMaterial->GetTwoSided();
 
-	RenderItem->BlendState = Material->GetBlendState();
-	RenderItem->Detail = Material->GetDetail();
-	RenderItem->bIsSky = Material->GetIsSky();
-	RenderItem->bUsePlanarForwardReflections = Material->GetUsePlanarForwardReflections();
+	RenderItem->BlendState = OceanMaterial->GetBlendState();
+	RenderItem->Detail = OceanMaterial->GetDetail();
+	RenderItem->bIsSky = OceanMaterial->GetIsSky();
+	RenderItem->bUsePlanarForwardReflections = OceanMaterial->GetUsePlanarForwardReflections();
 	RenderItem->bCastShadow = &(this->bCastShadow);
 
-	RenderItem->VertexConstBuffer = Material->GetVertexConstantBufferRenderData();
-	RenderItem->PixelConstBuffer = Material->GetPixelConstantBufferRenderData();
+	RenderItem->VertexConstBuffer = OceanMaterial->GetVertexConstantBufferRenderData();
+	RenderItem->PixelConstBuffer = OceanMaterial->GetPixelConstantBufferRenderData();
 
-	RenderItem->Resources = &(Material->GetReflectionData()->Resources);
-	RenderItem->Samplers = &(Material->GetReflectionData()->Samplers);
+	RenderItem->Resources = &(OceanMaterial->GetReflectionData()->Resources);
+	RenderItem->Samplers = &(OceanMaterial->GetReflectionData()->Samplers);
 
-	//Ocean 전용 Wave/WaterBump/Grid 파라미터
+	//Ocean 전용 Wave/WaterBump/Grid 파라미터 (Wave / WaterBump 는 Tick 에서 FPOceanMaterial 의 값으로 갱신)
 	RenderItem->OceanBuffer = &(this->ConstructBuffer);
 	RenderItem->StencilMask = &(this->StencilMask);
 }
@@ -83,6 +84,14 @@ void FPOceanComponent::Tick()
 	__super::Tick();
 
 	FPGameTimer* GameTimer = static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer());
+
+	//Wave 진폭 변화를 갱신한 뒤, Wave / WaterBump 를 Shader 상수 버퍼용 구조체로 복사함 (FPOceanMaterial 이 단일 원천)
+	if (OceanMaterial != nullptr)
+	{
+		OceanMaterial->UpdateMaterial(GameTimer->DeltaTime());
+		OceanMaterial->WriteConstructBuffer(ConstructBuffer);
+	}
+
 	ConstructBuffer.DeltaTime = GameTimer->DeltaTime();
 	ConstructBuffer.ElapsedTime = GameTimer->TotalTime();	//Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간
 }
@@ -146,36 +155,6 @@ void FPOceanComponent::MakeOceanGrid()
 	OceanMeshName = AssetManager->MakeOceanMeshBuffer(MeshData);
 }
 
-const WaveParameter& FPOceanComponent::GetWave(uint32_t Index) const
-{
-	return ConstructBuffer.Waves[Index];
-}
-
-void FPOceanComponent::SetWave(uint32_t Index, const WaveParameter& InWave)
-{
-	ConstructBuffer.Waves[Index] = InWave;
-}
-
-uint32_t FPOceanComponent::GetWaveCount() const
-{
-	return ConstructBuffer.WaveCount;
-}
-
-void FPOceanComponent::SetWaveCount(uint32_t InWaveCount)
-{
-	ConstructBuffer.WaveCount = InWaveCount;
-}
-
-const WaterBumpParameter& FPOceanComponent::GetWaterBumpParam(uint32_t Index) const
-{
-	return ConstructBuffer.WaterBumpParamP[Index];
-}
-
-void FPOceanComponent::SetWaterBumpParam(uint32_t Index, const WaterBumpParameter& InWaterBumpParam)
-{
-	ConstructBuffer.WaterBumpParamP[Index] = InWaterBumpParam;
-}
-
 uint32_t FPOceanComponent::GetCells() const
 {
 	return ConstructBuffer.Cells;
@@ -215,15 +194,35 @@ const std::string& FPOceanComponent::GetOceanMeshName() const
 	return OceanMeshName;
 }
 
-FPMaterialInterface* FPOceanComponent::GetMaterial() const
+FPOceanMaterial* FPOceanComponent::GetOceanMaterial() const
 {
-	return Material;
+	return OceanMaterial;
 }
 
-void FPOceanComponent::SetMaterial(FPMaterialInterface* InMaterial)
+void FPOceanComponent::SetOceanMaterial(FPOceanMaterial* InOceanMaterial)
 {
-	Material = InMaterial;
-	SetRenderItemData();
+	//같은 Instance 를 다시 넘기면 아래에서 스스로를 지우게 되므로 무시
+	if (InOceanMaterial == OceanMaterial) { return; }
+
+	delete OceanMaterial;
+	OceanMaterial = InOceanMaterial;
+
+	if (OceanMaterial != nullptr)
+	{
+		//첫 Tick 전에 그려져도 Wave 가 비어 있지 않도록 바로 한 번 복사
+		OceanMaterial->WriteConstructBuffer(ConstructBuffer);
+		RegistOceanRenderList();
+		return;
+	}
+
+	//Material 이 없으면 렌더링하지 않도록 RenderItem 을 해제함
+	std::cout << "[Ocean] OceanMaterial 이 없어 Ocean 을 렌더링하지 않습니다.\n";
+	if (RenderItem != nullptr)
+	{
+		FPOceanRenderProxyList* OceanRenderList = static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList());
+		OceanRenderList->UnregistRenderList(RenderItem);
+		RenderItem = nullptr;
+	}
 }
 
 bool FPOceanComponent::GetIsActive() const
@@ -254,14 +253,4 @@ void FPOceanComponent::SetStencilMask(uint8_t InStencilMask)
 void FPOceanComponent::SetCastShadow(bool bInCastShadow)
 {
 	bCastShadow = bInCastShadow;
-}
-
-const std::string& FPOceanComponent::GetWaterBumpTex(uint32_t Index) const
-{
-	return WaterBumpTex[Index];
-}
-
-void FPOceanComponent::SetWaterBumpTex(uint32_t Index, const std::string& InTexturePath)
-{
-	WaterBumpTex[Index] = InTexturePath;
 }

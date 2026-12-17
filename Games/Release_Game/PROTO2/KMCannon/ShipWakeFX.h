@@ -23,7 +23,7 @@ class ShipModel;
 //  정지   : 배가 서 있으면 선체 아래 수면 전면(길이 × 폭 타원 안)에서 거품이 조금씩 계속 생김. 속도가 붙을수록 줄고 고물 항적이 대신함
 //  세기 = 배 속도. 배 = 레벨의 모든 ShipModel (플레이어 · 적), 숨은 배는 안 그림
 //
-//  수면 높이 = 레벨의 AOcean y
+//  수면 높이 = AOcean 의 OceanMaterial 의 SurfaceLevel
 //
 class ShipWakeFX : public FPActor
 {
@@ -69,8 +69,8 @@ private:
 	FPSceneComponent* Root = nullptr;
 	Bow Bows[BOW_MAX];
 	int BowCount = 0;
-	float WaterY = 0;						//수면 높이 (AOcean 의 FPOceanComponent 월드 Y)
-	bool bHasOcean = false;					//AOcean 을 찾았는지 : false 면 Wake 를 만들지 않음
+	float WaterY = 0;						//수면 높이 (AOcean 의 OceanMaterial 의 SurfaceLevel)
+	bool bHasOcean = false;					//OceanMaterial 을 찾았는지 : false 면 Wake 를 만들지 않음
 
 	void FindOcean();
 	void InitBowDecalPool();

@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/FTransform.h"
-#include "ShipBuoyancy.h"
+#include "ForestPearlEngine/FPBuoyancyComponent.h"
 #include "EnemyAI.h"
 #include "ShipHealth.h"
 #include <memory>
@@ -36,7 +36,7 @@ class EnemyShip : public FPActor
 protected:
 	FPSceneComponent* Root = nullptr;		//모델이 여기에 붙음
 	ShipModel* Model = nullptr;				//이 배의 모델 (BeginPlay 에서 만든 뒤 그대로)
-	ShipBuoyancy Buoyancy{this};
+	FPBuoyancyComponent Buoyancy{this};
 	std::unique_ptr<EnemyAI> AI;
 	bool bShown = true;						//KMGameMode 가 정함 (모델이 만들어지기 전에 불려도 기억)
 
@@ -71,8 +71,6 @@ protected:
 	//침몰 : 체력 0 이면 AI 를 끄고 몸체 여러 자리에서 연기를 뿜으며 천천히 수면 아래로 가라앉은 뒤 삭제 (처음부터 하기에서 KMGameMode 가 다시 만듦)
 	bool bSinking = false;
 	float SinkTime = 0.0f;					//가라앉기 시작한 뒤 (초)
-	float SinkDepth = 0.0f;					//다 가라앉았을 때 내려간 깊이 (m) : 갑판 맨 위가 수면 밑으로
-	std::vector<FPVector3> SmokeSpots;		//연기 뿜는 자리 (모델 기준, 시작할 때 몸체 안에서 무작위로 정함)
 
 	//체력 : 자식이 MaxHealth 를 정하고 BeginPlay 에서 가득 채움
 	float MaxHealth = 100.0f;
@@ -93,6 +91,7 @@ protected:
 	void CreateModel();
 	void ValidateSettings();		//설정값 검사 · 모델 포구로 AttackRange 확인 (BeginPlay, 모델을 만든 뒤)
 	void UpdateMovement(float DeltaTime);
+	void UpdateBuoyancy();			//부력 물리 계산 → Root 높이 변화 적용 → 파도 기울기를 모델에 적용 (조향 기울기는 없음)
 	void BeginSinking();
 	bool UpdateSinking(float DeltaTime);	//연기 · 가라앉기. 삭제를 요청했으면 true (그 뒤로 이 Actor 를 건드리지 않음)
 

@@ -1,4 +1,5 @@
 ﻿#include "PhaseImageHud.h"
+#include "TimerUIWidget.h"
 #include "KMGameMode.h"
 #include "ForestPearlEngine/FPCanvasPanel.h"
 #include "ForestPearlEngine/FPImage.h"
@@ -54,8 +55,8 @@ namespace
 PhaseImageHud::~PhaseImageHud()
 {
 	//Canvas 는 자식을 지우지 않음 → 만든 쪽에서 지움
-	for (Entry& E : Entries) delete E.Image;
 	delete Canvas;
+	for (Entry& E : Entries) delete E.Image;
 }
 
 void PhaseImageHud::Initialize()
@@ -71,6 +72,8 @@ void PhaseImageHud::Initialize()
 
 		nlohmann::json J = nlohmann::json::parse(std::ifstream(File.path()), nullptr, false);
 		if (J.is_discarded() || !J.contains("Name") || !J.contains("Path")) continue;
+		const std::string TextureName = J["Name"].get<std::string>();
+		if (TextureName == TimerUIWidget::PanelTexture || TextureName == "p5_2_proto2-timer-label-ko-panel-size_dds") continue;
 		float W = 0, H = 0;
 		std::string Path = J["Path"].get<std::string>();
 		if (!ReadDdsSize(FPPathManager::Get().GetAssetPath("TextureResource/" + Path), W, H))
@@ -78,7 +81,7 @@ void PhaseImageHud::Initialize()
 			std::cout << "[PhaseImageHud] DDS 크기 못 읽음 : " << Path << std::endl;
 			continue;
 		}
-		Found.push_back({ E, { J["Name"].get<std::string>(), { W, H } } });
+		Found.push_back({ E, { TextureName, { W, H } } });
 	}
 	//키 (상태 → ESC) · 순서 작은 것부터 → 나중에 넣은 것이 위에 그려짐
 	std::sort(Found.begin(), Found.end(), [](const auto& A, const auto& B)
@@ -211,5 +214,5 @@ void PhaseImageHud::Tick(FPWorld* World)
 void PhaseImageHud::SetHidden(bool bHide)
 {
 	if (bHide) Canvas->UnregisterAsRootCanvas();
-	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (UI::Tick)
+	else Canvas->RegisterAsRootCanvas();	//다시 등록 = 그리기 목록 맨 뒤 → 켤 때 순서 지켜서 부름 (KMHud::Tick)
 }

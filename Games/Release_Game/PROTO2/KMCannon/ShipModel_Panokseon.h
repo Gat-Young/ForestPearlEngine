@@ -5,7 +5,7 @@
 //
 // 판옥선 (TEST_Panokseon) (id = panokseon) : ShipModel 의 이 배 종류 Actor
 //
-//  - 레벨에는 안 놓음 : 플레이어 Ship (ShipModelSlot) 또는 EnemyShip_Panokseon 가 SpawnActor 로 만듦 · 이름 "<주인>_panokseon" (예 : EnemyShip01_panokseon)
+//  - 레벨에는 안 놓음 : 플레이어 Ship 또는 EnemyShip_Panokseon 가 SpawnActor 로 만듦 · 이름 "<주인>_panokseon" (예 : EnemyShip01_panokseon)
 //  - 데이터 (이름 목록 · 포구 · 카메라 · 뱃머리 값) 는 ShipModel_Panokseon.cpp
 //  - 이 배만의 동작이 생기면 여기서 Fire · FireAt 등을 덮어씀
 //

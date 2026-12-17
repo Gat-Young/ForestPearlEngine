@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "../GameMode.h"		//ControllerList = GameController 그대로 물려받음
 #include "KMGameState.h"
-#include "../Ship.h"		//FCameraPreset
+#include "../GameStruct.h"	//FCameraPreset
 #include "CannonBall.h"			//ETeam
 #include "ResultRecord.h"
 #include <string>
@@ -39,6 +39,8 @@ class KMGameMode : public GameMode
 	bool bPaused = false;				//설정창 (Esc) : 게임 타이머 멈춤
 	bool bEscHeld = false;				//Esc 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bRestartHeld = false;			//P 이전 프레임에 눌려 있었나 (설정창에서 처음부터 하기)
+	bool bEnterHeld = false;
+	bool bBlockEnterStart = false;		//결과 → 타이틀 복귀에 쓴 Enter 가 눌려 있는 동안 게임 시작을 막음 (뗄 때 풀림)
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
@@ -58,7 +60,9 @@ public:
 	bool OnKey();					//Ship::CannonInput 이 먼저 부름. 처리했으면 true
 	bool CanMove() const;			//상태 표 bCanMove (결과 · 귀환 = 배 안 움직임)
 	bool CanFire() const;			//상태 표 bCanFire (로비 · 항해 · 전투만)
+	bool IsPlayUI() const;			//게임 UI (체력 바 · 크로스헤어 · 타이머 · 공격 휠) 를 보이는 상태 : Letterbox 가 다 사라진 항해부터 전투까지 (타이틀 · 시작 연출 · 결과에서는 숨김)
 	bool IsPaused() const { return bPaused; }
+	bool IsResultReady() const;
 	float GetPhaseDuration() const;	//지금 상태 Duration (상태 표). 0 = 시간으로 안 넘어감
 	void Restart();				//처음부터 하기 : 처음 켰을 때처럼 (로비 · 전투 1 · 배 · 카메라 처음 자리 · 포탄 · 불 정리), 일시정지 풂
 	void SetPaused(bool bPause);	//true = 게임 타이머 멈춤 (DeltaTime 0, TotalTime 고정)

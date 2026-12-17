@@ -3,11 +3,11 @@
 #include "ForestPearlEngine/Object/Actor.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "API_KMCannon.h"
+#include "PlayerAttackDirection.h"
 #include "CannonBall.h"		//ETeam
 #include "ShipBurn.h"
 #include "ShipRock.h"
-#include "ShipModelSlot.h"
-#include "../Ship.h"		//FCameraPreset
+#include "../GameStruct.h"
 #include <string>
 #include <vector>
 
@@ -15,58 +15,14 @@ class FPSceneComponent;
 class FPStaticMeshComponent;
 class FPWorld;
 class CannonFireFX;
-
-//포구 하나 (배 모델 기준)
-struct FShipMuzzle
-{
-	FPVector3 Pos;			//배 모델 기준 위치 (엔진 축)
-	FPQuaternion Rot;		//배 모델 기준 회전 (엔진 축), 앞 = 로컬 +Z
-};
-
-//부력 설정 (배 종류마다 ShipModel_<Id>.cpp 의 Build() 에 직접 적음). 기본값 = FPBuoyancyHull 의 기본값
-struct FShipBuoyancy
-{
-	float MaxPitchDegrees = 20.0f;				//앞뒤 기울기 한계 (도)
-	float MaxRollDegrees = 35.0f;				//좌우 기울기 한계 (도)
-	float PointScale = 1.0f;					//부력 점 간격 배율
-	float ReferenceDraft = 0.5f;				//정지 상태 흘수 (m)
-	FPVector2 InertiaScale = { 1.0f, 1.0f };	//관성 배율 : x = 피치, y = 롤
-	bool bCustomCenterOfMass = false;			//true 면 CenterOfMass 를 그대로 씀 (false = 부력 점 세 개의 평균 + 흘수 절반)
-	FPVector3 CenterOfMass = { 0.0f, 0.0f, 0.0f };	//배 모델 기준 무게 중심
-	//부력 삼각형 (모델 기준 · BaseRotation 0 · 선체 메쉬 전체 경계에서 구해 둔 값 : Front = (경계 중심 X, 바닥 Y, 최대 Z), BackLeft = (최소 X, 바닥 Y, 최소 Z), BackRight = (최대 X, 바닥 Y, 최소 Z)).
-	//메쉬 경계를 매번 계산하지 않고 이 값을 쓰며, 주인에 붙일 때 정해진 Yaw 만 반영해 배 기준으로 바꿈
-	FPVector3 Front = { 0.0f, 0.0f, 0.0f };
-	FPVector3 BackLeft = { 0.0f, 0.0f, 0.0f };
-	FPVector3 BackRight = { 0.0f, 0.0f, 0.0f };
-	FPVector2 FrontOffset = { 0.0f, 0.0f };		//부력 점 위치 보정 (x = OffsetX, y = OffsetZ) : 앞
-	FPVector2 BackLeftOffset = { 0.0f, 0.0f };	//뒤 왼쪽
-	FPVector2 BackRightOffset = { 0.0f, 0.0f };	//뒤 오른쪽
-};
-
-//배 종류 하나 = Assets 폴더 이름 (id) 하나. 데이터는 전부 코드 (ShipModel_<Id>.cpp) 에서 등록
-//  에셋 폴더 : Model · StaticMesh · Material · Texture · TextureResource / KM / <id>
-struct FShipType
-{
-	std::string Id;							//폴더 이름 (frigate, turtleship …)
-	std::string ClassName;					//이 종류의 ShipModel 자식 클래스 이름 (ShipModel_<Id>) : Ship 이 SpawnActor 로 만듦
-	std::vector<std::string> MeshNames;		//메쉬 에셋 이름 "<id>_<파일 이름>" (컴포넌트가 이 이름으로 메쉬를 찾음). 에셋 로드는 GameProjectLoader.cpp
-	std::vector<FCameraPreset> Camera;		//V+숫자 카메라 위치표 (비면 Ship 기본값)
-	FPVector3 Offset;						//배 모델 기준 위치 보정 (엔진 축, Y 위). 메쉬 · 포구에 같이 더함
-	std::string BowTexture = "ShipBowWaveFoam";	//뱃머리 물결 텍스처 = TextureResource/ShipWake/<이름>.png (확장자 뺌)
-	float BowTipU = 0.18f;					//뱃머리 물결 텍스처의 앞 끝(뾰족한 끝 · 앞 가장자리) U 좌표 (0 = 텍스처 왼쪽 끝). BowWave 소켓 자리에 이 U 가 오도록 판을 놓음
-	bool FoamSideOn = true;					//고물 양 옆 거품 조각을 낼지 (false = 가운데만)
-	float FoamSide = 0.4f;					//양 옆 조각 자리 = 배 폭 × 이 값 (가운데에서). 작을수록 배에 가까움
-	float FoamSideBack = 0.0f;				//양 옆 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
-	float FoamCenterBack = 0.0f;			//가운데 조각을 고물 끝보다 배 길이 × 이 값만큼 뒤에 (음수 = 배 앞쪽으로)
-	FShipBuoyancy Buoyancy;					//부력 설정 (자식 클래스의 Build() 에 하드 코딩)
-};
+class Ship;
 
 //////////////////////////////////////////////////////////////////////////////
 //
 // 배 모델 : 배 종류(ID) 하나의 몸체. 종류마다 이 클래스를 상속한 Actor 를 만들어 관리 (ShipModel_Frigate …)
 //
 //  - 자식은 GetType() 하나만 만들면 됨 (ShipModel_<Id>.h / .cpp : 이름 목록 · 포구 · 카메라 · 뱃머리 값)
-//  - 레벨에 놓지 않음 : 플레이어 Ship 은 ShipModelSlot 이 모든 종류를 BeginPlay 에서 SpawnActor 로 미리 만들어 RootComponent 에 붙여 두고
+//  - 레벨에 놓지 않음 : 플레이어 Ship 은 자기 안에서 모든 종류를 BeginPlay 에서 SpawnActor 로 미리 만들어 RootComponent 에 붙여 두고
 //    (종류를 바꿀 때는 새로 만들지 않고 SetShown 으로 메쉬 Active 만 켜고 끔), 적 EnemyShip_<Id> 는 자기 종류 하나만 만들어 붙임
 //  - 메쉬 · 포구 · 카메라는 자기 종류 것만 들고 있음
 //  - 클래스 등록 · 에셋 로드는 GameProjectLoader.cpp
@@ -89,7 +45,8 @@ protected:
 	FPSceneComponent* Root = nullptr;
 	std::vector<FPStaticMeshComponent*> Meshes;
 	std::vector<Muzzle> Muzzles;				//선체 소켓과 MuzzlePoint를 합성한 모델 기준 위치 및 회전
-	FPBuoyancyHull Hull{};
+	FPBuoyancyPoints BuoyancyPoints{};					//부력 점 세 개 (배 기준) : LoadBuoyancyPoints 가 구함
+	FPVector3 BuoyancyCenterOfMass = { 0.0f, 0.0f, 0.0f };	//무게 중심 (배 기준) : LoadBuoyancyPoints 가 구함
 	bool bHasBuoyancyPoints = false;
 	std::string PivotMeshName;							//"BuoyancyPivot" 소켓을 가진 선체 StaticMesh 에셋 이름 (StaticMesh JSON 의 Sockets)
 	FPStaticMeshComponent* BowWaveMesh = nullptr;		//"BowWave" 소켓을 가진 선체 메쉬
@@ -97,7 +54,7 @@ protected:
 	std::vector<FCameraPreset> Camera;			//이 종류의 카메라 위치표 (GetType().Camera 에서 시작, SaveCameraPresets 로 바꾼 값이 있으면 그것). Setup 때 Ship 에 넘김 (비면 Ship 기본값)
 	float FireArc = 0.707f;						//FireAt : cos(반각). 포가 향한 방향 수로 정함 : 4방향 = cos 45°, 2방향 = cos 90°
 	FPBoxSphereBounds HitBox{};					//충돌 상자 (모델 기준) : Select 에서 GetHullBounds 로 채움 (매 프레임 메쉬를 훑지 않게)
-	bool bShown = false;						//보이나 (주인이 정함 : ShipModelSlot::SetShown · Setup)
+	bool bShown = false;						//보이나 (주인이 정함 : Ship::ApplyShipModelVisibility · Setup)
 	FPVector3 Velocity = { 0, 0, 0 };			//수평 이동 속도 (m/s) : 프레임마다 위치가 바뀐 양 (Tick)
 	FPVector3 LastPos = { 0, 0, 0 };
 	bool bHasLastPos = false;
@@ -106,6 +63,8 @@ protected:
 	Ship* PlayerOwner = nullptr;				//플레이어 배일 때 주인 (종류 바꾸면 카메라 값 넘김)
 	FPVector3 BaseRotation = { 0, 0, 0 };		//붙을 때 주인 기준 회전 (SetRoll 은 이 위에 롤만 더함)
 	FPVector3 BaseLocation = { 0, 0, 0 };		//붙을 때 주인 기준 자리 (SetDepthOffset 이 이 아래로 내림)
+	float SinkDepth = 0.0f;
+	std::vector<FPVector3> SinkSmokeSpots;
 	CannonFireFX* FireFX = nullptr;
 	CannonBall* Balls = nullptr;
 
@@ -128,21 +87,18 @@ public:
 	const FShipType& GetCurrentType() const { return GetType(); }	//ShipWakeFX 가 BowTexture · BowTipU · FoamSideOn · FoamSide 를 씀
 	void SaveCameraPresets(const std::vector<FCameraPreset>& Presets);	//이 종류의 카메라 위치표 교체 + 콘솔에 ShipModel_<Id>.cpp 에 붙여넣을 코드 출력 (파일은 안 씀)
 
-	//주인에게 붙임 (ShipModelSlot 이 SpawnActor 직후에 부름) : 주인 RootComponent 에 붙고 · 충돌 상자 · 부력 준비 (처음엔 숨김)
+	//주인에게 붙임 (Ship 이 SpawnActor 직후에 부름) : 주인 RootComponent 에 붙고 · 충돌 상자 · 부력 준비 (처음엔 숨김)
 	//  Player = 플레이어 배 주인 (nullptr = 적 EnemyShip 자식). Location · Yaw = 주인 기준 자리 · 앞 방향(도)
 	void Setup(FPActor* Owner, Ship* Player, const FPVector3& Location, float Yaw);
-	const std::vector<FCameraPreset>& GetCamera() const { return Camera; }	//이 종류의 카메라 위치표 (ShipModelSlot 이 고를 때 Ship 에 넘김)
+	const std::vector<FCameraPreset>& GetCamera() const { return Camera; }	//이 종류의 카메라 위치표 (Ship 이 종류를 고를 때 SetCameraPresets 로 넘김)
 
 	ETeam GetTeam() const { return MyTeam; }
 	void SetShown(bool bInShown);
 	void ClearDamage() { Burn.Clear(); Rock.Reset(); }	//맞은 불 · 흔들림 지움 (숨길 때 · 처음부터 하기)
 
-	const FPBuoyancyPoints* GetBuoyancyPoints() const;
-	const FPBuoyancyHull* GetBuoyancyHull() const;
-	FPVector3 GetBuoyancyPivot() const;
+	void SetupBuoyancy(FPBuoyancyComponent& Buoyancy) const;	//이 모델의 부력점 · 기준점 · 무게중심 · 흘수 · 관성 · 점 간격 · 기울기 한계를 부력 컴포넌트에 설정하고 물리 상태를 초기화. 부력점이 없으면 해제. 현재 쓰는 모델에서만 부를 것 (숨은 모델이 설정을 덮어쓰지 않도록)
 	bool GetBowWaveSocket(FTransform& OutWorld) const;	//"BowWave" 소켓의 월드 Transform (위치 = 뱃머리 물결이 생기는 자리, 회전의 로컬 +Z = 뱃머리가 향하는 방향). 소켓이 없으면 false
-	FPQuaternion GetSteeringRoll(float Degrees) const;
-	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt);
+	void ApplyBuoyancyTilt(float Roll, float Pitch, const FPVector3& BuoyancyRotation);	//조향 롤 · 피치에 부력 자세(도, x = Pitch, z = Roll)를 합성해 모델 회전을 정함
 
 	bool IsShown() const { return bShown; }
 	const FPVector3& GetVelocity() const { return Velocity; }	//수평 이동 속도 (m/s). 화면 중심 직선탄 예측 · 타겟자동이 씀
@@ -155,6 +111,9 @@ public:
 
 	//쏜 개수 반환
 	virtual int Fire(API_KMCannon::ESide Side);			//해당 뱃전 일제 사격
+	EPlayerAttackDirection GetAttackDirection(const FPVector3& WorldDirection);
+	EPlayerAttackDirection GetMuzzleAttackDirection(const Muzzle& M) const;
+	int FireAttackDirection(EPlayerAttackDirection Direction);
 	virtual int FireAt(const FPVector3& Target);		//Target 쪽을 볼 수 있는 포만 (수평 ±반각 + 경계 겹침). 0 = 그쪽에 포 없음
 	bool RayHit(const FPVector3& From, const FPVector3& Dir, float& OutT);	//광선 (Dir 정규화) 이 충돌 상자에 닿나. OutT = From 에서 거리 (m)
 	//포구 : 사격 방식 (TargetFire · ScreenFire) 이 포를 골라 쏠 때 씀
@@ -169,10 +128,13 @@ public:
 	virtual void GetAimSides(const FPVector3& Target, bool& bLeft, bool& bRight);	//FireAt 하면 어느 뱃전이 쏘나 (안 쏘고 확인만, UI)
 
 	void SetDepthOffset(float Depth);				//모델만 주인 기준 아래로 Depth (m) 내림 (가라앉는 연출. 주인 · 부력은 그대로). 0 = 원래 자리
+	static constexpr float SinkDuration = 14.0f;
+	void BeginSinking();
+	void UpdateSinking(float Elapsed, float DeltaTime, float WaterY);
 	void SinkSmoke(const FPVector3& Local, float DeltaTime, float K, float WaterY);	//모델 기준 Local 자리에서 침몰 연기 (매 프레임). 그 자리가 수면 (WaterY) 아래면 안 뿜음
 	void OnHit(const FPVector3& WorldPoint);		//포탄에 맞음 : 그 자리에 불 + 맞은 반대쪽으로 롤
 	void OnSplash(const FPVector3& WorldPoint);		//근처 물에 포탄이 떨어짐 : 가까울수록 세게, 떨어진 반대쪽으로 흔들림
-	void ApplyHitRock();							//파도 흔들림을 모델 회전에 덧씌움 (Ship · EnemyShip 이 UpdatePose 바로 뒤에 부름)
+	void ApplyHitRock();							//파도 흔들림을 모델 회전에 덧씌움 (Ship · EnemyShip 이 UpdateBuoyancy 바로 뒤에 부름)
 
 	FPVector3 ToLocal(const FPVector3& WorldPoint);	//월드 점 → 모델 기준 (모델 위치 · 회전을 뺌). x < 0 = 왼쪽, +z = 앞
 	FPVector3 HullPoint(const FPVector3& WorldPoint);	//점 → 배 가운데로 수평으로 그은 선이 충돌 상자에 처음 닿는 점 (이미 상자 안이면 그대로)

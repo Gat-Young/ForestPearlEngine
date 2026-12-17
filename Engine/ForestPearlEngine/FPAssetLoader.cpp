@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include "Libraries/nlohmann/json.hpp"
 #include "Utility/FPPathManager.h"
 #include "Renderers/RenderingDevice.h"
@@ -1039,6 +1040,129 @@ bool FPAssetLoader::LoadTexture2DArray(const std::string& Texture2DArrayPath, As
 }
 
 //Material Data Loader
+namespace
+{
+	//Material JSON 의 "OceanMaterial" 항목을 읽고 검증함. 잘못된 값이 있으면 이유를 출력하고 false 를 반환함 (이 경우 Asset 을 등록하지 않음)
+	bool ParseOceanMaterial(const json& OceanJson, const std::string& MaterialName, FPOceanMaterialData& Out)
+	{
+		auto Fail = [&](const std::string& Reason)
+		{
+			std::cerr << "[OceanMaterial] " << MaterialName << " : " << Reason << "\n";
+			return false;
+		};
+
+		try
+		{
+			//Wave
+			const json& Waves = OceanJson.at("Waves");
+			if (!Waves.is_array() || Waves.empty() || Waves.size() > MaxOceanWaves)
+			{
+				return Fail("Waves 는 1 ~ " + std::to_string(MaxOceanWaves) + " 개의 배열이어야 합니다.");
+			}
+
+			Out.WaveCount = static_cast<uint32_t>(Waves.size());
+			for (uint32_t i = 0; i < Out.WaveCount; ++i)
+			{
+				const json& WaveJson = Waves[i];
+				const std::string Tag = "Waves[" + std::to_string(i) + "] ";
+
+				const json& Direction = WaveJson.at("Direction");
+				if (!Direction.is_array() || Direction.size() != 2) { return Fail(Tag + "Direction 은 [x, z] 여야 합니다."); }
+
+				WaveParameter& Wave = Out.Waves[i];
+				Wave.dx = Direction[0].get<float>();
+				Wave.dz = Direction[1].get<float>();
+				Wave.Amplitude = WaveJson.at("Amplitude").get<float>();
+				Wave.Wavelength = WaveJson.at("Wavelength").get<float>();
+				Wave.Steepness = WaveJson.at("Steepness").get<float>();
+				Wave.Phase = WaveJson.at("Phase").get<float>();
+
+				if (!std::isfinite(Wave.dx) || !std::isfinite(Wave.dz) || (Wave.dx == 0.0f && Wave.dz == 0.0f)) { return Fail(Tag + "Direction 이 올바르지 않습니다."); }
+				if (!std::isfinite(Wave.Amplitude) || Wave.Amplitude < 0.0f) { return Fail(Tag + "Amplitude 는 0 이상이어야 합니다."); }
+				if (!std::isfinite(Wave.Wavelength) || Wave.Wavelength <= 0.0f) { return Fail(Tag + "Wavelength 는 0 보다 커야 합니다."); }
+				if (!std::isfinite(Wave.Steepness) || Wave.Steepness < 0.0f || Wave.Steepness > 1.0f) { return Fail(Tag + "Steepness 는 0 ~ 1 이어야 합니다."); }
+				if (!std::isfinite(Wave.Phase)) { return Fail(Tag + "Phase 가 올바르지 않습니다."); }
+			}
+
+			//WaterBump
+			const json& Bumps = OceanJson.at("WaterBumpParameters");
+			if (!Bumps.is_array() || Bumps.empty() || Bumps.size() > MaxBumpTexSize)
+			{
+				return Fail("WaterBumpParameters 는 1 ~ " + std::to_string(MaxBumpTexSize) + " 개의 배열이어야 합니다.");
+			}
+
+			Out.WaterBumpCount = static_cast<uint32_t>(Bumps.size());
+			for (uint32_t i = 0; i < Out.WaterBumpCount; ++i)
+			{
+				const json& BumpJson = Bumps[i];
+				const std::string Tag = "WaterBumpParameters[" + std::to_string(i) + "] ";
+
+				WaterBumpParameter& Bump = Out.WaterBumpParameters[i];
+				Bump.RepeatCount = BumpJson.at("RepeatCount").get<float>();
+				Bump.ScrollSpeedU = BumpJson.at("ScrollSpeedU").get<float>();
+				Bump.ScrollSpeedV = BumpJson.at("ScrollSpeedV").get<float>();
+
+				if (!std::isfinite(Bump.RepeatCount) || Bump.RepeatCount <= 0.0f) { return Fail(Tag + "RepeatCount 는 0 보다 커야 합니다."); }
+				if (!std::isfinite(Bump.ScrollSpeedU) || !std::isfinite(Bump.ScrollSpeedV)) { return Fail(Tag + "ScrollSpeed 가 올바르지 않습니다."); }
+			}
+
+			//Wave 진폭의 동적 변화 (선택 항목)
+			if (OceanJson.contains("WaveVariation"))
+			{
+				const json& VariationJson = OceanJson.at("WaveVariation");
+				FPOceanWaveVariationData& Variation = Out.WaveVariation;
+
+				Variation.Enabled = VariationJson.value("Enabled", false);
+				if (Variation.Enabled)
+				{
+					std::set<uint32_t> UsedIndices;
+					for (const json& IndexJson : VariationJson.at("WaveIndices"))
+					{
+						if (!IndexJson.is_number_unsigned()) { return Fail("WaveVariation.WaveIndices 는 0 이상의 정수여야 합니다."); }
+
+						const uint32_t Index = IndexJson.get<uint32_t>();
+						if (Index >= Out.WaveCount) { return Fail("WaveVariation.WaveIndices 가 Wave 개수를 넘었습니다."); }
+						if (!UsedIndices.insert(Index).second) { return Fail("WaveVariation.WaveIndices 에 중복된 값이 있습니다."); }
+
+						Variation.WaveIndices.push_back(Index);
+					}
+					if (Variation.WaveIndices.empty()) { return Fail("WaveVariation.WaveIndices 가 비어 있습니다."); }
+
+					Variation.MinAmplitudeScale = VariationJson.at("MinAmplitudeScale").get<float>();
+					Variation.MaxAmplitudeScale = VariationJson.at("MaxAmplitudeScale").get<float>();
+					Variation.MinChangeInterval = VariationJson.at("MinChangeInterval").get<float>();
+					Variation.MaxChangeInterval = VariationJson.at("MaxChangeInterval").get<float>();
+					Variation.TransitionTime = VariationJson.at("TransitionTime").get<float>();
+					Variation.InitialIntervalStep = VariationJson.at("InitialIntervalStep").get<float>();
+
+					const json& SeedJson = VariationJson.at("RandomSeed");
+					if (!SeedJson.is_number_unsigned()) { return Fail("WaveVariation.RandomSeed 는 0 이상의 정수여야 합니다."); }
+					Variation.RandomSeed = SeedJson.get<uint32_t>();
+
+					if (!std::isfinite(Variation.MinAmplitudeScale) || !std::isfinite(Variation.MaxAmplitudeScale) ||
+						Variation.MinAmplitudeScale < 0.0f || Variation.MinAmplitudeScale > Variation.MaxAmplitudeScale)
+					{
+						return Fail("WaveVariation 의 AmplitudeScale 은 0 <= Min <= Max 여야 합니다.");
+					}
+					if (!std::isfinite(Variation.MinChangeInterval) || !std::isfinite(Variation.MaxChangeInterval) ||
+						Variation.MinChangeInterval < 0.0f || Variation.MinChangeInterval > Variation.MaxChangeInterval)
+					{
+						return Fail("WaveVariation 의 ChangeInterval 은 0 <= Min <= Max 여야 합니다.");
+					}
+					if (!std::isfinite(Variation.TransitionTime) || Variation.TransitionTime <= 0.0f) { return Fail("WaveVariation.TransitionTime 은 0 보다 커야 합니다."); }
+					if (!std::isfinite(Variation.InitialIntervalStep) || Variation.InitialIntervalStep < 0.0f) { return Fail("WaveVariation.InitialIntervalStep 은 0 이상이어야 합니다."); }
+				}
+			}
+		}
+		catch (const json::exception& Error)
+		{
+			return Fail(std::string("JSON 형식 오류 : ") + Error.what());
+		}
+
+		return true;
+	}
+}
+
 bool FPAssetLoader::LoadMaterial(const std::string& MaterialPath, AssetOwner EngineAsset)
 {
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -1183,6 +1307,33 @@ bool FPAssetLoader::LoadMaterial(const std::string& MaterialPath, AssetOwner Eng
 	}
 
 	MaterialData.Owner = EngineAsset;
+
+	//"OceanMaterial" 항목이 있으면 Ocean 전용 Asset 으로만 등록함 (일반 Material 로 중복 등록하지 않음)
+	if (JsonMaterialData.contains("OceanMaterial"))
+	{
+		if (AssetManager->HasMaterialData(MaterialData.Name))
+		{
+			std::cerr << "[OceanMaterial] 일반 Material 로 이미 등록된 이름입니다 : " << MaterialData.Name << "\n";
+			return false;
+		}
+
+		FPOceanMaterialData OceanData;
+		if (!ParseOceanMaterial(JsonMaterialData.at("OceanMaterial"), MaterialData.Name, OceanData))
+		{
+			return false;
+		}
+
+		OceanData.MaterialData = std::move(MaterialData);
+		AssetManager->AddOceanMaterialData(OceanData.MaterialData.Name, OceanData);
+
+		return true;
+	}
+
+	if (AssetManager->HasOceanMaterialData(MaterialData.Name))
+	{
+		std::cerr << "[Material] OceanMaterial 로 이미 등록된 이름입니다 : " << MaterialData.Name << "\n";
+		return false;
+	}
 
 	AssetManager->AddMaterialData(MaterialData.Name, MaterialData);
 

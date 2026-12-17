@@ -76,6 +76,9 @@
     <None Include="Assets\Material\BumpWaterMaterial.json">
       <Filter>Assets</Filter>
     </None>
+    <None Include="Assets\Material\FlatWaterMaterial.json">
+      <Filter>Assets</Filter>
+    </None>
     <None Include="Assets\Shader\BumpWaterPixelShader.json">
       <Filter>Assets</Filter>
     </None>

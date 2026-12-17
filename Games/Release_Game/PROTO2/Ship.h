@@ -3,14 +3,15 @@
 #include "ForestPearlEngine/Systems/KeyStateEnum.h"
 #include "ForestPearlEngine/Define/FPMath.h"
 #include "ForestPearlEngine/FTransform.h"
-#include "KMCannon/ShipBuoyancy.h"
+#include "ForestPearlEngine/FPBuoyancyComponent.h"
+#include "GameStruct.h"
 #include "KMCannon/ShipWeapons.h"
 #include "KMCannon/PlayerAim.h"
 #include "KMCannon/CameraShake.h"
 #include "KMCannon/SequenceFire.h"
 #include "KMCannon/KMGameState.h"
-#include "KMCannon/ShipModelSlot.h"
 #include "KMCannon/ShipHealth.h"
+#include <string>
 #include <vector>
 
 class FPInputMappingContext;
@@ -24,19 +25,19 @@ class KMGameMode;
 // 카메라 모드 : 3인칭 = 배 주위를 돌며 배를 봄 / 1인칭 = 배 근처에서 주변을 둘러봄
 enum class ECameraMode { ThirdPerson, FirstPerson };
 
-// 카메라 위치 하나 : V + 숫자 로 고름 (모드마다 따로)
-struct FCameraPreset
-{
-	float ArmLength;	// 스프링암 길이
-	FPVector3 Pivot;	// 회전 중심 (CameraPivot 상대 위치 = 배 기준)
-	FPVector3 Rotation;	// 스프링암 상대 회전 (x = 위아래 기울기). 화살표 회전 위에 더해짐
-};
-
 class Ship : public FPPawn
 {
 private:
-	// 부력 컴포넌트
-	ShipBuoyancy Buoyancy{ this };
+	// 부력 컴포넌트 (부력 설정은 종류가 바뀔 때 OnShipModelChanged 가 넘기고, 수면은 BeginPlay 에서 연결)
+	FPBuoyancyComponent Buoyancy{ this };
+
+	// 배 모델 목록 (GetModel 이 Models[CurrentModelIndex] 를 돌려줌)
+	std::vector<ShipModel*> Models;		// ShipModel::GetShipTypes() 와 같은 순서 (만들지 못한 종류는 빠짐)
+	int CurrentModelIndex = -1;
+	void InitializeShipModels();		// BeginPlay : 등록한 모든 종류를 만들어 RootComponent 에 붙이고 첫 종류를 고름
+	void ApplyShipModelVisibility();	// 지금 종류만 보이고 나머지는 숨김. 이미 같은 상태인 모델은 건드리지 않음
+	void OnShipModelChanged();			// 종류가 실제로 바뀐 때만 : 카메라 위치표 · 부력 설정을 새 모델 것으로 갱신하고 부력 물리 상태 초기화
+	void UpdateBuoyancy();		// 부력 물리 계산 → Root 높이 변화 적용 → 파도 기울기와 조향 기울기를 모델에 합성
 
 	FTransform InitialShipTransform;	// 처음 배 위치·회전·크기
 	FTransform InitialArmTransform;		// 처음 스프링암 상대 위치·회전·크기
@@ -60,6 +61,7 @@ private:
 	bool bForwardInput = false;		// 이번 프레임 W 눌림 (Move 가 채우고 Tick 이 쓰고 false)
 	float ShipPitch = 0.0f;			// 지금 피치 (도). W 누르는 동안 앞머리 들림
 	void UpdateRoll(float DeltaTime);
+	bool IsResultSequence();
 private:
 
 	FPSceneComponent* CameraPivot;		// 카메라 회전 중심 (배 기준). SpringArm 이 상대 위치 0 으로 붙음
@@ -153,17 +155,23 @@ public:
 	void ApplyCamera(const FCameraPreset& P);
 	FPVector3 GetLookTarget() const;	// 카메라가 보는 쪽 먼 점 (Space 사격 목표)
 	FPVector3 GetCameraLocation() const;	// 카메라 월드 위치 (화면 중심 시선의 시작점)
+	EPlayerAttackDirection GetAttackDirection() const;
+	bool UsesAttackWheel() const;
 	FCameraPreset GetCamera() const;	// 지금 카메라 (길이 · 회전 중심 · 스프링암 회전)
 	FPVector3 GetArmWorldRotation() const;	// 스프링암 실제(월드) 회전 (GetComponentRotation)
 	void BlendCamera(const FCameraPreset& From, int To, float t);	// 컷씬 : From → To 번 위치 사이 t (0 ~ 1)
 	void SetCameraPresets(const std::vector<FCameraPreset>& Presets);	// 배 모델이 자기 값을 넘김 (비어 있으면 기본값 유지)
 
 	// 배 모델 : BeginPlay 에서 모든 종류의 ShipModel 자식(ShipModel_<Id>)을 미리 만들어 RootComponent 에 붙임 → 종류를 바꿀 때는 새로 만들지 않고 Active 만 켜고 끔
-	ShipModelSlot ModelSlot;		// 모든 배 종류의 ShipModel 을 미리 만들어 RootComponent 에 붙여 두고 하나만 보이게 함
-	ShipModel* Model = nullptr;		// 지금 종류의 모델 (종류를 바꿀 때마다 갱신)
-	ShipModel* GetModel() const { return Model; }
-	bool SetShipType(const std::string& Id) { bool bFound = ModelSlot.Select(Id); Model = ModelSlot.Get(); return bFound; }
-	void NextShipType(int Dir) { ModelSlot.Next(Dir); Model = ModelSlot.Get(); }
+	//  - 첫 종류 = ShipModel::RegisterType 으로 등록한 첫 번째 (GameProjectLoader.cpp). 고르지 않은 모델은 항상 숨김 (맞지도 쏘지도 않음)
+	//  - 적 배(EnemyShip_<Id>)는 이걸 쓰지 않음 : 자기 종류의 ShipModel 하나만 만들고 바꾸지 않음
+	//  - 모델 Actor 의 수명은 World 가 관리하므로 여기서 지우지 않음 (목록은 참조만)
+	ShipModel* GetModel() const	// 지금 종류의 모델 (별도 포인터를 두지 않고 목록 + 번호로 구함). 없으면 nullptr
+	{
+		return (CurrentModelIndex >= 0 && CurrentModelIndex < static_cast<int>(Models.size())) ? Models[CurrentModelIndex] : nullptr;
+	}
+	bool SetShipType(const std::string& Id);	// Id 의 종류로 바꿈. 없는 Id = false (그대로). 같은 종류면 아무것도 갱신하지 않음
+	void NextShipType(int Direction);			// +1 다음 · -1 이전, 끝을 넘으면 반대 끝으로
 
 	// 대포 (Enter + 1 ~ 6)
 	ShipWeapons Weapons;					// 어느 포를 어떻게 쏠지

@@ -15,6 +15,7 @@
 #include "EnemyShip_TurtleshipHD.h"
 #include "EnemyShip_Panokseon.h"
 #include "KMGameMode.h"
+#include "../Ship.h"
 #include "KMSound.h"
 #include <string>
 

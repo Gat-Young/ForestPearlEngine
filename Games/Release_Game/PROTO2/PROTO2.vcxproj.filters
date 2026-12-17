@@ -117,7 +117,7 @@
     <ClInclude Include="Ship.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="UI.h">
+    <ClInclude Include="GameStruct.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GameFont.h">
@@ -186,9 +186,6 @@
     <ClInclude Include="KMCannon\ShipModel.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
-    <ClInclude Include="KMCannon\ShipModelSlot.h">
-      <Filter>KMCannon</Filter>
-    </ClInclude>
     <ClInclude Include="KMCannon\ShipModel_Turtleship.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -202,9 +199,6 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\ShipModel_Panokseon.h">
-      <Filter>KMCannon</Filter>
-    </ClInclude>
-    <ClInclude Include="KMCannon\ShipBuoyancy.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\PlayerAim.h">
@@ -241,6 +235,18 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\AimHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\GameResultUIWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\TimerUIWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\PlayerAttackUIWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
+    <ClInclude Include="KMCannon\PlayerAttackDirection.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\HealthBarWidget.h">
@@ -293,9 +299,6 @@
     <ClCompile Include="Ship.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="UI.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="KMCannon\API_KMCannon.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -341,9 +344,6 @@
     <ClCompile Include="KMCannon\ShipModel.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
-    <ClCompile Include="KMCannon\ShipModelSlot.cpp">
-      <Filter>KMCannon</Filter>
-    </ClCompile>
     <ClCompile Include="KMCannon\ShipModel_Turtleship.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -357,9 +357,6 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipModel_Panokseon.cpp">
-      <Filter>KMCannon</Filter>
-    </ClCompile>
-    <ClCompile Include="KMCannon\ShipBuoyancy.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\ShipWeapons.cpp">
@@ -399,6 +396,15 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\AimHud.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\GameResultUIWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\TimerUIWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\PlayerAttackUIWidget.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\HealthBarWidget.cpp">
@@ -486,7 +492,16 @@
     <None Include="Assets\Level\Proto2.json">
       <Filter>Assets\Level</Filter>
     </None>
-    <None Include="Assets\Material\BumpWaterMaterial.json">
+    <None Include="Assets\Material\Ocean\RoughOceanMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\Ocean\MediumOceanMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\Ocean\CalmOceanMaterial.json">
+      <Filter>Assets\Material</Filter>
+    </None>
+    <None Include="Assets\Material\Ocean\FlatOceanMaterial.json">
       <Filter>Assets\Material</Filter>
     </None>
     <None Include="Assets\Material\PostProcess\Cinema_Letterbox_Material.json">

@@ -23,6 +23,7 @@
         ],
         "Material": [
             "BumpWaterMaterial.json",
+            "FlatWaterMaterial.json",
             "DebugBRDFLUTMaterial.json"
         ]
     }

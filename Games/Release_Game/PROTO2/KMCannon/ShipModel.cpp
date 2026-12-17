@@ -1,4 +1,5 @@
 ﻿#include "ShipModel.h"
+#include "../Ship.h"
 #include "CannonFireFX.h"
 #include "HitIndicator.h"
 #include "ForestPearlEngine/FPEffectSystemManager.h"
@@ -17,6 +18,7 @@
 #include <cfloat>
 #include <iostream>
 #include <cmath>
+#include <cstdlib>
 
 static const FPVector3 MUZZLE_FORWARD(0.0f, 0.0f, 1.0f);	//포구 소켓의 로컬 앞 방향
 static const float AIM_OVERLAP = 5.0f * 3.14159265f / 180.0f;	//FireAt : 방향 경계(뱃머리 · 고물 쪽) 에서 이만큼은 양쪽 포 다 쏨 (구분 어려운 곳)
@@ -183,7 +185,7 @@ void ShipModel::Setup(FPActor* Owner, Ship* Player, const FPVector3& Location, f
 	BaseRotation = { 0.0f, Yaw, 0.0f };	//SetRoll 이 이 위에 롤만 더함
 	RootComponent->SetRelativeRotation(BaseRotation);
 
-	bShown = false;			//보임은 ShipModelSlot 이 정함
+	bShown = false;			//보임은 Ship::ApplyShipModelVisibility 가 정함
 	RefreshMeshes();
 	HitBox = GetHullBounds();
 	LoadBuoyancyPoints();	//붙은 뒤에 (주인 기준 transform 이 정해져야 함)
@@ -204,6 +206,38 @@ void ShipModel::OnHit(const FPVector3& WorldPoint)
 void ShipModel::SetDepthOffset(float Depth)
 {
 	RootComponent->SetRelativeLocation(BaseLocation - FPVector3(0.0f, Depth, 0.0f));
+}
+
+void ShipModel::BeginSinking()
+{
+	constexpr int SmokeSpotCount = 7;
+	constexpr float DeckClearance = 2.0f;
+	auto RandomBetween = [](float Min, float Max)
+	{
+		return Min + (Max - Min) * (std::rand() / static_cast<float>(RAND_MAX));
+	};
+
+	SinkSmokeSpots.clear();
+	for (int i = 0; i < SmokeSpotCount; ++i)
+	{
+		SinkSmokeSpots.emplace_back(
+			HitBox.Origin.x + HitBox.BoxExtent.x * RandomBetween(-0.8f, 0.8f),
+			HitBox.Origin.y + HitBox.BoxExtent.y * RandomBetween(0.0f, 1.0f),
+			HitBox.Origin.z + HitBox.BoxExtent.z * RandomBetween(-0.9f, 0.9f));
+	}
+	SinkDepth = (std::max)(HitBox.Origin.y + HitBox.BoxExtent.y + DeckClearance, 4.0f);
+}
+
+void ShipModel::UpdateSinking(float Elapsed, float DeltaTime, float WaterY)
+{
+	constexpr float SmokeFadeStart = 0.6f;
+	const float Progress = std::clamp(Elapsed / SinkDuration, 0.0f, 1.0f);
+	SetDepthOffset(SinkDepth * (Progress * Progress * (3.0f - 2.0f * Progress)));
+	const float Fade = 1.0f - std::clamp((Progress - SmokeFadeStart) / (1.0f - SmokeFadeStart), 0.0f, 1.0f);
+	if (Fade > 0.0f)
+	{
+		for (const FPVector3& Spot : SinkSmokeSpots) SinkSmoke(Spot, DeltaTime, Fade, WaterY);
+	}
 }
 
 void ShipModel::SinkSmoke(const FPVector3& Local, float DeltaTime, float K, float WaterY)
@@ -315,6 +349,50 @@ bool ShipModel::HitTest(const FPVector3& WorldPoint, float Radius)
 void ShipModel::SetRoll(float Degrees, float Pitch)
 {
 	RootComponent->SetRelativeRotation({ BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Degrees });
+}
+
+namespace
+{
+	EPlayerAttackDirection ClassifyAttackDirection(float Forward, float Right)
+	{
+		if (std::abs(Right) > std::abs(Forward))
+			return Right > 0.0f ? EPlayerAttackDirection::Right : EPlayerAttackDirection::Left;
+		return Forward > 0.0001f ? EPlayerAttackDirection::Front : EPlayerAttackDirection::None;
+	}
+}
+
+EPlayerAttackDirection ShipModel::GetAttackDirection(const FPVector3& WorldDirection)
+{
+	//선수 방향은 선체와 BowWave 소켓이 향하는 모델의 -Z축이다.
+	const FPVector3 Bow = Rotate(GetActorTransform().QuaternionRotation, FPVector3(0.0f, 0.0f, -1.0f));
+	const FPVector3 Direction(WorldDirection.x, 0.0f, WorldDirection.z);
+	if (Direction.Length() < 0.0001f) return EPlayerAttackDirection::None;
+	const FPVector3 Forward(Bow.x, 0.0f, Bow.z);
+	const FPVector3 Right(Bow.z, 0.0f, -Bow.x);
+	return ClassifyAttackDirection(Dot(Direction, Forward), Dot(Direction, Right));
+}
+
+EPlayerAttackDirection ShipModel::GetMuzzleAttackDirection(const Muzzle& M) const
+{
+	const FPVector3 Direction = Rotate(M.Rot, MUZZLE_FORWARD);
+	return ClassifyAttackDirection(-Direction.z, -Direction.x);
+}
+
+int ShipModel::FireAttackDirection(EPlayerAttackDirection Direction)
+{
+	if (Direction == EPlayerAttackDirection::None) return 0;
+
+	const FTransform Transform = GetActorTransform();
+	int Count = 0;
+	for (const Muzzle& M : Muzzles)
+	{
+		if (GetMuzzleAttackDirection(M) != Direction) continue;
+		FPVector3 Position, Forward;
+		MuzzleWorld(Transform, M, Position, Forward);
+		Shoot(Position, Forward);
+		++Count;
+	}
+	return Count;
 }
 
 int ShipModel::Fire(API_KMCannon::ESide Side)
@@ -486,22 +564,16 @@ void ShipModel::LoadBuoyancyPoints()
 	}
 	const float CenterX = (Min.x + Max.x) * 0.5f;
 
-	auto& Points = Hull.Points;
+	auto& Points = BuoyancyPoints;
 	Points[0].BaseLocalPosition = {CenterX, Min.y, Max.z};
 	Points[1].BaseLocalPosition = Min;
 	Points[2].BaseLocalPosition = {Max.x, Min.y, Min.z};
 
-	//이 배 종류의 하드 코딩된 설정 (위에서 읽은 Config)
-	Hull.MaxPitchDegrees = Config.MaxPitchDegrees;
-	Hull.MaxRollDegrees = Config.MaxRollDegrees;
-	Hull.PointScale = Config.PointScale;
-	Hull.ReferenceDraft = Config.ReferenceDraft;
-	Hull.InertiaScale = Config.InertiaScale;
-
-	Hull.CenterOfMass = (Points[0].BaseLocalPosition + Points[1].BaseLocalPosition
+	//무게 중심 : 하드 코딩된 값이 없으면 부력 점 세 개의 평균 + 흘수 절반 (나머지 설정은 SetupBuoyancy 가 Config 에서 바로 넘김)
+	BuoyancyCenterOfMass = (Points[0].BaseLocalPosition + Points[1].BaseLocalPosition
 		+ Points[2].BaseLocalPosition) * (1.0f / 3);
-	Hull.CenterOfMass.y += Hull.ReferenceDraft * 0.5f;
-	if (Config.bCustomCenterOfMass) Hull.CenterOfMass = Config.CenterOfMass;
+	BuoyancyCenterOfMass.y += Config.ReferenceDraft * 0.5f;
+	if (Config.bCustomCenterOfMass) BuoyancyCenterOfMass = Config.CenterOfMass;
 
 	Points[0].OffsetX = Config.FrontOffset.x;		Points[0].OffsetZ = Config.FrontOffset.y;
 	Points[1].OffsetX = Config.BackLeftOffset.x;	Points[1].OffsetZ = Config.BackLeftOffset.y;
@@ -529,20 +601,24 @@ void ShipModel::LoadBuoyancyPoints()
 	bHasBuoyancyPoints = true;
 }
 
-const FPBuoyancyPoints* ShipModel::GetBuoyancyPoints() const
+void ShipModel::SetupBuoyancy(FPBuoyancyComponent& Buoyancy) const
 {
-	const auto* BuoyancyHull = GetBuoyancyHull();
-	return BuoyancyHull ? &BuoyancyHull->Points : nullptr;
-}
+	if (!bHasBuoyancyPoints)
+	{
+		Buoyancy.ClearBuoyancyPoints();
+		return;
+	}
 
-const FPBuoyancyHull* ShipModel::GetBuoyancyHull() const
-{
-	return bHasBuoyancyPoints ? &Hull : nullptr;
-}
-
-FPVector3 ShipModel::GetBuoyancyPivot() const
-{
-	return BuoyancyPivot;
+	const FShipBuoyancy& Config = GetType().Buoyancy;
+	Buoyancy.SetBuoyancyPoints(BuoyancyPoints);
+	Buoyancy.SetBuoyancyPivot(BuoyancyPivot);
+	Buoyancy.SetReferenceDraft(Config.ReferenceDraft);
+	Buoyancy.SetCenterOfMass(BuoyancyCenterOfMass);
+	Buoyancy.SetInertiaScale(Config.InertiaScale);
+	Buoyancy.SetPointScale(Config.PointScale);
+	Buoyancy.SetMaxPitchDegrees(Config.MaxPitchDegrees);
+	Buoyancy.SetMaxRollDegrees(Config.MaxRollDegrees);
+	Buoyancy.ResetMotion();
 }
 
 bool ShipModel::GetBowWaveSocket(FTransform& OutWorld) const
@@ -552,30 +628,24 @@ bool ShipModel::GetBowWaveSocket(FTransform& OutWorld) const
 	return true;
 }
 
-FPQuaternion ShipModel::GetSteeringRoll(float Degrees) const
+void ShipModel::ApplyBuoyancyTilt(float Roll, float Pitch, const FPVector3& BuoyancyRotation)
 {
-	if (const auto* BuoyancyHull = GetBuoyancyHull())
-		Degrees = Clamp(Degrees, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
-	const auto Base = FromEuler(BaseRotation);
-	return Base * FromEuler({0, 0, Degrees}) * Conjugate(Base);
-}
-
-void ShipModel::ApplyBuoyancyTilt(float Roll, float Pitch, const FPQuaternion& WaveTilt)
-{
-	const auto* BuoyancyHull = GetBuoyancyHull();
-	if (BuoyancyHull) Roll = Clamp(Roll, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+	//시각적 기울기 한계는 이 배 종류의 하드 코딩 설정 (부력 컴포넌트의 물리 한계와 같은 값). 부력점이 없으면 제한하지 않음
+	const FShipBuoyancy& Limit = GetType().Buoyancy;
+	if (bHasBuoyancyPoints) Roll = Clamp(Roll, -Limit.MaxRollDegrees, Limit.MaxRollDegrees);
+	const auto WaveTilt = FromEuler(BuoyancyRotation);	//Euler 를 더하지 않고 회전으로 바꿔 기존 순서대로 곱함
 	const auto Base = FromEuler(BaseRotation);
 	//입력만으로 SetRoll 했을 때의 자세를 모델 장착 기준 좌표계에서 그대로 맞춤
 	const auto InputPose = FromEuler({BaseRotation.x + Pitch, BaseRotation.y, BaseRotation.z + Roll});
 	auto Tilt = WaveTilt * (InputPose * Conjugate(Base));
-	if (BuoyancyHull)
+	if (bHasBuoyancyPoints)
 	{
 		//바다가 꺼져 있어 풀이기가 기울기를 주지 않을 때도 조향 기울기를 제한함
 		auto Euler = Tilt.ToEuler();
-		if (std::abs(Euler.x) > BuoyancyHull->MaxPitchDegrees || std::abs(Euler.z) > BuoyancyHull->MaxRollDegrees)
+		if (std::abs(Euler.x) > Limit.MaxPitchDegrees || std::abs(Euler.z) > Limit.MaxRollDegrees)
 		{
-			Euler.x = Clamp(Euler.x, -BuoyancyHull->MaxPitchDegrees, BuoyancyHull->MaxPitchDegrees);
-			Euler.z = Clamp(Euler.z, -BuoyancyHull->MaxRollDegrees, BuoyancyHull->MaxRollDegrees);
+			Euler.x = Clamp(Euler.x, -Limit.MaxPitchDegrees, Limit.MaxPitchDegrees);
+			Euler.z = Clamp(Euler.z, -Limit.MaxRollDegrees, Limit.MaxRollDegrees);
 			Tilt = FromEuler(Euler);
 		}
 	}

@@ -63,7 +63,7 @@
 | 🧪 | **[PBR (Metallic / Roughness)](#pbr-metallic--roughness)** | Blinn-Phong 경로(`PixelLight.hlsli`)와 **별개의** 물리 기반 셰이딩 경로. `PBR.hlsli::CalculatePBR`은 Lambert Diffuse + Cook-Torrance Specular(GGX D · Schlick-GGX G · UE 방식 Fresnel) + Directional · Point 라이트 + 노멀 맵 세기(`NormalStrength`) + CSM 그림자로 **직접광만** 계산하고, 간접광(아래 IBL · [Planar Reflection과 연동](#pbr-연동--planarreflectionhlsli--reflectionweight))은 `IBL.hlsli`의 `CalculatePBRIBL`과 `PlanarReflection.hlsli`의 `CalculatePBRPlanarReflection`이 따로 계산해 셰이더가 `ReflectionWeight`로 직접 `lerp`합니다(*파일까지 분리*, Planar Reflection의 Fresnel은 `FresnelBias`로 보정 가능). 엔진 기본 셰이더 `DefaultPBRPixelShader`(텍스처 없이 Material 상수만), DEMO_WATER_SHIP의 `FrigatePBRPixelShader`(Albedo · Normal 텍스처), TEST_PBR의 `TexturedPBRPixelShader`(Substance Painter 텍스처 5장)가 사용 |
 | ☀️ | **[IBL (Image Based Lighting)](#ibl-image-based-lighting)** | `FPSkyLightComponent`의 SphereMap에서 **Irradiance Map(128×64) · Prefiltered Map(1024×512, Mip 6단계)** 을 GPU로 구워(새 `IBLBakeRenderPass`) PBR의 간접광으로 사용. **BRDF LUT(512×512, `RG16F`)** 는 부팅 때 한 번만 구움. PS `t124 ~ t127` · `s14` · `s15`를 엔진이 사용 |
 | 🎯 | **[Screen Space Decal](#screen-space-decal)** *(신규)* | `FPDecalComponent`가 공용 Cube 1개(FBX 없음, Local -0.5~0.5)의 Transform만으로 투영 영역을 정의. `DecalRenderPass`가 **Scene Depth에서 World Position · Geometry Normal을 역산**해 Cube 내부인 Pixel만 PBR로 라이팅하고 Scene Color에 Alpha Blend — 기존 Mesh의 정점 · UV는 전혀 건드리지 않음. `LifeTime` · `FadeIn/Out` · 투영 각도 Fade 지원, `FPGameplayStatics::SpawnDecalAtLocation`으로 1회성 Decal도 생성 가능. Demo: **[TEST_DECAL](#-dev-테스트-프로젝트--test_decal)** |
-| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금은 솔루션에서 빠져 있어 실행하려면 프로젝트를 다시 추가하고 엔진 참조를 바꿔야 함). **[PROTO2](#-demo-프로젝트--proto2)** 의 `AOcean`도 같은 Ocean을 쓰며 F11로 기존 평면 물(`AWater`)과 전환, F10으로 평평하게 만듦 |
+| 🌊 | **[Ocean (Gerstner Wave)](#ocean-gerstner-wave)** | `FPOceanComponent`가 격자 Mesh를 만들고, VS가 **Gerstner Wave**(최대 8개)로 정점을 움직이며 분석적 접선으로 노멀을 구함. 전용 Render List(`FPOceanRenderProxyList`)와 `OceanRenderPass`로 Mesh · SceneCapture를 그린 뒤에 그리고, 셰이딩은 [PBR](#pbr-metallic--roughness) · IBL · [평면 반사](#pbr-연동--planarreflectionhlsli--reflectionweight) · CSM을 사용. 데모 **[DEMO_WATER](#-demo-프로젝트--demo_water)**(F1~F4로 환경맵 · Bump · 그림자를 토글, 지금은 솔루션에서 빠져 있어 실행하려면 프로젝트를 다시 추가하고 엔진 참조를 바꿔야 함). **[PROTO2](#-demo-프로젝트--proto2)** 의 `AOcean`도 같은 Ocean을 쓰며(수면 Wave 데이터는 `Assets/Material/Ocean/*.json`의 `OceanMaterial`), F10으로 평평하게 만듦 |
 | ✨ | **[Effect System (FPEffectSystem)](#effect-system-fpeffectsystem)** *(신규)* | Actor / Component에 **종속되지 않는** Effect(빌보드 파티클) 전용 시스템. 게임이 `FPEffectSystem`을 상속해 풀 · 수명 · 시뮬레이션을 직접 구현하고, `FPEffectSystemManager`가 생성 · 소유 · `Update` · `Reset` · `Finalize`를 맡음. 렌더링은 **매 프레임 `CollectRenderData()`가 `FPEffectRenderList`에 값 복사본(`FPEffectRenderData`)을 제출 → `Renderer::EffectRenderPass`가 카메라 거리 뒤→앞으로 정렬한 뒤, 같은 Mesh/Material(`MeshBatchingKey`) 구간을 GPU Instancing(`DrawIndexedInstancedMeshRenderItem`)으로 묶어 그림** (영구 등록 방식의 Render Proxy List와 다름). 엔진 공용 `FXParticleVertex/PixelShader` · `DefaultFXMaterial` · `BS_FX_ALPHA` 추가, DEMO_WATER_SHIP의 대포 연기 · 섬광이 첫 사용처 |
 | 🧊 | **[Mesh GPU Instancing](#mesh-gpu-instancing)** *(신규)* | 일반 Mesh(Opaque · Masked · Translucent · PreDepth · CustomDepth · Cascade Shadow · Planar Reflection · SceneCapture)도 Renderer가 **같은 Mesh · Shader · Material 상태(`MeshBatchingKey`)끼리 자동으로 묶어 `DrawIndexedInstanced` 한 번**으로 그립니다. Instance별 MVP · Material(PBR/PixelLight) · 사용자 정의 Parameter는 **StructuredBuffer**(`t120` · `t121` · `t119` · `t112 ~ t118`)로 올리고, **Instance가 1개여도 항상 `DrawIndexedInstanced`** 로 그립니다(`UseInstancing` · Shader Variant · 일반 Draw Fallback 없음). Shader Resource Layout을 Shader Asset이 한 번만 Reflection하고 Material은 Instance 데이터만 보관하며, Light · SkyLight · IBL은 Frame 공용 Resource로 한 번만 바인딩. 새 공용 Register 규약은 `ShaderSlot.hlsli` / `FPShaderSlot.h` |
 | 🧮 | **[GPU Instancing](#effect-system-fpeffectsystem) · DrawCall 카운터** *(신규)* | `Renderer::EffectRenderPass`가 뒤→앞 정렬 순서를 지키면서 같은 모양의 Effect를 묶어 **`DrawIndexedInstanced` 한 번**(Batch당 최대 100개)으로 그립니다. Instance별 MVP와 `Axis`/`Size`/`Color`는 **StructuredBuffer**로 올립니다. `RenderingDevice`는 프레임마다 Draw Call 횟수를 콘솔에 출력하고, 이어서 **Render Pass별 내역**(`SetCurrentRenderPass`)도 한 줄씩 출력합니다. 확인용 프로젝트는 [CubeField](#-dev-테스트-프로젝트--cubefield) |
@@ -273,7 +273,7 @@ Engine/ForestPearlEngine/
 ├── Assets/
 │   ├── Model/Primitive_Model/        # Cube / Sphere / Plane / SkyBoxQuad .fbx
 │   ├── StaticMesh/                   # Cube / Sphere / Plane / SkyBoxQuad _StaticMesh.json
-│   ├── Material/                     # DefaultMaterial.json · DefaultPBRMaterial.json (**Material JSON 미지정 시 fallback은 DefaultPBRMaterial**) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용) · DefaultPBRMaterial.json · DefaultOceanMaterial.json · DefaultUIImageMaterial.json · DefaultUICanvasMaterial.json (+ DefaultWidgetComponentMaterial — [UI 시스템](#ui-시스템-widget))
+│   ├── Material/                     # DefaultMaterial.json · DefaultPBRMaterial.json (**Material JSON 미지정 시 fallback은 DefaultPBRMaterial**) · DefaultSkyBoxMaterial.json ([SkyBox](#skybox) 전용) · DefaultPBRMaterial.json · DefaultUIImageMaterial.json · DefaultUICanvasMaterial.json (+ DefaultWidgetComponentMaterial — [UI 시스템](#ui-시스템-widget))
 │   ├── Texture/                      # 텍스처 JSON (Default_Texture512 · Checker_bmp · Checker_dds · DefaultSphereMap(SphereMap, 기본 환경맵). 예전 기본 큐브맵 rustig_koppie_puresky_2k는 삭제됨)
 │   ├── Texture2DArray/               # Texture2DArray JSON (Texture2DArrayTemplate.json — 샘플 템플릿)
 │   ├── TextureResource/              # 이미지 원본 (*.dds · checker.bmp · DefaultSphereMap.jpg — 8192×4096, 약 21MB)
@@ -2067,7 +2067,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    C["FPOceanComponent<br/>격자 Mesh 생성 · Wave 파라미터 보관<br/>Tick에서 ElapsedTime 갱신"] --> P["FPOceanRenderProxyList<br/>OceanRenderProxy (포인터 묶음)"]
+    C["FPOceanComponent<br/>격자 Mesh 생성 · 렌더링<br/>Tick에서 FPOceanMaterial의 Wave를 복사 · ElapsedTime 갱신"] --> P["FPOceanRenderProxyList<br/>OceanRenderProxy (포인터 묶음)"]
     P --> L["Renderer::CreateOceanRenderList<br/>값 복사 + Light(b2) · SkyLight(b1) 추가"]
     L --> R["Renderer::OceanRenderPass<br/>Mesh · SceneCapture 서브 패스가 끝난 뒤"]
     R --> VS["DefaultOceanVertexShader<br/>OceanWave.hlsli (b4): 변위 + 접선 편미분"]
@@ -2079,12 +2079,31 @@ flowchart TD
 
 | 추가된 코드 | 내용 |
 |---|---|
-| `FPOceanComponent` (`FPPrimitiveComponent` 상속) | 생성자에서 `DefaultOceanMaterial`로 Material을 만들고 Render List에 등록. `Tick()`이 `DeltaTime` · `ElapsedTime`(`FPGameTimer::TotalTime()`)을 갱신 |
+| `FPOceanComponent` (`FPPrimitiveComponent` 상속) | **Geometry(격자 Mesh)와 렌더링 담당.** `SetOceanMaterial()`로 `FPOceanMaterial`의 소유권을 넘겨받으면 Render List에 등록하고(받기 전에는 그리지 않음), `Tick()`이 그 Material을 갱신한 뒤 Wave · WaterBump를 `OceanConstructBuffer`로 복사하고 `DeltaTime` · `ElapsedTime`(`FPGameTimer::TotalTime()`)을 갱신. Wave 값은 Material이 가지며 `GetOceanMaterial()`로 꺼내 쓸 수 있음 |
+| `FPOceanMaterial` (`FPMaterial` 상속) | **수면 데이터의 단일 원천.** Wave · WaterBump · 진폭 변화(`WaveVariation`)의 실행 중 값과 수면 기준(`FPOceanSurfaceReference`: `SurfaceLevel` · `WaveOrigin`)을 가짐. `FPOceanComponent`가 이 Instance를 **소유**하고 `Tick`에서 `UpdateMaterial`로 진폭 변화를 갱신하며, `FPBuoyancyComponent`는 `FPOceanComponent::GetOceanMaterial()`로 받은 **같은 Instance**를 참조함(갱신 시점과 약간 어긋날 수 있음) |
+| `FPOceanMath` | CPU 수면 샘플링(`SampleOceanHeight` · `SampleWaveHeight` · `SampleSurfaceHeight`). `OceanWave.hlsli`의 높이 계산과 같은 수식이므로 한쪽을 바꾸면 다른 쪽도 바꿈 |
 | `FPOceanRenderProxyList` | 새 SubSystem (`FPGameInstance::GetOceanRenderList()`) |
-| `FPAssetManager` | `MakeOceanMeshBuffer` · `Add` / `Get` / `Has` / `RemoveOceanMeshData`. Mesh 이름은 `OceanGrid_<번호>` |
-| `FPRenderingCommon.h` | `WaveParameter` · `WaterBumpParameter` · `OceanConstructBuffer` · `OceanRenderProxy` · `RenderingData::OceanRenderItem` |
+| `FPAssetManager` | `MakeOceanMeshBuffer` · `Add` / `Get` / `Has` / `RemoveOceanMeshData`. Mesh 이름은 `OceanGrid_<번호>`. `Add` / `Get` / `HasOceanMaterialData` · `MakeOceanMaterial`은 Material JSON의 `OceanMaterial` 항목(아래)을 관리하고 실행 중 `FPOceanMaterial`을 만듦 |
+| `FPRenderingCommon.h` | `WaveParameter` · `WaterBumpParameter` · `OceanConstructBuffer` · `FPOceanMaterialData` · `FPOceanWaveVariationData` · `OceanRenderProxy` · `RenderingData::OceanRenderItem` |
 | `Renderer` | `CreateOceanRenderList` · `OceanRenderPass` · `DrawOceanRenderItem` |
-| 엔진 에셋 | `DefaultOceanVertexShader` · `DefaultOceanPixelShader` · `OceanWave.hlsli` · `DefaultOceanMaterial`(`TwoSided`, `BaseColor (0.02, 0.22, 0.30)` · `Roughness 0.08` · `Specular 0.25`) |
+| 엔진 에셋 | `DefaultOceanVertexShader` · `DefaultOceanPixelShader` · `OceanWave.hlsli`. 엔진 기본 Ocean Material은 없음 — 게임이 `OceanMaterial` JSON을 만들어야 함 |
+
+**OceanMaterial JSON** — Wave · WaterBump · 진폭 변화는 일반 Material JSON에 **`OceanMaterial` 항목을 추가**해 적습니다. `OceanMaterial` 항목이 있는 JSON은 Ocean 전용 Asset으로만 등록되어(`MakeMaterial`로는 만들 수 없음) `FPAssetManager::MakeOceanMaterial(이름)`으로 실행 중 Instance를 만듭니다. 값이 잘못되면(개수 초과 · `Direction (0, 0)` · 음수 `Amplitude` · 범위를 벗어난 `WaveVariation` 등) 이유를 출력하고 등록하지 않습니다.
+
+```json
+{
+    "Material": { "Name": "BumpWaterMaterial", "VertexShader": "DefaultOceanVertexShader", "PixelShader": "BumpWaterPixelShader", "...": "일반 Material 항목과 같음" },
+    "OceanMaterial": {
+        "Waves": [
+            { "Direction": [0.958, 0.287], "Amplitude": 0.6, "Wavelength": 25.0, "Steepness": 0.6, "Phase": 0.0 }
+        ],
+        "WaterBumpParameters": [ { "RepeatCount": 6.0, "ScrollSpeedU": 0.03, "ScrollSpeedV": 0.02 } ],
+        "WaveVariation": { "Enabled": false }
+    }
+}
+```
+
+`Waves`는 1~8개(`MaxOceanWaves`), `WaterBumpParameters`는 1~4개(`MaxBumpTexSize`)입니다. `WaveVariation`은 선택 항목이며 `Enabled: true`일 때 `WaveIndices` · `MinAmplitudeScale` · `MaxAmplitudeScale` · `MinChangeInterval` · `MaxChangeInterval` · `TransitionTime` · `InitialIntervalStep` · `RandomSeed`가 필요합니다.
 
 **사용 방법** — `Cells`(한 변의 칸 수)와 `OceanPlaneSize`(한 변의 길이)는 **기본값이 `0`이라 둘 다 설정해야 Mesh가 만들어집니다.**
 
@@ -2096,21 +2115,17 @@ OceanComponent->SetupAttachment(RootComponent);
 OceanComponent->SetCells(100);                 // 101 × 101 정점, 삼각형 20,000개
 OceanComponent->SetOceanPlaneSize(1000.0f);    // 원점 중심의 1000 × 1000 평면
 
-OceanComponent->SetWaveCount(1);               // 기본 0 = 평평한 면
-WaveParameter Wave;
-Wave.dx = 0.958f;  Wave.dz = 0.287f;           // 진행 방향 (XZ)
-Wave.Amplitude = 0.6f;  Wave.Wavelength = 25.0f;
-Wave.Steepness = 0.6f;  Wave.Phase = 0.0f;
-OceanComponent->SetWave(0, Wave);
+// 수면 Material : 소유권이 Component로 넘어감 (Mesh를 만든 뒤 연결). 부력 등은 OceanComponent->GetOceanMaterial()로 같은 Instance를 받음
+OceanComponent->SetOceanMaterial(AssetManager->MakeOceanMaterial("BumpWaterMaterial"));
 ```
 
 | 설정 | 함수 | 기본값 | 설명 |
 |---|---|---|---|
 | 격자 | `SetCells` · `SetOceanPlaneSize` | `0` · `0` | 값이 바뀌면 Mesh를 다시 만듦. `Cells`가 `0`이거나 `16384`를 넘거나, 크기가 유한한 양수가 아니면 만들지 않음 |
-| 파도 | `SetWaveCount` · `SetWave(i, WaveParameter)` | `0` | 최대 8개(`MaxOceanWaves`). `dx` · `dz` · `Amplitude` · `Wavelength` · `Steepness` · `Phase` |
-| Bump UV | `SetWaterBumpParam(i, WaterBumpParameter)` | 모두 `0` | 최대 4개. `RepeatCount` · `ScrollSpeedU/V` — 커스텀 PS가 읽음 |
-| Material | `SetMaterial(FPMaterialInterface*)` | `DefaultOceanMaterial` | 텍스처 · 셰이더를 바꾸려면 Material을 교체 |
-| 표시 · 그림자 | `SetIsActive` · `SetCastShadow` | `true` · `true` | `CastShadow`는 아래 참고 |
+| 수면 Material | `SetOceanMaterial(FPOceanMaterial*)` · `GetOceanMaterial()` | 없음 | Wave · WaterBump · Shader · Texture를 모두 이 Material이 가지며 Component가 소유. 다시 설정하면 이전 Material은 해제됨. 없으면 그리지 않음(Mesh는 다시 만들지 않음) |
+| 수면 기준 | `FPOceanMaterial::SetSurfaceReference` | `SurfaceLevel 0` · `WaveOrigin (0, 0)` | 부력이 읽는 수면 높이 · 좌표 기준. Ocean의 월드 위치로 맞춰 두면 Mesh 로컬 XZ(= 월드 XZ − Ocean 위치 XZ)와 같은 좌표로 Wave를 계산함 |
+| 파도 바꾸기 | `FPOceanMaterial::ApplyOceanMaterialData(원본 Data)` | — | 다른 `OceanMaterial` JSON의 Wave · WaterBump · 진폭 변화를 실행 중 Instance에 적용. Instance는 그대로라 참조하는 곳이 유지됨 |
+| 표시 · 그림자 | `SetIsActive` · `SetCastShadow` | `true` · `true` | `CastShadow`는 아래 참고. `SetIsActive(false)`는 **렌더링만** 끄고 부력 계산에는 영향 없음 |
 
 ```text
 파도 하나 (k = 2π / Wavelength,  ω = √(9.81·k),  D = normalize(dx, dz))
@@ -2134,8 +2149,8 @@ OceanComponent->SetWave(0, Wave);
 > - **수면 앞의 반투명 메시가 가려질 수 있습니다.** Translucent는 깊이를 쓰지 않는데 Ocean이 그 뒤에 그려지기 때문입니다.
 > - **`SetCells` · `SetOceanPlaneSize`를 실행 중에 바꿀 때마다 GPU 버퍼가 남습니다.** `RemoveOceanMeshData`는 CPU 쪽 Mesh 데이터만 지웁니다. 컴포넌트가 사라질 때도 Mesh와 Material은 해제하지 않습니다.
 > - **격자보다 짧은 파장은 제대로 표현되지 않습니다.** 정점 간격은 `OceanPlaneSize / Cells`이고, 파장이 그 두 배보다 짧으면 모양이 깨집니다(계산상 DEMO_WATER는 간격 10인데 파장 14 · 7인 파도를 씀).
-> - `SetWave` · `SetWaterBumpParam`은 **인덱스 범위를 검사하지 않습니다.** `WaveCount` 안에 방향이 `(0, 0)`인 파도가 있으면 `normalize` 결과가 유효하지 않습니다.
-> - `SetWaterBumpTex` / `GetWaterBumpTex`로 저장한 이름은 **렌더러가 읽지 않습니다**(텍스처는 Material `Textures`로 지정). `DeltaTime`을 읽는 셰이더도 아직 없습니다.
+> - `DeltaTime`을 읽는 셰이더는 아직 없습니다. Material 텍스처는 Material JSON의 `Textures`로 지정합니다.
+> - 수면 기준은 **수평한 단일 해수면**을 가정합니다. Ocean을 회전 · 비균등 스케일하면 부력 계산(`FPOceanMath`)과 렌더링의 수면이 어긋납니다. Mesh 로컬 좌표를 쓰는 현재 셰이더는 월드 좌표 기준 Wave(타일 여러 장)에는 아직 대응하지 않습니다.
 
 #### Effect System (FPEffectSystem)
 
@@ -3893,7 +3908,7 @@ void LoadAssets()
 }
 ```
 
-- GameSetting · 시작 Level 이름은 `RegistProjectName()`의 `LoadGameProject("GameProject.json")` 하나로, Level 목록은 `LoadAssets()`의 `LoadAssetManifest("GameAssets.json", …)`가 `Levels`로 등록합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial` · `DefaultOceanMaterial`은 `LoadEngineAssets()`가 `EngineAssets.json`을 읽어 `AssetOwner::Engine`으로 미리 로드합니다.
+- GameSetting · 시작 Level 이름은 `RegistProjectName()`의 `LoadGameProject("GameProject.json")` 하나로, Level 목록은 `LoadAssets()`의 `LoadAssetManifest("GameAssets.json", …)`가 `Levels`로 등록합니다 (Tri_World 참고). 엔진 기본 셰이더 · StaticMesh(Cube · Sphere · Plane · SkyBoxQuad) · Texture(`DefaultSphereMap` 포함) · `DefaultMaterial` · `DefaultSkyBoxMaterial` · `DefaultPBRMaterial`은 `LoadEngineAssets()`가 `EngineAssets.json`을 읽어 `AssetOwner::Engine`으로 미리 로드합니다.
 - Load 함수들은 **설명 데이터만 등록**합니다. 텍스처 · Texture2DArray · FBX · 셰이더의 실제 GPU 리소스는 `AllAssetDataCreate()`가 `Texture → Texture Array → FBX(StaticMesh) → 메시 버퍼 → Vertex Shader → Pixel Shader → … → DepthStencilState → BlendState` 순서로 만들고, Material은 StaticMesh가 컴포넌트에 쓰일 때(`GetStaticMesh`) 만들어집니다.
 - 같은 이름을 두 번 등록하면 콘솔 메시지만 출력하고 **뒤의 것이 무시**되는 에셋은 Level · Texture2DArray · StaticMesh · BlendState입니다. Texture · Shader · Material은 **덮어씁니다** (Texture의 중복 검사는 이미 GPU 리소스가 만들어진 뒤에만 동작하므로 로드 단계에서는 덮어쓰기).
 
@@ -5779,7 +5794,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | `AWater` | 1 | `FPActor` | `y = 2.5`, Scale 250의 평면 물. `Water_Material`(`WaterPixelShader`) + `FPPlanarReflectionComponent`. **시작할 때 보이는 쪽** (`SetWaterVisible`) |
 | `AOcean` | 1 | `FPActor` | `FPOceanComponent`(Cells 1000 · `OceanPlaneSize` 1000, Gerstner Wave 2개 — 파장 30 · 진폭 1.0/0.5 · 방향 +X / −Z) + `FPPlanarReflectionComponent`(`Ocean_RenderTarget`, `ReflectionWeight 0.8`, `FresnelBias 0.0`). `BumpWaterMaterial`(`BumpWaterPixelShader`). **시작할 때 숨김**(`SetOceanVisible(false)`, 숨긴 동안은 반사 캡처도 멈춤) |
 | `ADirectionalLight` · `ASkyLight` · `ASkyBox` | 1 | `FPActor` | 빛 방향 `(-0.43, -0.64, -0.64)`, `SetShadowBias(0.45f)`, `SetStrength(3.0f)`. `ASkyBox`는 <kbd>F8</kbd>로 기본 하늘(`DefaultSkyBoxMaterial` · `DefaultSphereMap`) ↔ **Trapdoor 360° 이미지**(`Sky_Trapdoor_Material` · `Sky_Trapdoor_jpg`)를 바꾸며 `ASkyLight`의 SphereMap도 함께 교체 |
-| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. BeginPlay에서 `ShipModelSlot`이 등록한 모든 종류의 `ShipModel` 자식을 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고, 종류를 바꿀 때는 메쉬 `Active`만 켜고 끔 |
+| `Ship` (`DEMO_Ship`) | 1 | `FPPawn` | 플레이어 배의 **몸통**(이동 · 회전 · 카메라). SpringArm + Camera + `CameraPivot`. BeginPlay에서 `Ship`이 직접(`InitializeShipModels`) 등록한 모든 종류의 `ShipModel` 자식을 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고(`Models` + `CurrentModelIndex`), 종류를 바꿀 때(`SetShipType` · `NextShipType`)는 메쉬 `Active`만 켜고 끄며 카메라 위치표와 부력 설정을 새 모델 것으로 갱신함 |
 | `EnemyShip_<배 종류>` × 3 | 3 | `FPActor` | 적 배 **몸통**(`EnemyShip_Frigate` · `_Turtleship` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon` 중 레벨에 `EnemyShip01~03`으로 배치). 공통 부모 `EnemyShip`이 자기 종류의 `ShipModel` **하나만** BeginPlay에서 만들어 붙이고(바꾸지 않음), 자식은 모델 종류와 설정값(영역 · 속도 · 사거리 · 사격 간격)만 줌. 레벨 `location` · `rotation.y` = 처음 자리(`SpawnLocation`) · 항해 방향이며 이후 **플레이어와 상관없이 독립 항해**. `EnemyAI`(State Tree : `Patrol` → `Chase` → `OrbitAttack` ↔ `KeepDistance`, `Return`)가 방향 · 속도를 정하고 `EnemyShip::UpdateMovement`가 `TurnSpeed`로 회전하며 항해. 영역은 `MoveArea`(순찰, `SpawnLocation` 중심) · `SearchArea`(탐색, 내 위치 중심) · `LimitArea`(추적 한계, `SpawnLocation` 중심). Debug 빌드에서 오른 <kbd>Shift</kbd> + <kbd>N</kbd>으로 영역 원 표시 |
 | `Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` | 각 1 | `FPActor` | 별도 대포 1정과 소켓(`Cannon01_Muzzle`), 점광원 풀, 포탄 풀. DEMO_WATER_SHIP과 같은 구조 — 연기 · 섬광은 `CannonFireEffectSystem`([Effect System](#effect-system-fpeffectsystem)) |
 | `UI` · `Grid` · `Axis` | 각 1 | `FPActor` | 화면 텍스트(FPS · 카메라 숫자 · 상태 · 전투 시간 · 결과 점수) 와 디버그용 Grid · Axis |
@@ -5791,7 +5806,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | `KMCannon/ShipModel_<Id>.h/.cpp` (`ShipModel_Turtleship` · `_Frigate` · `_ShipPinnacePBR` · `_TurtleshipHD` · `_Panokseon`) | `ShipModel`을 상속한 **배 종류(ID)별 Actor**. 종류마다 에셋 폴더 하나(`Model/KM/<id>/`, `StaticMesh/KM/<id>/`, `Material/KM/<id>/`, `Texture/KM/<id>/`)와 **코드에 적은 메쉬 이름 목록** · 포구 위치 · 회전 · 카메라 프리셋 · 뱃머리 물결 값을 `Type()`으로 가짐. **json은 읽지 않음**. 배를 추가하려면 폴더를 넣고 `ShipModel_Frigate`를 본떠 한 쌍을 만든 뒤 `GameProjectLoader.cpp`에 등록 한 줄과 에셋 로드 함수를 추가 |
 | `<id>/Cannon_Muzzles.json` | Blender에서 내보낸 포구 원본(참고용). 실제 값은 `ShipModel_<Id>.cpp`의 `<id>_Muzzles`에 엔진 축으로 옮겨 적어 둠 |
 
-`GameProjectLoader.cpp`가 **배 모델의 클래스 등록**을, `Assets/GameAssets.json`이 **에셋 등록**을 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `GameAssets.json`에 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 경로가 전부 적혀** 있습니다(코드에 이름 표 없음). 레벨에는 배 모델을 놓지 않고, `Ship`의 `ShipModelSlot`이 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고(`Ship::NextShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔), 적은 `EnemyShip_<Id>`가 자기 종류 하나만 만듭니다. `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip_<배 종류>` 5개 · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
+`GameProjectLoader.cpp`가 **배 모델의 클래스 등록**을, `Assets/GameAssets.json`이 **에셋 등록**을 맡습니다. `RegisterShipModels()`가 `ShipModel_<Id>` 클래스를 등록하며 `ShipModel::RegisterType()`으로 종류를 등록(등록 순서 = 선택 순서)하고, `GameAssets.json`에 배 PBR 셰이더와 종류 폴더(`Texture` · `Material` · `StaticMesh` / `KM/<id>/`)의 **모든 json 경로가 전부 적혀** 있습니다(코드에 이름 표 없음). 레벨에는 배 모델을 놓지 않고, `Ship`이 직접 모든 종류의 `ShipModel_<Id>`를 `SpawnActor`로 미리 만들어 `RootComponent`에 붙여 두고(`Ship::NextShipType`은 새로 만들지 않고 모델의 메쉬 `Active`만 켜고 끔), 적은 `EnemyShip_<Id>`가 자기 종류 하나만 만듭니다. `ShipModel`은 자기 종류의 메쉬 · 포구 · 카메라만 들고 있습니다. `ShipModel::Fire(Side, bLight)`는 뱃전 일제 사격, `FireAt(Target)`은 목표 쪽을 볼 수 있는 포만(수평 ±반각) 발사합니다. 그 밖의 대포 모듈 클래스 등록은 `Loader_KMCannon::RegisterClasses()`(`Cannon` · `CannonSocket` · `CannonFireFX` · `CannonBall` · `Ship` · `EnemyShip_<배 종류>` 5개 · `KMGameMode` + `CannonFireEffectSystem`)가 맡습니다.
 
 ### 게임 흐름 — `KMGameMode`
 
@@ -5838,8 +5853,7 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | <kbd>F8</kbd> | 하늘(스카이박스 + 스카이라이트) 교체 |
 | <kbd>F9</kbd> | 배 · 카메라를 처음 상태로(`ResetView`) |
 | <kbd>F10</kbd> | Ocean을 평평하게(Bump · Wave 끔) ↔ 원래대로 (`AOcean::SetBumpEnabled`). 단, Bump 텍스처를 `OceanBump` ↔ `Default_Texture512`로 바꾸는 코드(`SetBumpTextureEnabled`)는 주석 처리돼 있어 지금은 **텍스처 교체 없이** Bump 파라미터 · Wave 설정만 바뀜 |
-| <kbd>F11</kbd> | 평면 물(`AWater`) ↔ Ocean(`AOcean`) 전환 (Debug 전용이 아님) |
-| **Debug 빌드 전용** <kbd>F1</kbd>~<kbd>F7</kbd> · <kbd>F12</kbd> | F1 도움말 UI · F2 Grid · F3 Axis · F4 Cull · F5 DepthStencil 확인 · F6 노멀 선 · F7 빛 색 변경 · F12 와이어프레임(F10 · F11을 물 토글에 쓰면서 F12로 이동). Release(전시) 빌드에는 등록되지 않음 |
+| **Debug 빌드 전용** <kbd>F1</kbd>~<kbd>F7</kbd> · <kbd>F12</kbd> | F1 도움말 UI · F2 Grid · F3 Axis · F4 Cull · F5 DepthStencil 확인 · F6 노멀 선 · F7 빛 색 변경 · F12 와이어프레임(F10을 물 토글에 쓰면서 F12로 이동). Release(전시) 빌드에는 등록되지 않음 |
 | 게임패드 D-PAD ← → | `ControllPawn` 전환(`Possess`, 지금은 `Ship` 하나뿐) |
 
 ### 물 셰이더 — `WaterPixelShader` · `BumpWaterPixelShader`
@@ -5851,8 +5865,6 @@ Sound 에셋은 `GameAssets.json`의 `Sound` 목록(DEMO_Audio)으로 4개(`Smal
 | 노멀 세기 | 높이 기울기 `(right − center, down − center)`를 **`Texel` 크기로 나눈 도함수**(`NormalDerivative = NormalSlope / Texel`)로 Tangent Space 노멀을 만들어 **텍스처 해상도와 무관**하게 함. 반사 왜곡에 쓰는 raw 기울기는 `ReflectionDistortionScale`(0.8) 등이 이 스케일 기준이라 그대로 둠. 세기는 Material의 `NormalStrength`로(`BumpWaterMaterial` · `Water_Material` 모두 현재 `0.05`) |
 | 그림자 | `CalculateNormalDistortedShadowPosition(WorldPos, WorldNormal, ShadowDistortionStrength)`로 `WorldPos`를 미리 밀고(`WaterPixelShader` `0.5`, `BumpWaterPixelShader` `1.5`), `CalculateShadow`의 Slope-Scaled Bias는 정점 노멀이 아니라 **Bump 노멀**로 계산. ② · ③ · `CalculateHeightMapSelfShadow`는 주석으로 남음 ([셰이더 — CascadeShadow.hlsli](#셰이더--cascadeshadowhlsli)) |
 | 반사 | `CalculatePBRPlanarReflection(..., DistortedReflectionClip)` — `ReflectionClip.xy`에 `2 · w · (Offset.x, −Offset.y)`를 더해 반사 UV를 흔든 뒤 IBL과 `ReflectionWeight`로 섞음([PBR 연동](#pbr-연동--planarreflectionhlsli--reflectionweight)) |
-
-> `GameController`는 시작할 때 `BumpWater`(`AWater`)만 켜 두고 `Ocean`(`AOcean`)은 숨긴 채, <kbd>F11</kbd>로 맞바꿉니다.
 
 ---
 

@@ -1,28 +1,46 @@
 ﻿#pragma once
 #include "ResultRecord.h"
+#include "ForestPearlEngine/Object/Actor.h"
+#include "ForestPearlEngine/FPTextComponent.h"
+#include "AimHud.h"
+#include "HealthHud.h"
+#include "PhaseImageHud.h"
+#include "PlayerAttackUIWidget.h"
+#include "GameResultUIWidget.h"
+#include "TimerUIWidget.h"
+#include <memory>
+#include <vector>
 
 class FPWorld;
-class FPTextComponent;
 class KMGameMode;
 
-//게임 HUD (조준 줄 · 크로스헤어는 AimHud)
-//  카메라 정보 줄 (y 15) · 상태 줄 (y 29) · 결과 화면 (결과 상태일 때만)
-//  UI 가 멤버로 들고 Initialize · Tick 에서 부름
-class KMHud
+class KMHud : public FPActor
 {
 public:
-	void Initialize();
-	void Tick(FPWorld* World);
-	void SetHidden(bool bHide) { bHidden = bHide; AlwaysOn = !bHide; }	//UI 전체 끄기 (결과 · 랭킹 글자는 Tick 에서)
-	void SetShow(bool bOn) { bShow = bOn; }	//F1 도움말 켜짐 (UI 가 매 프레임 넘겨줌)
+	void Initialize() override;
+	void BeginPlay() override {}
+	void Tick() override;
+	void SetActiveViewHelp(struct FInputValue Value);
+	void SetActiveDepthStencilBuffer(struct FInputValue Value);
+
+	void SetCull(struct FInputValue Value);
+	void SetFill(struct FInputValue Value);
+	void SetNormalLine(struct FInputValue Value);
+
+	void SetDirectionalLightColor(struct FInputValue Value);
+	void OnTorch(struct FInputValue Value);
+
+	void ChangeSeason(float SeasonCnt);
+
 private:
-	bool bHidden = false;
+	bool bAllHidden = false;
+	bool bHideAllHeld = false;
+	bool bShowBeforeHide = false;
 	void ShowCameraInfo(FPWorld* World);	//카메라 조정값 (ShipModel_<Id>.cpp 의 Camera 에 옮겨 적는 값)
 	void ShowGameState(FPWorld* World);		//상태 줄 + 결과 화면
 	void ShowStartPrompt(const KMGameMode* Mode);	//타이틀 하단 안내 문구
 
-	bool AlwaysOn = true;
-	bool bShow = true;
+	bool bShow = false;
 	bool bResultShow = false;			//결과 상태일 때만
 	FPTextComponent* CameraInfoText = nullptr;	//스프링암 길이 + 회전 중심 위치
 	FPTextComponent* PhaseText = nullptr;		//상태 + 전투 남은 시간
@@ -36,4 +54,45 @@ private:
 	bool bRankingShow = false;			//결과 화면 + L 랭킹 열림
 	FPTextComponent* RankingTitle = nullptr;
 	FPTextComponent* RankingLines[ResultRecord::RANK_MAX] = {};	//1위 ~ RANK_MAX 위
+
+	AimHud Aim;		//조준 줄 · 크로스헤어
+	HealthHud Health;			//체력 바 : 플레이어 (오른쪽 아래) · 전투 중인 적 (위 가운데)
+	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P1 ~ P7 · ESC 설정창)
+	PlayerAttackUIWidget AttackWheel;
+	TimerUIWidget BattleTimer;
+	GameWinUIWidget GameWin;
+	GameLoseUIWidget GameLose;
+
+	void UpdateMatchWidgets(KMGameMode* Mode, const FPVector2& ScreenSize);
+
+	bool ZEnable = true;
+	bool isCull = true;
+	bool isFill = true;
+	bool bNormal = false;
+	bool TorchOn = false;
+	int LightCnt = 0;
+	int LightCntMAX = 4;
+
+	int SeasonCnt = 0;
+
+	unsigned int time = 0;
+	FPTextComponent* FPSText = nullptr;
+	FPTextComponent* Text1 = nullptr;
+	FPTextComponent* SystemTitle = nullptr;
+	FPTextComponent* GPUDescriptionText = nullptr;
+	FPTextComponent* FeatText = nullptr;
+	FPTextComponent* ResText = nullptr;
+	FPTextComponent* CullText = nullptr;
+	FPTextComponent* DepthText = nullptr;
+	FPTextComponent* FillText = nullptr;
+	FPTextComponent* NormalText = nullptr;
+	FPTextComponent* LightText = nullptr;
+	FPTextComponent* TorchText = nullptr;
+	FPTextComponent* SeasonText = nullptr;
+
+	std::vector<std::unique_ptr<FPTextComponent>> OwnedText;
+	FPTextComponent* MakeText(bool* Active, int X, int Y, FPVector4 Color, float FontScale);
+	void CalFPS(int x, int y);
+	void SystemInfo(int x, int y, FPVector4 col);
+	void ShowInfo();
 };

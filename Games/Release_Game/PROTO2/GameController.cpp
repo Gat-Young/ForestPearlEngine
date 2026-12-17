@@ -10,7 +10,7 @@
 #include "ForestPearlEngine/ForestPearlEngine.h"
 
 //UI 처리
-#include "UI.h"
+#include "KMCannon/KMHud.h"
 
 //Directional Light 변경
 #include "ADirectionalLight.h"
@@ -157,11 +157,11 @@ void GameController::SetFillTriangel(FInputValue Value)
 	std::cout << "Controller" << bisFill << "\n";
 	ForestPearlEngine::GetGameEngine().SetbFill(bisFill);
 	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
 	for (FPActor* Actor : ActorList)
 	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetFill(Value);
+		KMHud* Hud = static_cast<KMHud*>(Actor);
+		Hud->SetFill(Value);
 	}
 	ActorList.clear();
 }
@@ -171,11 +171,11 @@ void GameController::SetCullTriangle(FInputValue Value)
 	bisCull = !bisCull;
 	ForestPearlEngine::GetGameEngine().SetbCull(bisCull);
 	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
 	for (FPActor* Actor : ActorList)
 	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetCull(Value);
+		KMHud* Hud = static_cast<KMHud*>(Actor);
+		Hud->SetCull(Value);
 	}
 	ActorList.clear();
 }
@@ -183,11 +183,11 @@ void GameController::SetCullTriangle(FInputValue Value)
 void GameController::SetActiveViewHelp(FInputValue Value)
 {
 	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
 	for (FPActor* Actor : ActorList)
 	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetActiveViewHelp(Value);
+		KMHud* Hud = static_cast<KMHud*>(Actor);
+		Hud->SetActiveViewHelp(Value);
 	}
 	ActorList.clear();
 }
@@ -195,11 +195,11 @@ void GameController::SetActiveViewHelp(FInputValue Value)
 void GameController::SetActiveDepthStencilBuffer(FInputValue Value)
 {
 	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
 	for (FPActor* Actor : ActorList)
 	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetActiveDepthStencilBuffer(Value);
+		KMHud* Hud = static_cast<KMHud*>(Actor);
+		Hud->SetActiveDepthStencilBuffer(Value);
 	}
 	ActorList.clear();
 }
@@ -209,11 +209,11 @@ void GameController::SetNormalLine(FInputValue Value)
 	bNormal = !bNormal;
 	ForestPearlEngine::GetGameEngine().SetbNormal(bNormal);
 	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
 	for (FPActor* Actor : ActorList)
 	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetNormalLine(Value);
+		KMHud* Hud = static_cast<KMHud*>(Actor);
+		Hud->SetNormalLine(Value);
 	}
 	ActorList.clear();
 }
@@ -262,11 +262,11 @@ void GameController::SetDirectionalLight(FInputValue Value)
 	}
 	ActorList.clear();
 
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "UI", ActorList);
+	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
 	for (FPActor* Actor : ActorList)
 	{
-		UI* GameUI = static_cast<UI*>(Actor);
-		GameUI->SetDirectionalLightColor(Value);
+		KMHud* Hud = static_cast<KMHud*>(Actor);
+		Hud->SetDirectionalLightColor(Value);
 	}
 	ActorList.clear();
 }

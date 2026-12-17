@@ -12,7 +12,9 @@
 #include <unordered_set>
 
 class FPStaticMesh;
+class FPMaterial;
 class FPMaterialInterface;
+class FPOceanMaterial;
 
 class FPAssetManager : public FPGameInstanceSubSystem
 {
@@ -37,6 +39,12 @@ private:
 	std::unordered_map<std::string, FPTextureInfo> LoadedTextureData;
 	std::unordered_map<std::string, FPTextureArrayInfo> LoadedTextureArrayData;
 	std::unordered_map<std::string, FPMaterialData> LoadedMaterialData;
+
+	//OceanMaterial JSON 원본 데이터 (실행 중에는 수정하지 않음, 일반 LoadedMaterialData 에는 등록하지 않음)
+	std::unordered_map<std::string, FPOceanMaterialData> LoadedOceanMaterialData;
+
+	//MaterialData 로 Shader / Parameter / Texture / Sampler 를 채움 (MakeMaterial · MakeOceanMaterial 공용). 실패하면 false
+	bool InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess);
 	std::unordered_map<std::string, FPStaticMeshData> LoadedStaticMeshData;
 	std::unordered_map<std::string, FPVertexShaderData> LoadedVertexShaderData;
 	std::unordered_map<std::string, FPPixelShaderData> LoadedPixelShaderData;
@@ -549,6 +557,14 @@ public:
 	//Material
 	//bPostProcess = true : Vertex Shader를 Built-In "DefaultQuad2DVertexShader"로 고정 (Material JSON의 VertexShader는 무시)
 	FPMaterialInterface* MakeMaterial(const std::string& MaterialName, bool bPostProcess = false);
+
+	//OceanMaterial Info
+	FPOceanMaterialData& GetOceanMaterialData(const std::string& OceanMaterialName);
+	void AddOceanMaterialData(const std::string& OceanMaterialName, FPOceanMaterialData& OceanMaterialData);
+	bool HasOceanMaterialData(const std::string& OceanMaterialName);
+
+	//OceanMaterial : OceanMaterial JSON 원본으로 실행 중 Instance 를 만듦 (소유권은 호출한 쪽에 있으며 FPOceanComponent::SetOceanMaterial 로 넘김). 등록되지 않은 이름이면 nullptr
+	FPOceanMaterial* MakeOceanMaterial(const std::string& OceanMaterialName);
 
 	//Sound Info
 	FPSoundInfo& GetSoundInfoData(const std::string& SoundName);

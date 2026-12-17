@@ -5,7 +5,7 @@
 //
 // 프리깃 (id = frigate) : ShipModel 의 이 배 종류 Actor
 //
-//  - 레벨에는 안 놓음 : 플레이어 Ship (ShipModelSlot) 또는 EnemyShip_Frigate 가 SpawnActor 로 만듦 · 이름 "<주인>_frigate" (예 : EnemyShip01_frigate)
+//  - 레벨에는 안 놓음 : 플레이어 Ship 또는 EnemyShip_Frigate 가 SpawnActor 로 만듦 · 이름 "<주인>_frigate" (예 : EnemyShip01_frigate)
 //  - 데이터 (이름 목록 · 포구 · 카메라 · 뱃머리 값) 는 ShipModel_Frigate.cpp
 //  - 이 배만의 동작이 생기면 여기서 Fire · FireAt 등을 덮어씀
 //

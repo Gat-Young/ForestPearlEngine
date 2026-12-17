@@ -19,7 +19,10 @@
 
 namespace
 {
-	const float BATTLE_TIME = 60.0f;		//전투 시간 (초) : 끝나면 무승부
+	constexpr float BATTLE_TIME = 600.0f;
+	constexpr int LOBBY_CAMERA = 3;
+	constexpr float LOBBY_CAMERA_BLEND = 2.0f;
+	constexpr float LOBBY_CAMERA_ORBIT = 10.0f;
 	const int SCORE_HIT = 100;
 	const float HIT_DAMAGE = 10.0f;			//포탄 한 발이 깎는 체력 (초기 테스트 값)
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
@@ -41,21 +44,22 @@ namespace
 	const PhaseDesc PHASE[] =
 	{
 		//  Duration  Next           Cam  CamBlend  Orbit  Sail  적보임  적AI  마우스항상  이동  발사
-		{ 0.0f, EPhase::LobbyToSail,   3, 2.0f, 10.0f, 0.0f, false, false, false, true,  true  },	//P+1 Lobby         : 카메라 이동 뒤 요 회전, Enter → 시작
+		{ 0.0f, EPhase::LobbyToSail, LOBBY_CAMERA, LOBBY_CAMERA_BLEND, LOBBY_CAMERA_ORBIT, 0.0f, false, false, false, false, true },	//P+1 Lobby : 타이틀 (Letterbox 가 다 사라진 Sail 부터 이동)
 
 		{ 2.0f, EPhase::Sail,          1, 2.0f,  0.0f, 0.0f, false, false, false, false,  false },	//P+2 LobbyToSail   : 카메라 이동
-		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+3 Sail          : 배 이동 (적도 순찰 · 탐색)
+		{ 2.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+3 Sail : 항해 후 전투 진입
 
-		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  true,  false, false,  false },	//P+4 SailToBattle  : 카메라 이동 (적은 이미 항해 중)
+		{ 4.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+4 SailToBattle  : Sail 과 같음 (이동 · 발사 · UI 이어짐. 제한 시간은 Sail 부터 계속 줄어듦)
 		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
-		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, false, false, false },	//P+6 Result        : 결과 화면, Enter → 로비로
+		{ 0.0f, EPhase::ResultToLobby, LOBBY_CAMERA, LOBBY_CAMERA_BLEND, LOBBY_CAMERA_ORBIT, 0.0f, true, false, false, false, false },
 
 		{ 1.0f, EPhase::Lobby,         2, 1.0f,  0.0f, 0.0f, false, false, false, false, false },	//P+7 ResultToLobby : 카메라 이동 → 시간 끝 = 로비
 	};
 	static_assert(sizeof(PHASE) / sizeof(PHASE[0]) == (int)EPhase::COUNT, "PHASE 표 줄 수 = EPhase 개수");
 
 	const float LETTERBOX_MARGIN = 0.25f;	//로비(타이틀)에서의 Letterbox 두께 (Cinema_Letterbox_Material 의 Margin 기본값과 같음)
+	const float RESULT_LETTERBOX_TIME = 1.0f;	//결과(승리 · 패배)에 들어와 Letterbox 가 0 → LETTERBOX_MARGIN 으로 늘어나는 시간 (초)
 
 	bool IsKeyHeld(int K) { return (GetAsyncKeyState(K) & 0x8000) != 0; }
 }
@@ -100,6 +104,7 @@ void KMGameMode::SetPhase(EPhase P)
 {
 	if (Player == nullptr) return;
 	const PhaseDesc& d = PHASE[(int)P];
+	const bool bWasPlayUI = IsPlayUI();		//항해 · 전투끼리 넘어갈 때는 제한 시간을 되돌리지 않음
 	State.Phase = P;
 	State.PhaseTime = 0;
 
@@ -120,10 +125,17 @@ void KMGameMode::SetPhase(EPhase P)
 		Player->ResetShipToStart();
 		Player->PlayerState = {};
 		State.Result = EResult::None;
-		break;
-	case EPhase::Battle:
 		State.BattleTimeLeft = BATTLE_TIME;
-		State.Result = EResult::None;
+		State.DefeatedShips = 0;
+		break;
+	case EPhase::Sail:				//제한 시간은 Sail 에서 시작해 Battle 까지 이어서 줄어듦
+	case EPhase::SailToBattle:
+	case EPhase::Battle:
+		if (!bWasPlayUI)
+		{
+			State.BattleTimeLeft = BATTLE_TIME;
+			State.Result = EResult::None;
+		}
 		break;
 	case EPhase::Result:
 		if (State.Result == EResult::None) State.Result = EResult::Draw;	//P+6 강제 = 판정 없음 → 무승부
@@ -154,7 +166,8 @@ void KMGameMode::SetPhase(EPhase P)
 	}
 }
 
-//Letterbox 두께 : 로비(P+1, 타이틀 이미지가 보이는 동안)에서만 LETTERBOX_MARGIN, 그 밖의 상태는 0
+//Letterbox 두께 : 로비(P+1, 타이틀 이미지가 보이는 동안)와 결과(승리 · 패배)에서 LETTERBOX_MARGIN, 그 밖의 상태는 0
+//결과에 들어오면 RESULT_LETTERBOX_TIME 동안 0 → LETTERBOX_MARGIN 으로 점점 늘어남
 //Enter 로 시작하면 P+2(LobbyToSail) 동안 Margin 이 LETTERBOX_MARGIN → 0 으로 점점 줄어 사라짐
 //  PhaseImageHud 의 타이틀 이미지 FadeOut(P+2 의 Duration 동안 투명도 1 → 0, 게임 시간)과 같은 시간 · 같은 직선 곡선이라 둘이 함께 사라짐 (일시정지 중엔 같이 멈춤)
 void KMGameMode::UpdateLetterbox()
@@ -172,6 +185,10 @@ void KMGameMode::UpdateLetterbox()
 		const float Left = (Duration > 0.0f) ? (std::max)(1.0f - State.PhaseTime / Duration, 0.0f) : 0.0f;	//타이틀 이미지의 FadeLeft / FadeTime 과 같은 값
 		Margin = LETTERBOX_MARGIN * Left;
 	}
+	else if (State.Phase == EPhase::Result)
+	{
+		Margin = LETTERBOX_MARGIN * (std::min)(State.PhaseTime / RESULT_LETTERBOX_TIME, 1.0f);
+	}
 
 	Player->SetLetterboxMargin(Margin);
 }
@@ -181,10 +198,25 @@ void KMGameMode::Tick()
 	if (!bStarted) { bStarted = true; Start(); }
 	if (Player == nullptr) { __super::Tick(); return; }
 
+	const bool bEnterPressed = IsKeyHeld(VK_RETURN);
+	const bool bNewEnter = bEnterPressed && !bEnterHeld;
+	bEnterHeld = bEnterPressed;
+	if (!bEnterPressed) bBlockEnterStart = false;
+	if (bNewEnter && IsResultReady() && !Record.OwnsKeys())
+	{
+		//결과에서 Enter = 타이틀(로비)로 복귀. 눌린 채로 남은 Enter 가 바로 게임 시작으로 이어지지 않게 뗄 때까지 막음 (OnKey)
+		Restart();
+		Player->ApplyCameraPreset(LOBBY_CAMERA);
+		SetPhase(EPhase::Lobby);
+		bBlockEnterStart = true;
+		__super::Tick();
+		return;
+	}
+
 	//Esc : 설정창 열기 / 닫기 (누른 순간 한 번만). 결과 화면 번호 입력 · 랭킹이 열려 있으면 그쪽이 먼저 씀
 	bool bPrevEsc = bEscHeld;
 	bEscHeld = IsKeyHeld(VK_ESCAPE);
-	if (bEscHeld && !bPrevEsc && !Record.IsOpen() && !Record.IsRankingOpen())
+	if (bEscHeld && !bPrevEsc && State.Phase != EPhase::Result && !Record.IsOpen() && !Record.IsRankingOpen())
 	{
 		if (KMSound* Sound = static_cast<KMSound*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "KMSound")))
 		{
@@ -210,7 +242,8 @@ void KMGameMode::Tick()
 		const PhaseDesc& Desc = PHASE[(int)State.Phase];
 		for (EnemyShip* e : Enemies) { e->SetShown(Desc.bEnemyShown); e->SetAIActive(Desc.bEnemyAI); }
 	}
-	Record.Update(State, Player->PlayerState);	//결과 화면 R : 기록 저장 입력
+	if (State.Phase != EPhase::Result || State.Result == EResult::Draw)
+		Record.Update(State, Player->PlayerState);
 
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	const PhaseDesc& d = PHASE[(int)State.Phase];
@@ -229,7 +262,7 @@ void KMGameMode::Tick()
 	if (bEnemyDebugHeld && !bPrevDebugKey) EnemyShip::SetDebugDraw(!EnemyShip::IsDebugDraw());
 #endif
 
-	if (State.PhaseTime - dt < d.CamBlend)	//카메라 이동 중 (끝 프레임 = t 1 까지 한 번 더)
+	if (d.CamBlend > 0.0f && State.PhaseTime - dt < d.CamBlend)
 	{
 		float t = (std::min)(State.PhaseTime / d.CamBlend, 1.0f);
 		t = t * t * (3.0f - 2.0f * t);		//처음 · 끝 부드럽게
@@ -241,11 +274,30 @@ void KMGameMode::Tick()
 		Player->AddCameraTurn(d.OrbitSpeed * dt);
 	}
 
-	if (State.Phase == EPhase::Battle)
+	if (d.bEnemyAI)
 	{
-		State.BattleTimeLeft = (std::max)(State.BattleTimeLeft - dt, 0.0f);
-		// ponytail: 격침이 아직 없음 → Win (적 다 격침) · Lose (내 배 격침) 판정은 명중 판정이 생기면 여기에
-		if (State.BattleTimeLeft <= 0) EndBattle(EResult::Draw);
+		if (IsPlayUI())
+			State.BattleTimeLeft = (std::max)(State.BattleTimeLeft - dt, 0.0f);
+		State.DefeatedShips = 0;
+		for (const EnemySpawn& Spawn : EnemySpawns)
+		{
+			const auto Alive = std::find_if(Enemies.begin(), Enemies.end(), [&](EnemyShip* Enemy)
+				{ return Enemy->GetName() == Spawn.Name && !Enemy->GetHealth().IsDead(); });
+			if (Alive == Enemies.end()) ++State.DefeatedShips;
+		}
+
+		if (Player->Health.IsDead()) EndBattle(EResult::Lose);
+		else if (!EnemySpawns.empty() && State.DefeatedShips == static_cast<int>(EnemySpawns.size()))
+			EndBattle(EResult::Win);
+		else if (IsPlayUI() && State.BattleTimeLeft <= 0.0f) EndBattle(EResult::Lose);
+	}
+	if (State.Phase == EPhase::Result)
+	{
+		if (State.Result == EResult::Lose)
+		{
+			if (ShipModel* Model = Player->GetModel())
+				Model->UpdateSinking(State.PhaseTime, dt, Player->GetActorLocation().y);
+		}
 	}
 	else if (d.Duration > 0 && State.PhaseTime >= d.Duration)
 	{
@@ -259,10 +311,23 @@ void KMGameMode::EndBattle(EResult R)
 {
 	State.Result = R;
 	SetPhase(EPhase::Result);
+	if (R == EResult::Lose)
+	{
+		if (ShipModel* Model = Player->GetModel()) Model->BeginSinking();
+	}
+}
+
+bool KMGameMode::IsResultReady() const
+{
+	if (State.Phase != EPhase::Result) return false;
+	const float ReadyTime = State.Result == EResult::Lose ? ShipModel::SinkDuration : LOBBY_CAMERA_BLEND;
+	return State.PhaseTime >= ReadyTime;
 }
 
 bool KMGameMode::OnKey()
 {
+	if (State.Phase == EPhase::Result) return true;
+
 	if (IsKeyHeld('P'))
 	{
 		for (int i = 0; i < (int)EPhase::COUNT; i++)
@@ -280,8 +345,8 @@ bool KMGameMode::OnKey()
 	bool bDigit = false;
 	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('1' + i);
 
-	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음)
-	if (IsKeyHeld(VK_RETURN) && !bDigit && !Record.OwnsKeys() && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
+	//로비에서는 기존 시작 카메라 연출로 넘어간다.
+	if (IsKeyHeld(VK_RETURN) && !bDigit && !Record.OwnsKeys() && !bBlockEnterStart && State.Phase == EPhase::Lobby)
 	{
 		SetPhase(PHASE[(int)State.Phase].Next);
 		return true;
@@ -331,6 +396,11 @@ void KMGameMode::SetPaused(bool bPause)
 bool KMGameMode::CanMove() const { return PHASE[(int)State.Phase].bCanMove; }
 bool KMGameMode::CanFire() const { return PHASE[(int)State.Phase].bCanFire; }
 
+bool KMGameMode::IsPlayUI() const
+{
+	return State.Phase == EPhase::Sail || State.Phase == EPhase::SailToBattle || State.Phase == EPhase::Battle;
+}
+
 void KMGameMode::OnShot(int Count)
 {
 	if (Player != nullptr) Player->PlayerState.Shots += Count;
@@ -338,7 +408,7 @@ void KMGameMode::OnShot(int Count)
 
 void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 {
-	if (Player == nullptr || State.Phase != EPhase::Battle) return;	//전투 때만
+	if (Player == nullptr || !IsPlayUI()) return;	//항해 · 전투 (제한 시간이 흐르는 동안) 만
 	KMPlayerState& S = Player->PlayerState;
 	if (Shooter != ETeam::Player) { S.Damaged++; return; }	//적이 맞힘 = 내 배가 맞음 (점수에는 아직 안 넣음)
 	S.Hits++;

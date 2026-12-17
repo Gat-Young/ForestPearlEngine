@@ -1,11 +1,6 @@
 ﻿#pragma once
 
 enum class EPhase  { Lobby, LobbyToSail, Sail, SailToBattle, Battle, Result, ResultToLobby, COUNT };	//P+1 ~ P+7
-//카메라가 다음 자리로 이동하는 사이 상태 (XToY). 새 이동 상태가 생기면 여기만 추가
-inline bool IsTransition(EPhase P)
-{
-	return P == EPhase::LobbyToSail || P == EPhase::SailToBattle || P == EPhase::ResultToLobby;
-}
 
 enum class EResult { None, Win, Lose, Draw };
 
@@ -15,6 +10,7 @@ struct KMGameState
 	EPhase  Phase = EPhase::Lobby;
 	float   PhaseTime = 0;			//이 상태에 들어온 뒤 (초)
 	float   BattleTimeLeft = 0;		//전투 남은 시간 (화면 위 타이머)
+	int     DefeatedShips = 0;
 	EResult Result = EResult::None;
 };
 

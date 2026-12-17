@@ -207,6 +207,8 @@
     <ClInclude Include="FPWidgetComponentRenderProxyList.h" />
     <ClInclude Include="FPBuoyancyComponent.h" />
     <ClInclude Include="FPOceanComponent.h" />
+    <ClInclude Include="FPOceanMaterial.h" />
+    <ClInclude Include="FPOceanMath.h" />
     <ClInclude Include="FPOceanRenderProxyList.h" />
     <ClInclude Include="FPDecalComponent.h" />
     <ClInclude Include="FPDecalRenderProxyList.h" />
@@ -305,6 +307,8 @@
     <ClCompile Include="FPMeshNormalRenderProxyList.cpp" />
     <ClCompile Include="FPBuoyancyComponent.cpp" />
     <ClCompile Include="FPOceanComponent.cpp" />
+    <ClCompile Include="FPOceanMaterial.cpp" />
+    <ClCompile Include="FPOceanMath.cpp" />
     <ClCompile Include="FPOceanRenderProxyList.cpp" />
     <ClCompile Include="FPDecalComponent.cpp" />
     <ClCompile Include="FPDecalRenderProxyList.cpp" />
@@ -340,7 +344,6 @@
     <None Include="Assets\EngineAssets.json" />
     <None Include="Assets\Material\DefaultMaterial.json" />
     <None Include="Assets\Material\DefaultPBRMaterial.json" />
-    <None Include="Assets\Material\DefaultOceanMaterial.json" />
     <None Include="Assets\Material\DefaultDecalMaterial.json" />
     <None Include="Assets\Material\DefaultUIImageMaterial.json" />
     <None Include="Assets\Material\DefaultUICanvasMaterial.json" />

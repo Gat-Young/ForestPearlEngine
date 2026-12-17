@@ -7,38 +7,43 @@ namespace
 	const float SEQUENCE_INTERVAL = 0.05f;	//★ 순차 발사 간격 (초)
 }
 
-int SequenceFire::Start(ShipModel& Self, const FPVector3& Target)
+int SequenceFire::Start(ShipModel& Self, EPlayerAttackDirection Direction)
 {
-	if (IsFiring()) return 0;
+	if (IsFiring() || Direction == EPlayerAttackDirection::None) return 0;
 
 	const std::vector<ShipModel::Muzzle>& Muzzles = Self.GetMuzzles();
-	FTransform Ship = Self.GetActorTransform();
 	Order.clear();
 	for (int i = 0; i < (int)Muzzles.size(); i++)
 	{
-		FPVector3 Pos, Dir;
-		if (Self.CanAim(Ship, Muzzles[i], Target, Pos, Dir)) Order.push_back(i);
+		if (Self.GetMuzzleAttackDirection(Muzzles[i]) == Direction) Order.push_back(i);
 	}
-	//뱃머리 쪽부터 : 모델 앞 = +z
-	std::sort(Order.begin(), Order.end(), [&](int a, int b) { return Muzzles[a].Pos.z > Muzzles[b].Pos.z; });
+	//모델의 -Z 쪽인 선수부터 쏜다.
+	std::sort(Order.begin(), Order.end(), [&](int A, int B) { return Muzzles[A].Pos.z < Muzzles[B].Pos.z; });
+	ActiveModel = &Self;
 	Next = 0;
 	Wait = 0.0f;
-	return Update(Self, Target, 0.0f);
+	return Update(Self, 0.0f);
 }
 
-int SequenceFire::Update(ShipModel& Self, const FPVector3& Target, float dTime)
+int SequenceFire::Update(ShipModel& Self, float DeltaTime)
 {
 	if (!IsFiring()) return 0;
+	if (ActiveModel != &Self)
+	{
+		Next = Order.size();
+		return 0;
+	}
 
 	const std::vector<ShipModel::Muzzle>& Muzzles = Self.GetMuzzles();
 	FTransform Ship = Self.GetActorTransform();
 	int Count = 0;
-	Wait -= dTime;
+	Wait -= DeltaTime;
 	while (IsFiring() && Wait <= 0.0f)
 	{
 		int i = Order[Next++];
 		FPVector3 Pos, Dir;
-		if (i >= (int)Muzzles.size() || !Self.CanAim(Ship, Muzzles[i], Target, Pos, Dir)) continue;	//배가 바뀌었거나 이제 그쪽을 못 봄 → 건너뜀 (기다리지 않음)
+		if (i >= (int)Muzzles.size()) continue;
+		Self.MuzzleWorld(Ship, Muzzles[i], Pos, Dir);
 		Self.Shoot(Pos, Dir);
 		Wait += SEQUENCE_INTERVAL;
 		++Count;

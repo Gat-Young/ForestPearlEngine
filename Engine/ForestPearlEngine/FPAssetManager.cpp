@@ -14,6 +14,7 @@
 #include "FPGameInstance.h"
 #include "FPGameProjectSetting.h"
 #include "FPMaterial.h"
+#include "FPOceanMaterial.h"
 #include "FPMaterialInterface.h"
 #include "FPStaticMesh.h"
 #include "Renderers/RenderingDevice.h"
@@ -3427,6 +3428,60 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialNam
 	FPMaterialData& MaterialData = GetMaterialData(ResolvedMaterialName);
 
 	FPMaterial* Material = new FPMaterial();
+	if (!InitializeMaterial(Material, MaterialData, bPostProcess))
+	{
+		delete Material;
+		return nullptr;
+	}
+
+	return Material;
+}
+
+FPOceanMaterialData& FPAssetManager::GetOceanMaterialData(const std::string& OceanMaterialName)
+{
+	auto Iter = this->LoadedOceanMaterialData.find(OceanMaterialName);
+	if (Iter != this->LoadedOceanMaterialData.end())
+	{
+		return Iter->second;
+	}
+
+	return this->LoadedOceanMaterialData[OceanMaterialName];
+}
+
+void FPAssetManager::AddOceanMaterialData(const std::string& OceanMaterialName, FPOceanMaterialData& OceanMaterialData)
+{
+	this->LoadedOceanMaterialData[OceanMaterialName] = OceanMaterialData;
+}
+
+bool FPAssetManager::HasOceanMaterialData(const std::string& OceanMaterialName)
+{
+	return LoadedOceanMaterialData.count(OceanMaterialName) > 0;
+}
+
+FPOceanMaterial* FPAssetManager::MakeOceanMaterial(const std::string& OceanMaterialName)
+{
+	if (!HasOceanMaterialData(OceanMaterialName))
+	{
+		std::cout << "[OceanMaterial] 등록되지 않은 OceanMaterial : " << OceanMaterialName << "\n";
+		return nullptr;
+	}
+
+	const FPOceanMaterialData& OceanMaterialData = GetOceanMaterialData(OceanMaterialName);
+
+	FPOceanMaterial* OceanMaterial = new FPOceanMaterial();
+	if (!InitializeMaterial(OceanMaterial, OceanMaterialData.MaterialData, false))
+	{
+		delete OceanMaterial;
+		return nullptr;
+	}
+
+	OceanMaterial->ApplyOceanMaterialData(OceanMaterialData);
+
+	return OceanMaterial;
+}
+
+bool FPAssetManager::InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess)
+{
 	const std::string MaterialVertexShaderName = bPostProcess ? std::string("DefaultQuad2DVertexShader") : MaterialData.VertexShader;
 	Material->SetVertexShader(MaterialVertexShaderName);
 	Material->SetPixelShader(MaterialData.PixelShader);
@@ -3497,8 +3552,7 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialNam
 			std::cout << "Material parameter missing/type mismatch: "
 				<< P.ConstantBufferName
 				<< "." << P.ParameterName << "\n";
-			delete Material;
-			return nullptr;
+			return false;
 		}
 	}
 
@@ -3514,14 +3568,12 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialNam
 		if (!AssetFound)
 		{
 			std::cout << "Material texture asset not loaded: " << T.Name << "\n";
-			delete Material;
-			return nullptr;
+			return false;
 		}
 		if (!Material->SetNamedTexture(T.Type, T.Parameter, T.Name,T.TextureType, T.ArrayIndex))
 		{
 			std::cout << "Material texture failed : " << T.Name << "\n";
-			delete Material;
-			return nullptr;
+			return false;
 		}
 	}
 
@@ -3530,12 +3582,11 @@ FPMaterialInterface* FPAssetManager::MakeMaterial(const std::string& MaterialNam
 		if (!Material->SetNamedSampler(S.Type, S.Parameter, S.SamplerType, S.ArrayIndex))
 		{
 			std::cout << "Material sampler failed \n";
-			delete Material;
-			return nullptr;
+			return false;
 		}
 	}
 
-	return Material;
+	return true;
 }
 
 FPVertexShaderData& FPAssetManager::GetVertexShaderData(const std::string& VertexShaderName)

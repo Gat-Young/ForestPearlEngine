@@ -964,6 +964,46 @@ struct OceanConstructBuffer
 	float ElapsedTime = 0.0f;	//Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간 (FPGameTimer::TotalTime())
 };
 
+//FPOceanWaveVariationData: Wave 진폭이 시간에 따라 천천히 변하는 동작의 원본 설정 (OceanMaterial JSON 의 "WaveVariation")
+struct FPOceanWaveVariationData
+{
+	bool Enabled = false;
+
+	//진폭이 변하는 Wave 의 Index (WaveCount 미만, 중복 없음)
+	std::vector<uint32_t> WaveIndices;
+
+	//목표 진폭 = 기준 진폭 * [MinAmplitudeScale, MaxAmplitudeScale] 의 난수
+	float MinAmplitudeScale = 1.0f;
+	float MaxAmplitudeScale = 1.0f;
+
+	//목표 진폭을 다시 뽑는 간격(초) 범위
+	float MinChangeInterval = 1.0f;
+	float MaxChangeInterval = 1.0f;
+
+	//현재 진폭이 목표 진폭에 수렴하는 시간 상수(초) : Alpha = 1 - exp(-DeltaTime / TransitionTime)
+	float TransitionTime = 1.0f;
+
+	//WaveIndices 의 i 번째 Wave 가 처음으로 목표를 뽑기까지의 대기 시간 = InitialIntervalStep * i (Wave 들이 같은 순간에 변하지 않게 어긋나게 함)
+	float InitialIntervalStep = 0.0f;
+
+	uint32_t RandomSeed = 0;
+};
+
+//FPOceanMaterialData: OceanMaterial JSON 에서 읽은 원본 Asset 데이터 (실행 중에는 수정하지 않음, 실행 중 값은 FPOceanMaterial 이 가짐)
+struct FPOceanMaterialData
+{
+	//일반 Material 과 같은 Shader / Parameter / Texture / Sampler 정보
+	FPMaterialData MaterialData;
+
+	std::array<WaveParameter, MaxOceanWaves> Waves{};
+	uint32_t WaveCount = 0;
+
+	std::array<WaterBumpParameter, MaxBumpTexSize> WaterBumpParameters{};
+	uint32_t WaterBumpCount = 0;
+
+	FPOceanWaveVariationData WaveVariation;
+};
+
 //OceanRenderProxy: Ocean Mesh/Material 정보 + Ocean 전용 파라미터를 렌더 패스에 전달
 struct OceanRenderProxy
 {

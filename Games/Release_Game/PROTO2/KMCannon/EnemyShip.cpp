@@ -1,5 +1,6 @@
 ﻿#include "EnemyShip.h"
 #include "ShipModel.h"
+#include "../AOcean.h"
 #include "CannonBall.h"
 #if ENEMY_AI_DEBUG
 #include "EnemyDebugRing.h"
@@ -15,11 +16,6 @@
 namespace
 {
 	const float MODEL_FRONT_YAW = 180.0f;	//모델 앞 방향 보정 (배 기준 도) : 플레이어 Ship 과 같음. 항해 요와는 따로
-	const float SINK_TIME = 14.0f;			//가라앉는 데 걸리는 시간 (초). 시작은 느리고 점점 빨라짐
-	const float SINK_EXTRA = 2.0f;			//갑판 맨 위가 수면 아래로 이만큼 더 내려감 (m)
-	const int SMOKE_SPOT_COUNT = 7;			//연기 뿜는 자리 수
-	const float SMOKE_FADE_START = 0.6f;	//가라앉는 진행 (0 ~ 1) 이 이만큼 지나면 연기가 잦아듦
-	float Rand(float A, float B) { return A + (B - A) * (std::rand() / (float)RAND_MAX); }
 	const float MIN_ALIGN_SPEED = 0.4f;		//목표 방향과 반대로 틀어져 있을 때도 이 비율의 속도는 냄 (제자리에 서지 않고 큰 원을 그리며 돌게)
 }
 
@@ -35,13 +31,12 @@ void EnemyShip::Initialize()
 
 void EnemyShip::BeginPlay()
 {
-	Buoyancy.BindOcean();
-
 	//레벨에 놓인 자리 · 방향이 처음 자리 (이후 AI 가 항해하며 옮김)
 	SpawnLocation = GetActorLocation();
 	SpawnRotation = GetActorRotation();
 
 	Health.Init(MaxHealth);
+	Buoyancy.SetOceanMaterial(AOcean::FindOceanMaterial(GetWorld()));	//수면은 AOcean 의 Material (플레이어와 같은 Instance)
 	CreateModel();
 	ValidateSettings();
 }
@@ -71,6 +66,23 @@ void EnemyShip::CreateModel()
 	}
 	Model->Setup(this, nullptr, FPVector3(0.0f, 0.0f, 0.0f), MODEL_FRONT_YAW);
 	Model->SetShown(bShown);
+
+	//모델이 정해졌으니 부력 설정을 부력 컴포넌트에 한 번 넘김 (이후 모델은 바뀌지 않음)
+	Model->SetupBuoyancy(Buoyancy);
+}
+
+void EnemyShip::UpdateBuoyancy()
+{
+	if (Model == nullptr) return;
+
+	const auto* Timer = GetWorld()->GetGameTimer();
+	float HeightChange = 0.0f;
+	FPVector3 BuoyancyRotation(0.0f, 0.0f, 0.0f);
+	if (Buoyancy.CalculateBuoyancy(Timer->TotalTime(), Timer->DeltaTime(), BuoyancyRotation, HeightChange))
+		Root->AddWorldOffset(FPVector3(0.0f, HeightChange, 0.0f));
+
+	//계산이 실패해도 (수면 없음) 모델 자세는 기본으로 맞춤
+	Model->ApplyBuoyancyTilt(0.0f, 0.0f, BuoyancyRotation);
 }
 
 //설정값 검사 (거리 · 속도) + AttackRange 를 실제 포 사거리에 맞춤
@@ -134,7 +146,7 @@ void EnemyShip::Tick()
 	AI->UpdateStateTree(dt);		//가고 싶은 방향 · 속도를 정함
 	UpdateMovement(dt);				//실제 이동
 
-	Buoyancy.UpdatePose(Model, *Root, 0.0f, 0.0f);
+	UpdateBuoyancy();
 	if (Model != nullptr) Model->ApplyHitRock();	//근처 착수 파도 흔들림 (부력 뒤에 모양으로만)
 
 	AI->UpdateAttack(dt);			//포구 위치가 최신인 지금 사격
@@ -189,40 +201,29 @@ void EnemyShip::BeginSinking()
 {
 	bSinking = true;
 	SinkTime = 0.0f;
-	SmokeSpots.clear();
 	AI->SetActive(false);
-	if (Model == nullptr) return;
-
-	const FPBoxSphereBounds& Box = Model->GetHitBox();	//모델 기준 충돌 상자
-	for (int i = 0; i < SMOKE_SPOT_COUNT; ++i)
-		SmokeSpots.push_back(FPVector3(
-			Box.Origin.x + Box.BoxExtent.x * Rand(-0.8f, 0.8f),
-			Box.Origin.y + Box.BoxExtent.y * Rand(0.0f, 1.0f),		//상자 위쪽 절반 (갑판 · 선루)
-			Box.Origin.z + Box.BoxExtent.z * Rand(-0.9f, 0.9f)));
-	SinkDepth = (std::max)(Box.Origin.y + Box.BoxExtent.y + SINK_EXTRA, 4.0f);
-	std::cout << "[EnemyShip] " << GetName() << " : 체력 0 → 침몰 시작 (연기 " << SmokeSpots.size() << " 곳, " << SINK_TIME << " 초 동안)" << std::endl;
+	if (Model != nullptr) Model->BeginSinking();
 }
 
 //연기를 뿜으며 모델을 수면 아래로 내림 (시작은 느리고 점점 빨라짐). 다 내려가면 모델과 자신을 삭제
 bool EnemyShip::UpdateSinking(float DeltaTime)
 {
 	SinkTime += DeltaTime;
-	const float t = (std::min)(SinkTime / SINK_TIME, 1.0f);
-
 	if (Model != nullptr)
 	{
-		Model->SetDepthOffset(SinkDepth * (t * t * (3.0f - 2.0f * t)));
-
-		const float WaterY = Root->GetComponentLocation().y;	//부력이 따라가는 수면 높이 (모델은 이 아래로 내려감)
-		const float Fade = 1.0f - std::clamp((t - SMOKE_FADE_START) / (1.0f - SMOKE_FADE_START), 0.0f, 1.0f);
-		for (const FPVector3& Spot : SmokeSpots) Model->SinkSmoke(Spot, DeltaTime, Fade, WaterY);
+		Model->UpdateSinking(SinkTime, DeltaTime, Root->GetComponentLocation().y);
 	}
 
-	if (t < 1.0f) return false;
+	if (SinkTime < ShipModel::SinkDuration) return false;
 
 	//삭제 : Tick 순회 중에는 World 가 delete 를 순회가 끝난 뒤로 미룸. 모델 (부착된 자식) 을 먼저
 	FPWorld* World = GetWorld();
-	if (Model != nullptr) { World->DestroyActor(Model); Model = nullptr; }
+	if (Model != nullptr)
+	{
+		Buoyancy.ClearBuoyancyPoints();	//지워질 모델의 부력 설정 해제 (물리 상태도 초기화)
+		World->DestroyActor(Model);
+		Model = nullptr;
+	}
 	World->DestroyActor(this);
 	return true;
 }
@@ -263,7 +264,6 @@ void EnemyShip::ResetToSpawn()
 	Health.Reset();
 	bSinking = false;		//가라앉던 중이면 취소하고 원래 높이로
 	SinkTime = 0.0f;
-	SmokeSpots.clear();
 	if (Model != nullptr) Model->SetDepthOffset(0.0f);
 	Buoyancy.ResetMotion();
 	AI->Reset();

@@ -117,6 +117,9 @@
     <ClInclude Include="Ship.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="FreeCamPawn.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="GameStruct.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -166,12 +169,6 @@
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\EnemyDebugRing.h">
-      <Filter>KMCannon</Filter>
-    </ClInclude>
-    <ClInclude Include="KMCannon\Input_Camera.h">
-      <Filter>KMCannon</Filter>
-    </ClInclude>
-    <ClInclude Include="KMCannon\Input_KMCannon.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
     <ClInclude Include="KMCannon\KMGameMode.h">
@@ -299,6 +296,9 @@
     <ClCompile Include="Ship.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="FreeCamPawn.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\API_KMCannon.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -327,12 +327,6 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\EnemyShip.cpp">
-      <Filter>KMCannon</Filter>
-    </ClCompile>
-    <ClCompile Include="KMCannon\Input_Camera.cpp">
-      <Filter>KMCannon</Filter>
-    </ClCompile>
-    <ClCompile Include="KMCannon\Input_KMCannon.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\KMGameMode.cpp">

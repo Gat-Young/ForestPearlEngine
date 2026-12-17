@@ -209,6 +209,7 @@ void CannonBall::KillAll()
 void CannonBall::Tick()
 {
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
+	if (dTime <= 0.0f) return;
 
 	for (Ball& b : Balls)
 	{

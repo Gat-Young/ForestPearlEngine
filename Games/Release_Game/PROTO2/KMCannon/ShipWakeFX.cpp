@@ -191,6 +191,7 @@ void ShipWakeFX::SyncBows()
 void ShipWakeFX::Tick()
 {
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
+	if (dt <= 0.0f) return;
 	if (!bHasOcean) FindOcean();
 
 	SyncBows();
@@ -262,6 +263,12 @@ void ShipWakeFX::UpdateSternFoams(float DeltaTime)
 
 void ShipWakeFX::ResetSternFoams()
 {
+	for (Bow& B : Bows)
+	{
+		B.Speed = B.Travel = B.IdleAccum = 0.0f;
+		B.bHasLast = false;
+	}
+	for (auto* Decal : BowDecals) if (Decal) Decal->SetActive(false);
 	for (SternFoam& F : Foams)
 	{
 		F.bActive = false;

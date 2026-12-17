@@ -42,6 +42,9 @@ void FPPlanarReflectionComponent::RegistSceneCaptureComponent()
 	PlanarReflectionItem->ReflectionMatrix = &(this->ReflectionMatrix);
 	PlanarReflectionItem->ReflectionWeight = &(this->ReflectionWeight);
 	PlanarReflectionItem->FresnelBias = &(this->FresnelBias);
+
+	PlanarReflectionItem->FrustumCullingSettings = &(this->FrustumCullingSettings);
+	PlanarReflectionItem->bOverrideSourceCullingSettings = &(this->bOverrideSourceCullingSettings);
 }
 
 void FPPlanarReflectionComponent::SetActive(bool Active)

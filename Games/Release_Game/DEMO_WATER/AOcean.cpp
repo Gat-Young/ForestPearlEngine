@@ -14,9 +14,8 @@ void AOcean::Initialize()
 	OceanComponent = new FPOceanComponent(this);
 	OceanComponent->SetupAttachment(RootComponent);
 
-	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(100);
-	OceanComponent->SetOceanPlaneSize(1000.0f);
+	// Cells/OceanPlaneSize를 함께 설정해 공용 Grid Mesh 를 한 번만 생성 (기본값 0이면 비어있는 Mesh). 3 x 3 Tile 이 이 Mesh 를 공유하며, 추적 위치를 주지 않으면 Ocean 의 초기 위치 중심에 고정됨
+	OceanComponent->SetOceanGrid(100, 1000.0f);
 
 	// Bump 텍스처를 쓰는 BumpWaterMaterial(OceanMaterial)로 수면 Material 을 만들어 Ocean 에 넘김 (소유는 OceanComponent)
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());

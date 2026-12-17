@@ -8,27 +8,16 @@
 #include "ForestPearlEngine/FPMaterialInterface.h"
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
-#include <Windows.h>
 #include <vector>
 #include <cmath>
 
 namespace
 {
-	//키 (키 JSON 없이 여기 한 곳에 모음)
-	const int KEY_MODE_CYCLE = 0;		//발사 모드 순환 : 키 비움 (기능은 남김, 다른 키를 넣으면 다시 동작). 0 = 안 씀
-	const int KEY_SCREEN_HOLD = VK_TAB;	//누르는 동안 화면 중심 모드 (Tab + Space = 화면 중심 발사)
-	const int KEY_AIM = VK_LSHIFT;		//누르는 동안 조준 상태 (타겟 모드에서만)
-	const int KEY_SNAP_ENEMY = 'F';		//조준 중 왼Shift + F : 고른 타겟을 보는 쪽 적 뱃머리로
-
-	//타겟
-	const bool  TARGET_ALWAYS_SHOW = true;	//테스트용 : 조준 안 할 때도 타겟 4개 보이기. 나중에 false = 조준할 때 그쪽 하나만
 	const float TARGET_DEFAULT_DIST = 20.0f;	//처음 위치 : 배 피벗에서 앞 · 뒤 · 왼쪽 · 오른쪽으로 이만큼 (m)
 	const float TARGET_MAX_DIST = 40.0f;		//배 피벗에서 이보다 멀리 못 감 (포탄 최대 사거리 ≈ 속도² / 중력 = 40.8 m)
 	const float TARGET_Y = 0.0f;				//타겟 높이 = 수면 (CannonBall 의 WATER_Y)
-	const float TARGET_MOVE_SPEED = 15.0f;		//왼Shift + WASD 이동 속도 (m/s)
-	const float TARGET_SIZE = 0.8f;				//구슬 크기 (지름, m)
+	const float TARGET_MOVE_SPEED = 15.0f;
 	const float TARGET_SIZE_ACTIVE = 1.4f;		//고른 타겟은 크게
-	const float ENEMY_FIND_COS = 0.866f;		//카메라 앞 ±30° 안의 적만 "보는 쪽 적"
 	//타겟 색 : 0 = 평소 흰색, 1 = 적 배 상자와 겹침 빨강, 2 = 사거리 끝이라 더 못 감 노랑 (적과 겹치면 빨강이 먼저)
 	enum { COLOR_NORMAL, COLOR_ON_ENEMY, COLOR_MAX_RANGE };
 	const float TARGET_ALPHA = 0.7f;	//구슬 불투명도 (0 = 안 보임 ~ 1 = 불투명). AimMarkMaterial 이 반투명(BS_FX_ALPHA)이라 BaseColor.a 가 그대로 쓰임
@@ -41,24 +30,18 @@ namespace
 	const FPVector4 ARC_COLOR = { 1.0f, 0.6f, 0.5f, ARC_DOT_ALPHA };		//보통 : 옅은 빨강
 	const FPVector4 ARC_COLOR_HIT = { 0.75f, 0.0f, 0.0f, ARC_DOT_ALPHA };	//적 배 상자 안 : 진한 빨강
 
-	bool IsKeyHeld(int VKey)
-	{
-		return VKey != 0 && (GetAsyncKeyState(VKey) & 0x8000) != 0;	//0 = 비운 키 → 항상 안 눌림
-	}
-
 	FPVector3 Flat(FPVector3 v) { v.y = 0; return v; }
 }
 
 void PlayerAim::Init(Ship* InOwner, FPSceneComponent* Root)
 {
 	Owner = InOwner;
+	Reset();
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	//앞 · 뒤 · 왼쪽 · 오른쪽 (처음 배는 +z 를 봄)
-	const FPVector3 DIR[TARGET_COUNT] = { { 0, 0, 1 }, { 0, 0, -1 }, { -1, 0, 0 }, { 1, 0, 0 } };
 	for (int i = 0; i < TARGET_COUNT; i++)
 	{
-		Offsets[i] = DIR[i] * TARGET_DEFAULT_DIST;
 		Marks[i] = new FPStaticMeshComponent(Owner, "Sphere_StaticMesh");
 		Marks[i]->SetupAttachment(Root);
 		Marks[i]->SetActive(false);
@@ -85,78 +68,34 @@ void PlayerAim::Init(Ship* InOwner, FPSceneComponent* Root)
 	}
 }
 
-void PlayerAim::Update(float dTime, const FPVector3& CamPos, const FPVector3& CamForward)
+void PlayerAim::Update(float dTime, const FPVector3& CamForward)
 {
-	//KEY_MODE_CYCLE : 누른 순간 한 번 모드 바꾸기 (지금은 키 비움)
-	bool bHeld = IsKeyHeld(KEY_MODE_CYCLE);
-	if (bHeld && !bCycleHeld)
+	if (!Owner || !bAiming) return;
+	if (bPickTarget)
 	{
-		Mode = (EFireMode)(((int)Mode + 1) % (int)EFireMode::COUNT);
+		Active = PickByCamera(CamForward);
+		bPickTarget = false;
 	}
-	bCycleHeld = bHeld;
-	if (Owner == nullptr) return;
-
-	//조준 상태 : 타겟 · 혼합 모드에서 왼Shift 누르는 동안. 조준을 시작해도 타겟은 놓았던 위치 그대로
-	EFireMode M = GetMode();
-	bAiming = (M == EFireMode::Target || M == EFireMode::Mixed) && IsKeyHeld(KEY_AIM);
-	if (!bAiming) Active = PickByCamera(CamForward);
-
-	//왼Shift + F : 누른 순간 한 번, 보는 쪽 적이 있으면 그 뱃머리로 (없으면 그대로)
-	bool bSnap = bAiming && IsKeyHeld(KEY_SNAP_ENEMY);
-	if (bSnap && !bSnapHeld)
+	FPVector3 Forward = Flat(CamForward);
+	FPVector3& Offset = Offsets[Active];
+	if (Forward.Length() > 0.001f)
 	{
-		FPVector3 Bow;
-		if (FindEnemyBow(CamForward, Bow)) Offsets[Active] = Bow;
-	}
-	bSnapHeld = bSnap;
-
-	//왼Shift + WASD : 카메라 기준으로 고른 타겟 이동
-	if (bAiming)
-	{
-		FPVector3 F = Flat(CamForward);
-		if (F.Length() > 0.001f)
-		{
-			F = F.Normalize();
-			FPVector3 R(F.z, 0, -F.x);	//카메라 오른쪽
-			float Fw = (IsKeyHeld('W') ? 1.0f : 0.0f) - (IsKeyHeld('S') ? 1.0f : 0.0f);
-			float Rt = (IsKeyHeld('D') ? 1.0f : 0.0f) - (IsKeyHeld('A') ? 1.0f : 0.0f);
-			FPVector3& O = Offsets[Active];
-			O = O + (F * Fw + R * Rt) * (TARGET_MOVE_SPEED * dTime);
-			if (O.Length() > TARGET_MAX_DIST) O = O.Normalize() * TARGET_MAX_DIST;
-		}
+		Forward = Forward.Normalize();
+		const FPVector3 Right(Forward.z, 0, -Forward.x);
+		Offset = Offset + (Forward * AimInput.y + Right * AimInput.x) * (TARGET_MOVE_SPEED * dTime);
+		if (Offset.Length() > TARGET_MAX_DIST) Offset = Offset.Normalize() * TARGET_MAX_DIST;
 	}
 
-	//구슬 놓기 : 배 회전을 안 따라가게 월드 위치 → 배 기준 위치로 되돌려서 넣음
-	FTransform T = Owner->GetActorTransform();
-	FPQuaternion Inv = Conjugate(T.QuaternionRotation);
-	//보이기 : 조준 중 = 고른 하나. 아니면 타겟 모드만 4개 (혼합 모드는 Space 가 보는 쪽으로 쏘니 숨김)
-	bool bModeShow = M == EFireMode::Target || bAiming;
 	std::vector<ShipModel*> Enemies;
-	if (bModeShow) CollectEnemies(Enemies);
-	for (int i = 0; i < TARGET_COUNT; i++)
-	{
-		bool bShow = bModeShow && (bAiming ? i == Active : TARGET_ALWAYS_SHOW);
-		Marks[i]->SetActive(bShow);
-		if (!bShow) continue;
-
-		FPVector3 World = T.Location + Offsets[i];
-		World.y = TARGET_Y;
-		FPVector3 L = Rotate(Inv, World - T.Location);
-		L = FPVector3(L.x / T.Scale.x, L.y / T.Scale.y, L.z / T.Scale.z);
-		float Size = (i == Active ? TARGET_SIZE_ACTIVE : TARGET_SIZE) / T.Scale.x;
-		Marks[i]->SetRelativeLocation(L);
-		Marks[i]->SetRelativeScale3D({ Size, Size, Size });
-
-		//적 배 상자와 겹치면 빨강 (구슬 반지름 = 지름 / 2)
-		float Radius = (i == Active ? TARGET_SIZE_ACTIVE : TARGET_SIZE) * 0.5f;
-		bool bMaxRange = Offsets[i].Length() >= TARGET_MAX_DIST - 0.01f;
-		SetMarkColor(i, IsOnEnemy(World, Radius, Enemies) ? COLOR_ON_ENEMY : bMaxRange ? COLOR_MAX_RANGE : COLOR_NORMAL);
-	}
-
-	UpdateArc(bModeShow, Enemies);
+	CollectEnemies(Enemies);
+	const FPVector3 Target = GetTarget();
+	Marks[Active]->SetActive(true);
+	Place(Marks[Active], Target, TARGET_SIZE_ACTIVE);
+	const bool bMaxRange = Offset.Length() >= TARGET_MAX_DIST - 0.01f;
+	SetMarkColor(Active, IsOnEnemy(Target, TARGET_SIZE_ACTIVE * 0.5f, Enemies) ? COLOR_ON_ENEMY : bMaxRange ? COLOR_MAX_RANGE : COLOR_NORMAL);
+	UpdateArc(Enemies);
 }
 
-//배 회전을 안 따라가게 : 월드 위치 → 배 기준 위치로 되돌려서 넣음
 void PlayerAim::Place(FPStaticMeshComponent* Mesh, const FPVector3& World, float Size)
 {
 	FTransform T = Owner->GetActorTransform();
@@ -167,13 +106,13 @@ void PlayerAim::Place(FPStaticMeshComponent* Mesh, const FPVector3& World, float
 	Mesh->SetRelativeScale3D({ Size, Size, Size });
 }
 
-void PlayerAim::UpdateArc(bool bShow, const std::vector<ShipModel*>& Enemies)
+void PlayerAim::UpdateArc(const std::vector<ShipModel*>& Enemies)
 {
 	ShipModel* Model = Owner->GetModel();
 	FPVector3 Target = GetTarget();
 	FPVector3 Pos = Owner->GetActorTransform().Location;	//시작 = 배 피벗 (실제 포탄은 각 포구에서 나감)
 	FPVector3 Vel;
-	if (!bShow || Model == nullptr || !TargetFire::GetArc(*Model, Pos, Target, Vel))	//뒤 (베럴) = 쏠 포 없음 → 안 그림
+	if (Model == nullptr || !TargetFire::GetArc(*Model, Pos, Target, Vel))	//뒤 (베럴) = 쏠 포 없음 → 안 그림
 	{
 		for (FPStaticMeshComponent* d : ArcDots) d->SetActive(false);
 		return;
@@ -232,35 +171,6 @@ bool PlayerAim::IsOnEnemy(const FPVector3& World, float Radius, const std::vecto
 	return false;
 }
 
-bool PlayerAim::FindEnemyBow(const FPVector3& CamForward, FPVector3& OutOffset)
-{
-	FPVector3 F = Flat(CamForward);
-	if (F.Length() < 0.001f) return false;
-	F = F.Normalize();
-	FPVector3 Me = Owner->GetActorTransform().Location;
-
-	std::vector<ShipModel*> Enemies;
-	CollectEnemies(Enemies);
-	float Best = 1e30f;
-	for (ShipModel* s : Enemies)
-	{
-		FTransform E = s->GetActorTransform();
-		FPVector3 To = Flat(E.Location - Me);
-		float Dist = To.Length();
-		if (Dist < 0.001f || Dot(To * (1.0f / Dist), F) < ENEMY_FIND_COS || Dist >= Best) continue;
-
-		//뱃머리 = 적 위치 + 적 앞방향 × 상자 앞끝
-		const FPBoxSphereBounds& B = s->GetHitBox();
-		FPVector3 Fwd = Flat(Rotate(E.QuaternionRotation, FPVector3(0, 0, 1)));
-		if (Fwd.Length() < 0.001f) continue;
-		Best = Dist;
-		OutOffset = Flat(E.Location + Fwd.Normalize() * ((B.Origin.z + B.BoxExtent.z) * E.Scale.z) - Me);
-	}
-	if (Best == 1e30f) return false;
-	if (OutOffset.Length() > TARGET_MAX_DIST) OutOffset = OutOffset.Normalize() * TARGET_MAX_DIST;
-	return true;
-}
-
 int PlayerAim::PickByCamera(const FPVector3& CamForward) const
 {
 	FPVector3 F = Flat(CamForward);
@@ -286,24 +196,23 @@ FPVector3 PlayerAim::GetTarget() const
 	return P;
 }
 
-EFireMode PlayerAim::GetMode() const
+void PlayerAim::SetAiming(bool bInAiming)
 {
-	if (IsKeyHeld(KEY_SCREEN_HOLD))
+	AimInput = {};
+	if (bAiming == bInAiming) return;
+	bAiming = bInAiming;
+	bPickTarget = bAiming;
+	if (!bAiming)
 	{
-		return EFireMode::Screen;
+		for (auto* Mark : Marks) Mark->SetActive(false);
+		for (auto* Dot : ArcDots) Dot->SetActive(false);
 	}
-	return Mode;
 }
 
-bool PlayerAim::FiresAtTarget() const
+void PlayerAim::Reset()
 {
-	EFireMode M = GetMode();
-	return M == EFireMode::Target || (M == EFireMode::Mixed && bAiming);
-}
-
-const wchar_t* PlayerAim::GetModeName(EFireMode M)
-{
-	static const wchar_t* NAME[] = { L"혼합", L"기본", L"타겟", L"자동", L"화면" };
-	static_assert(sizeof(NAME) / sizeof(NAME[0]) == (int)EFireMode::COUNT, "NAME 줄 수 = EFireMode 개수");
-	return NAME[(int)M];
+	SetAiming(false);
+	Active = 0;
+	const FPVector3 Dir[TARGET_COUNT] = { { 0, 0, 1 }, { 0, 0, -1 }, { -1, 0, 0 }, { 1, 0, 0 } };
+	for (int i = 0; i < TARGET_COUNT; ++i) Offsets[i] = Dir[i] * TARGET_DEFAULT_DIST;
 }

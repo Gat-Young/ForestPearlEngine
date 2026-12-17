@@ -44,7 +44,8 @@ private:
 	std::unordered_map<std::string, FPOceanMaterialData> LoadedOceanMaterialData;
 
 	//MaterialData 로 Shader / Parameter / Texture / Sampler 를 채움 (MakeMaterial · MakeOceanMaterial 공용). 실패하면 false
-	bool InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess);
+	//bConstantBufferMaterial : Material 값을 ConstantBuffer(b3)로 쓰는 Material (Ocean). MeshMVPBuffer 를 읽는 VS 를 쓰더라도 GPU Instancing Mesh Material 로 분류하지 않고 ConstantBuffer Reflection 을 수행함
+	bool InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess, bool bConstantBufferMaterial = false);
 	std::unordered_map<std::string, FPStaticMeshData> LoadedStaticMeshData;
 	std::unordered_map<std::string, FPVertexShaderData> LoadedVertexShaderData;
 	std::unordered_map<std::string, FPPixelShaderData> LoadedPixelShaderData;

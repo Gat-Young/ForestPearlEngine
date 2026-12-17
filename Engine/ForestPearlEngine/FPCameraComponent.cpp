@@ -50,6 +50,8 @@ void FPCameraComponent::RegistCamera()
 	CamItem->Zf = &(this->Zf);
 	CamItem->ProjectionMode = &(this->ProjectionMode);
 	CamItem->OrthoWidth = &(this->OrthoWidth);
+
+	CamItem->FrustumCullingSettings = &(this->FrustumCullingSettings);
 }
 
 void FPCameraComponent::Tick()

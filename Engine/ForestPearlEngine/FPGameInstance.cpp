@@ -103,7 +103,11 @@ void FPGameInstance::BeginPlay()
 
 void FPGameInstance::Tick()
 {
-	static_cast<FPInputSystem*>(GetInputSystem())->TickInputSystem();
+	// 입력 수집 -> IA 실행 : GameTimer 가 멈춰도 (메뉴 · 자유 카메라) 실행되며, 게임 시뮬레이션보다 먼저 정확히 한 번 실행됨
+	FPInputSystem* InputSystem = static_cast<FPInputSystem*>(GetInputSystem());
+	InputSystem->TickInputSystem();
+	InputSystem->DispatchInput();
+
 	static_cast<FPGameTimer*>(GetGameTimer())->Tick();
 	GameWorld.World->Tick();
 

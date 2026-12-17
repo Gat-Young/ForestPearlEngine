@@ -1,272 +1,470 @@
 ﻿#include "GameController.h"
-#include "ForestPearlEngine/FPGameInstance.h"
-#include "ForestPearlEngine/FPCameraComponent.h"
+#include "FreeCamPawn.h"
 #include "Ship.h"
-#include "ForestPearlEngine/Object/Components/InputComponent.h"
-#include "ForestPearlEngine/Object/FPPawn.h"
-#include "ForestPearlEngine/Utility/FPGameplayStatics.h"
-
-//Fill/ Cull을 위해 엔진을 가져온
-#include "ForestPearlEngine/ForestPearlEngine.h"
-
-//UI 처리
-#include "KMCannon/KMHud.h"
-
-//Directional Light 변경
-#include "ADirectionalLight.h"
-
-//Ocean 파도 모드 변경, Ocean 평평화 토글
-#include "AOcean.h"
-
-//KM
-
-#include "ForestPearlEngine/FPWorld.h"
 #include "KMCannon/KMGameMode.h"
+#include "ForestPearlEngine/FPGameInstance.h"
+#include "ForestPearlEngine/FPGameTimer.h"
+#include "ForestPearlEngine/FPWorld.h"
+#include "ForestPearlEngine/Object/Components/InputComponent.h"
 #include "ForestPearlEngine/Systems/InputSystem.h"
-#include <iostream>
+#include <algorithm>
+#include <initializer_list>
+
+namespace
+{
+	// IMC Priority (초기 값. 바꿔도 됨)
+	constexpr int PRIORITY_BASE = 0;		//Title · Transition · Gameplay · Result · FreeCam
+	constexpr int PRIORITY_AIMING = 10;
+	constexpr int PRIORITY_MENU = 100;
+	constexpr int PRIORITY_DEBUG = 200;
+
+	// 게임 패드 Key
+	constexpr USHORT Pad(XBOX_GAMEPAD Key) { return static_cast<USHORT>(Key); }
+	constexpr USHORT PadA = Pad(XBOX_GAMEPAD::GAMEPAD_A);
+	constexpr USHORT PadB = Pad(XBOX_GAMEPAD::GAMEPAD_B);
+	constexpr USHORT PadX = Pad(XBOX_GAMEPAD::GAMEPAD_X);
+	constexpr USHORT PadY = Pad(XBOX_GAMEPAD::GAMEPAD_Y);
+	constexpr USHORT PadLB = Pad(XBOX_GAMEPAD::GAMEPAD_LEFT_SHOULDER);
+	constexpr USHORT PadRB = Pad(XBOX_GAMEPAD::GAMEPAD_RIGHT_SHOULDER);
+	constexpr USHORT PadStart = Pad(XBOX_GAMEPAD::GAMEPAD_START);
+	constexpr USHORT PadBack = Pad(XBOX_GAMEPAD::GAMEPAD_BACK);
+	constexpr USHORT PadUp = Pad(XBOX_GAMEPAD::GAMEPAD_DPAD_UP);
+	constexpr USHORT PadDown = Pad(XBOX_GAMEPAD::GAMEPAD_DPAD_DOWN);
+	constexpr USHORT PadLeft = Pad(XBOX_GAMEPAD::GAMEPAD_DPAD_LEFT);
+	constexpr USHORT PadRight = Pad(XBOX_GAMEPAD::GAMEPAD_DPAD_RIGHT);
+	constexpr USHORT PadL3 = Pad(XBOX_GAMEPAD::GAMEPAD_LEFT_THUMB);
+	constexpr USHORT PadR3 = Pad(XBOX_GAMEPAD::GAMEPAD_RIGHT_THUMB);
+	constexpr USHORT PadLT = Pad(XBOX_GAMEPAD::GAMEPAD_LEFT_TRIGER);
+	constexpr USHORT PadRT = Pad(XBOX_GAMEPAD::GAMEPAD_RIGHT_TRIGER);
+	constexpr USHORT PadLStick = Pad(XBOX_GAMEPAD::GAMEPAD_LSTICK);
+	constexpr USHORT PadRStick = Pad(XBOX_GAMEPAD::GAMEPAD_RSTICK);
+
+	// 같은 프레임의 입력 처리 순서 : 모드를 바꾸는 입력 -> 다른 입력의 의미를 바꾸는 입력(LT) -> 일반 입력
+	const FModifyInfo Normal = { ESwizzle::XYZ, ENegative::Positive, EInputProcessGroup::NormalAction };
+	const FModifyInfo ModifierChange = { ESwizzle::XYZ, ENegative::Positive, EInputProcessGroup::ModifierTransition };
+	const FModifyInfo ModeChange = { ESwizzle::XYZ, ENegative::Positive, EInputProcessGroup::ModeTransition };
+
+	void MapKeys(FPInputMappingContext* Context, const char* IAName, std::initializer_list<USHORT> Keys, const FModifyInfo& Info)
+	{
+		for (USHORT Key : Keys) Context->AddMappingKey(IAName, Key, Info);
+	}
+
+	// 타이틀에서 게임 시작 · 결과에서 다시 시작에 쓰는 버튼 (Start · RT · D-Pad 좌우 는 각자 기능이 있으므로 제외, 스틱 이동만으로는 시작하지 않음)
+	const std::initializer_list<USHORT> TitleStartButtons = { PadA, PadB, PadX, PadY, PadLB, PadRB, PadBack, PadL3, PadR3, PadUp, PadDown };
+}
+
+GameController::~GameController()
+{
+	// 활성 목록에서 먼저 떼고 나서 지움 (InputSystem 은 IMC 를 참조만 하고 지우지 않음)
+	GetInputComponent().ClearMappingContexts();
+
+	delete IMC_Title;
+	delete IMC_Transition;
+	delete IMC_Gameplay;
+	delete IMC_Aiming;
+	delete IMC_Result;
+	delete IMC_Menu;
+	delete IMC_FreeCam;
+	delete IMC_Debug;
+}
 
 void GameController::Initialize()
 {
-	FModifyInfo ModifyInfoA = { ESwizzle::XYZ , ENegative::Negative };
-	FModifyInfo ModifyInfoD = { ESwizzle::XYZ , ENegative::Positive };
-	FModifyInfo ModifyInfoW = { ESwizzle::YZX , ENegative::Positive };
-	FModifyInfo ModifyInfoZ = { ESwizzle::YZX , ENegative::Negative };
-	FModifyInfo ModifyInfoTriger = { ESwizzle::XYZ , ENegative::Positive };
+	RegisterInputContexts();
+	BindInputActions();
 
-	// 기획 키 배치 (GameFlow.html 3장)
-	//  W A S D  : 배 이동             → Ship::Move (A D 회전 · W 앞 · Z 카메라 정면으로)
-	//  카메라 (화살표 · 마우스 · 휠 · 오른Shift + T · F9) · 대포 (Enter + 1 ~ 6) : Input_Camera · Input_KMCannon 의 Setup (Ship::Initialize 에서 부름)
-	//  Space · R · P · L · LShift 는 비워둠 (발포 · 돌진 · 새로 시작 · 이어하기 · 지뢰 용)
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'W', ModifyInfoW);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'A', ModifyInfoA);
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'Z', ModifyInfoZ);	// Z : 카메라를 배 정면으로 (S 에서 바꿈)
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", 'D', ModifyInfoD);
+	// 디버그 키보드는 항상 켜 둠 (Menu 보다 위. Overlay 라서 매핑하지 않은 키는 아래로 넘어감)
+	GetInputComponent().AddMappingContext(IMC_Debug, PRIORITY_DEBUG, EInputContextPolicy::Overlay);
 
-	// 게임패드 : 왼쪽 스틱 = 배 (오른쪽 스틱 = 카메라는 Input_Camera)
-	GetInputComponent().AddMappingKey("IA_SetMoveTriangel", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_LSTICK), ModifyInfoD);
-
-#ifdef _DEBUG
-	// 디버그 토글 : Debug 빌드에서만 등록 → 전시(Release) 빌드에서 관람객이 눌러도 아무 일 없음
-	GetInputComponent().AddMappingKey("IA_SetUITriangel", VK_F1, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetCullTriangel", VK_F4, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetDepthStencilBuffer", VK_F5, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetNormalLine", VK_F6, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetDirectionLightColor", VK_F7, ModifyInfoTriger);
-	GetInputComponent().AddMappingKey("IA_SetFillTriangel", VK_F12, ModifyInfoTriger);	// 와이어프레임 : F10은 Ocean 평평화용으로 써서 F12 로 옮김
-#endif
-
-	GetInputComponent().AddMappingKey("IA_ToggleBloom", 'B', ModifyInfoTriger);
-	GetInputComponent().BindMethod("IA_ToggleBloom", this, EKeyState::Down, &GameController::ToggleBloom);
-
-	GetInputComponent().AddMappingKey("IA_CycleWaveMode", 'U', ModifyInfoTriger);
-	GetInputComponent().BindMethod("IA_CycleWaveMode", this, EKeyState::Down, &GameController::CycleWaveMode);
-
-	// F10 : Ocean을 평평하게(Bump/Wave Off) 토글
-	GetInputComponent().AddMappingKey("IA_ToggleOceanFlat", VK_F10, ModifyInfoTriger);
-	GetInputComponent().BindMethod("IA_ToggleOceanFlat", this, EKeyState::Down, &GameController::ToggleOceanFlat);
-
-	//D-PAD LEFT/RIGHT Posses 전환
-	GetInputComponent().AddMappingKey("IA_NextActor", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_DPAD_RIGHT), ModifyInfoTriger); //RIGHT
-	GetInputComponent().AddMappingKey("IA_PrevActor", static_cast<USHORT>(XBOX_GAMEPAD::GAMEPAD_DPAD_LEFT), ModifyInfoTriger); //LEFT
-
-	//Posses 바인딩
-	GetInputComponent().BindMethod("IA_NextActor", this, EKeyState::Down, &GameController::NextPawn);
-	GetInputComponent().BindMethod("IA_PrevActor", this, EKeyState::Down, &GameController::PrevPawn);
-
-	//Fill / Cull 바인딩
-	GetInputComponent().BindMethod("IA_SetFillTriangel", this, EKeyState::Down, &GameController::SetFillTriangel);
-	GetInputComponent().BindMethod("IA_SetCullTriangel", this, EKeyState::Down, &GameController::SetCullTriangle);
-
-	//UI
-	GetInputComponent().BindMethod("IA_SetUITriangel", this, EKeyState::Down, &GameController::SetActiveViewHelp);
-	GetInputComponent().BindMethod("IA_SetDepthStencilBuffer", this, EKeyState::Down, &GameController::SetActiveDepthStencilBuffer);
-	GetInputComponent().BindMethod("IA_SetNormalLine", this, EKeyState::Down, &GameController::SetNormalLine);
-
-	//Direction Light 바인딩
-	GetInputComponent().BindMethod("IA_SetDirectionLightColor", this, EKeyState::Down, &GameController::SetDirectionalLight);
-
+	// 기본 IMC 는 첫 Tick 에서 게임 상태에 맞게 켬
 
 	__super::Initialize();
 }
 
-void GameController::BeginPlay()
+void GameController::RegisterInputContexts()
 {
-	__super::BeginPlay();
-	ControllPawn.push_back(static_cast<FPPawn*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship")));
-	ControllPawnSize = static_cast<int>(ControllPawn.size());
+	IMC_Title = new FPInputMappingContext();
+	IMC_Transition = new FPInputMappingContext();
+	IMC_Gameplay = new FPInputMappingContext();
+	IMC_Aiming = new FPInputMappingContext();
+	IMC_Result = new FPInputMappingContext();
+	IMC_Menu = new FPInputMappingContext();
+	IMC_FreeCam = new FPInputMappingContext();
+	IMC_Debug = new FPInputMappingContext();
+
+	// 타이틀 : A 와 그 밖의 허용 버튼 = 게임 시작, RT = 현재 선박 전체 발사, D-Pad 좌우 = 선박 선택, Start / ESC = 메뉴
+	MapKeys(IMC_Title, "IA_StartGame", TitleStartButtons, ModeChange);
+	MapKeys(IMC_Title, "IA_FireAll", { PadRT }, Normal);
+	MapKeys(IMC_Title, "IA_PrevShipModel", { PadLeft }, Normal);
+	MapKeys(IMC_Title, "IA_NextShipModel", { PadRight }, Normal);
+	MapKeys(IMC_Title, "IA_CameraMove", { PadRStick }, Normal);
+	MapKeys(IMC_Title, "IA_OpenMenu", { PadStart, VK_ESCAPE }, ModeChange);
+
+	// 연출 중 : 일반 게임 입력은 막고 메뉴만
+	MapKeys(IMC_Transition, "IA_OpenMenu", { PadStart, VK_ESCAPE }, ModeChange);
+
+	// 일반 게임 진행 (선박은 항상 앞으로 가고 L-Stick X 로 선회만 함. Y 는 사용하지 않음)
+	MapKeys(IMC_Gameplay, "IA_ShipTurn", { PadLStick }, Normal);
+	MapKeys(IMC_Gameplay, "IA_CameraMove", { PadRStick }, Normal);
+	MapKeys(IMC_Gameplay, "IA_Boost", { PadA }, Normal);
+	MapKeys(IMC_Gameplay, "IA_Aim", { PadLT }, ModifierChange);
+	MapKeys(IMC_Gameplay, "IA_SequenceFire", { PadRT }, Normal);
+	MapKeys(IMC_Gameplay, "IA_OpenMenu", { PadStart, VK_ESCAPE }, ModeChange);
+
+	// 조준 중 (Gameplay 위에 얹음) : R-Stick = 목표 이동, RT = 목표로 발사. LT 는 Gameplay 의 IA_Aim 으로 계속 처리됨 (Up 이 아래로 전달돼 조준이 끝남)
+	MapKeys(IMC_Aiming, "IA_MoveAimTarget", { PadRStick }, Normal);
+	MapKeys(IMC_Aiming, "IA_TargetFire", { PadRT }, Normal);
+
+	// 결과 : 연출이 끝난 뒤 새로 누른 버튼 (LT · RT 포함) 으로 다시 시작
+	MapKeys(IMC_Result, "IA_StartNextGame", TitleStartButtons, ModeChange);
+	MapKeys(IMC_Result, "IA_StartNextGame", { PadLeft, PadRight, PadLT, PadRT }, ModeChange);
+	MapKeys(IMC_Result, "IA_OpenMenu", { PadStart, VK_ESCAPE }, ModeChange);
+
+	// 메뉴 : Start / ESC = 닫기, A / R = 다시 시작, B = 종료 (Exclusive 라서 그 밖의 입력은 모두 막힘)
+	MapKeys(IMC_Menu, "IA_CloseMenu", { PadStart, VK_ESCAPE }, ModeChange);
+	MapKeys(IMC_Menu, "IA_RestartGame", { PadA, 'R' }, ModeChange);
+	MapKeys(IMC_Menu, "IA_ExitGame", { PadB }, ModeChange);
+
+	// 자유 카메라 : 게임은 멈춘 상태
+	MapKeys(IMC_FreeCam, "IA_FreeCamMove", { PadLStick }, Normal);
+	MapKeys(IMC_FreeCam, "IA_FreeCamRotate", { PadRStick }, Normal);
+	MapKeys(IMC_FreeCam, "IA_OpenMenu", { PadStart, VK_ESCAPE }, ModeChange);
+
+	// 디버그 키보드
+	MapKeys(IMC_Debug, "IA_EnterFreeCam", { VK_F1 }, ModeChange);
+	MapKeys(IMC_Debug, "IA_HealPlayer", { VK_F2 }, Normal);
+	MapKeys(IMC_Debug, "IA_ForcePrevShipModel", { VK_F11 }, Normal);
+	MapKeys(IMC_Debug, "IA_ForceNextShipModel", { VK_F12 }, Normal);
+}
+
+void GameController::BindInputActions()
+{
+	FPInputComponent& Input = GetInputComponent();
+
+	// 연속 값은 Pressed 로 받음 (스틱이 중립으로 돌아오면 값 0 인 Pressed 가 한 번 더 들어옴)
+	Input.BindMethod("IA_ShipTurn", this, EKeyState::Pressed, &GameController::OnShipTurn);
+	Input.BindMethod("IA_CameraMove", this, EKeyState::Pressed, &GameController::OnCameraMove);
+	Input.BindMethod("IA_MoveAimTarget", this, EKeyState::Pressed, &GameController::OnMoveAimTarget);
+	Input.BindMethod("IA_FreeCamMove", this, EKeyState::Pressed, &GameController::OnFreeCamMove);
+	Input.BindMethod("IA_FreeCamRotate", this, EKeyState::Pressed, &GameController::OnFreeCamRotate);
+
+	// 누른 순간 / 뗀 순간
+	Input.BindMethod("IA_Boost", this, EKeyState::Down, &GameController::OnBoostDown);
+	Input.BindMethod("IA_Boost", this, EKeyState::Up, &GameController::OnBoostUp);
+	Input.BindMethod("IA_Aim", this, EKeyState::Down, &GameController::OnAimDown);
+	Input.BindMethod("IA_Aim", this, EKeyState::Up, &GameController::OnAimUp);
+
+	// 발사는 Down 에만 (눌러 두어도 반복 발사하지 않음)
+	Input.BindMethod("IA_SequenceFire", this, EKeyState::Down, &GameController::OnSequenceFire);
+	Input.BindMethod("IA_TargetFire", this, EKeyState::Down, &GameController::OnTargetFire);
+	Input.BindMethod("IA_FireAll", this, EKeyState::Down, &GameController::OnFireAll);
+	Input.BindMethod("IA_PrevShipModel", this, EKeyState::Down, &GameController::OnPrevShipModel);
+	Input.BindMethod("IA_NextShipModel", this, EKeyState::Down, &GameController::OnNextShipModel);
+
+	Input.BindMethod("IA_StartGame", this, EKeyState::Down, &GameController::OnStartGame);
+	Input.BindMethod("IA_StartNextGame", this, EKeyState::Down, &GameController::OnStartNextGame);
+	Input.BindMethod("IA_OpenMenu", this, EKeyState::Down, &GameController::OnOpenMenu);
+	Input.BindMethod("IA_CloseMenu", this, EKeyState::Down, &GameController::OnCloseMenu);
+	Input.BindMethod("IA_RestartGame", this, EKeyState::Down, &GameController::OnRestartGame);
+	Input.BindMethod("IA_ExitGame", this, EKeyState::Down, &GameController::OnExitGame);
+
+	Input.BindMethod("IA_EnterFreeCam", this, EKeyState::Down, &GameController::OnEnterFreeCam);
+	Input.BindMethod("IA_HealPlayer", this, EKeyState::Down, &GameController::OnHealPlayer);
+	Input.BindMethod("IA_ForcePrevShipModel", this, EKeyState::Down, &GameController::OnForcePrevShipModel);
+	Input.BindMethod("IA_ForceNextShipModel", this, EKeyState::Down, &GameController::OnForceNextShipModel);
+}
+
+KMGameMode* GameController::GetMode()
+{
+	FPWorld* World = GetWorld();
+	return World != nullptr ? dynamic_cast<KMGameMode*>(World->GetAuthGameMode()) : nullptr;
+}
+
+Ship* GameController::GetPlayerShip()
+{
+	KMGameMode* Mode = GetMode();
+	return Mode != nullptr ? Mode->GetPlayer() : nullptr;
+}
+
+// 디버그 입력 : Menu 를 열어 둔 동안과 자유 카메라 중에는 쓰지 않음 (Menu 의 입력 차단을 우회하지 않도록)
+bool GameController::CanUseDebugAction()
+{
+	KMGameMode* Mode = GetMode();
+	return bDebugInputEnabled && Mode != nullptr && !Mode->IsMenuOpen() && Mode->GetBaseInputMode() != EGameInputMode::FreeCam;
 }
 
 void GameController::Tick()
 {
-	//설정창 (일시정지) : 쌓인 키 입력을 버리고 처리 안 함 → 이동 · 발사 · 카메라 키 모두 막힘
-	KMGameMode* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-	if (Mode != nullptr && Mode->IsPaused())
-	{
-		FPInputSystem* Input = static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem());
-		std::queue<FKeyInputInfo>().swap(Input->GetInputQueue());
-		return;
-	}
+	const auto Now = std::chrono::steady_clock::now();
+	const float RealDelta = (std::min)(std::chrono::duration<float>(Now - LastFrame).count(), 0.1f);	//게임 시간이 멈춰도 흐르는 실제 시간 (자유 카메라용)
+	LastFrame = Now;
+
+	// 타이머로 상태가 바뀐 경우(연출이 끝나 게임이 시작되는 등)도 여기서 따라감. 입력 콜백이 바꾼 경우는 콜백에서 이미 적용됨
+	RefreshInputMode();
+	ApplyContinuousInput(RealDelta);
+
 	__super::Tick();
 }
 
-void GameController::NextPawn(FInputValue value)
+void GameController::ApplyContinuousInput(float RealDelta)
 {
-	ControllPawnIndex++;
-	ControllPawnIndex %= ControllPawnSize;
-	Possess(ControllPawn[ControllPawnIndex]);
+	KMGameMode* Mode = GetMode();
+	if (Mode == nullptr) return;
+
+	switch (Mode->GetBaseInputMode())
+	{
+	case EGameInputMode::FreeCam:
+		if (FreeCamPawn* FreeCam = Mode->GetFreeCam()) FreeCam->MoveCamera(FreeCamMove, FreeCamLook, RealDelta);
+		break;
+
+	case EGameInputMode::Title:
+	case EGameInputMode::Gameplay:
+		if (Ship* Player = Mode->GetPlayer(); Player != nullptr && !Player->Aim.IsAiming() && (CameraInput.x != 0.0f || CameraInput.y != 0.0f))
+		{
+			const float Step = 50.0f * GetWorld()->GetGameTimer()->DeltaTime();
+			Player->TurnCamera(CameraInput.x * Step, CameraInput.y * Step);
+		}
+		break;
+
+	default:
+		break;
+	}
 }
 
-void GameController::PrevPawn(FInputValue value)
+void GameController::RefreshInputMode()
 {
-	ControllPawnIndex--;
-	if (ControllPawnIndex < 0)
-	{
-		ControllPawnIndex = ControllPawnSize - 1;
-	}
-	Possess(ControllPawn[ControllPawnIndex]);
+	KMGameMode* Mode = GetMode();
+	if (Mode == nullptr) return;
+
+	const EGameInputMode Current = Mode->GetInputMode();
+	if (static_cast<int>(Current) != AppliedMode) ApplyInputMode(Current);
 }
 
-void GameController::ToggleBloom(FInputValue)
+void GameController::ApplyInputMode(EGameInputMode Mode)
 {
-	if (!(GetAsyncKeyState(VK_RSHIFT) & 0x8000)) return;
-	auto* Cameras = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
-	if (!Cameras) return;
+	KMGameMode* GameMode = GetMode();
+	if (GameMode == nullptr) return;
 
-	// 하나의 화면을 공유하므로 활성 카메라가 한 대일 때만 전환한다.
-	CameraProxy* ActiveCamera = nullptr;
-	for (const auto& Camera : Cameras->GetRenderList())
+	FPInputComponent& Input = GetInputComponent();
+
+	// Menu 는 기본 IMC 를 바꾸지 않고 위에 얹음 : 닫으면 이전 상태의 IMC 가 그대로 남아 있음
+	const EGameInputMode Base = (Mode == EGameInputMode::Menu) ? GameMode->GetBaseInputMode() : Mode;
+
+	FPInputMappingContext* NewBase = IMC_Title;
+	EInputContextPolicy Policy = EInputContextPolicy::Exclusive;
+	switch (Base)
 	{
-		if (!Camera || !Camera->Active || !*Camera->Active) continue;
-		if (ActiveCamera) return;
-		ActiveCamera = Camera.get();
+	case EGameInputMode::Transition: NewBase = IMC_Transition; break;
+	case EGameInputMode::Gameplay: NewBase = IMC_Gameplay; Policy = EInputContextPolicy::Overlay; break;
+	case EGameInputMode::Result: NewBase = IMC_Result; break;
+	case EGameInputMode::FreeCam: NewBase = IMC_FreeCam; break;
+	default: break;		//Title
 	}
-	if (!ActiveCamera) return;
 
-	auto* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
-	auto* Camera = Player ? Player->GetPlayerCamera() : nullptr;
-	if (!Camera || Camera->GetCameraProxy() != ActiveCamera) return;
+	if (NewBase != ActiveBaseContext)
+	{
+		if (Base != EGameInputMode::Gameplay) ExitAiming();		//조준은 일반 게임 진행에서만
 
-	if (Camera->IsBloomOn()) Camera->BloomOFF();
-	else Camera->BloomON();
-	std::cout << "[Bloom] " << (Camera->IsBloomOn() ? "ON" : "OFF") << std::endl;
+		// 새 IMC 를 먼저 켜고 나서 이전 IMC 를 뗌 : 두 IMC 에 같은 IA 로 매핑된 입력(메뉴 열기 등)은 끊기지 않고 이어짐
+		Input.AddMappingContext(NewBase, PRIORITY_BASE, Policy);
+		if (ActiveBaseContext != nullptr) Input.RemoveMappingContext(ActiveBaseContext);
+		ActiveBaseContext = NewBase;
+	}
+
+	const bool bWantMenu = (Mode == EGameInputMode::Menu);
+	if (bWantMenu != bMenuContextActive)
+	{
+		if (bWantMenu) Input.AddMappingContext(IMC_Menu, PRIORITY_MENU, EInputContextPolicy::Exclusive);
+		else Input.RemoveMappingContext(IMC_Menu);
+		bMenuContextActive = bWantMenu;
+	}
+
+	AppliedMode = static_cast<int>(Mode);
 }
 
-void GameController::SetFillTriangel(FInputValue Value)
+void GameController::EnterAiming()
 {
-	bisFill = !bisFill;
-	std::cout << "Controller" << bisFill << "\n";
-	ForestPearlEngine::GetGameEngine().SetbFill(bisFill);
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		KMHud* Hud = static_cast<KMHud*>(Actor);
-		Hud->SetFill(Value);
-	}
-	ActorList.clear();
+	if (bAimingContextActive) return;
+
+	KMGameMode* Mode = GetMode();
+	Ship* Player = GetPlayerShip();
+	if (Mode == nullptr || Player == nullptr || Mode->GetBaseInputMode() != EGameInputMode::Gameplay) return;
+
+	Player->Aim.SetAiming(true);		//카메라가 보는 쪽에 가장 가까운 목표를 고름
+	GetInputComponent().AddMappingContext(IMC_Aiming, PRIORITY_AIMING, EInputContextPolicy::Overlay);
+	bAimingContextActive = true;
 }
 
-void GameController::SetCullTriangle(FInputValue Value)
+void GameController::ExitAiming()
 {
-	bisCull = !bisCull;
-	ForestPearlEngine::GetGameEngine().SetbCull(bisCull);
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
-	for (FPActor* Actor : ActorList)
+	if (Ship* Player = GetPlayerShip())
 	{
-		KMHud* Hud = static_cast<KMHud*>(Actor);
-		Hud->SetCull(Value);
+		Player->Aim.SetAiming(false);					//목표 위치는 다음 조준에 쓰도록 그대로 둠
+		Player->Aim.SetAimInput({ 0.0f, 0.0f });
 	}
-	ActorList.clear();
+
+	if (!bAimingContextActive) return;
+
+	GetInputComponent().RemoveMappingContext(IMC_Aiming);
+	bAimingContextActive = false;
 }
 
-void GameController::SetActiveViewHelp(FInputValue Value)
+// ---------------------------------------------------------------------------
+// IA 콜백
+// ---------------------------------------------------------------------------
+
+void GameController::OnShipTurn(FInputValue Value)
 {
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		KMHud* Hud = static_cast<KMHud*>(Actor);
-		Hud->SetActiveViewHelp(Value);
-	}
-	ActorList.clear();
+	if (Ship* Player = GetPlayerShip()) Player->SetTurnInput(Value.X);		//L-Stick Y 는 사용하지 않음
 }
 
-void GameController::SetActiveDepthStencilBuffer(FInputValue Value)
+void GameController::OnCameraMove(FInputValue Value)
 {
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		KMHud* Hud = static_cast<KMHud*>(Actor);
-		Hud->SetActiveDepthStencilBuffer(Value);
-	}
-	ActorList.clear();
+	CameraInput = { Value.X, Value.Y };
 }
 
-void GameController::SetNormalLine(FInputValue Value)
+void GameController::OnBoostDown(FInputValue)
 {
-	bNormal = !bNormal;
-	ForestPearlEngine::GetGameEngine().SetbNormal(bNormal);
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		KMHud* Hud = static_cast<KMHud*>(Actor);
-		Hud->SetNormalLine(Value);
-	}
-	ActorList.clear();
+	if (Ship* Player = GetPlayerShip()) Player->SetBoostActive(true);
 }
 
-void GameController::CycleWaveMode(FInputValue Value)
+void GameController::OnBoostUp(FInputValue)
 {
-	if ((GetAsyncKeyState(VK_RSHIFT) & 0x8000) == 0) return;
-
-	switch (WaveMode)
-	{
-	case EOceanWaveMode::Rough: WaveMode = EOceanWaveMode::Medium; break;
-	case EOceanWaveMode::Medium: WaveMode = EOceanWaveMode::Calm; break;
-	case EOceanWaveMode::Calm: WaveMode = EOceanWaveMode::Rough; break;
-	}
-	bOceanFlat = false;
-	std::vector<FPActor*> Oceans;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", Oceans);
-	for (FPActor* Actor : Oceans)
-		static_cast<AOcean*>(Actor)->SetWaveMode(WaveMode);
-	const char* Name = WaveMode == EOceanWaveMode::Rough ? "Rough" :
-		WaveMode == EOceanWaveMode::Medium ? "Medium" : "Calm";
-	std::cout << "[Ocean] Wave mode: " << Name << std::endl;
+	if (Ship* Player = GetPlayerShip()) Player->SetBoostActive(false);
 }
 
-void GameController::ToggleOceanFlat(FInputValue Value)
+void GameController::OnAimDown(FInputValue)
 {
-	bOceanFlat = !bOceanFlat;
-
-	std::vector<FPActor*> OceanActors;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "AOcean", OceanActors);
-	for (FPActor* Actor : OceanActors)
-	{
-		static_cast<AOcean*>(Actor)->SetBumpEnabled(!bOceanFlat);
-	}
-	OceanActors.clear();
+	EnterAiming();
 }
 
-void GameController::SetDirectionalLight(FInputValue Value)
+void GameController::OnAimUp(FInputValue)
 {
-	std::vector<FPActor*> ActorList;
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "ADirectionalLight", ActorList);
-	for (FPActor* Actor : ActorList)
-	{
-		ADirectionalLight* DirectionLight = static_cast<ADirectionalLight*>(Actor);
-		DirectionLight->SetDirectionalLightColor();
-	}
-	ActorList.clear();
+	ExitAiming();
+}
 
-	FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "KMHud", ActorList);
-	for (FPActor* Actor : ActorList)
+void GameController::OnMoveAimTarget(FInputValue Value)
+{
+	if (Ship* Player = GetPlayerShip()) Player->Aim.SetAimInput({ Value.X, Value.Y });
+}
+
+// 실제로 쏠 수 있는지(어느 포가 준비됐는지 등)는 Ship 과 무기 시스템이 판단함. 여기서는 입력이 가리키는 발사 방식만 요청
+void GameController::OnSequenceFire(FInputValue)
+{
+	KMGameMode* Mode = GetMode();
+	Ship* Player = GetPlayerShip();
+	if (Mode != nullptr && Player != nullptr && Mode->CanFire()) Player->RequestFire();
+}
+
+void GameController::OnTargetFire(FInputValue)
+{
+	KMGameMode* Mode = GetMode();
+	Ship* Player = GetPlayerShip();
+	if (Mode != nullptr && Player != nullptr && Mode->CanFire()) Player->RequestTargetFire();
+}
+
+// 타이틀 : 현재 플레이어 선박의 포만 전부 발사 (전투 통계에는 들어가지 않음 : KMGameMode::OnShot 이 Gameplay 일 때만 셈)
+void GameController::OnFireAll(FInputValue)
+{
+	if (Ship* Player = GetPlayerShip()) Player->FireAllCannons();
+}
+
+void GameController::OnPrevShipModel(FInputValue)
+{
+	if (Ship* Player = GetPlayerShip()) Player->NextShipType(-1);
+}
+
+void GameController::OnNextShipModel(FInputValue)
+{
+	if (Ship* Player = GetPlayerShip()) Player->NextShipType(1);
+}
+
+void GameController::OnStartGame(FInputValue)
+{
+	if (KMGameMode* Mode = GetMode())
 	{
-		KMHud* Hud = static_cast<KMHud*>(Actor);
-		Hud->SetDirectionalLightColor(Value);
+		Mode->StartGame();
+		RefreshInputMode();
 	}
-	ActorList.clear();
+}
+
+void GameController::OnStartNextGame(FInputValue)
+{
+	KMGameMode* Mode = GetMode();
+	if (Mode == nullptr || !Mode->IsResultReady()) return;		//결과 연출이 끝난 뒤의 입력만
+
+	Mode->Restart();
+	RefreshInputMode();
+}
+
+void GameController::OnOpenMenu(FInputValue)
+{
+	if (KMGameMode* Mode = GetMode())
+	{
+		Mode->OpenMenu();
+		RefreshInputMode();		//같은 프레임의 나머지 입력(RT 등)이 Menu IMC 에서 막히도록 바로 적용
+	}
+}
+
+void GameController::OnCloseMenu(FInputValue)
+{
+	if (KMGameMode* Mode = GetMode())
+	{
+		Mode->CloseMenu();
+		RefreshInputMode();
+	}
+}
+
+void GameController::OnRestartGame(FInputValue)
+{
+	if (KMGameMode* Mode = GetMode())
+	{
+		Mode->Restart();
+		RefreshInputMode();
+	}
+}
+
+void GameController::OnExitGame(FInputValue)
+{
+	if (KMGameMode* Mode = GetMode()) Mode->RequestExitGame();
+}
+
+void GameController::OnFreeCamMove(FInputValue Value)
+{
+	FreeCamMove = { Value.X, Value.Y };
+}
+
+void GameController::OnFreeCamRotate(FInputValue Value)
+{
+	FreeCamLook = { Value.X, Value.Y };
+}
+
+void GameController::OnEnterFreeCam(FInputValue)
+{
+	KMGameMode* Mode = GetMode();
+	if (!bDebugInputEnabled || Mode == nullptr || Mode->IsMenuOpen()) return;
+
+	Mode->EnterFreeCam();		//이미 자유 카메라 중이면 아무 일도 하지 않음 (게임을 재개하지 않음)
+	RefreshInputMode();
+}
+
+void GameController::OnHealPlayer(FInputValue)
+{
+	if (!CanUseDebugAction()) return;
+
+	if (Ship* Player = GetPlayerShip()) Player->Health.Reset();		//플레이어 체력만 (적 체력 · 시간 · 점수는 그대로)
+}
+
+void GameController::OnForcePrevShipModel(FInputValue)
+{
+	if (!CanUseDebugAction()) return;
+
+	if (Ship* Player = GetPlayerShip()) Player->NextShipType(-1);	//재시작이나 Pawn 교체 없이 모델만 (HP · 위치 · 시간 · 점수 유지)
+}
+
+void GameController::OnForceNextShipModel(FInputValue)
+{
+	if (!CanUseDebugAction()) return;
+
+	if (Ship* Player = GetPlayerShip()) Player->NextShipType(1);
 }

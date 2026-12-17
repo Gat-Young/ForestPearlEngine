@@ -429,3 +429,102 @@ FPMatrix MatrixPerspectiveFovLH(const float& Fov, const float& Aspect, const flo
 {
 	return FPMatrix(DirectX::XMMatrixPerspectiveFovLH(Fov, Aspect, Zn, Zf));
 }
+
+
+///////////////////////////////////////////////////////////////////////
+//
+// Frustum (공용 Frustum Culling)
+//
+
+FPFrustum CalculateFrustum(const FPMatrix& View, const FPMatrix& Projection, float PaddingRatio, float DepthPadding)
+{
+	FPFrustum Result;		//bValid = false
+
+	//Padding 값 검증 : 0 이상의 유효한 값만 사용
+	if (!std::isfinite(PaddingRatio) || !std::isfinite(DepthPadding) || PaddingRatio < 0.0f || DepthPadding < 0.0f)
+	{
+		return Result;
+	}
+
+	//Row Vector 규칙 : Clip = Position * View * Projection
+	DirectX::XMFLOAT4X4 ViewProjection;
+	DirectX::XMStoreFloat4x4(&ViewProjection, DirectX::XMMatrixMultiply(View.Matrix, Projection.Matrix));
+
+	for (int Row = 0; Row < 4; ++Row)
+	{
+		for (int Column = 0; Column < 4; ++Column)
+		{
+			if (!std::isfinite(ViewProjection.m[Row][Column])) return Result;
+		}
+	}
+
+	//Row Vector 규칙에서 Clip 좌표 성분 c 는 Position(x, y, z, 1) 과 ViewProjection 의 c 번째 "열" 의 내적
+	//C0 = Clip.x 열, C1 = Clip.y 열, C2 = Clip.z 열, C3 = Clip.w 열
+	auto GetColumn = [&ViewProjection](int Index)
+	{
+		return FPVector4(ViewProjection.m[0][Index], ViewProjection.m[1][Index], ViewProjection.m[2][Index], ViewProjection.m[3][Index]);
+	};
+
+	const FPVector4 C0 = GetColumn(0);
+	const FPVector4 C1 = GetColumn(1);
+	const FPVector4 C2 = GetColumn(2);
+	const FPVector4 C3 = GetColumn(3);
+
+	//Clip Space 범위 -w <= x <= w 를 -K * w <= x <= K * w 로 넓힘 (K = 1 + PaddingRatio). Z 는 DirectX 범위 0 <= z <= w
+	const float K = 1.0f + PaddingRatio;
+
+	Result.Planes[0] = C3 * K + C0;		//Left
+	Result.Planes[1] = C3 * K - C0;		//Right
+	Result.Planes[2] = C3 * K + C1;		//Bottom
+	Result.Planes[3] = C3 * K - C1;		//Top
+	Result.Planes[4] = C2;				//Near   (OpenGL 의 w + z 가 아니라 DirectX 의 z)
+	Result.Planes[5] = C3 - C2;			//Far
+
+	//Normal 정규화 (D 도 같은 길이로 나눔). Normal 이 0 에 가까우면 유효하지 않은 Frustum
+	for (FPVector4& Plane : Result.Planes)
+	{
+		const float NormalLength = std::sqrt(Plane.x * Plane.x + Plane.y * Plane.y + Plane.z * Plane.z);
+		if (!std::isfinite(NormalLength) || NormalLength < 1e-6f) return FPFrustum();
+
+		const float InverseLength = 1.0f / NormalLength;
+		Plane.x *= InverseLength;
+		Plane.y *= InverseLength;
+		Plane.z *= InverseLength;
+		Plane.w *= InverseLength;
+	}
+
+	//Near · Far 여유 : Normal 이 안쪽을 향하므로 D 를 키우면 Plane 이 바깥으로 밀림 (렌더링 카메라의 Zn · Zf 는 그대로)
+	Result.Planes[4].w += DepthPadding;
+	Result.Planes[5].w += DepthPadding;
+
+	Result.bValid = true;
+	return Result;
+}
+
+bool IsBoundsVisible(const FPBoxSphereBounds& Bounds, const FPFrustum& Frustum)
+{
+	if (!Frustum.bValid) return true;
+
+	//유효하지 않은 Bounds 는 판단할 수 없으므로 그리는 쪽으로 (사라지는 것보다 안전)
+	if (!std::isfinite(Bounds.Origin.x) || !std::isfinite(Bounds.Origin.y) || !std::isfinite(Bounds.Origin.z)
+		|| !std::isfinite(Bounds.BoxExtent.x) || !std::isfinite(Bounds.BoxExtent.y) || !std::isfinite(Bounds.BoxExtent.z))
+	{
+		return true;
+	}
+
+	constexpr float Epsilon = 1e-4f;
+
+	for (const FPVector4& Plane : Frustum.Planes)
+	{
+		//Bounds 중심에서 Plane 까지의 Signed Distance (안쪽 > 0)
+		const float Distance = Plane.x * Bounds.Origin.x + Plane.y * Bounds.Origin.y + Plane.z * Bounds.Origin.z + Plane.w;
+
+		//Box 의 Extent 를 Plane Normal 방향으로 투영한 길이
+		const float ProjectedRadius = std::fabs(Plane.x) * Bounds.BoxExtent.x + std::fabs(Plane.y) * Bounds.BoxExtent.y + std::fabs(Plane.z) * Bounds.BoxExtent.z;
+
+		//Box 전체가 이 Plane 바깥에 있으면 Frustum 밖
+		if (Distance + ProjectedRadius < -Epsilon) return false;
+	}
+
+	return true;
+}

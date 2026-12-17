@@ -5,34 +5,10 @@
 // Animated noise heights and analytical surface slopes.
 #include "OceanWave.hlsli"
 
-//상수 버퍼 (DefaultVertexShader.vsh와 동일한 구성, Engine Shader 정책을 그대로 따름)
-cbuffer ObejctConstBuffer : register(b0)
-{
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
-
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
-};
+//MVP 공용 정의 : Mesh 와 같은 GPU Instancing StructuredBuffer(t120)에서 Tile(Instance) 별 MVP 를 읽음 (Object ConstantBuffer b0 는 없음)
+//FP_MVP_GLOBALS : mWorld / mWV / mWVP ... 를 기존 코드처럼 전역 변수로 쓰며, VS_Main 맨 앞에서 LoadMVPGlobals(InstanceID) 를 호출해 채움
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
 
 //Planar Reflection Clip Plane / ReflectionViewProj 상수 버퍼 (고정 슬롯 b13, Ocean 자신의 반사 소비용)
 cbuffer ClipPlanarReflectionConstantBuffer : register(b13)
@@ -54,6 +30,9 @@ struct VSOutput
     float4 N    : TEXCOORD3;
     float4 ReflectionClip : TEXCOORD4;
     float2 Distortion : TEXCOORD5;
+
+    //GPU Instancing : PS 가 같은 Tile(Instance) 의 MVP 를 참조하도록 전달 (보간하지 않음)
+    nointerpolation uint InstanceID : TEXCOORD7;
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -65,9 +44,16 @@ struct VSOutput
 //
 //////////////////////////////////////////////////////////////////////////////
 
-VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Model Space, 3D)
+VSOutput VS_Main(float4 pos : POSITION,    //[입력] 정점좌표. Vertex Position(Model Space, 3D)
+                 uint InstanceID : SV_InstanceID)    //[입력] GPU Instancing Tile 번호
 {
-    float2 BaseXZ = pos.xz;
+    //이 Tile 의 MVP 를 전역 변수로 읽어 둠
+    LoadMVPGlobals(InstanceID);
+
+    //Wave 좌표는 Tile 의 Local 좌표가 아니라 World 기준 수면 좌표 (World XZ - WaveOrigin) : 같은 Grid Mesh 를 여러 Tile 에 써도 Wave 가 반복되지 않고
+    //Tile 경계에서 높이 · Normal · Tangent · WaterBump UV 가 연속이며, CPU 의 FPOceanMath(World - WaveOrigin)와 같은 좌표계가 됨
+    float4 BaseWorldPosition = mul(mWorld, float4(pos.xyz, 1.0f));
+    float2 BaseXZ = BaseWorldPosition.xz - SurfaceReference.xz;
 
     //float3 TotalDisplacement = float3(0.0f, 0.0f, 0.0f);
 
@@ -97,7 +83,7 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
             NoiseSum.y += sampleValue.Noise;
     }
 
-    //변위된 로컬 공간 위치
+    //변위된 로컬 공간 위치 : Tile WorldMatrix 의 Y 가 SurfaceLevel 이므로 정점에는 Wave 높이만 더함 (월드 수면 높이 = SurfaceLevel + TotalHeight, SurfaceLevel 을 중복 적용하지 않음)
     //float4 DisplacedPos = float4(pos.xyz + TotalDisplacement, 1.0f);
     float4 DisplacedPos = float4(pos.xyz, 1.0f);
     DisplacedPos.y += TotalHeight;
@@ -137,7 +123,7 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     //Vertex Color가 없으므로 흰색을 그대로 둬서 Material.BaseColor가 색을 전부 결정하게 한다
     float4 VScol = float4(1.0f, 1.0f, 1.0f, 1.0f);
 
-    //변형 전 좌표로 UV 생성 (지금은 BumpTexture를 쓰지 않아 미사용, 추후 확장을 위해 남겨둔다)
+    //변형 전 World 수면 좌표로 UV 생성 : Tile 마다 0 ~ 1 로 초기화하거나 frac 하지 않으므로 같은 World 위치는 Tile 이 달라도 같은 UV 를 가짐 (WaterBump 연속)
     float2 VSuv = BaseXZ / max(OceanPlaneSize, 0.001f) + 0.5f;
 
     VSOutput o = (VSOutput) 0;
@@ -150,6 +136,7 @@ VSOutput VS_Main(float4 pos : POSITION)    //[입력] 정점좌표. Vertex Position(Mo
     o.Distortion = NoiseSum / max(GroupSize, 1.0f);
     o.T = VST;
     o.N = VSN;
+    o.InstanceID = InstanceID;
 
     //반사 카메라의 View*Projection으로 반사 RenderTarget 샘플링용 클립좌표 계산 (w로 나누지 않고 PS에서 나눔)
     float4 WorldPos = mul(mWorld, DisplacedPos);

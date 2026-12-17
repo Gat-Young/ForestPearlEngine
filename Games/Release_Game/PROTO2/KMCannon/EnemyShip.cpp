@@ -139,6 +139,7 @@ void EnemyShip::ValidateSettings()
 void EnemyShip::Tick()
 {
 	const float dt = GetWorld()->GetGameTimer()->DeltaTime();
+	if (dt <= 0.0f) return;
 
 	if (!bSinking && Health.IsDead()) BeginSinking();	//체력 0 : AI 끄고 가라앉기 시작
 

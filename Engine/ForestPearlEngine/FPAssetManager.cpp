@@ -3469,7 +3469,8 @@ FPOceanMaterial* FPAssetManager::MakeOceanMaterial(const std::string& OceanMater
 	const FPOceanMaterialData& OceanMaterialData = GetOceanMaterialData(OceanMaterialName);
 
 	FPOceanMaterial* OceanMaterial = new FPOceanMaterial();
-	if (!InitializeMaterial(OceanMaterial, OceanMaterialData.MaterialData, false))
+	//Ocean 은 Tile 별 MVP 만 GPU Instancing 으로 받고 Material 은 ConstantBuffer(b3)로 쓰므로 Mesh Material 로 분류하지 않음
+	if (!InitializeMaterial(OceanMaterial, OceanMaterialData.MaterialData, false, true))
 	{
 		delete OceanMaterial;
 		return nullptr;
@@ -3480,7 +3481,7 @@ FPOceanMaterial* FPAssetManager::MakeOceanMaterial(const std::string& OceanMater
 	return OceanMaterial;
 }
 
-bool FPAssetManager::InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess)
+bool FPAssetManager::InitializeMaterial(FPMaterial* Material, const FPMaterialData& MaterialData, bool bPostProcess, bool bConstantBufferMaterial)
 {
 	const std::string MaterialVertexShaderName = bPostProcess ? std::string("DefaultQuad2DVertexShader") : MaterialData.VertexShader;
 	Material->SetVertexShader(MaterialVertexShaderName);
@@ -3498,8 +3499,8 @@ bool FPAssetManager::InitializeMaterial(FPMaterial* Material, const FPMaterialDa
 	const FPShaderResourceLayout& VSLayout = GetVertexShaderData(bPostProcess ? MaterialVertexShaderName : VS.Name).ResourceLayout;
 	const FPShaderResourceLayout& PSLayout = PS.ResourceLayout;
 
-	//MeshMVPBuffer 를 읽는 VS 를 쓰는 Material 은 Mesh GPU Instancing Material : ConstantBuffer Reflection 없이 Layout 으로 구성
-	const bool bInstancedMeshMaterial = !bPostProcess && VSLayout.bReflected && PSLayout.bReflected && VSLayout.UsesMeshMVP();
+	//MeshMVPBuffer 를 읽는 VS 를 쓰는 Material 은 Mesh GPU Instancing Material : ConstantBuffer Reflection 없이 Layout 으로 구성 (Ocean 처럼 Material 을 ConstantBuffer 로 쓰는 경우는 제외)
+	const bool bInstancedMeshMaterial = !bPostProcess && !bConstantBufferMaterial && VSLayout.bReflected && PSLayout.bReflected && VSLayout.UsesMeshMVP();
 
 	FPShaderReflectionData* ReflectionData = Material->GetReflectionData();
 

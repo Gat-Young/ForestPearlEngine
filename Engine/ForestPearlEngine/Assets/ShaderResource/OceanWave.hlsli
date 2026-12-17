@@ -38,6 +38,7 @@ cbuffer OceanConstructBuffer : register(b4)
     float OceanPlaneSize;
     float DeltaTime;
     float ElapsedTime;                                 //Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간
+    float4 SurfaceReference;                           //수면 좌표계 기준 (C++ OceanConstructBuffer::SurfaceReference) x : WaveOriginX, y : SurfaceLevel, z : WaveOriginZ, w : Padding
 };
 
 //Ocean 높이/기울기 Noise 샘플링 (DefaultOceanVertexShader에서 사용)

@@ -28,6 +28,12 @@ void FPOceanMaterial::WriteConstructBuffer(OceanConstructBuffer& Out) const
 	Out.Waves = Waves;
 	Out.WaveCount = WaveCount;
 	Out.WaterBumpParamP = WaterBumpParameters;
+
+	//수면 좌표계 기준 : Vertex Shader 가 Tile World XZ - WaveOrigin 으로 Wave 를 샘플링하므로 CPU(FPOceanMath::SampleSurfaceHeight)와 같은 값을 넘김
+	Out.SurfaceReference[0] = SurfaceReference.WaveOriginX;
+	Out.SurfaceReference[1] = SurfaceReference.SurfaceLevel;
+	Out.SurfaceReference[2] = SurfaceReference.WaveOriginZ;
+	Out.SurfaceReference[3] = 0.0f;
 }
 
 void FPOceanMaterial::UpdateMaterial(float DeltaTime)

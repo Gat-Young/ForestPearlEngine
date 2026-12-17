@@ -8,7 +8,7 @@ class FPWorld;
 //
 // 배의 무기 : 어느 포를 어떻게 쏠지 정하는 곳 (엔진 컨트롤러 아님, Ship 이 하나 가짐)
 //
-//  Input_KMCannon  : 무슨 키가 눌렸나
+//  GameController  : 게임 상태에 따른 발사 요청
 //  ShipWeapons     : 무엇을 쏠까       ← 여기 (나중에 포 선택 · 쿨타임 등)
 //  API_KMCannon    : 실제로 쏘기
 //

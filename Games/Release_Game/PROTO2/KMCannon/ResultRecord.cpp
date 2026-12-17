@@ -34,61 +34,6 @@ namespace
 	}
 }
 
-bool ResultRecord::Pressed(int Key)
-{
-	bool bNow = (GetAsyncKeyState(Key) & 0x8000) != 0;
-	bool bDown = bNow && !Held[Key];
-	Held[Key] = bNow;
-	return bDown;
-}
-
-void ResultRecord::Update(const KMGameState& State, const KMPlayerState& Player)
-{
-	//키 상태는 매 프레임 갱신 (결과 화면 들어오기 전에 누르고 있던 키가 바로 눌린 걸로 안 잡히게)
-	bool bR = Pressed('R'), bL = Pressed('L'), bEnter = Pressed(VK_RETURN), bEsc = Pressed(VK_ESCAPE), bBack = Pressed(VK_BACK);
-	int Digit = -1;
-	for (int i = 0; i < 10; i++)
-	{
-		bool bTop = Pressed('0' + i), bPad = Pressed(VK_NUMPAD0 + i);	//둘 다 불러서 둘 다 갱신
-		if (bTop || bPad) Digit = i;
-	}
-	if (bWaitEnterUp && !Held[VK_RETURN]) bWaitEnterUp = false;
-
-	if (State.Phase != EPhase::Result)	//결과 화면을 벗어나면 정리
-	{
-		bOpen = false;
-		bRanking = false;
-		bSaved = false;
-		Message.clear();
-		return;
-	}
-
-	if (bRanking)	//랭킹 보는 중 : L · Esc 로 닫기만
-	{
-		if (bL || bEsc) bRanking = false;
-		return;
-	}
-
-	if (!bOpen)
-	{
-		if (bL) { LoadRanking(); bRanking = true; Message.clear(); return; }
-		if (bR && bSaved) Message = L"이번 결과는 이미 저장했습니다";
-		else if (bR) { bOpen = true; Number.clear(); Message.clear(); }
-		return;
-	}
-
-	if (Digit >= 0 && Number.size() < NUMBER_MAX) Number += (wchar_t)(L'0' + Digit);
-	if (bBack && !Number.empty()) Number.pop_back();
-	if (bEsc) { bOpen = false; Message = L"저장 취소"; return; }
-	if (!bEnter) return;
-
-	if (Number.empty()) { Message = L"번호를 입력하세요"; return; }
-	bOpen = false;
-	bWaitEnterUp = true;
-	bSaved = Save(State, Player);
-	if (!bSaved) Message = L"저장 실패 : Saved 폴더에 쓸 수 없음";
-}
-
 bool ResultRecord::Save(const KMGameState& State, const KMPlayerState& Player)
 {
 	namespace fs = std::filesystem;

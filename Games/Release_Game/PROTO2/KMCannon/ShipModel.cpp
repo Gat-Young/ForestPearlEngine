@@ -263,6 +263,7 @@ void ShipModel::ApplyHitRock()
 void ShipModel::Tick()
 {
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
+	if (dTime <= 0.0f) { __super::Tick(); return; }
 	Burn.Tick(dTime, GetActorTransform(), FireFX);
 
 	//속도 : 위치가 바뀐 양 ÷ 시간. 높이(부력 출렁임)는 빼고 수평만. 한 번에 크게 뛰면 (전투 시작 배치 등) 순간이동으로 보고 0

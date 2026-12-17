@@ -1,6 +1,7 @@
 ﻿#include "ForestPearlEngine/GameProjectLoader.h"
 #include "GameMode.h"
 #include "GameController.h"
+#include "FreeCamPawn.h"
 #include "ADirectionalLight.h"
 #include "ASkyLight.h"
 #include "ASkyBox.h"
@@ -51,6 +52,7 @@ void LoadClassRegist()
 {
 	FPGameProjectClassRegistry* ClassRegistry = static_cast<FPGameProjectClassRegistry*>(FPGameInstance::Get().GetClassRegister());
 
+	ClassRegistry->Register<FreeCamPawn>("FreeCamPawn");
 	ClassRegistry->Register<GameController>("GameController");
 	ClassRegistry->Register<ADirectionalLight>("ADirectionalLight");
 	ClassRegistry->Register<ASkyLight>("ASkyLight");

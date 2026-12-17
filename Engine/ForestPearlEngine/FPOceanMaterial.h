@@ -53,7 +53,7 @@ class FPOceanMaterial : public FPMaterial
 		const FPOceanSurfaceReference& GetSurfaceReference() const { return SurfaceReference; }
 		void SetSurfaceReference(const FPOceanSurfaceReference& InSurfaceReference) { SurfaceReference = InSurfaceReference; }
 
-		//Ocean Shader 상수 버퍼의 Wave / WaterBump 영역을 현재 실행 중 값으로 채움 (Cells / PlaneSize / 시간은 건드리지 않음)
+		//Ocean Shader 상수 버퍼의 Wave / WaterBump / SurfaceReference 영역을 현재 실행 중 값으로 채움 (Cells / PlaneSize / 시간은 건드리지 않음)
 		void WriteConstructBuffer(OceanConstructBuffer& Out) const;
 
 		//Wave 진폭의 동적 변화를 갱신함 : 소유한 FPOceanComponent 가 Tick 에서 프레임당 한 번 호출

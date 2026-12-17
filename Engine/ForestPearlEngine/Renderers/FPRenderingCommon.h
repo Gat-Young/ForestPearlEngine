@@ -883,10 +883,22 @@ struct FPActorData
 	float Scale_x, Scale_y, Scale_Z;
 };
 
+//Frustum Culling 설정 : Camera · SceneCapture(Planar Reflection 포함) 가 소유하고, Proxy 가 참조하며, CameraItem 등이 프레임마다 값으로 복사함
+struct FPFrustumCullingSettings
+{
+	bool bEnabled = true;			//false 면 이 View 는 Frustum 검사를 하지 않고 RenderList 전체를 그림
+
+	float PaddingRatio = 0.1f;		//좌우 · 상하로 넓힐 비율 (0.1 = 10%)
+	float DepthPadding = 5.0f;		//Near · Far 방향으로 넓힐 거리 (월드 단위, 이 프로젝트는 미터)
+};
+
 struct RenderProxy
 {
 	bool* Active = nullptr;
 	FPBoxSphereBounds* Bounds = nullptr;
+
+	//false 면 이 Mesh 는 Frustum Culling 에서 제외 (정점 변위로 Bounds 가 실제 Geometry 를 못 담는 Mesh 용). nullptr = Culling 대상
+	bool* bFrustumCulling = nullptr;
 
 	//FPActor*
 	void* OwnActor = nullptr;
@@ -940,6 +952,9 @@ struct WaveParameter
 static constexpr uint32_t MaxOceanWaves = 8;
 static constexpr uint32_t MaxBumpTexSize = 4;
 
+//Ocean Tile Pool 의 Tile 수 (플레이어 중심 3 x 3 고정, 항상 9개를 유지하며 동적으로 늘리거나 줄이지 않음)
+static constexpr uint32_t MaxOceanTiles = 9;
+
 //WaterBumpParameter: WaterBump 텍스처 샘플링에 쓰이는 UV 파라미터
 struct WaterBumpParameter
 {
@@ -962,6 +977,11 @@ struct OceanConstructBuffer
 	float OceanPlaneSize = 0.0f;
 	float DeltaTime = 0.0f;
 	float ElapsedTime = 0.0f;	//Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간 (FPGameTimer::TotalTime())
+
+	//수면 좌표계 기준 (OceanWave.hlsli 의 SurfaceReference 와 1:1 대응, FPOceanMaterial::WriteConstructBuffer 가 채움)
+	//x : WaveOriginX, y : SurfaceLevel, z : WaveOriginZ, w : Padding (16Byte 정렬)
+	//Vertex Shader 는 Tile 의 World XZ 에서 이 WaveOrigin 을 뺀 좌표로 Wave 를 샘플링함 (CPU 의 FPOceanMath 와 같은 좌표)
+	float SurfaceReference[4] = {};
 };
 
 //FPOceanWaveVariationData: Wave 진폭이 시간에 따라 천천히 변하는 동작의 원본 설정 (OceanMaterial JSON 의 "WaveVariation")
@@ -1005,9 +1025,37 @@ struct FPOceanMaterialData
 };
 
 //OceanRenderProxy: Ocean Mesh/Material 정보 + Ocean 전용 파라미터를 렌더 패스에 전달
+//Ocean Tile 하나 : 같은 Grid Mesh / Material 을 공유하는 렌더링 Instance (Actor · Component 가 아님)
+//FPOceanComponent 가 std::array 로 고정 9개를 소유하며, 재배치 시 GridX / GridZ / WorldMatrix / WorldBounds 만 갱신함
+struct FPOceanTile
+{
+	//Ocean 의 논리적인 Grid 좌표 (WaveOrigin 기준, 중심 Grid 가 (0, 0) 일 때의 Index 가 아니라 절대 Grid 좌표)
+	int64_t GridX = 0;
+	int64_t GridZ = 0;
+
+	//Tile 의 실제 World 변환 : Grid 좌표에서 매번 절대 위치로 계산 (이동량을 누적하지 않으므로 반복 재배치로 오차가 쌓이지 않음)
+	FPMatrix WorldMatrix;
+
+	//Wave 변위(Y 범위)를 포함한 World Bounds : Frustum Culling 에 사용
+	FPBoxSphereBounds WorldBounds;
+
+	//플레이어 기준 거리 활성화 상태 (렌더링 후보 여부만 의미. 부력 · Material 갱신 등에는 영향 없음)
+	bool bActive = false;
+};
+
+//Renderer 로 전달하는 Tile 렌더링 데이터 (GridX / GridZ 는 Pooling 용이므로 전달하지 않음)
+struct FPOceanTileRenderData
+{
+	FPMatrix WorldMatrix;
+	FPBoxSphereBounds WorldBounds;
+	bool bActive = false;
+};
+
 struct OceanRenderProxy
 {
 	bool* Active = nullptr;
+
+	//Ocean Grid Mesh 의 Local Bounds (모든 Tile 이 공용)
 	FPBoxSphereBounds* Bounds = nullptr;
 
 	//FPActor*
@@ -1024,9 +1072,12 @@ struct OceanRenderProxy
 	bool* bUsePlanarForwardReflections = nullptr;
 	bool* bCastShadow = nullptr;
 
-	FPMatrix* Location = nullptr;
-	FPMatrix* Rotation = nullptr;
-	FPMatrix* Scale = nullptr;
+	//Ocean Tile Pool : FPOceanComponent 하나당 Proxy 하나만 등록하고 Tile 9개는 이 배열로 참조함 (Tile 마다 Proxy 를 만들지 않음)
+	const std::array<FPOceanTile, MaxOceanTiles>* Tiles = nullptr;
+	bool* bTilePoolInitialized = nullptr;		//false 면 Tile 이 아직 배치되지 않았으므로 렌더링하지 않음
+
+	//RenderList 수집 직전에 엔진이 호출 (FPOceanRenderProxyList::UpdateTilePools) : Tick 순서와 무관하게 이번 Frame 의 최종 위치로 Tile 을 갱신함
+	std::function<void()> PreRenderUpdate;
 
 	std::string* VertexShaderPath = nullptr;
 	std::string* PixelShaderPath = nullptr;
@@ -1154,6 +1205,8 @@ struct CameraProxy
 	float* Zf = nullptr;
 	FPProjectionMode* ProjectionMode = nullptr;
 	float* OrthoWidth = nullptr;
+
+	FPFrustumCullingSettings* FrustumCullingSettings = nullptr;
 };
 
 //Bloom Component (BloomComponent가 등록/해제를 관리)
@@ -1199,6 +1252,8 @@ struct SceneCaptureProxy
 	float* Zf = nullptr;
 	FPProjectionMode* ProjectionMode = nullptr;
 	float* OrthoWidth = nullptr;
+
+	FPFrustumCullingSettings* FrustumCullingSettings = nullptr;
 };
 
 //Planar Reflection Component
@@ -1226,6 +1281,10 @@ struct PlanarReflectionProxy
 	//Specular IBL과 Planar Reflection을 섞는 가중치 (PlanarReflection.hlsli, Pixel Shader b12)
 	float* ReflectionWeight = nullptr;
 	float* FresnelBias = nullptr;
+
+	//Frustum Culling : 기본은 원본 Camera 의 설정을 상속하고, bOverrideSourceCullingSettings 가 true 면 이 Component 의 설정을 씀
+	FPFrustumCullingSettings* FrustumCullingSettings = nullptr;
+	bool* bOverrideSourceCullingSettings = nullptr;
 };
 
 struct UIContextProxy
@@ -1381,6 +1440,10 @@ namespace RenderingData
 		float Zf;
 		FPProjectionMode ProjectionMode;
 		float OrthoWidth;
+
+		//Frustum Culling : 이 View 의 설정과, 최종 View · Projection 으로 계산한 Culling Frustum (Renderer::UpdateCameraFrustum)
+		FPFrustumCullingSettings FrustumCullingSettings;
+		FPFrustum Frustum;
 	};
 
 	struct BloomItem
@@ -1664,7 +1727,11 @@ namespace RenderingData
 
 	struct MeshRenderItem
 	{
-		FPBoxSphereBounds Bounds;
+		FPBoxSphereBounds Bounds;			//Local Bounds (Mesh Component 기준)
+
+		//World Bounds : RenderList 수집 때 한 번만 계산 (Local Bounds 를 World Matrix 로 변환). Frustum Culling 은 이 값으로 검사
+		FPBoxSphereBounds WorldBounds;
+		bool bFrustumCullable = true;		//false : SkyBox 이거나 Component 가 Culling 에서 제외한 Mesh (항상 그림)
 
 		std::string ActorName;
 		std::string MeshPath;
@@ -1701,7 +1768,7 @@ namespace RenderingData
 	//Ocean Component
 	struct OceanRenderItem
 	{
-		FPBoxSphereBounds Bounds;
+		FPBoxSphereBounds Bounds;		//Grid Mesh 의 Local Bounds (공용)
 
 		std::string ActorName;
 		std::string MeshPath;
@@ -1716,9 +1783,9 @@ namespace RenderingData
 		bool bUsePlanarForwardReflections;
 		bool bCastShadow;
 
-		FPMatrix Location;
-		FPMatrix Rotation;
-		FPMatrix Scale;
+		//Ocean Tile 9개의 이번 Frame 렌더링 데이터 (값 복사). 공용 Mesh / Material 정보는 Tile 마다 복사하지 않음
+		//View 별 Frustum Culling 은 Renderer 가 OceanRenderPass 에서 수행하며 이 값은 바꾸지 않음
+		std::array<FPOceanTileRenderData, MaxOceanTiles> Tiles;
 
 		std::string VertexShaderPath;
 		std::string PixelShaderPath;
@@ -1821,6 +1888,8 @@ namespace RenderingData
 		float Zf;
 		FPProjectionMode ProjectionMode;
 		float OrthoWidth;
+
+		FPFrustumCullingSettings FrustumCullingSettings;
 	};
 
 	struct PlanarReflectionItem
@@ -1838,6 +1907,48 @@ namespace RenderingData
 		FPMatrix ReflectionMatrix;
 		float ReflectionWeight = 1.0f;
 		float FresnelBias = 0.0f;
+
+		FPFrustumCullingSettings FrustumCullingSettings;
+		bool bOverrideSourceCullingSettings = false;
+	};
+
+	//View 하나의 Visible Mesh 목록 : RenderList 의 Index (원본 RenderList 는 그대로 두고, 이 View 에서 그릴 항목만 가리킴)
+	//Frustum Culling 을 통과한 항목 + Culling 대상이 아닌 항목. 해당 프레임에서만 유효 (다음 프레임에 재사용 금지)
+	struct FPVisibleMeshLists
+	{
+		std::vector<size_t> OpaqueIndices;
+		std::vector<size_t> MaskedIndices;
+		std::vector<size_t> TranslucentIndices;
+
+		std::vector<size_t> PlanarOpaqueIndices;
+		std::vector<size_t> PlanarMaskedIndices;
+		std::vector<size_t> PlanarTranslucentIndices;
+	};
+
+	//Ocean Tile 통계 (프레임 단위, Main Camera View 와 SceneCapture View 를 구분해 집계)
+	//Active 상태와 Frustum Culling 결과는 서로 다른 개념이므로 따로 센다
+	struct FPOceanTileStats
+	{
+		unsigned int TileCount = 0;					//Pool 의 Tile 수 (항상 9)
+		unsigned int ActiveTileCount = 0;			//플레이어 기준 Active Tile 수 (View 마다 같은 값이 누적되지 않도록 1회만 집계)
+		unsigned int FrustumCulledTileCount = 0;	//Frustum Culling 으로 제외된 Tile 수 (View 합계)
+		unsigned int VisibleTileCount = 0;			//실제로 제출한 Tile 수 (View 합계)
+		unsigned int OceanDrawCallCount = 0;		//Ocean DrawIndexedInstanced 호출 수
+		unsigned int OceanInstanceCount = 0;		//Ocean GPU Instance 수
+		unsigned long long OceanTriangleCount = 0;	//Ocean 이 제출한 Triangle 수
+	};
+
+	//Frustum Culling 통계 (프레임 단위 합계, SkyBox · 특수 Mesh 같은 Culling 제외 대상은 따로 집계)
+	struct FPFrustumCullingStats
+	{
+		unsigned int ViewCount = 0;				//Visible 목록을 만든 View 수 (Camera · SceneCapture · Planar Reflection)
+		unsigned int TotalMeshCount = 0;		//검사 대상 RenderList 항목 수 (View 합계)
+		unsigned int TestedMeshCount = 0;		//Frustum 검사를 실제로 한 항목 수
+		unsigned int CulledMeshCount = 0;		//Frustum 밖이라 제외된 항목 수
+		unsigned int VisibleMeshCount = 0;		//그리도록 남은 항목 수 (검사 통과 + 제외 대상)
+		unsigned int ExcludedMeshCount = 0;		//Culling 대상이 아니라 검사 없이 남긴 항목 수 (Culling 비활성 View 포함)
+		unsigned int MeshBatchCount = 0;		//Mesh Batch (DrawIndexedInstanced 호출) 수
+		unsigned int MeshInstanceCount = 0;		//Batch 에 담긴 GPU Instance 수
 	};
 
 	struct GizmoRenderItemCompare

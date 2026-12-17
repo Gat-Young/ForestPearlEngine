@@ -95,7 +95,7 @@ void HealthHud::Tick(FPWorld* World)
 	Ship* Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(World, "Ship"));
 
 	//플레이어 : Letterbox 가 다 사라진 직후 (Sail) 부터 전투 끝까지 (화면 왼쪽 아래)
-	const bool bPlaying = Mode != nullptr && Player != nullptr && Mode->IsPlayUI();
+	const bool bPlaying = Mode != nullptr && !Mode->IsPaused() && Player != nullptr && Mode->IsPlayUI();
 	PlayerBar->SetVisibility(bPlaying);
 	if (bPlaying)
 	{
@@ -113,7 +113,7 @@ void HealthHud::Tick(FPWorld* World)
 	float Y = ENEMY_TOP * Scale;
 	for (EnemyBar& E : EnemyBars)
 	{
-		const bool bCombat = IsCombatState(E.Ship->GetAI().GetState());
+		const bool bCombat = bPlaying && IsCombatState(E.Ship->GetAI().GetState());
 		E.Bar->SetVisibility(bCombat);
 		if (!bCombat) continue;
 

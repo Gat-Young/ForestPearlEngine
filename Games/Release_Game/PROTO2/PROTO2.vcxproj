@@ -26,6 +26,7 @@
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameMode.h" />
     <ClInclude Include="Ship.h" />
+    <ClInclude Include="FreeCamPawn.h" />
     <ClInclude Include="GameStruct.h" />
     <ClInclude Include="GameFont.h" />
     <ClInclude Include="KMCannon\API_KMCannon.h" />
@@ -43,8 +44,6 @@
     <ClInclude Include="KMCannon\EnemyShip_Panokseon.h" />
     <ClInclude Include="KMCannon\EnemyAIState.h" />
     <ClInclude Include="KMCannon\EnemyDebugRing.h" />
-    <ClInclude Include="KMCannon\Input_Camera.h" />
-    <ClInclude Include="KMCannon\Input_KMCannon.h" />
     <ClInclude Include="KMCannon\KMGameMode.h" />
     <ClInclude Include="KMCannon\KMGameState.h" />
     <ClInclude Include="KMCannon\Loader_KMCannon.h" />
@@ -88,6 +87,7 @@
     <ClCompile Include="GameMode.cpp" />
     <ClCompile Include="GameProjectLoader.cpp" />
     <ClCompile Include="Ship.cpp" />
+    <ClCompile Include="FreeCamPawn.cpp" />
     <ClCompile Include="KMCannon\API_KMCannon.cpp" />
     <ClCompile Include="KMCannon\Cannon.cpp" />
     <ClCompile Include="KMCannon\CannonBall.cpp" />
@@ -98,8 +98,6 @@
     <ClCompile Include="KMCannon\EnemyAIState.cpp" />
     <ClCompile Include="KMCannon\EnemyDebugRing.cpp" />
     <ClCompile Include="KMCannon\EnemyShip.cpp" />
-    <ClCompile Include="KMCannon\Input_Camera.cpp" />
-    <ClCompile Include="KMCannon\Input_KMCannon.cpp" />
     <ClCompile Include="KMCannon\KMGameMode.cpp" />
     <ClCompile Include="KMCannon\Loader_KMCannon.cpp" />
     <ClCompile Include="KMCannon\ShipModel.cpp" />

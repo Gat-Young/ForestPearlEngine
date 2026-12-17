@@ -476,6 +476,10 @@ void Renderer::CreateCamList()
 		RenderCamItem.ProjectionMode = *(CamItem.ProjectionMode);
 		RenderCamItem.OrthoWidth = *(CamItem.OrthoWidth);
 
+		//Frustum Culling : 설정은 값으로 복사하고, 이 View 의 최종 View · Projection 으로 Culling Frustum 을 한 번만 계산 (같은 CameraItem 을 쓰는 Pass 가 재사용)
+		if (CamItem.FrustumCullingSettings != nullptr) RenderCamItem.FrustumCullingSettings = *(CamItem.FrustumCullingSettings);
+		UpdateCameraFrustum(RenderCamItem);
+
 		this->CameraList.push_back(RenderCamItem);
 	}
 
@@ -559,6 +563,10 @@ void Renderer::CreateMeshRenderList()
 		MeshRenderData.bCustomDepthStencil = *(RenderItemData.bCustomDepthStencil);
 		MeshRenderData.bCastShadow = *(RenderItemData.bCastShadow);
 
+		//World Bounds : RenderList 수집 때 항목당 한 번만 계산 (카메라가 여러 개여도 재사용). SkyBox 와 Component 가 Culling 에서 제외한 Mesh 는 항상 그림
+		MeshRenderData.WorldBounds = TransformBounds(MeshRenderData.Bounds, WorldMatrix);
+		MeshRenderData.bFrustumCullable = !MeshRenderData.bIsSky && (RenderItemData.bFrustumCulling == nullptr || *(RenderItemData.bFrustumCulling));
+
 		//Material Detail에 따라 각각의 RenderPass에 넣음
 		if (MeshRenderData.bIsSky)
 		{
@@ -604,6 +612,10 @@ void Renderer::CreateOceanRenderList()
 {
 	OceanRenderList.clear();
 
+	//Ocean Tile 통계는 Frame 마다 새로 집계
+	OceanTileStatsMain = RenderingData::FPOceanTileStats();
+	OceanTileStatsCapture = RenderingData::FPOceanTileStats();
+
 	FPOceanRenderProxyList* OceanProxyList = static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList());
 	auto& RenderList = OceanProxyList->GetRenderList();
 
@@ -617,14 +629,17 @@ void Renderer::CreateOceanRenderList()
 			continue;
 		}
 
+		//Tile Pool 이 아직 배치되지 않았으면(Plane 크기가 유효하지 않은 경우 등) 그릴 수 없음
+		if (RenderItemData.Tiles == nullptr || RenderItemData.bTilePoolInitialized == nullptr || !(*(RenderItemData.bTilePoolInitialized)))
+		{
+			continue;
+		}
+
 		RenderingData::OceanRenderItem OceanRenderData;
 		OceanRenderData.Bounds = *(RenderItemData.Bounds);
 		OceanRenderData.ActorName = static_cast<FPActor*>(RenderItemData.OwnActor)->GetName();
 		OceanRenderData.MeshPath = *(RenderItemData.MeshPath);
 		OceanRenderData.NodeName = *(RenderItemData.NodeName);
-		OceanRenderData.Location = *(RenderItemData.Location);
-		OceanRenderData.Rotation = *(RenderItemData.Rotation);
-		OceanRenderData.Scale = *(RenderItemData.Scale);
 		OceanRenderData.VertexConstBuffer = *(RenderItemData.VertexConstBuffer);
 		OceanRenderData.PixelConstBuffer = *(RenderItemData.PixelConstBuffer);
 
@@ -643,6 +658,21 @@ void Renderer::CreateOceanRenderList()
 		//Ocean 전용 Wave/WaterBump/Grid 파라미터
 		OceanRenderData.OceanBuffer = *(RenderItemData.OceanBuffer);
 		OceanRenderData.StencilMask = *(RenderItemData.StencilMask);
+
+		//Ocean Tile 9개 : World 변환 · Bounds · Active 만 값으로 복사 (공용 Mesh / Material 정보는 위에서 한 번만 복사). Tile 원본은 변경하지 않음
+		unsigned int ActiveTiles = 0;
+		for (unsigned int i = 0; i < MaxOceanTiles; ++i)
+		{
+			const FPOceanTile& Tile = (*RenderItemData.Tiles)[i];
+			OceanRenderData.Tiles[i].WorldMatrix = Tile.WorldMatrix;
+			OceanRenderData.Tiles[i].WorldBounds = Tile.WorldBounds;
+			OceanRenderData.Tiles[i].bActive = Tile.bActive;
+			if (Tile.bActive) ++ActiveTiles;
+		}
+
+		//Active 상태는 View 와 무관하므로 Frame 당 한 번만 집계 (Main Camera 통계에 기록)
+		OceanTileStatsMain.TileCount += MaxOceanTiles;
+		OceanTileStatsMain.ActiveTileCount += ActiveTiles;
 
 		//Light / SkyLight 는 Frame 공용 데이터를 OceanRenderPass 가 바인딩
 
@@ -1296,15 +1326,15 @@ float Renderer::CalculateDistanceFromCamera(const RenderingData::MeshRenderItem&
 	return (WorldBoundsOrigin - CamPosition).Length();
 }
 
-//PreDepth(Front to Back) / Translucent(Back to Front) : CamItem 기준 깊이로 정렬한 Index 배열
-std::vector<size_t> Renderer::SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, bool bFrontToBack)
+//PreDepth(Front to Back) / Translucent(Back to Front) : Indices 항목만 CamItem 기준 깊이로 정렬한 Index 배열
+//Frustum Culling 을 통과한 Index 만 넘기면 제외된 Mesh 의 거리 계산은 하지 않음 (Culling 이 꺼져 있으면 RenderList 전체를 넘겨 기존과 같은 정렬)
+std::vector<size_t> Renderer::SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const RenderingData::CameraItem& CamItem, bool bFrontToBack)
 {
-	std::vector<size_t> SortedIndex(RenderList.size());
-	for (size_t i = 0; i < SortedIndex.size(); ++i) SortedIndex[i] = i;
+	std::vector<size_t> SortedIndex = Indices;
 
 	//거리는 항목당 한 번만 계산해 두고 비교에 사용 (Comparator 안에서 매번 계산하면 O(N log N) 번 행렬 연산이 반복됨)
-	std::vector<float> Distances(RenderList.size());
-	for (size_t i = 0; i < Distances.size(); ++i) Distances[i] = CalculateDistanceFromCamera(RenderList[i], CamItem);
+	std::vector<float> Distances(RenderList.size(), 0.0f);
+	for (size_t Index : SortedIndex) Distances[Index] = CalculateDistanceFromCamera(RenderList[Index], CamItem);
 
 	std::sort(SortedIndex.begin(), SortedIndex.end(), [&Distances, bFrontToBack](size_t Left, size_t Right)
 	{
@@ -1312,6 +1342,125 @@ std::vector<size_t> Renderer::SortMeshIndexByDepth(const std::vector<RenderingDa
 	});
 
 	return SortedIndex;
+}
+
+//CamItem 의 Culling 설정으로 Culling Frustum 을 계산 (View · Projection · 설정이 모두 정해진 뒤에 호출). Culling 이 꺼져 있으면 유효하지 않은 Frustum 을 저장해 검사를 생략하게 함
+void Renderer::UpdateCameraFrustum(RenderingData::CameraItem& CamItem)
+{
+	++FrustumCullingStats.ViewCount;
+
+	if (!CamItem.FrustumCullingSettings.bEnabled)
+	{
+		CamItem.Frustum = FPFrustum();
+		return;
+	}
+
+	CamItem.Frustum = CalculateFrustum(CamItem.View, CamItem.Projection, CamItem.FrustumCullingSettings.PaddingRatio, CamItem.FrustumCullingSettings.DepthPadding);
+}
+
+//Frustum 안에 있는 (또는 Culling 대상이 아닌) 항목의 Index 를 RenderList 순서대로 반환. Batching · 깊이 정렬 · MVP / Instance 데이터 수집은 이 Index 만 대상으로 하므로 제외된 Mesh 는 어떤 연산도 하지 않음
+std::vector<size_t> Renderer::MakeVisibleMeshIndices(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem)
+{
+	std::vector<size_t> VisibleIndices;
+	VisibleIndices.reserve(RenderList.size());
+
+	FrustumCullingStats.TotalMeshCount += (unsigned int)RenderList.size();
+
+	//Culling 이 꺼져 있거나 Frustum 이 유효하지 않으면 전체 (잘못된 Frustum 으로 Mesh 가 사라지지 않게)
+	if (!CamItem.FrustumCullingSettings.bEnabled || !CamItem.Frustum.bValid)
+	{
+		for (size_t i = 0; i < RenderList.size(); ++i) VisibleIndices.push_back(i);
+
+		FrustumCullingStats.ExcludedMeshCount += (unsigned int)RenderList.size();
+		FrustumCullingStats.VisibleMeshCount += (unsigned int)VisibleIndices.size();
+		return VisibleIndices;
+	}
+
+	for (size_t i = 0; i < RenderList.size(); ++i)
+	{
+		const RenderingData::MeshRenderItem& Item = RenderList[i];
+
+		//SkyBox · Culling 제외 Mesh 는 검사 없이 그림
+		if (!Item.bFrustumCullable)
+		{
+			VisibleIndices.push_back(i);
+			++FrustumCullingStats.ExcludedMeshCount;
+			continue;
+		}
+
+		++FrustumCullingStats.TestedMeshCount;
+		if (!IsBoundsVisible(Item.WorldBounds, CamItem.Frustum))
+		{
+			++FrustumCullingStats.CulledMeshCount;
+			continue;
+		}
+
+		VisibleIndices.push_back(i);
+	}
+
+	FrustumCullingStats.VisibleMeshCount += (unsigned int)VisibleIndices.size();
+	return VisibleIndices;
+}
+
+RenderingData::FPVisibleMeshLists Renderer::MakeVisibleMeshLists(const RenderingData::CameraItem& CamItem)
+{
+	RenderingData::FPVisibleMeshLists Lists;
+	Lists.OpaqueIndices = MakeVisibleMeshIndices(OpaqueRenderList, CamItem);
+	Lists.MaskedIndices = MakeVisibleMeshIndices(MaskedRenderList, CamItem);
+	Lists.TranslucentIndices = MakeVisibleMeshIndices(TranslucentRenderList, CamItem);
+	Lists.PlanarOpaqueIndices = MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem);
+	Lists.PlanarMaskedIndices = MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem);
+	Lists.PlanarTranslucentIndices = MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem);
+	return Lists;
+}
+
+//CameraList 의 각 View 마다 Visible Mesh 목록을 한 번만 만들어 둠 (Depth PrePass · CustomDepthStencil · MeshRenderPass 가 같은 결과를 재사용)
+//CameraList · 원본 RenderList 가 만들어진 뒤 Frame 당 1회만 호출. 목록은 해당 Frame 에서만 유효
+void Renderer::CreateCameraVisibleMeshLists()
+{
+	CameraVisibleMeshLists.clear();
+	FrustumCullingStats = RenderingData::FPFrustumCullingStats();
+
+	//Main Camera View 의 Frustum 은 CreateCamList 에서 이미 계산했으므로 통계의 View 수에 직접 더함 (통계 초기화 이전에 센 값은 사라지기 때문)
+	FrustumCullingStats.ViewCount = (unsigned int)CameraList.size();
+
+	CameraVisibleMeshLists.reserve(CameraList.size());
+	for (const RenderingData::CameraItem& CamItem : CameraList)
+	{
+		CameraVisibleMeshLists.push_back(MakeVisibleMeshLists(CamItem));
+	}
+}
+
+std::vector<size_t> Renderer::GetVisibleMeshIndices(const RenderingData::CameraItem& CamItem, EVisibleMeshList ListType)
+{
+	//CameraList 에 있는 View 면 미리 만든 결과 재사용
+	for (size_t i = 0; i < CameraList.size() && i < CameraVisibleMeshLists.size(); ++i)
+	{
+		if (&CameraList[i] != &CamItem) continue;
+
+		const RenderingData::FPVisibleMeshLists& Lists = CameraVisibleMeshLists[i];
+		switch (ListType)
+		{
+			case EVisibleMeshList::Opaque:				return Lists.OpaqueIndices;
+			case EVisibleMeshList::Masked:				return Lists.MaskedIndices;
+			case EVisibleMeshList::Translucent:			return Lists.TranslucentIndices;
+			case EVisibleMeshList::PlanarOpaque:		return Lists.PlanarOpaqueIndices;
+			case EVisibleMeshList::PlanarMasked:		return Lists.PlanarMaskedIndices;
+			case EVisibleMeshList::PlanarTranslucent:	return Lists.PlanarTranslucentIndices;
+		}
+	}
+
+	//CameraList 에 없는 View (ReflectedCamera · Capture Camera 등) 는 바로 계산
+	switch (ListType)
+	{
+		case EVisibleMeshList::Opaque:				return MakeVisibleMeshIndices(OpaqueRenderList, CamItem);
+		case EVisibleMeshList::Masked:				return MakeVisibleMeshIndices(MaskedRenderList, CamItem);
+		case EVisibleMeshList::Translucent:			return MakeVisibleMeshIndices(TranslucentRenderList, CamItem);
+		case EVisibleMeshList::PlanarOpaque:		return MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem);
+		case EVisibleMeshList::PlanarMasked:		return MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem);
+		case EVisibleMeshList::PlanarTranslucent:	return MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem);
+	}
+	return {};
 }
 
 //Shadow : 광원 위치를 Cam으로 하여 가시성(bCastShadow)인 항목만 남기고 깊이(Bounding Sphere 중심)로 정렬한 Index 배열
@@ -1536,6 +1685,8 @@ void Renderer::CreateSceneCaptureList()
 			RenderSceneCaptureItem.ProjectionMode = *(SceneCaptureItem.ProjectionMode);
 			RenderSceneCaptureItem.OrthoWidth = *(SceneCaptureItem.OrthoWidth);
 
+			if (SceneCaptureItem.FrustumCullingSettings != nullptr) RenderSceneCaptureItem.FrustumCullingSettings = *(SceneCaptureItem.FrustumCullingSettings);
+
 			this->SceneCaptureList.push_back(RenderSceneCaptureItem);
 		}
 
@@ -1577,6 +1728,9 @@ void Renderer::CreatePlanarReflectionList()
 			RenderPlanarReflectionItem.ReflectionMatrix = *(PlanarReflectionItem.ReflectionMatrix);
 			RenderPlanarReflectionItem.ReflectionWeight = *(PlanarReflectionItem.ReflectionWeight);
 			RenderPlanarReflectionItem.FresnelBias = *(PlanarReflectionItem.FresnelBias);
+
+			if (PlanarReflectionItem.FrustumCullingSettings != nullptr) RenderPlanarReflectionItem.FrustumCullingSettings = *(PlanarReflectionItem.FrustumCullingSettings);
+			if (PlanarReflectionItem.bOverrideSourceCullingSettings != nullptr) RenderPlanarReflectionItem.bOverrideSourceCullingSettings = *(PlanarReflectionItem.bOverrideSourceCullingSettings);
 
 			this->PlanarReflectionList.push_back(RenderPlanarReflectionItem);
 		}
@@ -1623,6 +1777,12 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		ReflectedCamera.ProjectionMode = CamItem.ProjectionMode;
 		ReflectedCamera.OrthoWidth = CamItem.OrthoWidth;
 
+		//Frustum Culling 설정 : 기본은 반사를 그리는 원본 View(Camera · SceneCapture)의 설정 상속, Planar Reflection Component 가 따로 정했으면 그 설정
+		ReflectedCamera.FrustumCullingSettings = PlanarReflectionItem.bOverrideSourceCullingSettings ? PlanarReflectionItem.FrustumCullingSettings : CamItem.FrustumCullingSettings;
+
+		//반사 View · Projection(RenderTarget Aspect 반영)이 모두 정해진 뒤, 실제 반사 렌더링에 쓰는 ViewProjection 으로 Frustum 계산 (원본 Camera 의 Frustum 을 복사하지 않음)
+		UpdateCameraFrustum(ReflectedCamera);
+
 		std::vector<RenderingData::CascadeShadowConstBuffer> ShadowList = UpdateCascadeShadowMaps(ReflectedCamera);
 
 		//ShadowList가 비어 있어도(그림자를 가진 Light가 하나도 없어도) Opaque/Masked/Translucent/Decal이 정상적으로
@@ -1664,9 +1824,10 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 
 		//ReflectedCamera 기준 Opaque/Masked : Front to Back, Translucent : Back to Front
 		//HiddenActors 소유 Mesh 는 제외. Opaque 는 같은 Key 를 한 Group 으로 모아 GPU Instancing(Group 은 ReflectedCamera 기준 Front to Back), Masked/Translucent 는 정렬 순서에서 연속된 같은 Key 만 GPU Instancing
-		std::vector<size_t> OpaqueSortedIndex = FilterMeshIndexByHiddenActors(OpaqueRenderList, MakeMeshIndexRange(OpaqueRenderList.size()), PlanarReflectionItem.HiddenActors);
-		std::vector<size_t> MaskedSortedIndex = FilterMeshIndexByHiddenActors(MaskedRenderList, SortMeshIndexByDepth(MaskedRenderList, ReflectedCamera, true), PlanarReflectionItem.HiddenActors);
-		std::vector<size_t> TranslucentSortedIndex = FilterMeshIndexByHiddenActors(TranslucentRenderList, SortMeshIndexByDepth(TranslucentRenderList, ReflectedCamera, false), PlanarReflectionItem.HiddenActors);
+		//HiddenActors · 반사 Frustum Culling 은 Batching · 깊이 정렬 이전에 처리 (제외된 Mesh 는 거리 계산도 하지 않음)
+		std::vector<size_t> OpaqueSortedIndex = FilterMeshIndexByHiddenActors(OpaqueRenderList, MakeVisibleMeshIndices(OpaqueRenderList, ReflectedCamera), PlanarReflectionItem.HiddenActors);
+		std::vector<size_t> MaskedSortedIndex = SortMeshIndexByDepth(MaskedRenderList, FilterMeshIndexByHiddenActors(MaskedRenderList, MakeVisibleMeshIndices(MaskedRenderList, ReflectedCamera), PlanarReflectionItem.HiddenActors), ReflectedCamera, true);
+		std::vector<size_t> TranslucentSortedIndex = SortMeshIndexByDepth(TranslucentRenderList, FilterMeshIndexByHiddenActors(TranslucentRenderList, MakeVisibleMeshIndices(TranslucentRenderList, ReflectedCamera), PlanarReflectionItem.HiddenActors), ReflectedCamera, false);
 
 		//Reflection View 는 Winding 이 뒤집히므로 bFlipCull, Clip Plane 활성
 		MeshDrawParams ReflectionParams;
@@ -1836,6 +1997,11 @@ void Renderer::SceneCaptureRenderPass()
 		CaptureCamItem.ProjectionMode = CaptureItem.ProjectionMode;
 		CaptureCamItem.OrthoWidth = CaptureItem.OrthoWidth;
 
+		//Frustum Culling : Capture Camera 의 설정 · View · Projection 으로 독립적인 Frustum 계산 (Main Camera 의 Visible 목록을 재사용하지 않음).
+		//Planar Reflection 이 이 CaptureCamItem 의 설정을 상속하므로 PlanarReflectionRenderPass 호출 이전에 계산
+		CaptureCamItem.FrustumCullingSettings = CaptureItem.FrustumCullingSettings;
+		UpdateCameraFrustum(CaptureCamItem);
+
 		PlanarReflectionRenderPass(CaptureCamItem);
 
 		//Cascade Shadow Map 계산 및 Cascade별 RenderPass 호출
@@ -1888,7 +2054,7 @@ void Renderer::SceneCaptureRenderPass()
 				MeshDrawParams Params;
 				Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 				Params.bFillSolid = bFill;
-				DrawMeshRenderItemBatches(OpaqueRenderList, FilterMeshIndexByHiddenActors(OpaqueRenderList, MakeMeshIndexRange(OpaqueRenderList.size()), CaptureItem.HiddenActors), EMeshBatchMode::Grouped, CaptureCamItem, AssetManager, Params);
+				DrawMeshRenderItemBatches(OpaqueRenderList, FilterMeshIndexByHiddenActors(OpaqueRenderList, MakeVisibleMeshIndices(OpaqueRenderList, CaptureCamItem), CaptureItem.HiddenActors), EMeshBatchMode::Grouped, CaptureCamItem, AssetManager, Params);
 			}
 		}
 
@@ -1896,12 +2062,12 @@ void Renderer::SceneCaptureRenderPass()
 		//SceneCapture Masked : Front to Back
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
-			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, CaptureCamItem, true);
+			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, FilterMeshIndexByHiddenActors(MaskedRenderList, MakeVisibleMeshIndices(MaskedRenderList, CaptureCamItem), CaptureItem.HiddenActors), CaptureCamItem, true);
 			{
 				MeshDrawParams Params;
 				Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 				Params.bFillSolid = bFill;
-				DrawMeshRenderItemBatches(MaskedRenderList, FilterMeshIndexByHiddenActors(MaskedRenderList, SortedIndex, CaptureItem.HiddenActors), EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
+				DrawMeshRenderItemBatches(MaskedRenderList, SortedIndex, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
 			}
 		}
 
@@ -1909,12 +2075,12 @@ void Renderer::SceneCaptureRenderPass()
 		//SceneCapture Translucent : Back to Front
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
-			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, CaptureCamItem, false);
+			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, FilterMeshIndexByHiddenActors(TranslucentRenderList, MakeVisibleMeshIndices(TranslucentRenderList, CaptureCamItem), CaptureItem.HiddenActors), CaptureCamItem, false);
 			{
 				MeshDrawParams Params;
 				Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 				Params.bFillSolid = bFill;
-				DrawMeshRenderItemBatches(TranslucentRenderList, FilterMeshIndexByHiddenActors(TranslucentRenderList, SortedIndex, CaptureItem.HiddenActors), EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
+				DrawMeshRenderItemBatches(TranslucentRenderList, SortedIndex, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
 			}
 		}
 
@@ -1955,9 +2121,15 @@ void Renderer::CalculateViewPortSize(float Width, float Height, float& OutTopLef
 //MVPConstBuffer(World/View/Proj 및 파생 행렬) 계산 전용 함수 : DrawMeshRenderItem이 하던 계산(Scale*Rotation*Location)과 동일함
 RenderingData::MVPConstBuffer Renderer::ComputeMVPConstBuffer(const FPMatrix& Location, const FPMatrix& Rotation, const FPMatrix& Scale, const RenderingData::CameraItem& CamItem)
 {
+	return ComputeMVPConstBuffer((Scale) * (Rotation) * (Location), CamItem);
+}
+
+//World Matrix 를 바로 받아 MVPConstBuffer 를 계산 (Scale * Rotation * Location 을 이미 합친 경우)
+RenderingData::MVPConstBuffer Renderer::ComputeMVPConstBuffer(const FPMatrix& WorldMatrix, const RenderingData::CameraItem& CamItem)
+{
 	RenderingData::MVPConstBuffer MVPCB;
 
-	MVPCB.WorldMatrix = ((Scale) * (Rotation) * (Location)).Matrix;
+	MVPCB.WorldMatrix = WorldMatrix.Matrix;
 	MVPCB.InverseWorldMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WorldMatrix);
 	MVPCB.TranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.WorldMatrix);
 	MVPCB.InverseTranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWorldMatrix);
@@ -2314,6 +2486,10 @@ void Renderer::GatherInstanceBuffers(size_t Count, const std::function<const std
 void Renderer::DrawMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params)
 {
 	if (Count == 0) return;
+
+	//Culling 통계 : Frustum Culling 이후 실제 Batch · GPU Instance 수
+	++FrustumCullingStats.MeshBatchCount;
+	FrustumCullingStats.MeshInstanceCount += (unsigned int)Count;
 
 	const RenderingData::MeshRenderItem& FirstItem = RenderList[Items[0]];
 
@@ -2696,7 +2872,7 @@ void Renderer::PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPA
 	MeshDrawParams Params;
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 	Params.bDisablePixelShader = true;
-	DrawMeshRenderItemBatches(OpaqueRenderList, MakeMeshIndexRange(OpaqueRenderList.size()), EMeshBatchMode::Grouped, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(OpaqueRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Opaque), EMeshBatchMode::Grouped, CamItem, AssetManager, Params);
 
 	/* Masked에 대한 처리는 나중에
 	for (const RenderingData::MeshRenderItem& RenderItem : MaskedRenderList)
@@ -2714,9 +2890,9 @@ void Renderer::CustomDepthStencilPass(const RenderingData::CameraItem& CamItem, 
 	FPDepthStencilData& CustomDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_Custom);
 	Device.OMSetRenderTargets(0, nullptr, CustomDepthStencilData.DepthStencilView);
 
-	//bCustomDepthStencil 항목만 (StencilRefValue 는 Key 에 포함되므로 같은 값끼리만 한 Batch 로 묶임)
+	//bCustomDepthStencil 항목만 (StencilRefValue 는 Key 에 포함되므로 같은 값끼리만 한 Batch 로 묶임). Frustum Culling 을 통과한 Opaque 중에서만 고름 (Depth PrePass 와 같은 가시성 결과)
 	std::vector<size_t> CustomIndices;
-	for (size_t i = 0; i < OpaqueRenderList.size(); ++i)
+	for (size_t i : GetVisibleMeshIndices(CamItem, EVisibleMeshList::Opaque))
 	{
 		const RenderingData::MeshRenderItem& RenderItem = OpaqueRenderList[i];
 		if (!RenderItem.bCustomDepthStencil || RenderItem.StencilRefValue == 1) continue;
@@ -2757,7 +2933,7 @@ void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	Params.bPerItemStencil = true;			//bCustomDepthStencil 항목은 Stencil 상태 + StencilRefValue 사용
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(OpaqueRenderList, MakeMeshIndexRange(OpaqueRenderList.size()), EMeshBatchMode::Grouped, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(OpaqueRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Opaque), EMeshBatchMode::Grouped, CamItem, AssetManager, Params);
 }
 
 void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -2769,7 +2945,7 @@ void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(MaskedRenderList, SortMeshIndexByDepth(MaskedRenderList, CamItem, true), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(MaskedRenderList, SortMeshIndexByDepth(MaskedRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Masked), CamItem, true), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -2781,7 +2957,7 @@ void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, F
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(TranslucentRenderList, SortMeshIndexByDepth(TranslucentRenderList, CamItem, false), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(TranslucentRenderList, SortMeshIndexByDepth(TranslucentRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Translucent), CamItem, false), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 //MSAA가 켜진 프로젝트에서는 BackBuffer DepthStencil의 SRV가 Texture2DMS가 되어, Texture2D로 Scene Depth를 읽는
@@ -3159,7 +3335,7 @@ void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem&
 	Params.bComputePlanarReflection = true;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(PlanarReflectionOpaqueRenderList, MakeMeshIndexRange(PlanarReflectionOpaqueRenderList.size()), EMeshBatchMode::Grouped, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(PlanarReflectionOpaqueRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarOpaque), EMeshBatchMode::Grouped, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -3172,7 +3348,7 @@ void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem&
 	Params.bComputePlanarReflection = true;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(PlanarReflectionMaskedRenderList, SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, CamItem, true), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(PlanarReflectionMaskedRenderList, SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarMasked), CamItem, true), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -3185,7 +3361,7 @@ void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::Camer
 	Params.bComputePlanarReflection = true;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(PlanarReflectionmTranslucentRenderList, SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, CamItem, false), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(PlanarReflectionmTranslucentRenderList, SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarTranslucent), CamItem, false), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
@@ -3193,10 +3369,8 @@ void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData:
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionOpaqueSceneCaptureRenderPass);
 
 	//PlanarReflection Opaque(SceneCapture) : Front to Back, 연속된 같은 Key 만 GPU Instancing
-	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, CamItem, true);
-
-	//Capture 에서 숨길 Actor 제외
-	SortedIndex = FilterMeshIndexByHiddenActors(PlanarReflectionOpaqueRenderList, SortedIndex, CaptureItem.HiddenActors);
+	//Capture 에서 숨길 Actor · Capture Camera Frustum 밖 Mesh 를 먼저 제외한 뒤 정렬
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, FilterMeshIndexByHiddenActors(PlanarReflectionOpaqueRenderList, MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem), CaptureItem.HiddenActors), CamItem, true);
 
 	MeshDrawParams Params;
 	Params.bFillSolid = bFill;		//Wireframe 디버그(Scene Capture 의 bFill)
@@ -3210,10 +3384,8 @@ void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData:
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionMaskedSceneCaptureRenderPass);
 
 	//PlanarReflection Masked(SceneCapture) : Front to Back, 연속된 같은 Key 만 GPU Instancing
-	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, CamItem, true);
-
-	//Capture 에서 숨길 Actor 제외
-	SortedIndex = FilterMeshIndexByHiddenActors(PlanarReflectionMaskedRenderList, SortedIndex, CaptureItem.HiddenActors);
+	//Capture 에서 숨길 Actor · Capture Camera Frustum 밖 Mesh 를 먼저 제외한 뒤 정렬
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, FilterMeshIndexByHiddenActors(PlanarReflectionMaskedRenderList, MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem), CaptureItem.HiddenActors), CamItem, true);
 
 	MeshDrawParams Params;
 	Params.bFillSolid = bFill;		//Wireframe 디버그(Scene Capture 의 bFill)
@@ -3227,10 +3399,8 @@ void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const Renderin
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionmTranslucentSceneCaptureRenderPass);
 
 	//PlanarReflection Translucent(SceneCapture) : Back to Front, 연속된 같은 Key 만 GPU Instancing
-	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, CamItem, false);
-
-	//Capture 에서 숨길 Actor 제외
-	SortedIndex = FilterMeshIndexByHiddenActors(PlanarReflectionmTranslucentRenderList, SortedIndex, CaptureItem.HiddenActors);
+	//Capture 에서 숨길 Actor · Capture Camera Frustum 밖 Mesh 를 먼저 제외한 뒤 정렬
+	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, FilterMeshIndexByHiddenActors(PlanarReflectionmTranslucentRenderList, MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem), CaptureItem.HiddenActors), CamItem, false);
 
 	MeshDrawParams Params;
 	Params.bFillSolid = bFill;		//Wireframe 디버그(Scene Capture 의 bFill)
@@ -3362,6 +3532,32 @@ void Renderer::MeshRenderPass()
 	Quad2DRenderPass(MeshRenderPassRT);
 
 	Device.OMSetBlendState(AssetManager->GetBlendStateData(FPDefaultAssetName::BlendState_Default).BlendStateData);
+
+	//Frustum Culling 통계 Log (기본 꺼짐) : 약 60 Frame 마다 1회
+	if (bLogFrustumCullingStats && ++FrustumCullingStatsLogFrame >= 60)
+	{
+		FrustumCullingStatsLogFrame = 0;
+		std::cout << "[FrustumCulling] View " << FrustumCullingStats.ViewCount
+			<< " | Total " << FrustumCullingStats.TotalMeshCount
+			<< " Tested " << FrustumCullingStats.TestedMeshCount
+			<< " Culled " << FrustumCullingStats.CulledMeshCount
+			<< " Visible " << FrustumCullingStats.VisibleMeshCount
+			<< " Excluded " << FrustumCullingStats.ExcludedMeshCount
+			<< " | Batch " << FrustumCullingStats.MeshBatchCount
+			<< " Instance " << FrustumCullingStats.MeshInstanceCount << "\n";
+
+		//Ocean Tile 통계 : Main Camera View 와 SceneCapture View 를 구분 (Active 는 플레이어 기준 거리 상태, Culled 는 View 별 Frustum 결과)
+		std::cout << "[OceanTile] Main : Tile " << OceanTileStatsMain.TileCount
+			<< " Active " << OceanTileStatsMain.ActiveTileCount
+			<< " FrustumCulled " << OceanTileStatsMain.FrustumCulledTileCount
+			<< " Visible " << OceanTileStatsMain.VisibleTileCount
+			<< " Draw " << OceanTileStatsMain.OceanDrawCallCount
+			<< " Instance " << OceanTileStatsMain.OceanInstanceCount
+			<< " Triangle " << OceanTileStatsMain.OceanTriangleCount
+			<< " | Capture : FrustumCulled " << OceanTileStatsCapture.FrustumCulledTileCount
+			<< " Visible " << OceanTileStatsCapture.VisibleTileCount
+			<< " Draw " << OceanTileStatsCapture.OceanDrawCallCount << "\n";
+	}
 }
 
 
@@ -3500,11 +3696,39 @@ void Renderer::GizmoRenderPass()
 	Device.OMSetBlendState(AssetManager->GetBlendStateData(FPDefaultAssetName::BlendState_Default).BlendStateData);
 }
 
-//Ocean 전용 RenderItem 1개를 그림 (DrawMeshRenderItem과 동일한 패턴 + IBL/CSM Shadow까지 Set)
-//PBR 라이팅을 쓰므로 SkyLight 환경맵/IBL(Irradiance, Prefiltered, BRDF_LUT)과 CSM Shadow를 Mesh와 동일하게 바인딩
-void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
+//현재 View 에서 그릴 Ocean Tile 을 모음 (최대 9개 : 고정 배열이라 동적 할당 없음)
+//Frustum 은 CameraItem 이 이미 가지고 있는 공용 Frustum 을 그대로 사용하며, Ocean 에서 다시 계산하거나 여유 공간을 중복 적용하지 않음
+//Tile 의 bActive 는 플레이어 기준 거리 상태일 뿐이며, 카메라 방향에 따라 Inactive Tile 이 화면에 필요할 수 있으므로 View 의 가시성 검사 결과를 우선함
+void Renderer::MakeVisibleOceanTileIndices(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, std::array<unsigned int, MaxOceanTiles>& OutIndices, unsigned int& OutCount)
 {
-	RenderingData::MVPConstBuffer MVPCB;
+	OutCount = 0;
+
+	//Culling 이 꺼져 있거나 Frustum 이 유효하지 않으면 Pool 의 Tile 을 모두 제출 (잘못된 Frustum 으로 바다가 사라지지 않게)
+	const bool bCullTiles = CamItem.FrustumCullingSettings.bEnabled && CamItem.Frustum.bValid;
+
+	for (unsigned int i = 0; i < MaxOceanTiles; ++i)
+	{
+		if (bCullTiles && !IsBoundsVisible(RenderItem.Tiles[i].WorldBounds, CamItem.Frustum)) { continue; }
+
+		OutIndices[OutCount++] = i;
+	}
+}
+
+//Ocean 전용 RenderItem 1개를 GPU Instancing 으로 그림 (DrawMeshRenderItem과 동일한 패턴 + IBL/CSM Shadow까지 Set)
+//PBR 라이팅을 쓰므로 SkyLight 환경맵/IBL(Irradiance, Prefiltered, BRDF_LUT)과 CSM Shadow를 Mesh와 동일하게 바인딩
+//공용 리소스(Shader · Material · OceanConstructBuffer · Texture · Sampler · 공용 Mesh)는 한 번만 바인딩하고, Tile 마다 다른 MVP 만 StructuredBuffer(t120)로 전달함
+void Renderer::DrawOceanInstancedRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex, RenderingData::FPOceanTileStats& Stats)
+{
+	//현재 View 에서 필요한 Tile 만 Instance 로 만듦
+	std::array<unsigned int, MaxOceanTiles> VisibleTileIndices;
+	unsigned int VisibleTileCount = 0;
+	MakeVisibleOceanTileIndices(RenderItem, CamItem, VisibleTileIndices, VisibleTileCount);
+
+	Stats.FrustumCulledTileCount += MaxOceanTiles - VisibleTileCount;
+	Stats.VisibleTileCount += VisibleTileCount;
+
+	//보이는 Tile 이 없으면 DrawCall 을 만들지 않음
+	if (VisibleTileCount == 0) { return; }
 
 	//Material이 TwoSided가 아니면 Back Face Culling (Mesh와 동일한 규칙)
 	SetRasterizerState(AssetManager, true, !(RenderItem.TwoSided));
@@ -3633,35 +3857,6 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	Device.PSSetShaderResources(123, 1, CSMTextureData);
 	Device.PSSetSamplers(13, 1, AssetManager->GetSamplerStateData(FPDefaultAssetName::SamplerState_ShadowComparison).SamplerStateData);
 
-	//Object(WVP) 상수버퍼 : Mesh/Gizmo와 동일하게 b0에 직접 바인딩
-	//HLSL이 열벡터 방식이므로 HLSL에서는 순서가 반대일 수 있음
-	MVPCB.WorldMatrix = ((RenderItem.Scale) * (RenderItem.Rotation) * (RenderItem.Location)).Matrix;
-	MVPCB.InverseWorldMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WorldMatrix);
-	MVPCB.TranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.WorldMatrix);
-	MVPCB.InverseTranseposeWorldMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWorldMatrix);
-
-	MVPCB.ViewMatrix = (CamItem.View).Matrix;
-	MVPCB.InverseViewMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ViewMatrix);
-	MVPCB.TranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.ViewMatrix);
-	MVPCB.InverseTranseposeViewMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseViewMatrix);
-
-	MVPCB.ProjMatrix = (CamItem.Projection).Matrix;
-	MVPCB.InverseProjMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.ProjMatrix);
-	MVPCB.TranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.ProjMatrix);
-	MVPCB.InverseTranseposeProjMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseProjMatrix);
-
-	MVPCB.WVMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix;
-	MVPCB.InverseWVMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVMatrix);
-	MVPCB.TranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.WVMatrix);
-	MVPCB.InverseTranseposeWVMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVMatrix);
-
-	MVPCB.WVPMatrix = MVPCB.WorldMatrix * MVPCB.ViewMatrix * MVPCB.ProjMatrix;
-	MVPCB.InverseWVPMatrix = DirectX::XMMatrixInverse(nullptr, MVPCB.WVPMatrix);
-	MVPCB.TranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.WVPMatrix);
-	MVPCB.InverseTranseposeWVPMatrix = DirectX::XMMatrixTranspose(MVPCB.InverseWVPMatrix);
-
-	Device.UpdateVertexShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
-
 	//Ocean 자신이 반사면으로서 소비하는 Planar Reflection (반사 컴포넌트가 ReflectionTex/ReflectionWeight를 공급, b13/b12)
 	float OceanReflectionWeight = 0.0f;
 	float OceanFresnelBias = 0.0f;
@@ -3676,13 +3871,23 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	//Pixel Shader는 CascadeShadowConstBuffer가 이미 b13을 쓰므로 PS에는 b12로 바인딩
 	Device.UpdatePixelShaderSubresource(12, reinterpret_cast<const uint8_t*>(&OceanClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
-	Device.UpdatePixelShaderSubresource(0, reinterpret_cast<const uint8_t*>(&MVPCB), 0, 1280);
 
-	//Ocean 전용 Wave/WaterBump/DeltaTime 상수버퍼 (b4) : 추후 실제 Gerstner VS/PS 셰이더의 register(b4)와 맞춰야 함
+	//Ocean 전용 Wave/WaterBump/DeltaTime 상수버퍼 (b4) : Wave / WaterBump / SurfaceReference 를 포함하며 OceanWave.hlsli 의 register(b4) 와 레이아웃이 같음 (모든 Tile 공용)
 	Device.UpdateVertexShaderSubresource(4, reinterpret_cast<const uint8_t*>(&(RenderItem.OceanBuffer)), 0, sizeof(OceanConstructBuffer));
 	Device.UpdatePixelShaderSubresource(4, reinterpret_cast<const uint8_t*>(&(RenderItem.OceanBuffer)), 0, sizeof(OceanConstructBuffer));
 
-	//MakeOceanGrid로 만들어진 격자 Mesh (Position + UV)
+	//Tile 별 MVP : 현재 View(CamItem) 기준으로 보이는 Tile 의 WorldMatrix 만 계산해 기존 Mesh 의 MVP StructuredBuffer(t120)를 재사용 (Ocean 전용 Buffer · Slot 없음)
+	for (unsigned int i = 0; i < VisibleTileCount; ++i)
+	{
+		OceanInstanceMVPScratch[i] = ComputeMVPConstBuffer(RenderItem.Tiles[VisibleTileIndices[i]].WorldMatrix, CamItem);
+	}
+	AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_MeshMVP, (void*)OceanInstanceMVPScratch.data(), (unsigned int)sizeof(RenderingData::MVPConstBuffer), VisibleTileCount);
+
+	void* MVPSRV = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_MeshMVP).ShaderResourceView;
+	Device.VSSetShaderResources(FPShaderSlot::SB_MeshMVP, 1, MVPSRV);
+	Device.PSSetShaderResources(FPShaderSlot::SB_MeshMVP, 1, MVPSRV);
+
+	//MakeOceanGrid로 만들어진 공용 격자 Mesh (Position + UV) : Tile 마다 Buffer 를 만들지 않음
 	FPVertexBufferData PositionVB = AssetManager->GetPositionVertexBuffer(RenderItem.MeshPath);
 	FPVertexBufferData UVVB = AssetManager->GetUVVertexBuffer(RenderItem.MeshPath);
 	FPIndexBufferData IndexB = AssetManager->GetIndexBuffer(RenderItem.MeshPath);
@@ -3691,24 +3896,36 @@ void Renderer::DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderI
 	Device.IASetVertexBuffers(3, 1, UVVB.VertexBuffer, &(UVVB.Stride), &(UVVB.Offset));
 	Device.IASetIndexBuffers(IndexB.IndexBuffer, IndexB.Offset);
 
-	Device.DrawIndexed(IndexB.Index_Cnt, 0, 0);																//Draw Call
+	Device.DrawIndexedInstanced(IndexB.Index_Cnt, VisibleTileCount, 0, 0, 0);														//Draw Call (보이는 Tile 이 1~9개여도 1회)
+
+	//통계
+	++Stats.OceanDrawCallCount;
+	Stats.OceanInstanceCount += VisibleTileCount;
+	Stats.OceanTriangleCount += static_cast<unsigned long long>(IndexB.Index_Cnt / 3) * VisibleTileCount;
+
+	//t120 은 다른 RenderPass(Mesh · Decal · Shadow)도 쓰는 Slot 이므로 Ocean 이 바인딩한 StructuredBuffer 를 해제
+	Device.VSSetShaderResources(FPShaderSlot::SB_MeshMVP, 1, nullptr);
+	Device.PSSetShaderResources(FPShaderSlot::SB_MeshMVP, 1, nullptr);
 }
 
 //Ocean RenderPass : MeshRenderPass / SceneCaptureRenderPass에서 기존 Mesh들을 모두 그린 뒤 1회만 호출됨
 //PlanarReflectionRenderPass(Capture RT)에서는 호출하지 않음
+//ShadowIndex 가 (unsigned int)-1 이면 SceneCapture View (Main Camera 와 통계를 구분)
 void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
 	Device.SetCurrentRenderPass(FPRenderPassName::OceanRenderPass);
 
-	//Ocean 은 Geometry Shader 를 쓰지 않으므로 Cascade Shadow Pass 가 남긴 GS 를 해제
+	//Ocean 은 Geometry Shader 를 쓰지 않으므로 Cascade Shadow Pass 가 남긴 GS 를 해제 (보이는 Tile 이 0개여도 유지)
 	Device.ResetGeometryShader();
 
 	//Ocean 도 Frame 공용 Light / SkyLight 를 사용
 	if (!OceanRenderList.empty()) BindGlobalLightingResources();
 
+	RenderingData::FPOceanTileStats& Stats = (ShadowIndex == (unsigned int)-1) ? OceanTileStatsCapture : OceanTileStatsMain;
+
 	for (const RenderingData::OceanRenderItem& RenderItem : OceanRenderList)
 	{
-		DrawOceanRenderItem(RenderItem, CamItem, AssetManager, ShadowItem, ShadowIndex);
+		DrawOceanInstancedRenderItem(RenderItem, CamItem, AssetManager, ShadowItem, ShadowIndex, Stats);
 	}
 }
 

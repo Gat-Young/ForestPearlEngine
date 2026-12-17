@@ -11,6 +11,7 @@
 #include "FPAssetManager.h"
 #include "FPEffectSystemManager.h"
 #include "FPEffectRenderList.h"
+#include "FPOceanRenderProxyList.h"
 #include "FPAudioSystem.h"
 #include "FPAssetLoadingSystem.h"
 #include <chrono>
@@ -400,6 +401,9 @@ void ForestPearlEngine::GameLoop()
         ///////////////////
         // Make Render Queue
         // Game 로직이 모두 종료된 후 Render 요소들을 각 Queue에 넣어 Render에 보내줌
+        //Ocean Tile Pool : Game 로직이 모두 끝난 최종 위치 기준으로 Tile 재배치 (Actor Tick 순서와 무관). RenderList 수집 이전에 호출
+        static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList())->UpdateTilePools();
+
         Render->CreateCamList();
         Render->CreatePostProcessList();
         Render->CreateLightRenderList();
@@ -414,6 +418,9 @@ void ForestPearlEngine::GameLoop()
         Render->CreateSceneCaptureList();
         Render->CreatePlanarReflectionList();
         Render->CreateCascadeShadowRenderList();
+
+        //Frustum Culling : CameraList 와 Mesh RenderList 가 모두 만들어진 뒤 View 별 Visible Mesh 목록을 1회 생성 (Depth PrePass · MeshRenderPass 가 재사용)
+        Render->CreateCameraVisibleMeshLists();
 
         //Effect Render Data 수집 : EffectSystemManager가 등록된 모든 EffectSystem의 CollectRenderData를 호출
         static_cast<FPEffectSystemManager*>(FPGameInstance::Get().GetEffectSystemManager())->CollectRenderData(*static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList()));
@@ -579,7 +586,8 @@ LRESULT CALLBACK ForestPearlEngine::WndProc(HWND hWnd, UINT message, WPARAM wPar
     }
 
     case WM_ACTIVATE:
-        static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem())->ResetKeyStates();
+        // 포커스를 잃거나 얻으면 눌려 있던 입력을 정리 (Gamepad 도 포커스가 없는 동안은 중립으로 처리됨)
+        static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem())->OnWindowActivated(LOWORD(wParam) != WA_INACTIVE);
         break;
 
     case WM_SIZE:

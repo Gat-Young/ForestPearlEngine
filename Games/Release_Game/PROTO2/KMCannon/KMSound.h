@@ -65,6 +65,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick() override;
 
+	void PauseBattleSounds(bool bPause);
+	void ResetBattleSounds();
 	void PlayPlayerFire();	//플레이어가 쏨 : 쏠 때마다 처음부터
 	void PlayPlayerFireOne();	//화면 중심 발사 (Tab + Space) : 쏠 때마다 처음부터
 	void PlayPlayerFireRand();	//순차 발사 시작 : 처음부터

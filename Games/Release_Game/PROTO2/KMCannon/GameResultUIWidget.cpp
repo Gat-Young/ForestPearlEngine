@@ -1,11 +1,11 @@
-#include "GameResultUIWidget.h"
+﻿#include "GameResultUIWidget.h"
 #include "../GameFont.h"
 #include <algorithm>
 
 GameResultUIWidget::GameResultUIWidget(const char* TextureName)
 {
 	ResultImage.SetTextureName(TextureName);
-	RestartText.SetText(_T("Enter 키를 눌러 타이틀로"));
+	RestartText.SetText(_T("아무 버튼을 눌러 다시 시작"));
 	AddChild(&ResultImage);
 	GetSlot(&ResultImage)->Alignment = { 0.5f, 0.5f };
 

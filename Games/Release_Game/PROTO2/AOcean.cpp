@@ -40,9 +40,8 @@ void AOcean::Initialize()
 	// 수면 Pixel 에 Stencil Bit 를 기록해 Stern Foam 같은 Stencil Decal 이 수면에만 투영되게 함
 	OceanComponent->SetStencilMask(OCEAN_STENCIL_MASK);
 
-	// Cells/OceanPlaneSize를 설정해야 MakeOceanGrid가 실제로 Mesh를 생성함 (기본값 0이면 비어있는 Mesh)
-	OceanComponent->SetCells(500);
-	OceanComponent->SetOceanPlaneSize(1000.0f); // m단위 한변
+	// Cells/OceanPlaneSize를 함께 설정해 공용 Grid Mesh 를 한 번만 생성 (기본값 0이면 비어있는 Mesh). Plane 크기는 Ocean Tile 하나의 한 변(m)이며 3 x 3 Tile 이 이 Mesh 를 공유함
+	OceanComponent->SetOceanGrid(500, 1000.0f);
 
 	// Mesh 가 만들어진 뒤 Wave Mode 의 JSON 으로 만든 런타임 Material 을 넘김 (소유는 OceanComponent, 없으면 Ocean 은 그려지지 않음)
 	OceanComponent->SetOceanMaterial(AssetManager->MakeOceanMaterial(GetWaveModeMaterialName(WaveMode)));
@@ -62,6 +61,18 @@ void AOcean::Initialize()
 
 	// Ocean 자신은 반사 대상(RenderList)에서 제외
 	ReflectionComponent->AddHiddenActor(this);
+
+	// 플레이어 중심 Ocean Tile Pooling : Engine 은 Ship 을 알지 못하므로 위치만 전달함
+	// Actor Tick 순서에 따라 이 Actor 가 Ship 보다 먼저 Tick 될 수 있으므로, Tile 갱신 직전(모든 Tick 이 끝난 뒤)에 Ship 의 최신 위치를 읽도록 함수로 등록
+	// Ship 이 없으면 false 를 반환해 마지막 위치(없으면 Ocean 의 초기 위치)를 유지함
+	OceanComponent->SetTrackingLocationSource([this](FPVector3& OutLocation) -> bool
+	{
+		FPActor* Player = FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship");
+		if (Player == nullptr) { return false; }
+
+		OutLocation = Player->GetActorLocation();
+		return true;
+	});
 }
 
 void AOcean::ApplyWaveData()
@@ -86,7 +97,8 @@ void AOcean::SyncSurfaceReference()
 	FPOceanMaterial* OceanMaterial = OceanComponent->GetOceanMaterial();
 	if (OceanMaterial == nullptr) { return; }
 
-	// 수면 기준은 Ocean 의 월드 위치 : Wave 좌표는 Ocean Mesh 의 로컬 XZ(= 월드 XZ - Ocean 위치 XZ)와 같고, 높이는 Ocean 위치 Y 에 더해짐
+	// 수면 기준은 Ocean 의 월드 위치 : Wave 좌표는 월드 XZ - WaveOrigin(Ocean 위치 XZ)이고, 높이는 SurfaceLevel(Ocean 위치 Y)에 더해짐
+	// WaveOrigin 은 최초 Ocean 의 기준점이므로 플레이어 이동 · Tile 재배치 · 카메라 변경으로는 바뀌지 않으며, 초기화(BeginPlay)나 수면 기준을 직접 바꿀 때만 호출함
 	const FPVector3 Location = OceanComponent->GetComponentLocation();
 	OceanMaterial->SetSurfaceReference({ Location.y, Location.x, Location.z });
 }
@@ -120,6 +132,5 @@ void AOcean::BeginPlay()
 
 void AOcean::Tick()
 {
-	SyncSurfaceReference();
 	__super::Tick();
 }

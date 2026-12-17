@@ -178,16 +178,9 @@ void PhaseImageHud::Tick(FPWorld* World)
 		E.Image->SetOpacity(1.0f);
 	}
 
-	//다시 읽기 키 (오른Shift + O) : 누른 순간 한 번만 UI_Layout.json 읽음
-	bool bPrevReload = bReloadHeld;
-	bReloadHeld = (GetAsyncKeyState(VK_RSHIFT) & 0x8000) && (GetAsyncKeyState('O') & 0x8000);
-	bool bReloaded = bReloadHeld && !bPrevReload;
-	if (bReloaded) LoadLayout();
-
-	//해상도가 바뀌었거나 다시 읽었을 때만 크기 · 위치 계산
 	FPGameProjectSetting* Setting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	float W = (float)Setting->GetDisplayWidth(), H = (float)Setting->GetDeisplayHeight();
-	if (bReloaded || W != LastW || H != LastH)
+	if (W != LastW || H != LastH)
 	{
 		LastW = W; LastH = H;
 		ApplyLayout(W, H);
@@ -195,20 +188,21 @@ void PhaseImageHud::Tick(FPWorld* World)
 
 	//상태 · 일시정지가 바뀐 때만 보이기 · 숨기기
 	KMGameMode* Mode = dynamic_cast<KMGameMode*>(World->GetAuthGameMode());
-	int Phase = Mode != nullptr ? (int)Mode->GetState().Phase : -1;
-	bool bPaused = Mode != nullptr && Mode->IsPaused();
-	if (Phase == LastPhase && bPaused == bLastPaused) return;
+	const bool bFreeCam = Mode && Mode->GetInputMode() == EGameInputMode::FreeCam;
+	int Phase = Mode && !bFreeCam ? (int)Mode->GetState().Phase : -1;
+	bool bMenuOpen = Mode != nullptr && Mode->IsMenuOpen();
+	if (Phase == LastPhase && bMenuOpen == bLastMenuOpen) return;
 	bool bPhaseChanged = Phase != LastPhase;
-	LastPhase = Phase; bLastPaused = bPaused;
-	for (Entry& E : Entries)	//설정창 중에도 상태 이미지는 그대로 (ESC 가 위에 덮음)
+	LastPhase = Phase; bLastMenuOpen = bMenuOpen;
+	for (Entry& E : Entries)
 	{
-		bool bShow = E.Key == ESC_KEY ? bPaused : E.Key == Phase;
+		const bool bShow = E.Key == Phase;
 		if (bShow && E.FadeLeft > 0) { E.FadeLeft = 0; E.Image->SetOpacity(1.0f); }	//다시 그 상태 → 사라지기 취소
-		E.Image->SetVisibility(bShow || E.FadeLeft > 0);
+		E.Image->SetVisibility(E.Key == ESC_KEY ? bMenuOpen : !bMenuOpen && !bFreeCam && (bShow || E.FadeLeft > 0));
 	}
 
 	//상태가 바뀐 순간 연출 (일시정지 켜고 끌 때는 아님)
-	if (bPhaseChanged && Phase == (int)EPhase::LobbyToSail) FadeOut("P1_1_Title_dds", Mode->GetPhaseDuration());	//P2 동안 P1 타이틀 사라짐
+	if (!bMenuOpen && bPhaseChanged && Phase == (int)EPhase::LobbyToSail) FadeOut("P1_1_Title_dds", Mode->GetPhaseDuration());	//P2 동안 P1 타이틀 사라짐
 }
 
 void PhaseImageHud::SetHidden(bool bHide)

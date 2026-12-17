@@ -248,8 +248,36 @@ void KMSound::TickLayer(BGLayer& L, float DeltaTime)
 	}
 }
 
+void KMSound::PauseBattleSounds(bool bPause)
+{
+	auto Apply = [bPause](FPAudioComponent* Audio)
+	{
+		if (!Audio) return;
+		if (bPause) Audio->Pause();
+		else Audio->Resume();
+	};
+	for (auto& C : Sea.Ch) Apply(C.Audio);
+	for (auto& C : Mel.Ch) Apply(C.Audio);
+	for (auto* A : { PlayerFire, PlayerFireOne, PlayerFireRand, PlayerHit }) Apply(A);
+	for (auto* A : EnemyFire) Apply(A);
+	for (auto* A : Whoosh) Apply(A);
+	for (auto* A : Splash) Apply(A);
+}
+
+void KMSound::ResetBattleSounds()
+{
+	for (auto* A : { PlayerFire, PlayerFireOne, PlayerFireRand, PlayerHit }) if (A) A->Stop();
+	for (auto* A : EnemyFire) if (A) A->Stop();
+	for (auto* A : Splash) if (A) A->Stop();
+	for (int i = 0; i < WHOOSH_MAX; ++i) StopWhoosh(i);
+	PlayerFireRandFade = EnemyFireLeft = 0.0f;
+	EnemyFireNext = 0;
+	bWhooshThisFrame = false;
+}
+
 void KMSound::Tick()
 {
+	if (auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode()); Mode && Mode->IsPaused()) return;
 	__super::Tick();
 	bWhooshThisFrame = false;
 

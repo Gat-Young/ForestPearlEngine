@@ -30,7 +30,7 @@ private:
 	// 현재 Wave Mode / Flat 여부에 맞는 OceanMaterial JSON 값을 런타임 Material 에 적용
 	void ApplyWaveData();
 
-	// 수면 기준(SurfaceLevel · WaveOrigin)을 이 Ocean 의 월드 위치로 맞춤
+	// 수면 기준(SurfaceLevel · WaveOrigin)을 이 Ocean 의 월드 위치로 맞춤 (초기화 시 한 번. 매 Frame 갱신하지 않으며 플레이어를 따라 움직이지 않음)
 	void SyncSurfaceReference();
 
 public:

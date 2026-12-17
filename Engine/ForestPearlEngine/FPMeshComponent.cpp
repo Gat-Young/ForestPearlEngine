@@ -24,6 +24,7 @@ void FPMeshComponent::RegistMeshRenderList()
 	//Bounds를 깊이 정렬용으로 연결
 	LocalBounds = CalculateBounds();
 	RenderItem->Bounds = &LocalBounds;
+	RenderItem->bFrustumCulling = &bFrustumCulling;
 
 	SetRenderItemData();
 }

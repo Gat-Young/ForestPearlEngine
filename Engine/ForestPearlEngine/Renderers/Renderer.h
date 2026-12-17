@@ -67,6 +67,13 @@ class Renderer
 		std::vector<RenderingData::CameraItem> CameraList;
 		std::vector<RenderingData::BloomItem> BloomList;
 
+		//Frustum Culling : CameraList 와 같은 순서의 View 별 Visible Mesh 목록 (프레임마다 CreateCameraVisibleMeshLists 가 다시 만듦)
+		//Depth PrePass · CustomDepthStencil · Opaque · Masked · Translucent · Planar Reflection Mesh Pass 가 같은 결과를 재사용
+		std::vector<RenderingData::FPVisibleMeshLists> CameraVisibleMeshLists;
+		RenderingData::FPFrustumCullingStats FrustumCullingStats;		//이번 프레임의 Culling 통계 (CreateCameraVisibleMeshLists 에서 초기화)
+		bool bLogFrustumCullingStats = false;							//true 면 MeshRenderPass 끝에서 통계를 일정 Frame 마다 Log 로 남김
+		unsigned int FrustumCullingStatsLogFrame = 0;
+
 		//PostProcess 항목 (PostProcess Material을 가진 Camera)
 		std::vector<RenderingData::PostProcessItem> PostProcessList;
 
@@ -184,12 +191,22 @@ class Renderer
 		//HiddenActors가 주어지면(Reflection View) 해당 Actor 소유의 Decal은 제외함
 		void DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull = false, const RenderingData::CascadeShadowConstBuffer& ShadowItem = RenderingData::CascadeShadowConstBuffer(), unsigned int ShadowIndex = (unsigned int)-1, const std::vector<std::string>* HiddenActors = nullptr, bool bUseResolvedSceneDepth = false);
 
+		//Ocean RenderItem 하나를 GPU Instancing 으로 그림 : 현재 View 의 Frustum 을 통과한 Tile 만 Instance 로 만들어 DrawIndexedInstanced 1회로 제출 (Tile 0개면 DrawCall 없음)
+		//Tile 이 1개만 보이는 경우에도 같은 Instancing 경로를 사용함
+		void DrawOceanInstancedRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex, RenderingData::FPOceanTileStats& Stats);
+
+		//현재 View 에서 그릴 Ocean Tile Index 수집 : Culling 이 켜져 있고 Frustum 이 유효하면 IsBoundsVisible 로 검사, 아니면 Pool 의 Tile 9개 전체
+		//bActive 는 렌더링 제외 조건으로 쓰지 않음 (플레이어 기준 Active 범위가 이 View 의 표시 범위를 보장하지 못하므로 View 의 가시성을 우선). Frustum 은 CameraItem 이 가진 것을 재사용하고 새로 계산하지 않음
+		void MakeVisibleOceanTileIndices(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, std::array<unsigned int, MaxOceanTiles>& OutIndices, unsigned int& OutCount);
+
 		//MeshRenderPass/SceneCaptureRenderPass에서 기존 Mesh들을 모두 그린 뒤 1회만 호출 (PlanarReflectionRenderPass에서는 호출하지 않음)
-		void DrawOceanRenderItem(const RenderingData::OceanRenderItem& RenderItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 		void OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex);
 
 		//MVPConstBuffer(World/View/Proj 및 파생 행렬)를 계산하는 전용 함수. DrawMeshRenderItem이 하던 계산과 동일함(Scale*Rotation*Location)
 		RenderingData::MVPConstBuffer ComputeMVPConstBuffer(const FPMatrix& Location, const FPMatrix& Rotation, const FPMatrix& Scale, const RenderingData::CameraItem& CamItem);
+
+		//World Matrix 를 바로 받는 Overload (Ocean Tile 처럼 Scale · Rotation 이 따로 없는 항목용). 위 함수도 이 함수로 계산함
+		RenderingData::MVPConstBuffer ComputeMVPConstBuffer(const FPMatrix& WorldMatrix, const RenderingData::CameraItem& CamItem);
 
 		//MeshRenderPass의 DrawMeshRenderItem과 동일한 구조이나, RenderItem 하나를 여러 Instance로 GPU Instancing Draw한다
 		//Instance별 데이터는 CPU에서 직접 Set하지 않고, 호출하는 쪽이 미리 만들어 넘긴 StructuredBuffer들을 그대로 받아 바인딩한다
@@ -255,6 +272,13 @@ class Renderer
 
 		//Batch 구성에 쓰는 임시 배열 (매 Batch 마다 할당하지 않도록 재사용)
 		std::vector<RenderingData::MVPConstBuffer> MeshInstanceMVPScratch;
+
+		//Ocean Tile Instance MVP (Tile 은 최대 9개이므로 고정 크기 배열 : 매 Frame 동적 할당 없음)
+		std::array<RenderingData::MVPConstBuffer, MaxOceanTiles> OceanInstanceMVPScratch;
+
+		//Ocean Tile 통계 (이번 Frame) : Main Camera View 와 SceneCapture View 를 구분해 집계 (CreateOceanRenderList 에서 초기화)
+		RenderingData::FPOceanTileStats OceanTileStatsMain;
+		RenderingData::FPOceanTileStats OceanTileStatsCapture;
 		std::vector<std::vector<uint8_t>> MeshInstanceBufferScratch;
 		std::vector<DirectX::XMMATRIX> ShadowInstanceWorldScratch;
 
@@ -309,8 +333,23 @@ class Renderer
 		//RenderItem의 Bounding Sphere 중심과 CamItem의 월드 위치 사이의 거리 계산
 		float CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem);
 
-		//PreDepth(Front to Back) / Translucent(Back to Front) : CamItem 기준 깊이로 정렬한 Index 배열
-		std::vector<size_t> SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, bool bFrontToBack);
+		//PreDepth(Front to Back) / Translucent(Back to Front) : Indices 항목만 CamItem 기준 깊이로 정렬한 Index 배열 (Frustum Culling 을 통과한 항목만 넘겨서 제외된 Mesh 의 거리 계산을 하지 않음)
+		std::vector<size_t> SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const RenderingData::CameraItem& CamItem, bool bFrontToBack);
+
+		//Frustum Culling : CamItem.FrustumCullingSettings 로 Culling Frustum 을 계산해 CamItem.Frustum 에 저장 (Culling 이 꺼져 있으면 유효하지 않은 Frustum = 검사 생략)
+		//CamItem 의 View · Projection · Culling 설정이 모두 정해진 뒤에 호출해야 함 (Planar Reflection 의 ReflectedCamera · SceneCapture 의 Capture Camera 포함)
+		void UpdateCameraFrustum(RenderingData::CameraItem& CamItem);
+
+		//RenderList 에서 CamItem 의 Frustum 안에 있는 (또는 Culling 대상이 아닌) 항목의 Index 를 RenderList 순서대로 반환. 원본 RenderList 는 바꾸지 않음
+		//Culling 이 꺼져 있거나 Frustum 이 유효하지 않으면 RenderList 전체. 통계(FrustumCullingStats)에 누적
+		std::vector<size_t> MakeVisibleMeshIndices(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem);
+
+		//CamItem 하나에 대해 Opaque · Masked · Translucent · Planar Reflection 용 Visible Mesh 목록을 모두 만듦
+		RenderingData::FPVisibleMeshLists MakeVisibleMeshLists(const RenderingData::CameraItem& CamItem);
+
+		//Mesh Pass 가 쓰는 Visible Index : CameraList 에 있는 CamItem 이면 CreateCameraVisibleMeshLists 가 만든 결과를 재사용하고, 아니면 (ReflectedCamera 등) 바로 계산
+		enum class EVisibleMeshList { Opaque, Masked, Translucent, PlanarOpaque, PlanarMasked, PlanarTranslucent };
+		std::vector<size_t> GetVisibleMeshIndices(const RenderingData::CameraItem& CamItem, EVisibleMeshList ListType);
 
 		//Shadow : 광원 위치를 Cam으로 하여 깊이(Bounding Sphere 중심 기준)로 정렬한 Index 배열
 		std::vector<size_t> SortMeshIndexForShadow(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem);
@@ -339,6 +378,19 @@ class Renderer
 		void CreateSceneCaptureList();
 		void CreatePlanarReflectionList();
 		void CreatePostProcessList();
+
+		//Frustum Culling : CreateCamList · CreateMeshRenderList 가 끝난 뒤 Frame 당 1회 호출. CameraList 의 View 마다 Visible Mesh 목록을 만들고 통계를 초기화
+		void CreateCameraVisibleMeshLists();
+
+		//Frustum Culling 통계 (이번 프레임). SceneCapture · Planar Reflection View 는 렌더링하는 동안 누적됨
+		const RenderingData::FPFrustumCullingStats& GetFrustumCullingStats() const { return FrustumCullingStats; }
+
+		//Ocean Tile 통계 (이번 Frame) : Main Camera / SceneCapture View 구분
+		const RenderingData::FPOceanTileStats& GetOceanTileStatsMain() const { return OceanTileStatsMain; }
+		const RenderingData::FPOceanTileStats& GetOceanTileStatsCapture() const { return OceanTileStatsCapture; }
+
+		//true 면 통계를 약 1초(60 Frame)마다 Log 로 남김 (기본 false)
+		void SetFrustumCullingStatsLog(bool bEnable) { bLogFrustumCullingStats = bEnable; }
 
 		//RenderPass 함수
 		void ClearDepthStencil();

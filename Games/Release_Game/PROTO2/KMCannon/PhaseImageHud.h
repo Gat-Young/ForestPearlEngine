@@ -11,7 +11,7 @@ class FPImage;
 //  순서 = 같은 키 안에서 그리는 순서 (작은 것 먼저 → 큰 것이 위)
 //  위치 = 화면 가운데, 크기 = 2560×1440 기준 원래 크기 (DDS 머리에서 읽음) × 지금 해상도 비율
 //  위치 = Model/KM/UI_Layout.json 에 이미지 이름별 {"X","Y"} (2560×1440 기준, 가운데에서 떨어진 픽셀, 오른쪽 · 아래 +)
-//         오른Shift + O 로 게임 중에 다시 읽음. 없는 이미지는 시작할 때 0, 0 으로 채워 넣음
+
 //  고정 UI 전용 : Tick 은 상태 · 일시정지 · 해상도가 바뀐 때만 처리 (매 프레임 움직이는 UI 는 각자 HUD 에서)
 //  UI 가 멤버로 들고 Initialize · Tick 에서 부름
 class PhaseImageHud
@@ -39,9 +39,8 @@ private:
 	std::vector<Entry> Entries;
 	//마지막으로 처리한 값 → 바뀐 때만 다시 처리 (처음엔 일부러 안 맞는 값)
 	int LastPhase = -2;
-	bool bLastPaused = false;
+	bool bLastMenuOpen = false;
 	float LastW = 0, LastH = 0;
-	bool bReloadHeld = false;
 	void LoadLayout();
 	void ApplyLayout(float ScreenW, float ScreenH);
 };

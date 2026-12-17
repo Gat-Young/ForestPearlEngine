@@ -15,7 +15,7 @@
 
 //PBR 계산에 필요함 (내부에서 LightData.hlsli / PBRMaterialData.hlsli를 포함)
 //b1 : SkyLight, b2 : Light, b3 : Material
-//Ocean Pass 는 아직 Material ConstantBuffer(b3)를 사용 (일반 Mesh 와 달리 GPU Instancing 이 아님)
+//Ocean Tile 은 모두 같은 Material 을 쓰므로 Material 은 ConstantBuffer(b3)를 그대로 사용하고, Tile 마다 다른 MVP 만 GPU Instancing 으로 전달함
 #define FP_MATERIAL_CBUFFER
 #include "PBR.hlsli"
 
@@ -30,33 +30,10 @@
 #include "OceanWave.hlsli"
 
 //계산 변환 (DefaultOceanPixelShader.psh와 동일)
-cbuffer ObejctConstBuffer : register(b0)
-{
-    matrix mWorld;
-    matrix mInverseWorld;
-    matrix mTranseposeWorld;
-    matrix mInverseTranseposeWorld;
-
-    matrix mView;
-    matrix mInverseView;
-    matrix mTranseposeView;
-    matrix mInverseTranseposeView;
-
-    matrix mProj;
-    matrix mInverseProj;
-    matrix mTranseposeProj;
-    matrix mInverseTranseposeProj;
-
-    matrix mWV;
-    matrix mInverseWV;
-    matrix mTranseposeWV;
-    matrix mInverseTranseposeWV;
-
-    matrix mWVP;
-    matrix mInverseWVP;
-    matrix mTranseposeWVP;
-    matrix mInverseTranseposeWVP;
-};
+//MVP 공용 정의 : Mesh 와 같은 GPU Instancing StructuredBuffer(t120)에서 Tile(Instance) 별 MVP 를 읽음 (Object ConstantBuffer b0 는 없음)
+//FP_MVP_GLOBALS : mWorld / mView / mWV ... 를 기존 코드처럼 전역 변수로 쓰며, 진입 함수 맨 앞에서 LoadMVPGlobals(InstanceID) 를 호출해 채움
+#define FP_MVP_GLOBALS
+#include "MVPData.hlsli"
 
 //Bump(높이) 텍스처 : R 채널을 높이로 사용
 Texture2D BumpTex : register(t0);
@@ -127,9 +104,13 @@ float4 PS_Main(
                 float4 T    : TEXCOORD2,    //[입력] WV 변환된 Tangent (Gerstner Wave 기준 계산)
                 float4 N    : TEXCOORD3,    //[입력] 역전치WV 변환된 Normal (Gerstner Wave 기준 계산)
                 float4 ReflectionClip : TEXCOORD4,  //[입력] VS에서 ReflectionViewProj로 계산한 반사 카메라 클립좌표 (w는 미분할)
+                nointerpolation uint InstanceID : TEXCOORD7,  //[입력] GPU Instancing Tile 번호 (VS 가 전달). 시스템 값(SV_) 입력보다 앞에 와야 함
                 bool IsFrontFace : SV_IsFrontFace   //CULLMODE None일때 뒷 메쉬 판단
                 ) : SV_TARGET
 {
+    //이 Pixel(Tile) 의 MVP 를 전역 변수로 읽어 둠
+    LoadMVPGlobals(InstanceID);
+
     if (!IsFrontFace)
     {
         N = -N;

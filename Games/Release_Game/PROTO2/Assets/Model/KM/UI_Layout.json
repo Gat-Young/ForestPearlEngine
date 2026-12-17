@@ -9,7 +9,15 @@
   },
   "P1_1_Title_dds": {
     "X": 0,
-    "Y": -230
+    "Y": 0
+  },
+  "P1_2_bottomR_dds": {
+    "X": 0,
+    "Y": 0
+  },
+  "P1_3_upR_dds": {
+    "X": 0,
+    "Y": 0
   },
   "P5_1_proto2-timer-panel_dds": {
     "X": 0,

@@ -21,7 +21,7 @@
 
 namespace
 {
-	const float BATTLE_TIME = 60.0f;		//전투 시간 (초) : 끝나면 무승부
+	const float BATTLE_TIME = 90.0f;		//전투 시간 (초) : 끝나면 무승부
 	const int SCORE_HIT = 100;
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
 
@@ -50,7 +50,7 @@ namespace
 		{ 0.0f, EPhase::SailToBattle,  1, 0.0f,  0.0f, 5.0f, false, false, true,  true,  true  },	//P+3 Sail          : 배 이동
 
 		{ 12.0f, EPhase::Battle,        1, 0.0f,  0.0f, 5.0f, true,  false, false, false,  false },	//P+4 SailToBattle  : 카메라 + 적 등장
-		{ 0.0f, EPhase::Result,        1, 0.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
+		{ 0.0f, EPhase::Result,        1, 2.0f,  0.0f, 5.0f, true,  true,  true,  true,  true  },	//P+5 Battle        : 계속 항해 + 적 사격, 시간 끝 → 결과
 
 		{ 0.0f, EPhase::ResultToLobby, 1, 0.0f,  0.0f, 0.0f, true,  false, true, true, true },	//P+6 Result        : 결과 화면, Enter → 로비로
 
@@ -145,7 +145,8 @@ void KMGameMode::SetPhase(EPhase P)
 	}
 	Player->SailSpeed = d.SailSpeed;
 	Player->bMouseLookNeedsRButton = !d.bMouseAlways;
-	if (FPCameraComponent* Cam = Player->GetPlayerCamera()) Cam->SetBloomEnabled(P == EPhase::Lobby);	//블룸 : P1 (로비) 에서만 켬
+	//if (FPCameraComponent* Cam = Player->GetPlayerCamera()) Cam->SetBloomEnabled(P == EPhase::Lobby);	//블룸 : P1 (로비) 에서만 켬
+	if (FPCameraComponent* Cam = Player->GetPlayerCamera()) Cam->SetBloomEnabled(true);	//블룸 : P1 (로비) 에서만 켬
 
 	if (P == EPhase::SailToBattle) ApplyBattle();	//적 등장 직전에 이번 전투 배 종류 · 수
 

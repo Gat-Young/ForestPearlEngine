@@ -11,6 +11,7 @@
 #include <Windows.h>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -19,6 +20,15 @@
 
 namespace
 {
+	//밀어내기 : 자기 상태가 끝날 때 숨지 않고 SlideY 만큼 (2560×1440 기준 픽셀, 위 - · 아래 +) SLIDE_SPEED 로 움직인 뒤 숨는 이미지
+	const float SLIDE_SPEED = 88.0f;	//초당 픽셀 (2560×1440 기준). 88 = 176 px 를 2 초 (P2 길이) 에
+	float GetSlideY(const std::string& Name)
+	{
+		if (Name == "P1_3_upR_dds") return -176.0f;		//P1 위 검정 띠 (높이 176) → 위로
+		if (Name == "P1_2_bottomR_dds") return 176.0f;	//P1 아래 검정 띠 (높이 176) → 아래로
+		return 0.0f;
+	}
+
 	//파일 이름 "<키>_<순서>_..." 에서 키 · 순서 읽기. 규칙에 안 맞으면 false
 	bool ParseName(const std::string& Stem, int EscKey, int& OutKey, int& OutOrder)
 	{
@@ -92,6 +102,7 @@ void PhaseImageHud::Initialize()
 		E.W = F.second.second.first;
 		E.H = F.second.second.second;
 		E.Name = F.second.first;
+		E.SlideY = GetSlideY(E.Name);
 		E.Image = new FPImage();
 		E.Image->SetTextureName(F.second.first);
 		E.Image->SetVisibility(false);
@@ -142,12 +153,14 @@ void PhaseImageHud::LoadLayout()
 void PhaseImageHud::ApplyLayout(float ScreenW, float ScreenH)
 {
 	//2560×1440 기준 비율 (가로 · 세로 중 작은 쪽 = 비율 유지, 안 잘림)
-	float Scale = (std::min)(ScreenW / 2560.0f, ScreenH / 1440.0f);
+	Scale = (std::min)(ScreenW / 2560.0f, ScreenH / 1440.0f);
 	Canvas->SetCanvasSize({ ScreenW, ScreenH });
-	for (Entry& E : Entries)
-	{
-		if (FPCanvasPanelSlot* Slot = Canvas->GetSlot(E.Image)) { Slot->Size = { E.W * Scale, E.H * Scale }; Slot->Position = { E.X * Scale, E.Y * Scale }; }
-	}
+	for (Entry& E : Entries) ApplySlot(E);
+}
+
+void PhaseImageHud::ApplySlot(Entry& E)
+{
+	if (FPCanvasPanelSlot* Slot = Canvas->GetSlot(E.Image)) { Slot->Size = { E.W * Scale, E.H * Scale }; Slot->Position = { E.X * Scale, (E.Y + E.SlideOffset) * Scale }; }
 }
 
 void PhaseImageHud::FadeOut(const std::string& Name, float Seconds)
@@ -175,6 +188,22 @@ void PhaseImageHud::Tick(FPWorld* World)
 		E.Image->SetOpacity(1.0f);
 	}
 
+	//밀려나는 중인 이미지 : 게임 시간으로 SLIDE_SPEED 만큼씩 SlideY 까지 이동, 끝나면 숨기고 제자리로
+	for (Entry& E : Entries)
+	{
+		if (!E.bSliding) continue;
+		float Dist = std::fabs(E.SlideY);
+		float Moved = (std::min)(std::fabs(E.SlideOffset) + SLIDE_SPEED * Dt, Dist);
+		E.SlideOffset = E.SlideY < 0 ? -Moved : Moved;
+		if (Moved >= Dist)
+		{
+			E.bSliding = false;
+			E.SlideOffset = 0;
+			E.Image->SetVisibility(false);
+		}
+		ApplySlot(E);
+	}
+
 	//다시 읽기 키 (오른Shift + O) : 누른 순간 한 번만 UI_Layout.json 읽음
 	bool bPrevReload = bReloadHeld;
 	bReloadHeld = (GetAsyncKeyState(VK_RSHIFT) & 0x8000) && (GetAsyncKeyState('O') & 0x8000);
@@ -196,12 +225,16 @@ void PhaseImageHud::Tick(FPWorld* World)
 	bool bPaused = Mode != nullptr && Mode->IsPaused();
 	if (Phase == LastPhase && bPaused == bLastPaused) return;
 	bool bPhaseChanged = Phase != LastPhase;
+	int PrevPhase = LastPhase;
 	LastPhase = Phase; bLastPaused = bPaused;
 	for (Entry& E : Entries)	//설정창 중에도 상태 이미지는 그대로 (ESC 가 위에 덮음)
 	{
 		bool bShow = E.Key == ESC_KEY ? bPaused : E.Key == Phase;
 		if (bShow && E.FadeLeft > 0) { E.FadeLeft = 0; E.Image->SetOpacity(1.0f); }	//다시 그 상태 → 사라지기 취소
-		E.Image->SetVisibility(bShow || E.FadeLeft > 0);
+		if (bShow && E.bSliding) { E.bSliding = false; E.SlideOffset = 0; ApplySlot(E); }	//다시 그 상태 → 밀어내기 취소
+		//자기 상태가 막 끝남 + SlideY 있음 → 숨기지 않고 밀어내기 시작
+		if (bPhaseChanged && E.Key == PrevPhase && E.SlideY != 0) E.bSliding = true;
+		E.Image->SetVisibility(bShow || E.FadeLeft > 0 || E.bSliding);
 	}
 
 	//상태가 바뀐 순간 연출 (일시정지 켜고 끌 때는 아님)

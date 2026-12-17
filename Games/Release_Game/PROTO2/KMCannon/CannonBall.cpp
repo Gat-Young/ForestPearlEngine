@@ -10,6 +10,7 @@
 #include "ForestPearlEngine/FPSceneComponent.h"
 #include "ForestPearlEngine/FPStaticMeshComponent.h"
 #include "ForestPearlEngine/FPMaterialInterface.h"
+#include <Windows.h>		//GetAsyncKeyState
 #include "ForestPearlEngine/FPAssetManager.h"
 #include "ForestPearlEngine/FPGameInstance.h"
 #include "ForestPearlEngine/FPGameTimer.h"
@@ -142,6 +143,7 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 		b.Age = 0;
 		b.TrailDist = 0;
 		b.bLive = true;
+		b.bScare = Team == ETeam::Player && IsScareShot();
 
 		float R = A.Radius * (Team == ETeam::Player ? PLAYER_BALL_SCALE : ENEMY_BALL_SCALE);	//보이는 크기만 (판정은 A.Radius)
 		b.Mesh->SetRelativeScale3D({ R, R, R });
@@ -157,7 +159,12 @@ void CannonBall::Launch(const FPVector3& Pos, const FPVector3& Dir, ETeam Team, 
 	}
 }
 
-void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface)
+bool CannonBall::IsScareShot()
+{
+	return (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+}
+
+void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const FPVector3& Dir, ShipModel* HitShip, SurfaceType Surface, bool bScare)
 {
 	if (HitShip != nullptr)	//배에 맞음
 	{
@@ -169,7 +176,7 @@ void CannonBall::Impact(AmmoType Type, ETeam Team, const FPVector3& Pos, const F
 		}
 		if (FireFX != nullptr) FireFX->Impact(Type, SurfaceType::Ship, Pos);
 		HitShip->OnHit(Pos);	//맞은 자리에 불
-		if (HitShip->GetTeam() != ETeam::Player)	//적 배 : 몸통에 알림 (여러 발 맞으면 도망)
+		if (HitShip->GetTeam() != ETeam::Player && bScare)	//적 배 + Shift 누른 채 쏜 포탄 : 몸통에 알림 (여러 발 맞으면 도망)
 		{
 			std::vector<FPActor*> All;
 			FPGameplayStatics::GetAllActorsOfClass(GetWorld(), "EnemyShip", All);
@@ -217,7 +224,7 @@ void CannonBall::Tick()
 		//배에 맞음 : 물 · 땅보다 먼저 봄 (배는 수면 위에 떠 있음)
 		if (ShipModel* HitShip = FindHitShip(b))
 		{
-			Impact(b.Type, b.Team, b.Pos, b.Vel, HitShip);
+			Impact(b.Type, b.Team, b.Pos, b.Vel, HitShip, SurfaceType::Water, b.bScare);
 			Kill(b);
 			continue;
 		}

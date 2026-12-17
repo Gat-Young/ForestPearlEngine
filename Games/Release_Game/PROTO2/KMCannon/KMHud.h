@@ -18,6 +18,7 @@ private:
 	bool bHidden = false;
 	void ShowCameraInfo(FPWorld* World);	//카메라 조정값 (Camera.json 에 옮겨 적는 값)
 	void ShowGameState(FPWorld* World);		//상태 줄 + 결과 화면
+	void ShowBattleScore(FPWorld* World, int Score);	//전투 중 점수 + 바뀐 만큼 (+100 / -50) 잠깐
 
 	bool AlwaysOn = true;
 	bool bShow = true;
@@ -34,4 +35,11 @@ private:
 	bool bRankingShow = false;			//결과 화면 + L 랭킹 열림
 	FPTextComponent* RankingTitle = nullptr;
 	FPTextComponent* RankingLines[ResultRecord::RANK_MAX] = {};	//1위 ~ RANK_MAX 위
+	bool bBattleShow = false;			//전투 중일 때만
+	bool bDeltaShow = false;			//점수가 바뀐 뒤 잠깐
+	FPTextComponent* BattleScore = nullptr;		//점수
+	FPTextComponent* BattleDelta = nullptr;		//+100 (초록) / -50 (빨강)
+	int LastScore = 0;
+	int Delta = 0;						//보여 주는 동안 바뀐 만큼 모음 (연달아 맞으면 +200)
+	float DeltaTime = 0;				//남은 표시 시간 (초)
 };

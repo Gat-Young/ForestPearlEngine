@@ -23,7 +23,7 @@ namespace
 
 	//발포 예고 빛 (적이 쏘기 전) : 같은 빛번짐 판, 빨강. k (0 → 1) 에 따라 커지고 진해짐
 	const FPVector3 CHARGE_COLOR(1.0f, 0.08f, 0.02f);
-	const float CHARGE_SIZE_MIN = 0.2f, CHARGE_SIZE_MAX = 1.0f;	//지름 (m)
+	const float CHARGE_SIZE_MIN = 0.24f, CHARGE_SIZE_MAX = 1.2f;	//지름 (m)
 	const float CHARGE_STRENGTH = 1.2f;	//판 한 장 세기 (더하기라 겹치면 밝아짐)
 
 	float Rand(float a, float b) { return a + (b - a) * (rand() / (float)RAND_MAX); }

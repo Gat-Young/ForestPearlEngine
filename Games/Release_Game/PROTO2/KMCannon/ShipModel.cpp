@@ -541,7 +541,7 @@ void ShipModel::ShootInstant(const FPVector3& Pos, const FPVector3& Point, ShipM
 {
 	FPVector3 Dir = (Point - Pos).Normalize();
 	if (FireFX != nullptr) FireFX->Fire(HullPoint(Pos), Dir);	//섬광 + 연기 : 포탄은 없음
-	if (Balls != nullptr) Balls->Impact(AmmoType::Round, MyTeam, Point, Dir, HitShip);	//같은 프레임에 맞음
+	if (Balls != nullptr) Balls->Impact(AmmoType::Round, MyTeam, Point, Dir, HitShip, SurfaceType::Water, MyTeam == ETeam::Player && CannonBall::IsScareShot());	//같은 프레임에 맞음
 }
 
 void ShipModel::Shoot(const FPVector3& Pos, const FPVector3& Dir)

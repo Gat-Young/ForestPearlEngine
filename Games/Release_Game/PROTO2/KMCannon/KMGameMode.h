@@ -31,17 +31,18 @@ class KMGameMode : public GameMode
 	bool bEnemySwitchHeld = false;		//오른Shift + , . 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bOrbitOn = true;				//로비 카메라 자동 회전 켬/끔 (오른Shift + Y 토글)
 	bool bOrbitToggleHeld = false;		//오른Shift + Y 이전 프레임에 눌려 있었나
-	ResultRecord Record;				//결과 화면 기록 저장 (R = 바로 저장)
+	ResultRecord Record;				//결과 화면 기록 저장 (결과 화면 들어오면 바로 저장)
 	bool bPaused = false;				//설정창 (Esc) : 게임 타이머 멈춤
 	bool bEscHeld = false;				//Esc 이전 프레임에 눌려 있었나 (누른 순간 한 번만)
 	bool bRestartHeld = false;			//P 이전 프레임에 눌려 있었나 (설정창에서 처음부터 하기)
+	float LastDamageTime = -100.0f;		//마지막으로 피격을 센 전투 시각 (초) : 같은 일제사격 여러 발 = 1 번
 
 	//카메라 이동 출발점 (상태 들어갈 때 지금 카메라)
 	FCameraPreset CamStart = {};
 	float TurnStartYaw = 0, TurnStartPitch = 0;
 
 	void Start();
-	void EndBattle(EResult R);
+	void EndBattle();	//시간 끝 : 등급 판정 → 결과 화면
 	void UpdateScore();
 	void UpdateEnemySwitch();			//오른Shift + , . : 적 배 종류 바꾸기
 	void LoadBattles();					//Battles.json → Battles

@@ -138,6 +138,9 @@
     <ClInclude Include="KMCannon\AimHud.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\BattleTimeHud.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\ScreenFire.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -275,6 +278,9 @@
     <ClCompile Include="KMCannon\AimHud.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
+    <ClCompile Include="KMCannon\BattleTimeHud.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
     <ClCompile Include="KMCannon\ScreenFire.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
@@ -292,6 +298,7 @@
     <FxCompile Include="Assets\ShaderResource\KM\FrigatePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\TurtlePBRPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\AimMarkPixelShader.psh" />
+    <FxCompile Include="Assets\ShaderResource\KM\UISpritePixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\HitMarkPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\FXGlowFrontPixelShader.psh" />
     <FxCompile Include="Assets\ShaderResource\KM\R8AlbedoPBRPixelShader.psh" />
@@ -328,6 +335,8 @@
     <None Include="Assets\Shader\KM\TurtlePBRPixelShader.json" />
     <None Include="Assets\Shader\KM\AimMarkPixelShader.json" />
     <None Include="Assets\Material\KM\AimMarkMaterial.json" />
+    <None Include="Assets\Shader\KM\UISpritePixelShader.json" />
+    <None Include="Assets\Material\KM\UISpriteMaterial.json" />
     <None Include="Assets\Shader\KM\FXGlowFrontPixelShader.json" />
     <None Include="Assets\Material\KM\FX\FX_MuzzleGlow_Material.json" />
     <None Include="Assets\Material\KM\HitMark_Material.json" />

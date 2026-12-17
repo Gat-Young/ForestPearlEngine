@@ -21,10 +21,27 @@
 
 namespace
 {
-	const float BATTLE_TIME = 90.0f;		//전투 시간 (초) : 끝나면 무승부
+	const float BATTLE_TIME = 60.0f;		//전투 시간 (초) : 끝나면 등급 판정
 	const int SCORE_HIT = 100;
 	const int SCORE_CRITICAL_BONUS = 200;	//크리티컬 = 100 + 200
-	const int SCORE_DAMAGED = 50;			//맞은 수 1 번당 감점
+	const int SCORE_DAMAGED = 50;			//맞은 포탄 1 발당 감점
+
+	//결과 등급 : 명중률로 기본 등급 → 피격 DAMAGE_PER_GRADE 번마다 한 등급 내림
+	const float GRADE_ACC[] = { 90.0f, 75.0f, 60.0f, 40.0f };	//S · A · B · C 최소 명중률 (%). 그 아래 = D
+	const char GRADE_NAME[] = { 'S', 'A', 'B', 'C', 'D' };
+	const int DAMAGE_PER_GRADE = 2;		//피격 몇 번마다 한 등급 내림
+	const int MIN_SHOTS = 10;			//이보다 적게 쐈으면 기본 등급 D (1 발 쏴서 100% 막기)
+	const float VOLLEY_HIT_WINDOW = 0.5f;	//적 포탄이 이 시간 안에 또 맞으면 같은 일제사격 = 피격 1 번 (초)
+
+	char CalcGrade(const KMPlayerState& P)
+	{
+		int G = 4;	//D
+		float Acc = P.Shots > 0 ? 100.0f * P.Hits / P.Shots : 0.0f;
+		if (P.Shots >= MIN_SHOTS)
+			for (int i = 0; i < 4; i++) if (Acc >= GRADE_ACC[i]) { G = i; break; }
+		G = (std::min)(G + P.Damaged / DAMAGE_PER_GRADE, 4);
+		return GRADE_NAME[G];
+	}
 
 	//상태 표 : 순서 = EPhase = P+0 ~ P+7
 	struct PhaseDesc
@@ -119,6 +136,8 @@ void KMGameMode::SetPhase(EPhase P)
 		TurnStartYaw = remainderf(TurnStartYaw, 360.0f);	//로비에서 여러 바퀴 돌았어도 가까운 쪽으로 (-180 ~ 180)
 	}
 
+	if (P != EPhase::Result) State.bBattleEnded = false;	//결과 화면 말고 다른 상태로 가면 지움
+
 	switch (P)
 	{
 	case EPhase::ResultToLobby:		//귀환 시작 = 배를 처음 자리로 (카메라 이동은 새 자리에서 이어짐)
@@ -128,10 +147,13 @@ void KMGameMode::SetPhase(EPhase P)
 		Player->ResetShipToStart();
 		Player->PlayerState = {};
 		State.Result = EResult::None;
+		State.Grade = 0;
 		break;
 	case EPhase::Battle:
 		State.BattleTimeLeft = BATTLE_TIME;
 		State.Result = EResult::None;
+		State.Grade = 0;
+		LastDamageTime = -100.0f;
 		break;
 	case EPhase::Result:
 		if (State.Result == EResult::None) State.Result = EResult::Draw;	//P+6 강제 = 판정 없음 → 무승부
@@ -219,8 +241,7 @@ void KMGameMode::Tick()
 	if (State.Phase == EPhase::Battle)
 	{
 		State.BattleTimeLeft = (std::max)(State.BattleTimeLeft - dt, 0.0f);
-		// ponytail: 격침이 아직 없음 → Win (적 다 격침) · Lose (내 배 격침) 판정은 명중 판정이 생기면 여기에
-		if (State.BattleTimeLeft <= 0) EndBattle(EResult::Draw);
+		if (State.BattleTimeLeft <= 0) EndBattle();
 	}
 	else if (d.Duration > 0 && State.PhaseTime >= d.Duration)
 	{
@@ -230,9 +251,13 @@ void KMGameMode::Tick()
 	__super::Tick();
 }
 
-void KMGameMode::EndBattle(EResult R)
+void KMGameMode::EndBattle()
 {
-	State.Result = R;
+	State.Grade = CalcGrade(Player->PlayerState);
+	//배경음용 승패 : S · A = 승리 곡, B = 기본 곡, C · D = 패배 곡 (화면엔 등급만)
+	char G = State.Grade;
+	State.Result = (G == 'S' || G == 'A') ? EResult::Win : G == 'B' ? EResult::Draw : EResult::Lose;
+	State.bBattleEnded = true;
 	SetPhase(EPhase::Result);
 }
 
@@ -294,8 +319,8 @@ bool KMGameMode::OnKey()
 	bool bDigit = false;
 	for (int i = 0; i < (int)EPhase::COUNT; i++) bDigit |= IsKeyHeld('0' + i);
 
-	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음)
-	if (IsKeyHeld(VK_RETURN) && !bDigit && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
+	//Enter 만 : 로비 → 시작, 결과 → 로비로 (= P+7 과 같음). 결과 화면에서 번호를 입력 중이면 Enter = 번호 저장 (ResultRecord)
+	if (IsKeyHeld(VK_RETURN) && !bDigit && !Record.OwnsKeys() && (State.Phase == EPhase::Lobby || State.Phase == EPhase::Result))
 	{
 		SetPhase(PHASE[(int)State.Phase].Next);
 		return true;
@@ -353,7 +378,14 @@ void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 {
 	if (Player == nullptr || State.Phase != EPhase::Battle) return;	//전투 때만
 	KMPlayerState& S = Player->PlayerState;
-	if (Shooter != ETeam::Player) S.Damaged++;	//적이 맞힘 = 내 배가 맞음 → 감점
+	if (Shooter != ETeam::Player)	//적이 맞힘 = 내 배가 맞음 → 감점
+	{
+		S.DamagedBalls++;	//점수 감점 = 맞은 포탄 수만큼
+		//등급용 피격 : 같은 일제사격 포탄은 거의 동시에 떨어짐 → VOLLEY_HIT_WINDOW 안에 또 맞으면 안 셈 (빨간 원 한 번 못 피함 = 피격 1)
+		float Now = BATTLE_TIME - State.BattleTimeLeft;	//전투 시작 뒤 시간 (일시정지 중엔 안 흐름)
+		if (Now - LastDamageTime >= VOLLEY_HIT_WINDOW) S.Damaged++;
+		LastDamageTime = Now;
+	}
 	else
 	{
 		S.Hits++;
@@ -365,5 +397,5 @@ void KMGameMode::OnHit(ETeam Shooter, bool bCritical)
 void KMGameMode::UpdateScore()
 {
 	KMPlayerState& S = Player->PlayerState;
-	S.Score = S.Hits * SCORE_HIT + S.CriticalHits * SCORE_CRITICAL_BONUS - S.Damaged * SCORE_DAMAGED;	//음수 가능
+	S.Score = S.Hits * SCORE_HIT + S.CriticalHits * SCORE_CRITICAL_BONUS - S.DamagedBalls * SCORE_DAMAGED;	//음수 가능. 감점 = 맞은 포탄 수
 }

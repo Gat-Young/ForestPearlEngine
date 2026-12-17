@@ -6,6 +6,7 @@
 #include "KMCannon/KMHud.h"
 #include "KMCannon/AimHud.h"
 #include "KMCannon/PhaseImageHud.h"
+#include "KMCannon/BattleTimeHud.h"
 
 class FPInputMappingContext;
 class FPInputAction;
@@ -30,6 +31,7 @@ private:
 	KMHud Hud;		//게임 HUD : 카메라 줄 · 상태 줄 · 결과
 	AimHud Aim;		//조준 줄 · 크로스헤어
 	PhaseImageHud PhaseImages;	//상태별 UI 이미지 (P0 ~ P7 · ESC 설정창)
+	BattleTimeHud BattleTime;	//전투 남은 시간 숫자 (숫자 시트)
 
 	FPTextComponent* Text1;
 	FPTextComponent* Text2;

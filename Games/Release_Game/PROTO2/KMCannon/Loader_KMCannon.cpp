@@ -119,6 +119,12 @@ void Loader_KMCannon::LoadAssets()
 		AssetLoader->LoadMaterial("KM/AimMarkMaterial.json", AssetOwner::User);
 	}
 
+	//스프라이트 시트 UI (BattleTimeHud 숫자) : 시트에서 한 칸만 잘라 그리는 UI 재질
+	{
+		AssetLoader->LoadPixelShader("KM/UISpritePixelShader.json", AssetOwner::User);
+		AssetLoader->LoadMaterial("KM/UISpriteMaterial.json", AssetOwner::User);
+	}
+
 	//적 포탄 착탄 예고 (HitIndicator) : 수면에 눕힌 빨간 원 (Vertex = 물거품 셰이더, 위에서 불러옴. Pixel = 깊이 쓰는 둥근 원 → 배에 가려짐)
 	AssetLoader->LoadPixelShader("KM/HitMarkPixelShader.json", AssetOwner::User);
 	AssetLoader->LoadMaterial("KM/HitMark_Material.json", AssetOwner::User);

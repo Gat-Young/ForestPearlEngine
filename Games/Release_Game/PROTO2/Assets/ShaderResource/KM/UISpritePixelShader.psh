@@ -1,0 +1,64 @@
+//
+// 스프라이트 시트 UI 전용 PixelShader (BattleTimeHud 숫자)
+//
+// 엔진 DefaultUIImagePixelShader 와 같고, UVRect 로 시트에서 한 칸만 잘라 그림
+//   UVRect.xy = 칸 왼쪽 위, UVRect.zw = 칸 크기 (0 ~ 1)
+
+cbuffer ObejctConstBuffer : register(b0)
+{
+    matrix mWorld;
+    matrix mInverseWorld;
+    matrix mTranseposeWorld;
+    matrix mInverseTranseposeWorld;
+
+    matrix mView;
+    matrix mInverseView;
+    matrix mTranseposeView;
+    matrix mInverseTranseposeView;
+
+    matrix mProj;
+    matrix mInverseProj;
+    matrix mTranseposeProj;
+    matrix mInverseTranseposeProj;
+
+    matrix mWV;
+    matrix mInverseWV;
+    matrix mTranseposeWV;
+    matrix mInverseTranseposeWV;
+
+    matrix mWVP;
+    matrix mInverseWVP;
+    matrix mTranseposeWVP;
+    matrix mInverseTranseposeWVP;
+};
+
+//FPImage 의 TintColor / Opacity + 칸 위치
+cbuffer UIConstantBuffer : register(b1)
+{
+    float4 TintColor;
+    float Opacity;
+    float3 Padding;
+    float4 UVRect;
+};
+
+Texture2D TexDiff : register(t0);
+SamplerState Smpler : register(s0);
+
+float4 PS_Main(
+                float4 pos : SV_POSITION,
+                float4 col : COLOR0,
+                float4 posv : TEXCOORD1,
+                float2 uv : TEXCOORD0,
+                float4 T : TEXCOORD2,
+                float4 N : TEXCOORD3,
+                bool IsFrontFace : SV_IsFrontFace
+                ) : SV_TARGET
+{
+    float4 tex = TexDiff.Sample(Smpler, UVRect.xy + uv * UVRect.zw);
+
+    col = tex * TintColor;
+    col.a *= Opacity;
+    col.rgb *= col.a;	//Premultiplied Alpha (BS_PREMULT_ALPHA 와 짝)
+
+    return col;
+}

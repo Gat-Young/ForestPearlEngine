@@ -95,6 +95,7 @@ void PhaseImageHud::Initialize()
 	for (const auto& File : std::filesystem::directory_iterator(FPPathManager::Get().GetAssetPath("Texture/KM/UI"), Err))
 	{
 		if (File.path().extension() != ".json") continue;
+		if (File.path().stem().string().find("_num") != std::string::npos) continue;	//숫자 시트 (P5_1_num 등) = 통째로 안 그림, BattleTimeHud 가 잘라 씀
 		Entry E;
 		if (!ParseName(File.path().stem().string(), ESC_KEY, E.Key, E.Order)) continue;
 

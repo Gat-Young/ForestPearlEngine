@@ -131,6 +131,7 @@ public:
 	float GetSearchAreaRadius() const { return SearchAreaRadius; }
 	float GetLimitAreaRadius() const { return LimitAreaRadius; }
 	float GetReengageMargin() const { return ReengageMargin; }
+	void ApplySoloZoneSpeed();
 	float GetPatrolSpeed() const { return PatrolSpeed; }
 	float GetChaseSpeed() const { return ChaseSpeed; }
 	float GetCombatSpeed() const { return CombatSpeed; }

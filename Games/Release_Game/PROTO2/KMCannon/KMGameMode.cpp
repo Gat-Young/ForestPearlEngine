@@ -17,6 +17,8 @@
 #include "ForestPearlEngine/ForestPearlEngine.h"
 #include <algorithm>
 #include <unordered_map>
+#include <map>
+#include <utility>
 #include <cmath>
 #include <iostream>
 
@@ -78,9 +80,22 @@ void KMGameMode::Start()
 
 void KMGameMode::RegisterEnemySpawns()
 {
+	//레벨 시작 위치를 기준으로 1km 구역마다 배치된 적 수를 센다.
+	constexpr float ZoneSize = 1000.0f;
+	auto ZoneOf = [ZoneSize](const FPVector3& Position)
+	{
+		return std::pair<int, int>{
+			static_cast<int>(std::floor(Position.x / ZoneSize + 0.5f)),
+			static_cast<int>(std::floor(Position.z / ZoneSize + 0.5f))
+		};
+	};
+	std::map<std::pair<int, int>, size_t> ZoneCounts;
 	std::unordered_map<std::string, size_t> Counts;
 	for (const auto* Enemy : Enemies)
+	{
+		++ZoneCounts[ZoneOf(Enemy->GetSpawnLocation())];
 		if (const auto* Model = Enemy->GetModel()) ++Counts[Model->GetShipType()];
+	}
 
 	//동일 선종의 순번은 처음 배치된 Actor 이름 순서로 고정한다.
 	auto OrderedEnemies = Enemies;
@@ -111,8 +126,11 @@ void KMGameMode::RegisterEnemySpawns()
 					? Suffixes[Index] : std::to_string(Index + 1);
 			}
 		}
+		const FPVector3 Location = Enemy->GetSpawnLocation();
+		const bool bSoloZone = ZoneCounts.at(ZoneOf(Location)) == 1;
+		if (bSoloZone) Enemy->ApplySoloZoneSpeed();
 		EnemySpawns.push_back({ Enemy->GetEnemyClassName(), Enemy->GetName(),
-			Enemy->GetSpawnLocation(), Enemy->GetSpawnRotation(), std::move(Name) });
+			Location, Enemy->GetSpawnRotation(), std::move(Name), bSoloZone });
 	}
 }
 
@@ -142,6 +160,7 @@ void KMGameMode::RespawnEnemies()
 		EnemyShip* e = dynamic_cast<EnemyShip*>(GetWorld()->SpawnActor(S.ClassName, S.Name));
 		if (e == nullptr) continue;
 		e->SetSpawnPoint(S.Location, S.Rotation);
+		if (S.bSoloZone) e->ApplySoloZoneSpeed();
 	}
 	RefreshEnemies();	//새로 만든 적 · 모델이 목록 · Actor 수에 들어가게
 }

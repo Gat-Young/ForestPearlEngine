@@ -33,6 +33,7 @@ class KMGameMode : public GameMode
 		std::string ClassName, Name;
 		FPVector3 Location, Rotation;
 		std::string DisplayName;
+		bool bSoloZone = false;
 	};
 	std::vector<EnemySpawn> EnemySpawns;	//레벨에 처음 놓였던 적 (Start 때 기억) : 침몰해서 삭제된 적을 처음부터 할 때 다시 만들기 위해
 	unsigned KnownActorListVersion = 0;	//Enemies 를 모을 때의 World Actor 목록 버전 (달라졌으면 Actor 가 생기거나 사라진 것 : 개수가 같아도 알아챔)

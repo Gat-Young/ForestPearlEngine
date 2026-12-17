@@ -31,6 +31,15 @@ void EnemyShip::Initialize()
 #endif
 }
 
+void EnemyShip::ApplySoloZoneSpeed()
+{
+	//플레이어 기본 항속인 10m/s 부근에서 추적은 조금 빠르고 순찰은 조금 느리게 설정한다.
+	PatrolSpeed = 8.0f;
+	ChaseSpeed = 11.0f;
+	CombatSpeed = 9.0f;
+	ReturnSpeed = 9.0f;
+}
+
 void EnemyShip::BeginPlay()
 {
 	//레벨에 놓인 자리 · 방향이 처음 자리 (이후 AI 가 항해하며 옮김)

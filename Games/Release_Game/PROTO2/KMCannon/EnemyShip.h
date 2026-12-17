@@ -44,9 +44,9 @@ protected:
 	FPVector3 SpawnRotation = { 0.0f, 0.0f, 0.0f };
 
 	//영역 (m)
-	float MoveAreaRadius = 450.0f;
-	float SearchAreaRadius = 1000.0f;
-	float LimitAreaRadius = 1500.0f;
+	float MoveAreaRadius = 300.0f;
+	float SearchAreaRadius = 650.0f;
+	float LimitAreaRadius = 1000.0f;
 	float ReengageMargin = 30.0f;			//LimitArea 가장자리에서 Chase ↔ Return 이 반복되지 않게 : 다시 쫓으려면 (LimitArea − 이 값) 안으로
 
 	//속도 (m/s) · 회전 (도/초) · 가속 (m/s²)

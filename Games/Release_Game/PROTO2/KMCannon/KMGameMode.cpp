@@ -58,9 +58,13 @@ void KMGameMode::Start()
 {
 	if (!std::isfinite(BattleArea.CenterXZ.x) || !std::isfinite(BattleArea.CenterXZ.y)
 		|| !std::isfinite(BattleArea.WarningStart) || !std::isfinite(BattleArea.HalfExtent)
-		|| !std::isfinite(BattleArea.DefeatExtent) || BattleArea.WarningStart <= 0.0f
-		|| BattleArea.WarningStart >= BattleArea.HalfExtent || BattleArea.HalfExtent >= BattleArea.DefeatExtent)
+		|| !std::isfinite(BattleArea.DefeatExtent) || BattleArea.HalfExtent <= 0.0f || BattleArea.WarningStart <= 0.0f
+		|| BattleArea.HalfExtent >= BattleArea.DefeatExtent || BattleArea.WarningStart >= BattleArea.DefeatExtent)
 	{
+		//경고선은 경계 안쪽 · 바깥쪽 어디든 둘 수 있음 (둘 다 패배선보다만 안쪽이면 됨)
+#if defined(_DEBUG)
+		std::cout << "[KMGameMode] 작전 구역 설정 오류 (0 < HalfExtent < DefeatExtent, 0 < WarningStart < DefeatExtent 필요) : 기본값으로 되돌림" << std::endl;
+#endif
 		BattleArea = {};
 	}
 
@@ -295,10 +299,11 @@ void KMGameMode::UpdateBattleAreaState()
 	State.BoundaryDangerRatio = std::clamp((Distance - BattleArea.WarningStart)
 		/ (BattleArea.DefeatExtent - BattleArea.WarningStart), 0.0f, 1.0f);
 
+	//패배 → 경고 시작 전 → 경계 밖 → 경계 안 (경고선 안쪽) 순서 : 경계를 넘었어도 경고선 전까지는 경고를 띄우지 않음
 	if (Distance >= BattleArea.DefeatExtent) State.BattleAreaState = EBattleAreaState::Defeated;
+	else if (Distance < BattleArea.WarningStart) State.BattleAreaState = EBattleAreaState::Safe;
 	else if (Distance > BattleArea.HalfExtent) State.BattleAreaState = EBattleAreaState::OutOfBounds;
-	else if (Distance >= BattleArea.WarningStart) State.BattleAreaState = EBattleAreaState::Warning;
-	else State.BattleAreaState = EBattleAreaState::Safe;
+	else State.BattleAreaState = EBattleAreaState::Warning;
 }
 
 void KMGameMode::ResetBattleAreaState()

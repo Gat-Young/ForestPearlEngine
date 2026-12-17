@@ -107,7 +107,7 @@
       "class": "EnemyShip_Turtleship",
       "name": "EnemyShip01",
       "transform": {
-        "location": { "x": -3000.0, "y": 0.0, "z": 3000.0 },
+        "location": { "x": -2000.0, "y": 0.0, "z": 2000.0 },
         "rotation": { "x": 0.0, "y": 135.0, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -117,7 +117,7 @@
       "class": "EnemyShip_Frigate",
       "name": "EnemyShip02",
       "transform": {
-        "location": { "x": 0.0, "y": 0.0, "z": 3000.0 },
+        "location": { "x": 0.0, "y": 0.0, "z": 2000.0 },
         "rotation": { "x": 0.0, "y": 180.0, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -127,7 +127,7 @@
       "class": "EnemyShip_TurtleshipHD",
       "name": "EnemyShip03",
       "transform": {
-        "location": { "x": 2925.0, "y": 0.0, "z": 3075.0 },
+        "location": { "x": 1950.0, "y": 0.0, "z": 2050.0 },
         "rotation": { "x": 0.0, "y": -136.4, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -137,7 +137,7 @@
       "class": "EnemyShip_Turtleship",
       "name": "EnemyShip04",
       "transform": {
-        "location": { "x": 3075.0, "y": 0.0, "z": 2925.0 },
+        "location": { "x": 2050.0, "y": 0.0, "z": 1950.0 },
         "rotation": { "x": 0.0, "y": -133.6, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -147,7 +147,7 @@
       "class": "EnemyShip_Panokseon",
       "name": "EnemyShip05",
       "transform": {
-        "location": { "x": -3000.0, "y": 0.0, "z": 0.0 },
+        "location": { "x": -2000.0, "y": 0.0, "z": 0.0 },
         "rotation": { "x": 0.0, "y": 90.0, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -157,7 +157,7 @@
       "class": "EnemyShip_ShipPinnacePBR",
       "name": "EnemyShip06",
       "transform": {
-        "location": { "x": 3000.0, "y": 0.0, "z": 0.0 },
+        "location": { "x": 2000.0, "y": 0.0, "z": 0.0 },
         "rotation": { "x": 0.0, "y": -90.0, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -167,7 +167,7 @@
       "class": "EnemyShip_ShipPinnacePBR",
       "name": "EnemyShip07",
       "transform": {
-        "location": { "x": -3075.0, "y": 0.0, "z": -2925.0 },
+        "location": { "x": -2050.0, "y": 0.0, "z": -1950.0 },
         "rotation": { "x": 0.0, "y": 46.4, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -177,7 +177,7 @@
       "class": "EnemyShip_Frigate",
       "name": "EnemyShip08",
       "transform": {
-        "location": { "x": -2925.0, "y": 0.0, "z": -3075.0 },
+        "location": { "x": -1950.0, "y": 0.0, "z": -2050.0 },
         "rotation": { "x": 0.0, "y": 43.6, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -187,7 +187,7 @@
       "class": "EnemyShip_TurtleshipHD",
       "name": "EnemyShip09",
       "transform": {
-        "location": { "x": 0.0, "y": 0.0, "z": -3000.0 },
+        "location": { "x": 0.0, "y": 0.0, "z": -2000.0 },
         "rotation": { "x": 0.0, "y": 0.0, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -197,7 +197,7 @@
       "class": "EnemyShip_Panokseon",
       "name": "EnemyShip10",
       "transform": {
-        "location": { "x": 2925.0, "y": 0.0, "z": -3075.0 },
+        "location": { "x": 1950.0, "y": 0.0, "z": -2050.0 },
         "rotation": { "x": 0.0, "y": -43.6, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }
@@ -207,7 +207,7 @@
       "class": "EnemyShip_TurtleshipHD",
       "name": "EnemyShip11",
       "transform": {
-        "location": { "x": 3075.0, "y": 0.0, "z": -2925.0 },
+        "location": { "x": 2050.0, "y": 0.0, "z": -1950.0 },
         "rotation": { "x": 0.0, "y": -46.4, "z": 0.0 },
         "scale": { "x": 1.0, "y": 1.0, "z": 1.0 }
       }

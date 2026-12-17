@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "../GameStruct.h"	//FBattleAreaConfig (남은 거리 처음 값)
 
 enum class EPhase  { Lobby, LobbyToSail, Sail, SailToBattle, Battle, Result, ResultToLobby, COUNT };	//P+1 ~ P+7
 
@@ -18,7 +19,7 @@ struct KMGameState
 	EBattleEndReason EndReason = EBattleEndReason::None;
 	EBattleAreaState BattleAreaState = EBattleAreaState::Safe;
 	float BattleAreaDistance = 0.0f;
-	float BoundaryRemaining = 5500.0f;
+	float BoundaryRemaining = FBattleAreaConfig{}.DefeatExtent;	//패배선까지 남은 거리 (처음엔 패배선 값 : 작전 구역 설정과 같은 곳에서 가져옴)
 	float BoundaryDangerRatio = 0.0f;
 };
 

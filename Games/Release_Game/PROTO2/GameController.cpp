@@ -134,6 +134,7 @@ void GameController::RegisterInputContexts()
 	// 디버그 키보드
 	MapKeys(IMC_Debug, "IA_EnterFreeCam", { VK_F1 }, ModeChange);
 	MapKeys(IMC_Debug, "IA_HealPlayer", { VK_F2 }, Normal);
+	MapKeys(IMC_Debug, "IA_ToggleTimer", { VK_F3 }, Normal);	//F3 : 타이머 멈춤 / 진행
 	MapKeys(IMC_Debug, "IA_ForcePrevShipModel", { VK_F11 }, Normal);
 	MapKeys(IMC_Debug, "IA_ForceNextShipModel", { VK_F12 }, Normal);
 	MapKeys(IMC_Debug, "IA_SpeedUp", { VK_PRIOR }, Normal);		//PageUp : 이동속도 증가
@@ -174,6 +175,7 @@ void GameController::BindInputActions()
 
 	Input.BindMethod("IA_EnterFreeCam", this, EKeyState::Down, &GameController::OnEnterFreeCam);
 	Input.BindMethod("IA_HealPlayer", this, EKeyState::Down, &GameController::OnHealPlayer);
+	Input.BindMethod("IA_ToggleTimer", this, EKeyState::Down, &GameController::OnToggleTimer);
 	Input.BindMethod("IA_ForcePrevShipModel", this, EKeyState::Down, &GameController::OnForcePrevShipModel);
 	Input.BindMethod("IA_ForceNextShipModel", this, EKeyState::Down, &GameController::OnForceNextShipModel);
 	Input.BindMethod("IA_SpeedUp", this, EKeyState::Down, &GameController::OnSpeedUp);
@@ -492,6 +494,13 @@ void GameController::OnForceNextShipModel(FInputValue)
 	if (!CanUseDebugAction()) return;
 	ExitAiming();
 	if (Ship* Player = GetPlayerShip()) Player->NextShipType(1);
+}
+
+void GameController::OnToggleTimer(FInputValue)
+{
+	if (!CanUseDebugAction()) return;
+
+	if (KMGameMode* Mode = GetMode()) Mode->ToggleTimerFreeze();
 }
 
 void GameController::OnSpeedUp(FInputValue)

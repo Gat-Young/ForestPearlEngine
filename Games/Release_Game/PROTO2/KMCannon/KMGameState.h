@@ -4,6 +4,9 @@ enum class EPhase  { Lobby, LobbyToSail, Sail, SailToBattle, Battle, Result, Res
 
 enum class EResult { None, Win, Lose, Draw };
 
+enum class EBattleAreaState { Safe, Warning, OutOfBounds, Defeated };
+enum class EBattleEndReason { None, AllEnemiesDefeated, PlayerDestroyed, TimeExpired, OutOfBounds };
+
 //게임 전체 현황 : UI 는 읽기만, 쓰는 곳은 KMGameMode 하나
 struct KMGameState
 {
@@ -12,6 +15,11 @@ struct KMGameState
 	float   BattleTimeLeft = 0;		//전투 남은 시간 (화면 위 타이머)
 	int     DefeatedShips = 0;
 	EResult Result = EResult::None;
+	EBattleEndReason EndReason = EBattleEndReason::None;
+	EBattleAreaState BattleAreaState = EBattleAreaState::Safe;
+	float BattleAreaDistance = 0.0f;
+	float BoundaryRemaining = 5000.0f;
+	float BoundaryDangerRatio = 0.0f;
 };
 
 //플레이어 기록 (Ship 이 가짐) : 세고 점수 매기는 건 KMGameMode

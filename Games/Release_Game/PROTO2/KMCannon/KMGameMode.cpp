@@ -56,6 +56,14 @@ namespace
 
 void KMGameMode::Start()
 {
+	if (!std::isfinite(BattleArea.CenterXZ.x) || !std::isfinite(BattleArea.CenterXZ.y)
+		|| !std::isfinite(BattleArea.WarningStart) || !std::isfinite(BattleArea.HalfExtent)
+		|| !std::isfinite(BattleArea.DefeatExtent) || BattleArea.WarningStart <= 0.0f
+		|| BattleArea.WarningStart >= BattleArea.HalfExtent || BattleArea.HalfExtent >= BattleArea.DefeatExtent)
+	{
+		BattleArea = {};
+	}
+
 	Player = static_cast<Ship*>(FPGameplayStatics::GetActorOfClass(GetWorld(), "Ship"));
 
 	RefreshEnemies();
@@ -110,11 +118,14 @@ void KMGameMode::SetPhase(EPhase P)
 	{
 	case EPhase::ResultToLobby:		//귀환 시작 = 배를 처음 자리로 (카메라 이동은 새 자리에서 이어짐)
 		Player->ResetShipToStart();
+		ResetBattleAreaState();
 		break;
 	case EPhase::Lobby:
 		Player->ResetShipToStart();
+		ResetBattleAreaState();
 		Player->PlayerState = {};
 		State.Result = EResult::None;
+		State.EndReason = EBattleEndReason::None;
 		State.BattleTimeLeft = BATTLE_TIME;
 		State.DefeatedShips = 0;
 		break;
@@ -125,6 +136,8 @@ void KMGameMode::SetPhase(EPhase P)
 		{
 			State.BattleTimeLeft = BATTLE_TIME;
 			State.Result = EResult::None;
+			State.EndReason = EBattleEndReason::None;
+			ResetBattleAreaState();
 		}
 		break;
 	case EPhase::Result:
@@ -155,6 +168,13 @@ void KMGameMode::SetPhase(EPhase P)
 }
 
 //결과에 들어오면 RESULT_LETTERBOX_TIME 동안 0 → LETTERBOX_MARGIN 으로 점점 늘어남
+
+// 디버그 : 전투 타이머를 멈추거나 다시 진행시킴 (멈춘 동안은 시간이 줄지 않아 시간 초과 패배가 일어나지 않음)
+void KMGameMode::ToggleTimerFreeze()
+{
+	bTimerFrozen = !bTimerFrozen;
+	std::cout << "[Debug] 타이머 " << (bTimerFrozen ? "정지 (시간 제한 해제)" : "진행") << std::endl;
+}
 
 void KMGameMode::UpdateLetterbox()
 {
@@ -214,7 +234,7 @@ void KMGameMode::Tick()
 
 	if (d.bEnemyAI)
 	{
-		if (IsPlayUI())
+		if (IsPlayUI() && !bTimerFrozen)
 			State.BattleTimeLeft = (std::max)(State.BattleTimeLeft - dt, 0.0f);
 		State.DefeatedShips = 0;
 		for (const EnemySpawn& Spawn : EnemySpawns)
@@ -223,15 +243,35 @@ void KMGameMode::Tick()
 				{ return Enemy->GetName() == Spawn.Name && !Enemy->GetHealth().IsDead(); });
 			if (Alive == Enemies.end()) ++State.DefeatedShips;
 		}
+	}
 
-		if (Player->Health.IsDead()) EndBattle(EResult::Lose);
-		else if (!EnemySpawns.empty() && State.DefeatedShips == static_cast<int>(EnemySpawns.size()))
-			EndBattle(EResult::Win);
-		else if (IsPlayUI() && State.BattleTimeLeft <= 0.0f) EndBattle(EResult::Lose);
+	if (IsPlayUI() && State.Result == EResult::None)
+	{
+		UpdateBattleAreaState();
+		if (d.bEnemyAI && Player->Health.IsDead())
+		{
+			EndBattle(EResult::Lose, EBattleEndReason::PlayerDestroyed);
+			return;
+		}
+		if (State.BattleAreaState == EBattleAreaState::Defeated)
+		{
+			EndBattle(EResult::Lose, EBattleEndReason::OutOfBounds);
+			return;
+		}
+		if (d.bEnemyAI && !EnemySpawns.empty() && State.DefeatedShips == static_cast<int>(EnemySpawns.size()))
+		{
+			EndBattle(EResult::Win, EBattleEndReason::AllEnemiesDefeated);
+			return;
+		}
+		if (d.bEnemyAI && State.BattleTimeLeft <= 0.0f)
+		{
+			EndBattle(EResult::Lose, EBattleEndReason::TimeExpired);
+			return;
+		}
 	}
 	if (State.Phase == EPhase::Result)
 	{
-		if (State.Result == EResult::Lose)
+		if (IsSinkingDefeat())
 		{
 			if (ShipModel* Model = Player->GetModel())
 				Model->UpdateSinking(State.PhaseTime, dt, Player->GetActorLocation().y);
@@ -244,20 +284,55 @@ void KMGameMode::Tick()
 
 }
 
-void KMGameMode::EndBattle(EResult R)
+void KMGameMode::UpdateBattleAreaState()
 {
-	State.Result = R;
+	const FPVector3 P = Player->GetActorLocation();
+	const float Dx = std::abs(P.x - BattleArea.CenterXZ.x);
+	const float Dz = std::abs(P.z - BattleArea.CenterXZ.y);
+	const float Distance = (std::max)(Dx, Dz);
+	State.BattleAreaDistance = Distance;
+	State.BoundaryRemaining = (std::max)(0.0f, BattleArea.DefeatExtent - Distance);
+	State.BoundaryDangerRatio = std::clamp((Distance - BattleArea.WarningStart)
+		/ (BattleArea.DefeatExtent - BattleArea.WarningStart), 0.0f, 1.0f);
+
+	if (Distance >= BattleArea.DefeatExtent) State.BattleAreaState = EBattleAreaState::Defeated;
+	else if (Distance > BattleArea.HalfExtent) State.BattleAreaState = EBattleAreaState::OutOfBounds;
+	else if (Distance >= BattleArea.WarningStart) State.BattleAreaState = EBattleAreaState::Warning;
+	else State.BattleAreaState = EBattleAreaState::Safe;
+}
+
+void KMGameMode::ResetBattleAreaState()
+{
+	State.BattleAreaState = EBattleAreaState::Safe;
+	State.BattleAreaDistance = 0.0f;
+	State.BoundaryRemaining = BattleArea.DefeatExtent;
+	State.BoundaryDangerRatio = 0.0f;
+}
+
+void KMGameMode::EndBattle(EResult Result, EBattleEndReason Reason)
+{
+	if (State.Result != EResult::None) return;
+	State.Result = Result;
+	State.EndReason = Reason;
 	SetPhase(EPhase::Result);
-	if (R == EResult::Lose)
+	if (IsSinkingDefeat())
 	{
 		if (ShipModel* Model = Player->GetModel()) Model->BeginSinking();
 	}
 }
 
+bool KMGameMode::IsSinkingDefeat() const
+{
+	return State.Phase == EPhase::Result && State.Result == EResult::Lose
+		&& State.EndReason != EBattleEndReason::OutOfBounds;
+}
+
 bool KMGameMode::IsResultReady() const
 {
 	if (State.Phase != EPhase::Result) return false;
-	const float ReadyTime = State.Result == EResult::Lose ? ShipModel::SinkDuration : LOBBY_CAMERA_BLEND;
+	float ReadyTime = LOBBY_CAMERA_BLEND;
+	if (IsSinkingDefeat()) ReadyTime = ShipModel::SinkDuration;
+	else if (State.EndReason == EBattleEndReason::OutOfBounds) ReadyTime = RESULT_LETTERBOX_TIME;
 	return State.PhaseTime >= ReadyTime;
 }
 

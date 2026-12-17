@@ -6,6 +6,14 @@
 //GameProject 공용 구조체 모음 (데이터 정의만 둠. Ship · ShipModel · EnemyShip 같은 Actor 클래스 헤더는 Include 하지 않음)
 //특정 클래스 안에서만 쓰는 구조체는 그 클래스에 두고, 여기에는 여러 클래스가 함께 쓰는 것만 둠
 
+struct FBattleAreaConfig
+{
+	FPVector2 CenterXZ = { 0.0f, 0.0f };
+	float HalfExtent = 4500.0f;
+	float WarningStart = 4100.0f;
+	float DefeatExtent = 5000.0f;
+};
+
 //////////////////////////////////////////////////////////////////////////////
 // 카메라
 //////////////////////////////////////////////////////////////////////////////
@@ -125,7 +133,7 @@ struct FShipType
 	FShipBuoyancy Buoyancy;
 	FShipCannonSettings CannonSettings;
 	FShipDamageSettings DamageSettings;
-	float SailSpeed = 5.0f;
+	float SailSpeed = 10.0f;
 	float SailSpeedMultipliers[3] = { 0.6f, 1.0f, 1.3f };
 	FShipRamConfig RamConfig;
 	FShipRamCameraConfig RamCameraConfig;					//부력 설정 (자식 클래스의 Build() 에 하드 코딩)

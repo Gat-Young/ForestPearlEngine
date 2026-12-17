@@ -7,6 +7,7 @@
 #include "GameResultUIWidget.h"
 #include "TimerUIWidget.h"
 #include "SailSpeedUIWidget.h"
+#include "BattleAreaWarningUIWidget.h"
 class KMGameMode;
 
 class KMHud : public FPActor
@@ -23,6 +24,7 @@ private:
 	PlayerAttackUIWidget AttackWheel;
 	TimerUIWidget BattleTimer;
 	SailSpeedUIWidget SailSpeedWidget;
+	BattleAreaWarningUIWidget BattleAreaWarning;
 	GameWinUIWidget GameWin;
 	GameLoseUIWidget GameLose;
 

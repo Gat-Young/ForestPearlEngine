@@ -267,7 +267,7 @@ void Ship::OnShipModelChanged()
 	SetCameraPresets(Model->GetCamera());
 	Model->SetDepthOffset(0.0f);
 	auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode());
-	if (Mode && Mode->GetState().Phase == EPhase::Result && Mode->GetState().Result == EResult::Lose)
+	if (Mode && Mode->IsSinkingDefeat())
 		Model->BeginSinking();
 	ApplyCameraPreset(CurrentPreset);
 

@@ -67,6 +67,7 @@
     <ClInclude Include="KMCannon\AimHud.h" />
     <ClInclude Include="KMCannon\GameResultUIWidget.h" />
     <ClInclude Include="KMCannon\TimerUIWidget.h" />
+    <ClInclude Include="KMCannon\BattleAreaWarningUIWidget.h" />
     <ClInclude Include="KMCannon\SailSpeedUIWidget.h" />
     <ClInclude Include="KMCannon\PlayerAttackUIWidget.h" />
     <ClInclude Include="KMCannon\PlayerAttackDirection.h" />
@@ -122,6 +123,7 @@
     <ClCompile Include="KMCannon\AimHud.cpp" />
     <ClCompile Include="KMCannon\GameResultUIWidget.cpp" />
     <ClCompile Include="KMCannon\TimerUIWidget.cpp" />
+    <ClCompile Include="KMCannon\BattleAreaWarningUIWidget.cpp" />
     <ClCompile Include="KMCannon\SailSpeedUIWidget.cpp" />
     <ClCompile Include="KMCannon\PlayerAttackUIWidget.cpp" />
     <ClCompile Include="KMCannon\EnemyHealthBarWidget.cpp" />

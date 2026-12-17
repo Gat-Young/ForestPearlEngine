@@ -68,6 +68,7 @@ private:
 	void OnHealPlayer(FInputValue Value);
 	void OnForcePrevShipModel(FInputValue Value);
 	void OnForceNextShipModel(FInputValue Value);
+	void OnToggleTimer(FInputValue Value);
 	void OnSpeedUp(FInputValue Value);
 	void OnSpeedDown(FInputValue Value);
 

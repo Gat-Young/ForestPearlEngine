@@ -240,6 +240,9 @@
     <ClInclude Include="KMCannon\TimerUIWidget.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
+    <ClInclude Include="KMCannon\BattleAreaWarningUIWidget.h">
+      <Filter>KMCannon</Filter>
+    </ClInclude>
     <ClInclude Include="KMCannon\SailSpeedUIWidget.h">
       <Filter>KMCannon</Filter>
     </ClInclude>
@@ -399,6 +402,9 @@
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\TimerUIWidget.cpp">
+      <Filter>KMCannon</Filter>
+    </ClCompile>
+    <ClCompile Include="KMCannon\BattleAreaWarningUIWidget.cpp">
       <Filter>KMCannon</Filter>
     </ClCompile>
     <ClCompile Include="KMCannon\SailSpeedUIWidget.cpp">

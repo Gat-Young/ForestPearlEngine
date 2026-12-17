@@ -49,8 +49,8 @@ private:
 	void StopFollowShipYaw();
 	float TurnInput = 0.0f;
 	int SailSpeedLevel = 2;
-	float CurrentSailSpeed = 5.0f;
-	float TargetSailSpeed = 5.0f;
+	float CurrentSailSpeed = 10.0f;
+	float TargetSailSpeed = 10.0f;
 	bool bRamming = false;
 	float RamRatio = 1, RegenWait = 0;
 	std::vector<ShipModel*> Contacts;
@@ -95,7 +95,7 @@ public:
 	// 게임 상태 (쓰는 곳 = KMGameMode)
 	KMPlayerState PlayerState;				// 쏜 수 · 맞힌 수 · 점수
 	ShipHealth Health;						// 체력 (맞으면 KMGameMode::ApplyHitDamage 가 깎음 · 처음부터 하면 가득)
-	float SailSpeed = 5.0f;
+	float SailSpeed = 10.0f;
 	void SetSailSpeedLevel(int Level);
 	void IncreaseSailSpeedLevel() { SetSailSpeedLevel(SailSpeedLevel + 1); }
 	void DecreaseSailSpeedLevel() { SetSailSpeedLevel(SailSpeedLevel - 1); }

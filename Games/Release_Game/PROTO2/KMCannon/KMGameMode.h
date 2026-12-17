@@ -25,12 +25,14 @@ class ShipModel;
 class KMGameMode : public GameMode
 {
 	KMGameState State;
+	FBattleAreaConfig BattleArea;
 	Ship* Player = nullptr;
 	std::vector<EnemyShip*> Enemies;		//레벨의 모든 적 배 (EnemyShip 자식 전부). Actor 수가 바뀌면 다시 모음
 	struct EnemySpawn { std::string ClassName, Name; FPVector3 Location, Rotation; };
 	std::vector<EnemySpawn> EnemySpawns;	//레벨에 처음 놓였던 적 (Start 때 기억) : 침몰해서 삭제된 적을 처음부터 할 때 다시 만들기 위해
 	size_t KnownActorCount = 0;			//Enemies 를 모을 때의 World Actor 수 (달라졌으면 적이 생기거나 사라진 것)
 	bool bStarted = false;
+	bool bTimerFrozen = false;		//디버그 : 전투 타이머 멈춤 (F3)
 	bool bMenuOpen = false;
 	bool bFreeCam = false;
 	FreeCamPawn* FreeCam = nullptr;
@@ -42,7 +44,9 @@ class KMGameMode : public GameMode
 	float TurnStartYaw = 0, TurnStartPitch = 0;
 
 	void Start();
-	void EndBattle(EResult R);
+	void EndBattle(EResult Result, EBattleEndReason Reason);
+	void UpdateBattleAreaState();
+	void ResetBattleAreaState();
 	void UpdateScore();
 	void RefreshEnemies();				//레벨의 적 배 목록 다시 모음
 	void RespawnEnemies();				//삭제된 (침몰한) 적을 처음 자리에 다시 만듦 (로비로 갈 때)
@@ -62,11 +66,14 @@ public:
 	void RequestExitGame();
 	FreeCamPawn* GetFreeCam() const { return FreeCam; }
 	bool IsMenuOpen() const { return bMenuOpen; }
+	void ToggleTimerFreeze();					//디버그 : 전투 타이머 멈춤 / 진행 전환
+	bool IsTimerFrozen() const { return bTimerFrozen; }
 	bool CanMove() const;
 	bool CanFire() const;
 	bool IsPlayUI() const;			//게임 UI (체력 바 · 크로스헤어 · 타이머 · 공격 휠) 를 보이는 상태 : Letterbox 가 다 사라진 항해부터 전투까지 (타이틀 · 시작 연출 · 결과에서는 숨김)
 	bool IsPaused() const { return bMenuOpen || bFreeCam; }
 	bool IsResultReady() const;
+	bool IsSinkingDefeat() const;
 	float GetPhaseDuration() const;	//지금 상태 Duration (상태 표). 0 = 시간으로 안 넘어감
 	void Restart();				//처음부터 하기 : 처음 켰을 때처럼 (로비 · 전투 1 · 배 · 카메라 처음 자리 · 포탄 · 불 정리), 일시정지 풂
 	const KMGameState& GetState() const { return State; }

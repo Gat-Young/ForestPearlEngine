@@ -41,9 +41,15 @@ void KMHud::UpdateMatchWidgets(KMGameMode* Mode, const FPVector2& ScreenSize)
 {
 	const KMGameState* State = Mode != nullptr ? &Mode->GetState() : nullptr;
 	if (State != nullptr && Mode->IsPlayUI() && !Mode->IsPaused())
+	{
 		BattleTimer.Show(ScreenSize, State->BattleTimeLeft);
+		BattleAreaWarning.Update(ScreenSize, State->BattleAreaState, State->BoundaryRemaining, State->BoundaryDangerRatio);
+	}
 	else
+	{
 		BattleTimer.Hide();
+		BattleAreaWarning.Hide();
+	}
 
 	const bool bShowResult = Mode != nullptr && Mode->IsResultReady() && !Mode->IsPaused();
 	if (bShowResult && State->Result == EResult::Win)
@@ -51,7 +57,7 @@ void KMHud::UpdateMatchWidgets(KMGameMode* Mode, const FPVector2& ScreenSize)
 	else
 		GameWin.Hide();
 	if (bShowResult && State->Result == EResult::Lose)
-		GameLose.Show(ScreenSize, State->DefeatedShips);
+		GameLose.Show(ScreenSize, State->DefeatedShips, State->EndReason);
 	else
 		GameLose.Hide();
 }

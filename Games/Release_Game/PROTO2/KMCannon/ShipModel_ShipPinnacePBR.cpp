@@ -84,7 +84,7 @@ static const FCameraPreset ShipPinnacePBR_Camera[] =
 	FShipType Build()
 	{
 		FShipType T;
-		T.SailSpeed = 5.0f;
+		T.SailSpeed = 10.0f;
 		T.SailSpeedMultipliers[0] = 0.6f;
 		T.SailSpeedMultipliers[1] = 1.0f;
 		T.SailSpeedMultipliers[2] = 1.3f;

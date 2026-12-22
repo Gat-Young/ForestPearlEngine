@@ -38,6 +38,40 @@ namespace
 			Object = nullptr;
 		}
 	}
+
+	//묶음 Resource 해제 : View 를 먼저, Resource 를 나중에. 일부만 만들어진 상태에서도 안전
+	void ReleaseRenderTargetResource(FPRenderTargetData& Data)
+	{
+		ReleaseVoidCOM(Data.ShaderResourceView);
+		ReleaseVoidCOM(Data.RenderTargetView);
+		ReleaseVoidCOM(Data.ResolveTexture);
+		ReleaseVoidCOM(Data.Texture);
+	}
+
+	void ReleaseMipChainResource(FPMipChainRenderTargetData& Data)
+	{
+		ReleaseVoidCOM(Data.ShaderResourceView);
+		for (void*& MipRenderTargetView : Data.MipRenderTargetViews) ReleaseVoidCOM(MipRenderTargetView);
+		ReleaseVoidCOM(Data.Texture);
+	}
+
+	void ReleaseDepthStencilResource(FPDepthStencilData& Data)
+	{
+		ReleaseVoidCOM(Data.ShaderResourceView);
+		ReleaseVoidCOM(Data.StencilShaderResourceView);
+		ReleaseVoidCOM(Data.DepthStencilView);
+		ReleaseVoidCOM(Data.ReadOnlyDepthStencilView);
+		ReleaseVoidCOM(Data.Texture);
+	}
+
+	void ReleaseDepthStencilArrayResource(FPDepthStencilArrayData& Data)
+	{
+		ReleaseVoidCOM(Data.ShaderResourceView);
+		ReleaseVoidCOM(Data.StencilShaderResourceView);
+		ReleaseVoidCOM(Data.ArrayDepthStencilView);
+		for (void*& DSView : Data.DepthStencilView) ReleaseVoidCOM(DSView);
+		ReleaseVoidCOM(Data.Texture);
+	}
 }
 
 namespace
@@ -131,47 +165,61 @@ bool DdsNeedsImmediateContext(const std::string& FilePath, bool& bOutNeedsContex
 void* FPAssetManager::MakePositionVertexBuffer(std::vector<struct POSITION_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(POSITION_VERTEX));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(POSITION_VERTEX), &Buffer);
+	return Buffer;
 }
 
 void* FPAssetManager::MakeColorVertexBuffer(std::vector<struct COLOR_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(COLOR_VERTEX));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(COLOR_VERTEX), &Buffer);
+	return Buffer;
 }
 
 void* FPAssetManager::MakeNormalVertexBuffer(std::vector<struct NORMAL_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(NORMAL_VERTEX));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(NORMAL_VERTEX), &Buffer);
+	return Buffer;
 }
 
 void* FPAssetManager::MakeUVVertexBuffer(std::vector<struct UV_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(UV_VERTEX));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(UV_VERTEX), &Buffer);
+	return Buffer;
 }
 
 void* FPAssetManager::MakeIndex16BitBuffer(std::vector<struct INDEX_16BIT>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(INDEX_16BIT));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(INDEX_16BIT), &Buffer);
+	return Buffer;
 }
 
 void* FPAssetManager::MakeIndex32BitBuffer(std::vector<struct INDEX_32BIT>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(INDEX_32BIT));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateIndexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(INDEX_32BIT), &Buffer);
+	return Buffer;
 }
 
 void* FPAssetManager::MakeTangentVertexBuffer(std::vector<struct TANGENT_VERTEX>& Mesh)
 {
 	if (Mesh.size() == 0) return nullptr;
-	return RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(TANGENT_VERTEX));
+	void* Buffer = nullptr;
+	RenderingDevice::GetRenderingDevice().CreateVertexBuffer(Mesh.data(), static_cast<UINT>(Mesh.size()), sizeof(TANGENT_VERTEX), &Buffer);
+	return Buffer;
 }
 
 //통합 Mesh Buffer 제작
-void FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
+bool FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
 {
 	void* PositionVB = MakePositionVertexBuffer(MeshData.Position_Vertices);
 	void* ColorVB = MakeColorVertexBuffer(MeshData.Color_Vertices);
@@ -180,6 +228,35 @@ void FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
 	void* Index32B = MakeIndex32BitBuffer(MeshData.Index);
 	void* TangentVB = MakeTangentVertexBuffer(MeshData.Tangent_Vertices);
 
+	//VB · IB 는 한 묶음 : 데이터가 있는 Stream 이 하나라도 실패하면 모두 해제하고 등록하지 않음
+	const bool bSuccess = (MeshData.Position_Vertices.empty() || PositionVB != nullptr)
+		&& (MeshData.Color_Vertices.empty() || ColorVB != nullptr)
+		&& (MeshData.Normal_Vertices.empty() || NormalVB != nullptr)
+		&& (MeshData.UV_Vertices.empty() || UVVB != nullptr)
+		&& (MeshData.Index.empty() || Index32B != nullptr)
+		&& (MeshData.Tangent_Vertices.empty() || TangentVB != nullptr);
+
+	if (!bSuccess)
+	{
+		for (void** Buffer : { &PositionVB, &ColorVB, &NormalVB, &UVVB, &Index32B, &TangentVB }) ReleaseVoidCOM(*Buffer);
+		std::cout << "[FPAssetManager] Mesh Buffer 생성 실패 : " << MeshData.NodeName << "\n";
+		return false;
+	}
+
+	//같은 이름을 다시 만드는 경우, 새 버퍼가 모두 만들어졌으므로 이전 버퍼를 해제
+	auto ReleaseOldVertex = [&](std::unordered_map<std::string, FPVertexBufferData>& Map)
+	{
+		auto Iter = Map.find(MeshData.NodeName);
+		if (Iter != Map.end()) ReleaseVoidCOM(Iter->second.VertexBuffer);
+	};
+	ReleaseOldVertex(MeshPositionVertexBuffer);
+	ReleaseOldVertex(MeshColorVertexBuffer);
+	ReleaseOldVertex(MeshNormalVertexBuffer);
+	ReleaseOldVertex(MeshUVVertexBuffer);
+	ReleaseOldVertex(MeshTangentVertexBuffer);
+	auto OldIndex = MeshIndexBuffer.find(MeshData.NodeName);
+	if (OldIndex != MeshIndexBuffer.end()) ReleaseVoidCOM(OldIndex->second.IndexBuffer);
+
 	//버퍼 생성 후 Map에 정보 등록 
 	AddPositionVertexBuffer(MeshData.NodeName, PositionVB, static_cast<unsigned long>(MeshData.Position_Vertices.size() * sizeof(POSITION_VERTEX)), static_cast<unsigned long>(MeshData.Position_Vertices.size()), sizeof(POSITION_VERTEX), 0);
 	AddColorVertexBuffer(MeshData.NodeName, ColorVB, static_cast<unsigned long>(MeshData.Color_Vertices.size() * sizeof(COLOR_VERTEX)), static_cast<unsigned long>(MeshData.Color_Vertices.size()), sizeof(COLOR_VERTEX), 0);
@@ -187,6 +264,7 @@ void FPAssetManager::MakeMeshBuffer(FPMeshData& MeshData)
 	AddUVVertexBuffer(MeshData.NodeName, UVVB, static_cast<unsigned long>(MeshData.UV_Vertices.size() * sizeof(UV_VERTEX)), static_cast<unsigned long>(MeshData.UV_Vertices.size()), sizeof(UV_VERTEX), 0);
 	AddIndexBuffer(MeshData.NodeName, Index32B, static_cast<unsigned long>(MeshData.Index.size() * sizeof(INDEX_32BIT)), static_cast<unsigned long>(MeshData.Index.size() * 3), static_cast<unsigned long>(MeshData.Index.size()), sizeof(INDEX_32BIT), 0);
 	AddTangentVertexBuffer(MeshData.NodeName, TangentVB, static_cast<unsigned long>(MeshData.Tangent_Vertices.size() * sizeof(TANGENT_VERTEX)), static_cast<unsigned long>(MeshData.Tangent_Vertices.size()), sizeof(TANGENT_VERTEX), 0);
+	return true;
 }
 
 //Reflection 으로 얻은 StructuredBuffer 에 Engine 정의 또는 Shader Asset JSON(InstanceBuffers)의 Layout 을 합치고 검증
@@ -266,32 +344,51 @@ static void FinalizeShaderResourceLayout(const std::string& ShaderName, FPShader
 }
 
 //Vertex Shader 제작
-void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
+bool FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 {
+	//설명 데이터 없이 조회만으로 생긴 빈 항목은 만들 것이 없음 (오류가 아님)
+	if (VertexShaderData.Name.empty()) return true;
+
 	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(VertexShaderData.Path)));
 	if (VertexShaderData.Owner == AssetOwner::Engine) FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetEngineAssetShaderPath(VertexShaderData.Path)));
 
 	void* VertexShader = nullptr;
 	void* VSCode = nullptr;
 	void* VBLayout = nullptr;
+	HRESULT hr = E_INVALIDARG;		//알 수 없는 InputLayout 이름
 
 	if (VertexShaderData.InputLayout == "Default")
 	{
-		ShaderFactory::GetShaderFactory().VertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
+		hr = ShaderFactory::GetShaderFactory().VertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
 	}
 
 	if (VertexShaderData.InputLayout == "NormalDebug")
 	{
-		ShaderFactory::GetShaderFactory().NormalVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
+		hr = ShaderFactory::GetShaderFactory().NormalVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
 	}
 
 	//Cascade Shadow Map Layered Rendering 전용 (Position Vertex Buffer만 사용)
 	if (VertexShaderData.InputLayout == "ShadowPosition")
 	{
-		ShaderFactory::GetShaderFactory().ShadowVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
+		hr = ShaderFactory::GetShaderFactory().ShadowVertexShaderLoad(FilePath.c_str(), &VertexShader, &VSCode, &VBLayout);
 	}
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	//Shader · Bytecode · InputLayout 은 한 묶음 (실패하면 ShaderFactory 가 아무것도 돌려주지 않음)
+	if (FAILED(hr))
+	{
+		std::cout << "[FPAssetManager] Vertex Shader 생성 실패 : " << VertexShaderData.Name << "\n";
+		return false;
+	}
+
+	auto OldShader = AssetManager->VertexShaderData.find(VertexShaderData.Name);
+	if (OldShader != AssetManager->VertexShaderData.end())
+	{
+		ReleaseVoidCOM(std::get<0>(OldShader->second));
+		ReleaseVoidCOM(std::get<1>(OldShader->second));
+		ReleaseVoidCOM(std::get<2>(OldShader->second));
+	}
 
 	AssetManager->AddVertexShader(VertexShaderData.Name, VertexShader, VSCode, VBLayout);
 
@@ -300,20 +397,37 @@ void FPAssetManager::MakeVertexShader(FPVertexShaderData& VertexShaderData)
 	{
 		FinalizeShaderResourceLayout(VertexShaderData.Name, FPShaderType::VS, VertexShaderData.ResourceLayout, VertexShaderData.InstanceBufferDefs);
 	}
+	return true;
 }
 
 //Pixel Shader 제작
-void FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
+bool FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
 {
+	//설명 데이터 없이 조회만으로 생긴 빈 항목은 만들 것이 없음 (오류가 아님)
+	if (PixelShaderData.Name.empty()) return true;
+
 	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(PixelShaderData.Path)));
 	if (PixelShaderData.Owner == AssetOwner::Engine) FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetEngineAssetShaderPath(PixelShaderData.Path)));
 
 	void* PixelShader = nullptr;
 	void* PSCode = nullptr;
 
-	ShaderFactory::GetShaderFactory().PixelShaderLoad(FilePath.c_str(), &PixelShader, &PSCode);
+	const HRESULT hr = ShaderFactory::GetShaderFactory().PixelShaderLoad(FilePath.c_str(), &PixelShader, &PSCode);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+
+	if (FAILED(hr))
+	{
+		std::cout << "[FPAssetManager] Pixel Shader 생성 실패 : " << PixelShaderData.Name << "\n";
+		return false;
+	}
+
+	auto OldShader = AssetManager->PixelShaderData.find(PixelShaderData.Name);
+	if (OldShader != AssetManager->PixelShaderData.end())
+	{
+		ReleaseVoidCOM(OldShader->second.first);
+		ReleaseVoidCOM(OldShader->second.second);
+	}
 
 	AssetManager->AddPixelShader(PixelShaderData.Name, PixelShader, PSCode);
 
@@ -321,22 +435,40 @@ void FPAssetManager::MakePixelShader(FPPixelShaderData& PixelShaderData)
 	{
 		FinalizeShaderResourceLayout(PixelShaderData.Name, FPShaderType::PS, PixelShaderData.ResourceLayout, PixelShaderData.InstanceBufferDefs);
 	}
+	return true;
 }
 
 //Geometry Shader 제작 (Visual Studio에서 미리 컴파일된 목적 파일을 로드. Cascade Count별 Variant는 Name으로 구분된 별도 Asset)
-void FPAssetManager::MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo)
+bool FPAssetManager::MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo)
 {
+	//설명 데이터 없이 조회만으로 생긴 빈 항목은 만들 것이 없음 (오류가 아님)
+	if (GeometryShaderInfo.Name.empty()) return true;
+
 	std::wstring FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetAssetShaderPath(GeometryShaderInfo.Path)));
 	if (GeometryShaderInfo.Owner == AssetOwner::Engine) FilePath = FPPathManager::Get().StringToWString((FPPathManager::Get().GetEngineAssetShaderPath(GeometryShaderInfo.Path)));
 
 	void* GeometryShader = nullptr;
 	void* GSCode = nullptr;
 
-	ShaderFactory::GetShaderFactory().GeometryShaderLoad(FilePath.c_str(), &GeometryShader, &GSCode);
+	const HRESULT hr = ShaderFactory::GetShaderFactory().GeometryShaderLoad(FilePath.c_str(), &GeometryShader, &GSCode);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
+	if (FAILED(hr))
+	{
+		std::cout << "[FPAssetManager] Geometry Shader 생성 실패 : " << GeometryShaderInfo.Name << "\n";
+		return false;
+	}
+
+	auto OldShader = AssetManager->GeometryShaderData.find(GeometryShaderInfo.Name);
+	if (OldShader != AssetManager->GeometryShaderData.end())
+	{
+		ReleaseVoidCOM(OldShader->second.first);
+		ReleaseVoidCOM(OldShader->second.second);
+	}
+
 	AssetManager->AddGeometryShader(GeometryShaderInfo.Name, GeometryShader, GSCode);
+	return true;
 }
 
 ////////////////////////////
@@ -393,7 +525,9 @@ void FPAssetManager::CollectAssetCreateJobs(std::vector<FPAssetCreateJob>& OutJo
 
 		if (Filter != FPAssetCreateJobFilter::All)
 		{
-			const bool bCreated = CreatedAssetKeys.count(MakeAssetCreateKey(Kind, Name)) > 0;
+			//Device 소실 전에 만들었던 Asset 도 "만든 것" 으로 취급
+			const std::string Key = MakeAssetCreateKey(Kind, Name);
+			const bool bCreated = CreatedAssetKeys.count(Key) > 0 || RecreateAssetKeys.count(Key) > 0;
 			if (Filter == FPAssetCreateJobFilter::NotCreated && bCreated) return;
 			if (Filter == FPAssetCreateJobFilter::CreatedOnly && !bCreated) return;
 		}
@@ -444,60 +578,81 @@ bool FPAssetManager::ExecuteAssetCreateJob(const FPAssetCreateJob& Job)
 {
 	const std::chrono::steady_clock::time_point StartTime = std::chrono::steady_clock::now();
 
+	bool bFound = false;		//설명 데이터를 찾았는가
+	bool bCreated = false;		//GPU Resource 생성에 성공했는가
+
 	//Name 으로 설명 데이터를 찾아 해당 Make 함수를 호출 (없으면 실패)
 	auto Run = [&](auto& Map, auto&& MakeFunc) -> bool
 	{
 		auto Iter = Map.find(Job.Name);
 		if (Iter == Map.end()) return false;
 
-		MakeFunc(Iter->second);
+		bCreated = MakeFunc(Iter->second);
 		return true;
 	};
 
-	bool bFound = false;
+	//Device 를 쓸 수 없는 동안에는 시도하지 않음 (실패 기록도 남기지 않고, 복구 뒤에 다시 만듦)
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
+	if (!Device.CanUseDevice()) return false;
+
+	RenderingDevice::SetResourceContext(std::string(GetAssetCreateKindName(Job.Kind)) + " " + Job.Name);
 
 	switch (Job.Kind)
 	{
-	case FPAssetCreateKind::BuiltInMesh:			bFound = Run(LoadedBuiltInMesh, [&](FPMeshData& Asset) { MakeMeshBuffer(Asset); }); break;
-	case FPAssetCreateKind::BuiltInVertexShader:	bFound = Run(LoadedBuiltInVertexShaderData, [&](FPVertexShaderData& Asset) { MakeVertexShader(Asset); }); break;
-	case FPAssetCreateKind::BuiltInPixelShader:		bFound = Run(LoadedBuiltInPixelShaderData, [&](FPPixelShaderData& Asset) { MakePixelShader(Asset); }); break;
-	case FPAssetCreateKind::BuiltInRenderTarget:	bFound = Run(LoadedBuiltInRenderTargetTexture2DData, [&](FPRenderTargetTexture2DInfo& Asset) { MakeBuiltInRenderTarget(Asset); }); break;
-	case FPAssetCreateKind::BuiltInDepthStencil:	bFound = Run(LoadedBuiltInDepthStencilData, [&](FPDepthStencilInfo& Asset) { MakeBuiltInDepthStencil(Asset); }); break;
-	case FPAssetCreateKind::Texture:				bFound = Run(LoadedTextureData, [&](FPTextureInfo& Asset) { MakeTexture(Asset); }); break;
-	case FPAssetCreateKind::TextureArray:			bFound = Run(LoadedTextureArrayData, [&](FPTextureArrayInfo& Asset) { MakeTextureArray(Asset); }); break;
-	case FPAssetCreateKind::RenderTarget:			bFound = Run(LoadedRenderTargetTexture2DData, [&](FPRenderTargetTexture2DInfo& Asset) { MakeRenderTarget(Asset); }); break;
-	case FPAssetCreateKind::DepthStencil:			bFound = Run(LoadedDepthStencilData, [&](FPDepthStencilInfo& Asset) { MakeDepthStencil(Asset); }); break;
-	case FPAssetCreateKind::DepthStencilArray:		bFound = Run(LoadedDepthStencilArrayData, [&](FPDepthStencilArrayInfo& Asset) { MakeDepthStencilArray(Asset); }); break;
-	case FPAssetCreateKind::DepthStencilState:		bFound = Run(LoadedDepthStencilStateData, [&](FPDepthStencilStateInfo& Asset) { MakeDepthStencilState(Asset); }); break;
-	case FPAssetCreateKind::BlendState:				bFound = Run(LoadedBlendStateData, [&](FPBlendStateInfo& Asset) { MakeBlendState(Asset); }); break;
-	case FPAssetCreateKind::RasterizerState:		bFound = Run(LoadedRasterizerStateData, [&](FPRasterizerStateInfo& Asset) { MakeRasterizerState(Asset); }); break;
-	case FPAssetCreateKind::SamplerState:			bFound = Run(LoadedSamplerStateData, [&](FPSamplerStateInfo& Asset) { MakeSamplerState(Asset); }); break;
-	case FPAssetCreateKind::StaticMeshFbx:			bFound = Run(LoadedStaticMeshData, [&](FPStaticMeshData& Asset) { LoadFbxData(Asset); }); break;
-	case FPAssetCreateKind::MeshBuffer:				bFound = Run(LoadedMeshData, [&](FPMeshData& Asset) { MakeMeshBuffer(Asset); }); break;
-	case FPAssetCreateKind::OceanMeshBuffer:		bFound = Run(LoadedOceanMeshData, [&](FPMeshData& Asset) { MakeMeshBuffer(Asset); }); break;
-	case FPAssetCreateKind::VertexShader:			bFound = Run(LoadedVertexShaderData, [&](FPVertexShaderData& Asset) { MakeVertexShader(Asset); }); break;
-	case FPAssetCreateKind::PixelShader:			bFound = Run(LoadedPixelShaderData, [&](FPPixelShaderData& Asset) { MakePixelShader(Asset); }); break;
-	case FPAssetCreateKind::GeometryShader:			bFound = Run(LoadedGeometryShaderInfo, [&](FPGeometryShaderInfo& Asset) { MakeGeometryShader(Asset); }); break;
-	case FPAssetCreateKind::Sound:					bFound = Run(SoundInfoData, [&](FPSoundInfo& Asset) { MakeSound(Asset); }); break;
+	case FPAssetCreateKind::BuiltInMesh:			bFound = Run(LoadedBuiltInMesh, [&](FPMeshData& Asset) { return MakeMeshBuffer(Asset); }); break;
+	case FPAssetCreateKind::BuiltInVertexShader:	bFound = Run(LoadedBuiltInVertexShaderData, [&](FPVertexShaderData& Asset) { return MakeVertexShader(Asset); }); break;
+	case FPAssetCreateKind::BuiltInPixelShader:		bFound = Run(LoadedBuiltInPixelShaderData, [&](FPPixelShaderData& Asset) { return MakePixelShader(Asset); }); break;
+	case FPAssetCreateKind::BuiltInRenderTarget:	bFound = Run(LoadedBuiltInRenderTargetTexture2DData, [&](FPRenderTargetTexture2DInfo& Asset) { return MakeBuiltInRenderTarget(Asset); }); break;
+	case FPAssetCreateKind::BuiltInDepthStencil:	bFound = Run(LoadedBuiltInDepthStencilData, [&](FPDepthStencilInfo& Asset) { return MakeBuiltInDepthStencil(Asset); }); break;
+	case FPAssetCreateKind::Texture:				bFound = Run(LoadedTextureData, [&](FPTextureInfo& Asset) { return MakeTexture(Asset); }); break;
+	case FPAssetCreateKind::TextureArray:			bFound = Run(LoadedTextureArrayData, [&](FPTextureArrayInfo& Asset) { return MakeTextureArray(Asset); }); break;
+	case FPAssetCreateKind::RenderTarget:			bFound = Run(LoadedRenderTargetTexture2DData, [&](FPRenderTargetTexture2DInfo& Asset) { return MakeRenderTarget(Asset); }); break;
+	case FPAssetCreateKind::DepthStencil:			bFound = Run(LoadedDepthStencilData, [&](FPDepthStencilInfo& Asset) { return MakeDepthStencil(Asset); }); break;
+	case FPAssetCreateKind::DepthStencilArray:		bFound = Run(LoadedDepthStencilArrayData, [&](FPDepthStencilArrayInfo& Asset) { return MakeDepthStencilArray(Asset); }); break;
+	case FPAssetCreateKind::DepthStencilState:		bFound = Run(LoadedDepthStencilStateData, [&](FPDepthStencilStateInfo& Asset) { return MakeDepthStencilState(Asset); }); break;
+	case FPAssetCreateKind::BlendState:				bFound = Run(LoadedBlendStateData, [&](FPBlendStateInfo& Asset) { return MakeBlendState(Asset); }); break;
+	case FPAssetCreateKind::RasterizerState:		bFound = Run(LoadedRasterizerStateData, [&](FPRasterizerStateInfo& Asset) { return MakeRasterizerState(Asset); }); break;
+	case FPAssetCreateKind::SamplerState:			bFound = Run(LoadedSamplerStateData, [&](FPSamplerStateInfo& Asset) { return MakeSamplerState(Asset); }); break;
+	case FPAssetCreateKind::StaticMeshFbx:			bFound = Run(LoadedStaticMeshData, [&](FPStaticMeshData& Asset) { LoadFbxData(Asset); return true; }); break;
+	case FPAssetCreateKind::MeshBuffer:				bFound = Run(LoadedMeshData, [&](FPMeshData& Asset) { return MakeMeshBuffer(Asset); }); break;
+	case FPAssetCreateKind::OceanMeshBuffer:		bFound = Run(LoadedOceanMeshData, [&](FPMeshData& Asset) { return MakeMeshBuffer(Asset); }); break;
+	case FPAssetCreateKind::VertexShader:			bFound = Run(LoadedVertexShaderData, [&](FPVertexShaderData& Asset) { return MakeVertexShader(Asset); }); break;
+	case FPAssetCreateKind::PixelShader:			bFound = Run(LoadedPixelShaderData, [&](FPPixelShaderData& Asset) { return MakePixelShader(Asset); }); break;
+	case FPAssetCreateKind::GeometryShader:			bFound = Run(LoadedGeometryShaderInfo, [&](FPGeometryShaderInfo& Asset) { return MakeGeometryShader(Asset); }); break;
+	case FPAssetCreateKind::Sound:					bFound = Run(SoundInfoData, [&](FPSoundInfo& Asset) { return MakeSound(Asset); }); break;
 	case FPAssetCreateKind::Font:
 	{
 		//SpriteFont 생성에 실패하면(파일 없음 · 잘못된 .sfont) 생성 기록(CreatedAssetKeys)에 남기지 않고 실패로 돌려줌
-		auto FontIter = LoadedFontInfoData.find(Job.Name);
-		if (FontIter == LoadedFontInfoData.end() || !MakeFont(FontIter->second)) return false;
-
-		bFound = true;
+		bFound = Run(LoadedFontInfoData, [&](FPFontInfo& Asset) { return MakeFont(Asset); });
 		break;
 	}
 	default: break;
 	}
 
+	RenderingDevice::SetResourceContext("");
+
 	if (!bFound) return false;
+
+	const std::string Key = MakeAssetCreateKey(Job.Kind, Job.Name);
+
+	//생성에 실패하면 등록 기록에 남기지 않음. Device 소실이 원인이면 Asset 오류로 기록하지 않음
+	if (!bCreated)
+	{
+		if (Device.CanUseDevice())
+		{
+			FailedAssetKeys.insert(Key);
+			std::cout << "[FPAssetManager] GPU Resource 생성 실패 : " << GetAssetCreateKindName(Job.Kind) << " " << Job.Name << "\n";
+		}
+		return false;
+	}
 
 	const size_t KindIndex = static_cast<size_t>(Job.Kind);
 	CreateKindMs[KindIndex] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - StartTime).count();
 	CreateKindCount[KindIndex]++;
 
-	CreatedAssetKeys.insert(MakeAssetCreateKey(Job.Kind, Job.Name));
+	CreatedAssetKeys.insert(Key);
+	RecreateAssetKeys.erase(Key);
+	FailedAssetKeys.erase(Key);
 	return true;
 }
 
@@ -542,7 +697,7 @@ void FPAssetManager::CreatePreLoadAssets()
 //모든 Asset Data 객체를 생성 (동기 방식)
 //  비동기 Loading 중 (bAsyncLoadingActive) 의 Device 소실 복구에서는 이미 만들어 둔 Asset 만 다시 만들고,
 //  아직 만들지 않은 Asset 은 FPAssetLoadingSystem 의 작업 Queue 가 이후에 만듦
-void FPAssetManager::AllAssetDataCreate()
+bool FPAssetManager::AllAssetDataCreate(const std::function<bool()>& KeepGoing)
 {
 	unsigned int ProfileID = FPSystemTimer::Get().StartProfileTimer();
 
@@ -557,17 +712,32 @@ void FPAssetManager::AllAssetDataCreate()
 		CollectAssetCreateJobs(Jobs, FPAssetCreateJobFilter::All, true, true);
 	}
 
-	//다시 만드는 것이므로 생성 기록은 새로 쌓음
-	CreatedAssetKeys.clear();
+	//설명 데이터가 없어진 Asset 은 다시 만들 수 없으므로 목록에서 뺌
+	std::unordered_set<std::string> JobKeys;
+	for (const FPAssetCreateJob& Job : Jobs) JobKeys.insert(MakeAssetCreateKey(Job.Kind, Job.Name));
+	for (auto Iter = RecreateAssetKeys.begin(); Iter != RecreateAssetKeys.end();)
+	{
+		Iter = JobKeys.count(*Iter) ? std::next(Iter) : RecreateAssetKeys.erase(Iter);
+	}
+
 	ResetAssetCreateStats();
 
+	bool bCompleted = true;
 	for (const FPAssetCreateJob& Job : Jobs)
 	{
 		ExecuteAssetCreateJob(Job);
+
+		if (!RenderingDevice::GetRenderingDevice().CanUseDevice() || (KeepGoing && !KeepGoing()))
+		{
+			bCompleted = false;
+			break;
+		}
 	}
 
 	FPSystemTimer::Get().EndProfileTimer("[FPAssetManager] AllAssetDataCreate() " + std::to_string(Jobs.size()) + "개 : ", ProfileID);
 	std::cout << "[FPAssetManager] " << MakeAssetCreateStatsText() << std::endl;
+
+	return bCompleted;
 }
 
 std::vector<std::string> FPAssetManager::ConsumePendingTextureNames()
@@ -663,53 +833,28 @@ void FPAssetManager::ReleaseShaderData()
 
 void FPAssetManager::ReleaseRenderTargetData()
 {
-	for (auto& Pair : RenderTargetData)
-	{
-		ReleaseVoidCOM(Pair.second.ShaderResourceView);
-		ReleaseVoidCOM(Pair.second.RenderTargetView);
-		ReleaseVoidCOM(Pair.second.ResolveTexture);
-		ReleaseVoidCOM(Pair.second.Texture);
-	}
+	for (auto& Pair : RenderTargetData) ReleaseRenderTargetResource(Pair.second);
 
 	RenderTargetData.clear();
 }
 
 void FPAssetManager::ReleaseMipChainRenderTargetData()
 {
-	for (auto& Pair : MipChainRenderTargetData)
-	{
-		ReleaseVoidCOM(Pair.second.ShaderResourceView);
-		for (void*& MipRenderTargetView : Pair.second.MipRenderTargetViews) ReleaseVoidCOM(MipRenderTargetView);
-		ReleaseVoidCOM(Pair.second.Texture);
-	}
+	for (auto& Pair : MipChainRenderTargetData) ReleaseMipChainResource(Pair.second);
 
 	MipChainRenderTargetData.clear();
 }
 
 void FPAssetManager::ReleaseDepthStencilData()
 {
-	for (auto& Pair : DepthStencilData)
-	{
-		ReleaseVoidCOM(Pair.second.ShaderResourceView);
-		ReleaseVoidCOM(Pair.second.StencilShaderResourceView);
-		ReleaseVoidCOM(Pair.second.DepthStencilView);
-		ReleaseVoidCOM(Pair.second.ReadOnlyDepthStencilView);
-		ReleaseVoidCOM(Pair.second.Texture);
-	}
+	for (auto& Pair : DepthStencilData) ReleaseDepthStencilResource(Pair.second);
 
 	DepthStencilData.clear();
 }
 
 void FPAssetManager::ReleaseDepthStencilArrayData()
 {
-	for (auto& Pair : DepthStencilArrayData)
-	{
-		ReleaseVoidCOM(Pair.second.ShaderResourceView);
-		ReleaseVoidCOM(Pair.second.StencilShaderResourceView);
-		ReleaseVoidCOM(Pair.second.ArrayDepthStencilView);
-		for (void*& DSView : Pair.second.DepthStencilView) ReleaseVoidCOM(DSView);
-		ReleaseVoidCOM(Pair.second.Texture);
-	}
+	for (auto& Pair : DepthStencilArrayData) ReleaseDepthStencilArrayResource(Pair.second);
 
 	DepthStencilArrayData.clear();
 }
@@ -756,6 +901,20 @@ void FPAssetManager::ReleaseStructuredBufferData()
 //모든 GPU 객체를 일괄 해제 (소유 관계가 View -> Resource 순서가 되도록 정리)
 void FPAssetManager::ReleaseAllAssetData()
 {
+	//해제하기 전에 다시 만들어야 하는 GPU Asset 목록을 보존 (Sound · FBX CPU 데이터는 Device 와 무관하므로 그대로 둠)
+	const std::string SoundPrefix = MakeAssetCreateKey(FPAssetCreateKind::Sound, "");
+	const std::string FbxPrefix = MakeAssetCreateKey(FPAssetCreateKind::StaticMeshFbx, "");
+	for (auto Iter = CreatedAssetKeys.begin(); Iter != CreatedAssetKeys.end();)
+	{
+		if (Iter->rfind(SoundPrefix, 0) == 0 || Iter->rfind(FbxPrefix, 0) == 0) { ++Iter; continue; }
+
+		RecreateAssetKeys.insert(*Iter);
+		Iter = CreatedAssetKeys.erase(Iter);
+	}
+
+	//Worker 가 미리 만들어 둔 Texture 도 이전 Device 의 것이므로 해제
+	DiscardPrecreatedTextures();
+
 	ReleaseStructuredBufferData();
 	ReleaseMipChainRenderTargetData();
 	ReleaseRenderTargetData();
@@ -779,11 +938,11 @@ void FPAssetManager::ReleaseAllAssetData()
 }
 
 //모든 GPU 객체를 일괄 재생성 (Device가 먼저 재생성되어 있어야 함)
-void FPAssetManager::RecreateAllAssetData()
+bool FPAssetManager::RecreateAllAssetData(const std::function<bool()>& KeepGoing)
 {
 	//1. 설명 데이터(Loaded*)로 GPU 객체를 모두 다시 생성 (Ocean Mesh 포함)
 	//   BuiltIn RenderTarget/DepthStencil은 현재 해상도/MSAA로 다시 계산되어 만들어짐
-	AllAssetDataCreate();
+	if (!AllAssetDataCreate(KeepGoing)) return false;
 
 	//2. 소실 전에 구워져 있던 IBL을 다시 굽기 큐에 요청 (Irradiance와 Prefiltered는 같은 SphereMap으로 짝을 맞춤)
 	//   RenderTarget/MipChain 데이터는 위에서 해제되었으므로 RequestIBLBake가 "이미 구워짐"으로 건너뛰지 않고 큐에 쌓는다
@@ -799,6 +958,39 @@ void FPAssetManager::RecreateAllAssetData()
 			break;
 		}
 	}
+
+	return true;
+}
+
+//복구에 필요한 Resource 가 실제로 만들어졌는지 확인
+bool FPAssetManager::VerifyRecoveredResources(std::string& OutFailed)
+{
+	auto Fail = [&](const std::string& Name) { OutFailed = Name; return false; };
+
+	//해상도에 따라 다시 만드는 Built-in RenderTarget / DepthStencil
+	//(비동기 Loading 중에는 아직 만들지 않은 것이 있을 수 있으며, 만들어 둔 것은 아래의 RecreateAssetKeys 로 확인)
+	if (!bAsyncLoadingActive)
+	{
+		for (const auto& Pair : LoadedBuiltInRenderTargetTexture2DData)
+		{
+			if (!HasRenderTargetData(Pair.first)) return Fail("RenderTarget " + Pair.first);
+		}
+		for (const auto& Pair : LoadedBuiltInDepthStencilData)
+		{
+			if (!HastDepthStencilData(Pair.first)) return Fail("DepthStencil " + Pair.first);
+		}
+	}
+
+	//화면을 그리는 데 항상 필요한 Engine Resource
+	if (!HasPositionBuffer(FPDefaultAssetName::Mesh_Quad2D) || !HasIndexBuffer(FPDefaultAssetName::Mesh_Quad2D)) return Fail("Mesh " + std::string(FPDefaultAssetName::Mesh_Quad2D));
+	if (!HasVertexShader(FPDefaultAssetName::VertexShader_DefaultQuad2D)) return Fail("VertexShader " + std::string(FPDefaultAssetName::VertexShader_DefaultQuad2D));
+	if (!HasDepthStencilStateData(FPDefaultAssetName::DepthStencilState_DepthOff)) return Fail("DepthStencilState " + std::string(FPDefaultAssetName::DepthStencilState_DepthOff));
+	if (!HasBlendStateData(FPDefaultAssetName::BlendState_Default)) return Fail("BlendState " + std::string(FPDefaultAssetName::BlendState_Default));
+
+	//소실 전에 만들어져 있던 Asset (기본 Texture · Shader · Material 이 쓰는 Resource 포함) 은 모두 다시 만들어져야 함
+	if (!RecreateAssetKeys.empty()) return Fail(*RecreateAssetKeys.begin());
+
+	return true;
 }
 
 ////////////////////////////
@@ -962,29 +1154,21 @@ void FPAssetManager::AddPositionVertexBuffer(const std::string& FbxPath, void* V
 
 bool FPAssetManager::HasPositionBuffer(const std::string& MeshPath)
 {
-	if (MeshPositionVertexBuffer.count(MeshPath) <= 0)
-	{
-		return false;
-	}
-	return true;
+	auto Iter = MeshPositionVertexBuffer.find(MeshPath);
+	return Iter != MeshPositionVertexBuffer.end() && Iter->second.VertexBuffer != nullptr;
 }
 
 FPVertexBufferData FPAssetManager::GetPositionVertexBuffer(const std::string& MeshPath)
 {
-	if (!HasPositionBuffer(MeshPath))
-	{
-		std::cout << MeshPath << "의 VB Position 데이터가 없습니다." << "\n";
-
-		return {};
-	}
-
 	auto Iter = MeshPositionVertexBuffer.find(MeshPath);
 	if (Iter != MeshPositionVertexBuffer.end())
 	{
 		return Iter->second;
 	}
 
-	return MeshPositionVertexBuffer[MeshPath];
+	std::cout << MeshPath << "의 VB Position 데이터가 없습니다." << "\n";
+
+	return {};
 }
 
 void FPAssetManager::AddColorVertexBuffer(const std::string& FbxPath, FPVertexBufferData& ColorVertexBuffer)
@@ -1006,29 +1190,21 @@ void FPAssetManager::AddColorVertexBuffer(const std::string& FbxPath, void* Vert
 
 bool FPAssetManager::HasColorBuffer(const std::string& MeshPath)
 {
-	if (MeshColorVertexBuffer.count(MeshPath) <= 0)
-	{
-		return false;
-	}
-	return true;
+	auto Iter = MeshColorVertexBuffer.find(MeshPath);
+	return Iter != MeshColorVertexBuffer.end() && Iter->second.VertexBuffer != nullptr;
 }
 
 FPVertexBufferData FPAssetManager::GetColorVertexBuffer(const std::string& MeshPath)
 {
-	if (!HasColorBuffer(MeshPath))
-	{
-		std::cout << MeshPath << "의 VB Color 데이터가 없습니다." << "\n";
-
-		return {};
-	}
-
 	auto Iter = MeshColorVertexBuffer.find(MeshPath);
 	if (Iter != MeshColorVertexBuffer.end())
 	{
 		return Iter->second;
 	}
 
-	return MeshColorVertexBuffer[MeshPath];
+	std::cout << MeshPath << "의 VB Color 데이터가 없습니다." << "\n";
+
+	return {};
 }
 
 void FPAssetManager::AddNormalVertexBuffer(const std::string& FbxPath, FPVertexBufferData& NormalVertexBuffer)
@@ -1050,29 +1226,21 @@ void FPAssetManager::AddNormalVertexBuffer(const std::string& FbxPath, void* Ver
 
 bool FPAssetManager::HasNormalBuffer(const std::string& MeshPath)
 {
-	if (MeshNormalVertexBuffer.count(MeshPath) <= 0)
-	{
-		return false;
-	}
-	return true;
+	auto Iter = MeshNormalVertexBuffer.find(MeshPath);
+	return Iter != MeshNormalVertexBuffer.end() && Iter->second.VertexBuffer != nullptr;
 }
 
 FPVertexBufferData FPAssetManager::GetNormalVertexBuffer(const std::string& MeshPath)
 {
-	if (!HasNormalBuffer(MeshPath))
-	{
-		std::cout << MeshPath << "의 VB Normal 데이터가 없습니다." << "\n";
-
-		return {};
-	}
-
 	auto Iter = MeshNormalVertexBuffer.find(MeshPath);
 	if (Iter != MeshNormalVertexBuffer.end())
 	{
 		return Iter->second;
 	}
 
-	return MeshNormalVertexBuffer[MeshPath];
+	std::cout << MeshPath << "의 VB Normal 데이터가 없습니다." << "\n";
+
+	return {};
 }
 
 void FPAssetManager::AddUVVertexBuffer(const std::string& FbxPath, FPVertexBufferData& UVVertexBuffer)
@@ -1094,29 +1262,21 @@ void FPAssetManager::AddUVVertexBuffer(const std::string& FbxPath, void* VertexB
 
 bool FPAssetManager::HasUVBuffer(const std::string& MeshPath)
 {
-	if (MeshUVVertexBuffer.count(MeshPath) <= 0)
-	{
-		return false;
-	}
-	return true;
+	auto Iter = MeshUVVertexBuffer.find(MeshPath);
+	return Iter != MeshUVVertexBuffer.end() && Iter->second.VertexBuffer != nullptr;
 }
 
 FPVertexBufferData FPAssetManager::GetUVVertexBuffer(const std::string& MeshPath)
 {
-	if (!HasUVBuffer(MeshPath))
-	{
-		std::cout << MeshPath << "의 VB UV 데이터가 없습니다." << "\n";
-
-		return {};
-	}
-
 	auto Iter = MeshUVVertexBuffer.find(MeshPath);
 	if (Iter != MeshUVVertexBuffer.end())
 	{
 		return Iter->second;
 	}
 
-	return MeshUVVertexBuffer[MeshPath];
+	std::cout << MeshPath << "의 VB UV 데이터가 없습니다." << "\n";
+
+	return {};
 }
 
 void FPAssetManager::AddIndexBuffer(const std::string& FbxPath, FPIndexBufferData& PositionVertexBuffer)
@@ -1139,29 +1299,21 @@ void FPAssetManager::AddIndexBuffer(const std::string& FbxPath, void* IndexBuffe
 
 bool FPAssetManager::HasIndexBuffer(const std::string& MeshPath)
 {
-	if (MeshIndexBuffer.count(MeshPath) <= 0)
-	{
-		return false;
-	}
-	return true;
+	auto Iter = MeshIndexBuffer.find(MeshPath);
+	return Iter != MeshIndexBuffer.end() && Iter->second.IndexBuffer != nullptr;
 }
 
 FPIndexBufferData FPAssetManager::GetIndexBuffer(const std::string& MeshPath)
 {
-	if (!HasIndexBuffer(MeshPath))
-	{
-		std::cout << MeshPath << "의 IB 데이터가 없습니다." << "\n";
-
-		return {};
-	}
-
 	auto Iter = MeshIndexBuffer.find(MeshPath);
 	if (Iter != MeshIndexBuffer.end())
 	{
 		return Iter->second;
 	}
 
-	return MeshIndexBuffer[MeshPath];
+	std::cout << MeshPath << "의 IB 데이터가 없습니다." << "\n";
+
+	return {};
 }
 
 void FPAssetManager::AddTangentVertexBuffer(const std::string& FbxPath, FPVertexBufferData& TangentVertexBuffer)
@@ -1183,29 +1335,21 @@ void FPAssetManager::AddTangentVertexBuffer(const std::string& FbxPath, void* Ve
 
 bool FPAssetManager::HasTangentBuffer(const std::string& MeshPath)
 {
-	if (MeshTangentVertexBuffer.count(MeshPath) <= 0)
-	{
-		return false;
-	}
-	return true;
+	auto Iter = MeshTangentVertexBuffer.find(MeshPath);
+	return Iter != MeshTangentVertexBuffer.end() && Iter->second.VertexBuffer != nullptr;
 }
 
 FPVertexBufferData FPAssetManager::GetTangentVertexBuffer(const std::string& MeshPath)
 {
-	if (!HasTangentBuffer(MeshPath))
-	{
-		std::cout << MeshPath << "의 Tangent VB 데이터가 없습니다." << "\n";
-
-		return {};
-	}
-
 	auto Iter = MeshTangentVertexBuffer.find(MeshPath);
 	if (Iter != MeshTangentVertexBuffer.end())
 	{
 		return Iter->second;
 	}
 
-	return MeshTangentVertexBuffer[MeshPath];
+	std::cout << MeshPath << "의 Tangent VB 데이터가 없습니다." << "\n";
+
+	return {};
 }
 ////////////////////////////
 //
@@ -2066,12 +2210,8 @@ void FPAssetManager::AddTextureData(const std::string& TextureName, FPTextureDat
 
 bool FPAssetManager::HasTextureData(const std::string& TextureName)
 {
-	if (TextureData.count(TextureName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = TextureData.find(TextureName);
+	return Iter != TextureData.end() && Iter->second.ShaderResourceView != nullptr;
 }
 
 std::string FPAssetManager::MakeTextureFilePath(const FPTextureInfo& TextureInfo)
@@ -2119,7 +2259,7 @@ void FPAssetManager::DiscardPrecreatedTextures()
 	PrecreatedTextureSRV.clear();
 }
 
-void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
+bool FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 {
 	//이 시점에서 Texture를 만들어서 넘김
 	FPTextureData Data;
@@ -2161,14 +2301,24 @@ void FPAssetManager::MakeTexture(FPTextureInfo& TextureInfo)
 		}
 	}
 
-	// 텍스처 파일을 못 찾는 등 로드가 실패하면 ShaderResourceView가 null로 남는데,
-	// 이 상태로 GetTextureDesc를 부르면 내부에서 null을 역참조해 죽는다 -> null이면 건너뛴다
-	if (Data.ShaderResourceView != nullptr)
+	// 텍스처 파일을 못 찾는 등 로드가 실패하면 등록하지 않음
+	if (Data.ShaderResourceView == nullptr)
 	{
-		RenderingDevice::GetRenderingDevice().GetTextureDesc(Data.ShaderResourceView, &Data.TextureDESC);
+		std::cout << "[FPAssetManager] Texture 생성 실패 : " << TextureInfo.Name << " (" << TextureResourcePath << ")\n";
+		return false;
+	}
+
+	RenderingDevice::GetRenderingDevice().GetTextureDesc(Data.ShaderResourceView, &Data.TextureDESC);
+
+	auto OldTexture = this->TextureData.find(TextureInfo.Name);
+	if (OldTexture != this->TextureData.end())
+	{
+		ReleaseVoidCOM(OldTexture->second.ShaderResourceView);
+		delete static_cast<D3D11_TEXTURE2D_DESC*>(OldTexture->second.TextureDESC);
 	}
 
 	AddTextureData(TextureInfo.Name, Data);
+	return true;
 }
 
 FPTextureArrayData& FPAssetManager::GetTextureArrayData(const std::string& TextureArrayName)
@@ -2189,15 +2339,11 @@ void FPAssetManager::AddTextureArrayData(const std::string& TextureArrayName, FP
 
 bool FPAssetManager::HasTextureArrayData(const std::string& TextureArrayName)
 {
-	if (TextureArrayData.count(TextureArrayName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = TextureArrayData.find(TextureArrayName);
+	return Iter != TextureArrayData.end() && Iter->second.TextureArraySRV != nullptr;
 }
 
-void FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
+bool FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
 {
 	FPTextureArrayData Data;
 
@@ -2205,14 +2351,14 @@ void FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
 	if (TextureInfo.ArraySize == 0 || TextureInfo.ArraySize != TextureInfo.SourceTextures.size() || TextureInfo.ArraySize > 2048)
 	{
 		std::cout << "배열 크기가 0이거나 배열크기가 텍스처 배열 최대개수(2048)를 초과했거나 배열 크기와 리소스 개수 불일치!" << "\n";
-		return;
+		return false;
 	}
 
 	//2. 해상도 범위 체크
 	if (TextureInfo.Width <= 0 || TextureInfo.Height <= 0 || TextureInfo.Width > 16384 || TextureInfo.Height > 16384)
 	{
 		std::cout << "해상도 범위 오류 under 0 or over 16384" << "\n";
-		return;
+		return false;
 	}
 
 	//원본 텍스처 배열 보관
@@ -2229,12 +2375,23 @@ void FPAssetManager::MakeTextureArray(FPTextureArrayInfo& TextureInfo)
 		CheckTexture.push_back(GetTextureData(TextureInfo.SourceTextures[i]).ShaderResourceView);
 	}
 
-	RenderingDevice::GetRenderingDevice().CheckTextureArrayData(TextureInfo.Width, TextureInfo.Height, &CheckTexture, &TextureMiplevels ,&TextureSources, &MinMaplevels, &BaseDesc, &BaseSRVDesc);
+	const HRESULT CheckResult = RenderingDevice::GetRenderingDevice().CheckTextureArrayData(TextureInfo.Width, TextureInfo.Height, &CheckTexture, &TextureMiplevels ,&TextureSources, &MinMaplevels, &BaseDesc, &BaseSRVDesc);
+	if (FAILED(CheckResult)) return false;
 
 	//Texture2DArray 생성
-	RenderingDevice::GetRenderingDevice().CreateTextureArray2D(TextureInfo.Width, TextureInfo.Height, TextureInfo.ArraySize , &TextureSources, &TextureMiplevels ,BaseDesc, BaseSRVDesc, MinMaplevels,  &Data.TextureArraySRV);
+	const HRESULT CreateResult = RenderingDevice::GetRenderingDevice().CreateTextureArray2D(TextureInfo.Width, TextureInfo.Height, TextureInfo.ArraySize , &TextureSources, &TextureMiplevels ,BaseDesc, BaseSRVDesc, MinMaplevels,  &Data.TextureArraySRV);
+
+	//CheckTextureArrayData 가 new 로 만든 기준 정보 해제
+	delete static_cast<D3D11_TEXTURE2D_DESC*>(BaseDesc);
+	delete static_cast<D3D11_SHADER_RESOURCE_VIEW_DESC*>(BaseSRVDesc);
+
+	if (FAILED(CreateResult)) return false;
+
+	auto OldArray = this->TextureArrayData.find(TextureInfo.Name);
+	if (OldArray != this->TextureArrayData.end()) ReleaseVoidCOM(OldArray->second.TextureArraySRV);
 
 	AddTextureArrayData(TextureInfo.Name, Data);
+	return true;
 }
 
 StructuredBufferDataInfo& FPAssetManager::GetStructuredBufferDataInfo(const std::string& Name)
@@ -2281,15 +2438,11 @@ void FPAssetManager::AddStructuredBufferData(const std::string& Name, FPStructur
 
 bool FPAssetManager::HasStructuredBufferData(const std::string& Name)
 {
-	if (StructuredBufferData.count(Name) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = StructuredBufferData.find(Name);
+	return Iter != StructuredBufferData.end() && Iter->second.Buffer != nullptr && Iter->second.ShaderResourceView != nullptr;
 }
 
-void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
+bool FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount)
 {
 	//같은 이름으로 매 Batch/매 프레임 호출되는 Instance Buffer 는 Capacity 가 충분하면 기존 Buffer 를 재사용하고 내용만 갱신함
 	//(Buffer 와 SRV 를 매번 해제 · 재생성하는 CPU 비용을 줄임). Element 크기가 다르거나 Capacity 가 부족할 때만 다시 만듦
@@ -2303,18 +2456,10 @@ void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferD
 		{
 			if (BufferData != nullptr && ElementCount > 0)
 			{
-				RenderingDevice::GetRenderingDevice().UpdateStructuredBuffer(OldData.Buffer, BufferData, StructureByteStride * ElementCount);
+				return SUCCEEDED(RenderingDevice::GetRenderingDevice().UpdateStructuredBuffer(OldData.Buffer, BufferData, StructureByteStride * ElementCount));
 			}
-			return;
+			return true;
 		}
-	}
-
-	//이전 GPU 자원이 새지 않도록 먼저 해제
-	if (HasStructuredBufferData(Name))
-	{
-		FPStructuredBufferData& OldData = GetStructuredBufferData(Name);
-		if (OldData.ShaderResourceView != nullptr) static_cast<ID3D11ShaderResourceView*>(OldData.ShaderResourceView)->Release();
-		if (OldData.Buffer != nullptr) static_cast<ID3D11Buffer*>(OldData.Buffer)->Release();
 	}
 
 	//Capacity 는 필요한 개수보다 넉넉하게 (2의 거듭제곱) : 다음 프레임에 Instance 가 조금 늘어도 다시 만들지 않도록 함
@@ -2323,12 +2468,27 @@ void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferD
 
 	FPStructuredBufferData Data;
 
-	RenderingDevice::GetRenderingDevice().CreateStructuredBuffer(nullptr, StructureByteStride, Capacity, &Data.Buffer);
-	RenderingDevice::GetRenderingDevice().CreateStructuredBufferSRV(Data.Buffer, Capacity, &Data.ShaderResourceView);
+	//Buffer 와 SRV 가 모두 만들어진 경우에만 교체 (실패하면 기존 것을 그대로 둠)
+	bool bSuccess = SUCCEEDED(RenderingDevice::GetRenderingDevice().CreateStructuredBuffer(nullptr, StructureByteStride, Capacity, &Data.Buffer))
+		&& SUCCEEDED(RenderingDevice::GetRenderingDevice().CreateStructuredBufferSRV(Data.Buffer, Capacity, &Data.ShaderResourceView));
 
-	if (BufferData != nullptr && ElementCount > 0)
+	if (bSuccess && BufferData != nullptr && ElementCount > 0)
 	{
-		RenderingDevice::GetRenderingDevice().UpdateStructuredBuffer(Data.Buffer, BufferData, StructureByteStride * ElementCount);
+		bSuccess = SUCCEEDED(RenderingDevice::GetRenderingDevice().UpdateStructuredBuffer(Data.Buffer, BufferData, StructureByteStride * ElementCount));
+	}
+
+	if (!bSuccess)
+	{
+		ReleaseVoidCOM(Data.ShaderResourceView);
+		ReleaseVoidCOM(Data.Buffer);
+		return false;
+	}
+
+	auto OldBuffer = StructuredBufferData.find(Name);
+	if (OldBuffer != StructuredBufferData.end())
+	{
+		ReleaseVoidCOM(OldBuffer->second.ShaderResourceView);
+		ReleaseVoidCOM(OldBuffer->second.Buffer);
 	}
 
 	AddStructuredBufferData(Name, Data);
@@ -2337,6 +2497,7 @@ void FPAssetManager::MakeStructuredBuffer(const std::string& Name, void* BufferD
 	Info.StructureByteStride = StructureByteStride;
 	Info.ElementCount = Capacity;
 	AddStructuredBufferDataInfo(Name, Info);
+	return true;
 }
 
 //사용하는 쪽에서 호출 : 이름에 해당하는 데이터가 없으면 생성하고, 있으면 만들어 놓은 데이터를 그대로 사용
@@ -2457,12 +2618,8 @@ void FPAssetManager::AddRenderTargetData(const std::string& RenderTargetName, FP
 
 bool FPAssetManager::HasRenderTargetData(const std::string& RenderTargetName)
 {
-	if (RenderTargetData.count(RenderTargetName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = RenderTargetData.find(RenderTargetName);
+	return Iter != RenderTargetData.end() && Iter->second.RenderTargetView != nullptr && Iter->second.ShaderResourceView != nullptr;
 }
 
 FPRenderTargetTexture2DInfo& FPAssetManager::GetBuiltInRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName)
@@ -2491,26 +2648,39 @@ bool FPAssetManager::HasBuiltInRenderTargetTexture2DData(const std::string& Rend
 	return false;
 }
 
-void FPAssetManager::MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo)
+bool FPAssetManager::MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo)
 {
-	//해상도 재생성 시 기존 자원 해제
-	if (HasRenderTargetData(RenderTargetInfo.Name))
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
+	FPRenderTargetData NewData;
+
+	//Texture · Resolve Texture · RTV · SRV 가 모두 성공해야 등록
+	const bool bSuccess = SUCCEEDED(Device.CreateRTTex(RenderTargetInfo.SizeX, RenderTargetInfo.SizeY, RenderTargetInfo.MSAA, RenderTargetInfo.MipMap, RenderTargetInfo.RenderTragetFormat, &NewData.Texture, &NewData.ResolveTexture))
+		&& SUCCEEDED(Device.CreateRTView(RenderTargetInfo.RenderTragetFormat, RenderTargetInfo.MSAA, NewData.Texture, &NewData.RenderTargetView))
+		&& SUCCEEDED(Device.CreateRTSRView(RenderTargetInfo.RenderTragetFormat, NewData.ResolveTexture, &NewData.ShaderResourceView));
+
+	if (!bSuccess)
 	{
-		FPRenderTargetData& OldRenderTargetResource = RenderTargetData[RenderTargetInfo.Name];
-		if (OldRenderTargetResource.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldRenderTargetResource.ShaderResourceView)->Release();
-		if (OldRenderTargetResource.RenderTargetView) static_cast<ID3D11RenderTargetView*>(OldRenderTargetResource.RenderTargetView)->Release();
-		if (OldRenderTargetResource.ResolveTexture) static_cast<ID3D11Texture2D*>(OldRenderTargetResource.ResolveTexture)->Release();
-		if (OldRenderTargetResource.Texture) static_cast<ID3D11Texture2D*>(OldRenderTargetResource.Texture)->Release();
+		ReleaseRenderTargetResource(NewData);
+		std::cout << "[FPAssetManager] RenderTarget 생성 실패 : " << RenderTargetInfo.Name << "\n";
+		return false;
 	}
 
-	FPRenderTargetData RenderTargetResourceData;
-	RenderingDevice::GetRenderingDevice().CreateRTTex(RenderTargetInfo.SizeX, RenderTargetInfo.SizeY, RenderTargetInfo.MSAA, RenderTargetInfo.MipMap, RenderTargetInfo.RenderTragetFormat, &RenderTargetResourceData.Texture, &RenderTargetResourceData.ResolveTexture);
-	RenderingDevice::GetRenderingDevice().CreateRTView(RenderTargetInfo.RenderTragetFormat, RenderTargetInfo.MSAA, RenderTargetResourceData.Texture, &RenderTargetResourceData.RenderTargetView);
-	RenderingDevice::GetRenderingDevice().CreateRTSRView(RenderTargetInfo.RenderTragetFormat, RenderTargetResourceData.ResolveTexture, &RenderTargetResourceData.ShaderResourceView);
-	RenderTargetData[RenderTargetInfo.Name] = RenderTargetResourceData;
+	//새 자원이 모두 만들어진 뒤에 기존 자원 해제
+	ReleaseRenderTarget(RenderTargetInfo.Name);
+	RenderTargetData[RenderTargetInfo.Name] = NewData;
+	return true;
 }
 
-void FPAssetManager::MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo)
+void FPAssetManager::ReleaseRenderTarget(const std::string& RenderTargetName)
+{
+	auto Iter = RenderTargetData.find(RenderTargetName);
+	if (Iter == RenderTargetData.end()) return;
+
+	ReleaseRenderTargetResource(Iter->second);
+	RenderTargetData.erase(Iter);
+}
+
+bool FPAssetManager::MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo)
 {
 	//해상도가 바뀔 때마다 크기를 다시 계산한다
 	if (HasGameSettingData())
@@ -2523,7 +2693,7 @@ void FPAssetManager::MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& Render
 	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	RenderTargetInfo.MSAA = GameProjectSetting->GetMSAA();
 
-	MakeRenderTarget(RenderTargetInfo);
+	return MakeRenderTarget(RenderTargetInfo);
 }
 
 FPMipChainRenderTargetTexture2DInfo& FPAssetManager::GetMipChainRenderTargetTexture2DInfoData(const std::string& RenderTargetTexture2DName)
@@ -2570,15 +2740,11 @@ void FPAssetManager::AddMipChainRenderTargetData(const std::string& RenderTarget
 
 bool FPAssetManager::HasMipChainRenderTargetData(const std::string& RenderTargetName)
 {
-	if (MipChainRenderTargetData.count(RenderTargetName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = MipChainRenderTargetData.find(RenderTargetName);
+	return Iter != MipChainRenderTargetData.end() && Iter->second.Texture != nullptr && Iter->second.ShaderResourceView != nullptr;
 }
 
-void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo)
+bool FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo)
 {
 	std::string& Name = RenderTargetInfo.Name;
 	unsigned int SizeX = RenderTargetInfo.SizeX;
@@ -2586,30 +2752,32 @@ void FPAssetManager::MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInf
 	FPRenderTargetFormat RenderTargetFormat = RenderTargetInfo.RenderTragetFormat;
 	unsigned int MipCount = RenderTargetInfo.MipCount;
 
-	//이름이 중복되면 기존 자원을 해제하고 새로 생성 (MakeRenderTarget과 동일한 정책)
-	if (HasMipChainRenderTargetData(Name))
-	{
-		FPMipChainRenderTargetData& OldData = MipChainRenderTargetData[Name];
-		if (OldData.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldData.ShaderResourceView)->Release();
-		for (void* MipRTV : OldData.MipRenderTargetViews)
-		{
-			if (MipRTV) static_cast<ID3D11RenderTargetView*>(MipRTV)->Release();
-		}
-		if (OldData.Texture) static_cast<ID3D11Texture2D*>(OldData.Texture)->Release();
-	}
-
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
 	FPMipChainRenderTargetData NewData;
-	RenderingDevice::GetRenderingDevice().CreateMipChainRTTex(SizeX, SizeY, MipCount, RenderTargetFormat, &NewData.Texture);
+
+	bool bSuccess = SUCCEEDED(Device.CreateMipChainRTTex(SizeX, SizeY, MipCount, RenderTargetFormat, &NewData.Texture));
 
 	//밉 레벨마다 RTV를 하나씩 만들고, 전체 밉을 보는 SRV는 하나만 만듦
 	NewData.MipRenderTargetViews.resize(MipCount);
-	for (unsigned int MipIndex = 0; MipIndex < MipCount; ++MipIndex)
+	for (unsigned int MipIndex = 0; bSuccess && MipIndex < MipCount; ++MipIndex)
 	{
-		RenderingDevice::GetRenderingDevice().CreateRTView(RenderTargetFormat, 1, NewData.Texture, &NewData.MipRenderTargetViews[MipIndex], MipIndex);
+		bSuccess = SUCCEEDED(Device.CreateRTView(RenderTargetFormat, 1, NewData.Texture, &NewData.MipRenderTargetViews[MipIndex], MipIndex));
 	}
-	RenderingDevice::GetRenderingDevice().CreateRTSRView(RenderTargetFormat, NewData.Texture, &NewData.ShaderResourceView);
+	bSuccess = bSuccess && SUCCEEDED(Device.CreateRTSRView(RenderTargetFormat, NewData.Texture, &NewData.ShaderResourceView));
+
+	if (!bSuccess)
+	{
+		ReleaseMipChainResource(NewData);
+		std::cout << "[FPAssetManager] Mip Chain RenderTarget 생성 실패 : " << Name << "\n";
+		return false;
+	}
+
+	//이름이 중복되면 새 자원이 만들어진 뒤에 기존 자원 해제 (MakeRenderTarget과 동일한 정책)
+	auto OldData = MipChainRenderTargetData.find(Name);
+	if (OldData != MipChainRenderTargetData.end()) ReleaseMipChainResource(OldData->second);
 
 	MipChainRenderTargetData[Name] = NewData;
+	return true;
 }
 
 void FPAssetManager::RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName)
@@ -2765,12 +2933,8 @@ void FPAssetManager::AddDepthStencilData(const std::string& DepthStencilName, FP
 
 bool FPAssetManager::HastDepthStencilData(const std::string& DepthStencilName)
 {
-	if (DepthStencilData.count(DepthStencilName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = DepthStencilData.find(DepthStencilName);
+	return Iter != DepthStencilData.end() && Iter->second.DepthStencilView != nullptr;
 }
 
 FPDepthStencilInfo& FPAssetManager::GetBuiltInDepthStencilInfoData(const std::string& DepthStencilName)
@@ -2799,32 +2963,42 @@ bool FPAssetManager::HasBuiltInDepthStencilInfoData(const std::string& DepthSten
 	return false;
 }
 
-void FPAssetManager::MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
+bool FPAssetManager::MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 {
-	if (HastDepthStencilData(DepthStecilInfo.Name))
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
+	FPDepthStencilData NewData;
+
+	bool bSuccess = SUCCEEDED(Device.CreateDepthStencilTexture(DepthStecilInfo.SizeX, DepthStecilInfo.SizeY, DepthStecilInfo.MSAA, DepthStecilInfo.ShaderResource, DepthStecilInfo.DepthStencilFormat, &NewData.Texture))
+		&& SUCCEEDED(Device.CreateDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, NewData.Texture, &NewData.DepthStencilView))
+		&& SUCCEEDED(Device.CreateDepthStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, NewData.Texture, &NewData.ShaderResourceView))
+		&& SUCCEEDED(Device.CreateDepthStencilStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, NewData.Texture, &NewData.StencilShaderResourceView));
+
+	if (bSuccess)
 	{
-		FPDepthStencilData& OldDepthStencilResource = DepthStencilData[DepthStecilInfo.Name];
-		if (OldDepthStencilResource.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.ShaderResourceView)->Release();
-		if (OldDepthStencilResource.StencilShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.StencilShaderResourceView)->Release();
-		if (OldDepthStencilResource.DepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.DepthStencilView)->Release();
-		if (OldDepthStencilResource.ReadOnlyDepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.ReadOnlyDepthStencilView)->Release();
-		if (OldDepthStencilResource.Texture) static_cast<ID3D11Texture2D*>(OldDepthStencilResource.Texture)->Release();
+		//읽기 전용 DSV 는 Stencil 이 있는 Format 의 Decal Stencil Test 에서 필요. Stencil 이 없는 Format 은 실패해도 사용 가능
+		const bool bHasStencil = DepthStecilInfo.DepthStencilFormat == FPDepthStencilFormat::D24_S8_UINT || DepthStecilInfo.DepthStencilFormat == FPDepthStencilFormat::D32F_S8X24_UINT;
+		const HRESULT ReadOnlyResult = Device.CreateReadOnlyDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, NewData.Texture, &NewData.ReadOnlyDepthStencilView);
+		bSuccess = !bHasStencil || SUCCEEDED(ReadOnlyResult);
 	}
 
-	FPDepthStencilData DepthStencilResource;
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilTexture(DepthStecilInfo.SizeX, DepthStecilInfo.SizeY, DepthStecilInfo.MSAA, DepthStecilInfo.ShaderResource, DepthStecilInfo.DepthStencilFormat, &DepthStencilResource.Texture);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
-	RenderingDevice::GetRenderingDevice().CreateReadOnlyDepthStencilView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.ReadOnlyDepthStencilView);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilStencilSRView(DepthStecilInfo.DepthStencilFormat, DepthStecilInfo.ShaderResource, DepthStecilInfo.MSAA, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
+	if (!bSuccess)
+	{
+		ReleaseDepthStencilResource(NewData);
+		std::cout << "[FPAssetManager] DepthStencil 생성 실패 : " << DepthStecilInfo.Name << "\n";
+		return false;
+	}
 
 	//생성 직후 Info에 설정된 ClearDepth/ClearStencil 값으로 Clear해, 아직 한 번도 그려지지 않은 상태에서도 초기 Depth 값이 보장되도록 함
-	RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilResource.DepthStencilView, DepthStecilInfo.ClearDepth, (UINT8)DepthStecilInfo.ClearStencil);
+	Device.ClearDepthStencilView(NewData.DepthStencilView, DepthStecilInfo.ClearDepth, (UINT8)DepthStecilInfo.ClearStencil);
 
-	DepthStencilData[DepthStecilInfo.Name] = DepthStencilResource;
+	auto OldData = DepthStencilData.find(DepthStecilInfo.Name);
+	if (OldData != DepthStencilData.end()) ReleaseDepthStencilResource(OldData->second);
+
+	DepthStencilData[DepthStecilInfo.Name] = NewData;
+	return true;
 }
 
-void FPAssetManager::MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
+bool FPAssetManager::MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo)
 {
 	//해상도가 바뀔 때마다 크기를 다시 계산한다
 	if (HasGameSettingData())
@@ -2837,20 +3011,24 @@ void FPAssetManager::MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo
 	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	DepthStecilInfo.MSAA = GameProjectSetting->GetMSAA();
 
-	MakeDepthStencil(DepthStecilInfo);
+	return MakeDepthStencil(DepthStecilInfo);
 }
 
-void FPAssetManager::ResizeBuiltInRenderTargetAndDepthStencil()
+bool FPAssetManager::ResizeBuiltInRenderTargetAndDepthStencil()
 {
+	bool bSuccess = true;
+
 	for (auto& [AssetName, Asset] : LoadedBuiltInRenderTargetTexture2DData)
 	{
-		MakeBuiltInRenderTarget(Asset);
+		bSuccess = MakeBuiltInRenderTarget(Asset) && bSuccess;
 	}
 
 	for (auto& [AssetName, Asset] : LoadedBuiltInDepthStencilData)
 	{
-		MakeBuiltInDepthStencil(Asset);
+		bSuccess = MakeBuiltInDepthStencil(Asset) && bSuccess;
 	}
+
+	return bSuccess;
 }
 
 //살짝 아쉬움
@@ -2903,40 +3081,36 @@ void FPAssetManager::AddDepthStencilArrayData(const std::string& DepthStencilArr
 
 bool FPAssetManager::HasDepthStencilArrayData(const std::string& DepthStencilArrayName)
 {
-	if (DepthStencilArrayData.count(DepthStencilArrayName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = DepthStencilArrayData.find(DepthStencilArrayName);
+	return Iter != DepthStencilArrayData.end() && Iter->second.Texture != nullptr && Iter->second.ArrayDepthStencilView != nullptr;
 }
 
-void FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencilArrayInfo)
+bool FPAssetManager::MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencilArrayInfo)
 {
-	if (HasDepthStencilArrayData(DepthStencilArrayInfo.Name))
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
+	FPDepthStencilArrayData NewData;
+
+	const bool bSuccess = SUCCEEDED(Device.CreateDepthStencilArrayTexture(DepthStencilArrayInfo.SizeX, DepthStencilArrayInfo.SizeY, DepthStencilArrayInfo.ArraySize, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.DepthStencilFormat, &NewData.Texture))
+		&& SUCCEEDED(Device.CreateDepthStencilArrayViews(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, NewData.Texture, &NewData.DepthStencilView))
+		&& SUCCEEDED(Device.CreateDepthStencilArrayView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, NewData.Texture, &NewData.ArrayDepthStencilView))
+		&& SUCCEEDED(Device.CreateDepthStencilArraySRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, NewData.Texture, &NewData.ShaderResourceView))
+		&& SUCCEEDED(Device.CreateDepthStencilArrayStencilSRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, NewData.Texture, &NewData.StencilShaderResourceView));
+
+	if (!bSuccess)
 	{
-		FPDepthStencilArrayData& OldDepthStencilResource = DepthStencilArrayData[DepthStencilArrayInfo.Name];
-		if (OldDepthStencilResource.ShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.ShaderResourceView)->Release();
-		if (OldDepthStencilResource.StencilShaderResourceView) static_cast<ID3D11ShaderResourceView*>(OldDepthStencilResource.StencilShaderResourceView)->Release();
-		if (OldDepthStencilResource.ArrayDepthStencilView) static_cast<ID3D11DepthStencilView*>(OldDepthStencilResource.ArrayDepthStencilView)->Release();
-		for (void* DSView : OldDepthStencilResource.DepthStencilView)
-		{
-			if (DSView) static_cast<ID3D11DepthStencilView*>(DSView)->Release();
-		}
-		if (OldDepthStencilResource.Texture) static_cast<ID3D11Texture2D*>(OldDepthStencilResource.Texture)->Release();
+		ReleaseDepthStencilArrayResource(NewData);
+		std::cout << "[FPAssetManager] DepthStencil Array 생성 실패 : " << DepthStencilArrayInfo.Name << "\n";
+		return false;
 	}
 
-	FPDepthStencilArrayData DepthStencilResource;
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayTexture(DepthStencilArrayInfo.SizeX, DepthStencilArrayInfo.SizeY, DepthStencilArrayInfo.ArraySize, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.DepthStencilFormat, &DepthStencilResource.Texture);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayViews(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.DepthStencilView);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ArrayDepthStencilView);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilArraySRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.ShaderResourceView);
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilArrayStencilSRView(DepthStencilArrayInfo.DepthStencilFormat, DepthStencilArrayInfo.ShaderResource, DepthStencilArrayInfo.MSAA, DepthStencilArrayInfo.ArraySize, DepthStencilResource.Texture, &DepthStencilResource.StencilShaderResourceView);
-
 	//생성 직후 Info에 설정된 ClearDepth/ClearStencil 값으로 Clear해, 아직 한 번도 그려지지 않은 상태에서도 초기 Depth 값이 보장되도록 함 (전체 Slice를 포함하는 ArrayDepthStencilView 1회 Clear로 Cascade별 DSV까지 전부 초기화됨)
-	RenderingDevice::GetRenderingDevice().ClearDepthStencilView(DepthStencilResource.ArrayDepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
+	Device.ClearDepthStencilView(NewData.ArrayDepthStencilView, DepthStencilArrayInfo.ClearDepth, (UINT8)DepthStencilArrayInfo.ClearStencil);
 
-	DepthStencilArrayData[DepthStencilArrayInfo.Name] = DepthStencilResource;
+	auto OldData = DepthStencilArrayData.find(DepthStencilArrayInfo.Name);
+	if (OldData != DepthStencilArrayData.end()) ReleaseDepthStencilArrayResource(OldData->second);
+
+	DepthStencilArrayData[DepthStencilArrayInfo.Name] = NewData;
+	return true;
 }
 
 std::unordered_map<std::string, FPDepthStencilArrayData>& FPAssetManager::GetDepthStencilArrayDataMap()
@@ -3027,20 +3201,21 @@ void FPAssetManager::AddDepthStencilStateData(const std::string& DepthStencilSta
 
 bool FPAssetManager::HasDepthStencilStateData(const std::string& DepthStencilStateName)
 {
-	if (DepthStencilStateData.count(DepthStencilStateName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = DepthStencilStateData.find(DepthStencilStateName);
+	return Iter != DepthStencilStateData.end() && Iter->second.DepthStencilData != nullptr;
 }
 
-void FPAssetManager::MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo)
+bool FPAssetManager::MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo)
 {
-	FPDepthStencilStateData DSStateData;
+	FPDepthStencilStateData NewData = {};
 
-	RenderingDevice::GetRenderingDevice().CreateDepthStencilState(DepthStencilStateInfo, &DSStateData.DepthStencilData);
-	DepthStencilStateData[DepthStencilStateInfo.Name] = DSStateData;
+	if (FAILED(RenderingDevice::GetRenderingDevice().CreateDepthStencilState(DepthStencilStateInfo, &NewData.DepthStencilData))) return false;
+
+	auto OldData = DepthStencilStateData.find(DepthStencilStateInfo.Name);
+	if (OldData != DepthStencilStateData.end()) ReleaseVoidCOM(OldData->second.DepthStencilData);
+
+	DepthStencilStateData[DepthStencilStateInfo.Name] = NewData;
+	return true;
 }
 
 FPDepthStencilStateData& FPAssetManager::GetDecalStencilState(uint8_t StencilReadMask)
@@ -3141,20 +3316,21 @@ void FPAssetManager::AddBlendStateData(const std::string& BlendStateName, FPBlen
 
 bool FPAssetManager::HasBlendStateData(const std::string& BlendStateName)
 {
-	if (BlendStateData.count(BlendStateName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = BlendStateData.find(BlendStateName);
+	return Iter != BlendStateData.end() && Iter->second.BlendStateData != nullptr;
 }
 
-void FPAssetManager::MakeBlendState(FPBlendStateInfo& BlendStateInfo)
+bool FPAssetManager::MakeBlendState(FPBlendStateInfo& BlendStateInfo)
 {
-	FPBlendStateData BSStateData;
+	FPBlendStateData NewData = {};
 
-	RenderingDevice::GetRenderingDevice().CreateBlendState(BlendStateInfo, &BSStateData.BlendStateData);
-	BlendStateData[BlendStateInfo.Name] = BSStateData;
+	if (FAILED(RenderingDevice::GetRenderingDevice().CreateBlendState(BlendStateInfo, &NewData.BlendStateData))) return false;
+
+	auto OldData = BlendStateData.find(BlendStateInfo.Name);
+	if (OldData != BlendStateData.end()) ReleaseVoidCOM(OldData->second.BlendStateData);
+
+	BlendStateData[BlendStateInfo.Name] = NewData;
+	return true;
 }
 
 FPRasterizerStateInfo& FPAssetManager::GetRasterizerStateInfoData(const std::string& RasterizerStateName)
@@ -3201,20 +3377,21 @@ void FPAssetManager::AddRasterizerStateData(const std::string& RasterizerStateNa
 
 bool FPAssetManager::HasRasterizerStateData(const std::string& RasterizerStateName)
 {
-	if (RasterizerStateData.count(RasterizerStateName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = RasterizerStateData.find(RasterizerStateName);
+	return Iter != RasterizerStateData.end() && Iter->second.RasterizerStateData != nullptr;
 }
 
-void FPAssetManager::MakeRasterizerState(FPRasterizerStateInfo& RasterizerStateInfo)
+bool FPAssetManager::MakeRasterizerState(FPRasterizerStateInfo& RasterizerStateInfo)
 {
-	FPRasterizerStateData RSStateData;
+	FPRasterizerStateData NewData = {};
 
-	RenderingDevice::GetRenderingDevice().CreateRasterizerState(RasterizerStateInfo, &RSStateData.RasterizerStateData);
-	RasterizerStateData[RasterizerStateInfo.Name] = RSStateData;
+	if (FAILED(RenderingDevice::GetRenderingDevice().CreateRasterizerState(RasterizerStateInfo, &NewData.RasterizerStateData))) return false;
+
+	auto OldData = RasterizerStateData.find(RasterizerStateInfo.Name);
+	if (OldData != RasterizerStateData.end()) ReleaseVoidCOM(OldData->second.RasterizerStateData);
+
+	RasterizerStateData[RasterizerStateInfo.Name] = NewData;
+	return true;
 }
 
 FPSamplerStateInfo& FPAssetManager::GetSamplerStateInfoData(const std::string& SamplerStateName)
@@ -3261,20 +3438,21 @@ void FPAssetManager::AddSamplerStateData(const std::string& SamplerStateName, FP
 
 bool FPAssetManager::HasSamplerStateData(const std::string& SamplerStateName)
 {
-	if (SamplerStateData.count(SamplerStateName) > 0)
-	{
-		return true;
-	}
-
-	return false;
+	auto Iter = SamplerStateData.find(SamplerStateName);
+	return Iter != SamplerStateData.end() && Iter->second.SamplerStateData != nullptr;
 }
 
-void FPAssetManager::MakeSamplerState(FPSamplerStateInfo& SamplerStateInfo)
+bool FPAssetManager::MakeSamplerState(FPSamplerStateInfo& SamplerStateInfo)
 {
-	FPSamplerStateData SSData;
+	FPSamplerStateData NewData = {};
 
-	RenderingDevice::GetRenderingDevice().CreateSamplerState(SamplerStateInfo, &SSData.SamplerStateData);
-	SamplerStateData[SamplerStateInfo.Name] = SSData;
+	if (FAILED(RenderingDevice::GetRenderingDevice().CreateSamplerState(SamplerStateInfo, &NewData.SamplerStateData))) return false;
+
+	auto OldData = SamplerStateData.find(SamplerStateInfo.Name);
+	if (OldData != SamplerStateData.end()) ReleaseVoidCOM(OldData->second.SamplerStateData);
+
+	SamplerStateData[SamplerStateInfo.Name] = NewData;
+	return true;
 }
 
 
@@ -3560,12 +3738,12 @@ bool FPAssetManager::InitializeMaterial(FPMaterial* Material, const FPMaterialDa
 	for (const FPTextureParameterData& T : MaterialData.NamedTextures)
 	{
 		bool AssetFound = false;
-		if (T.TextureType == Texture2D) AssetFound = HasTextureData(T.Name);
+		if (T.TextureType == Texture2D) AssetFound = HasTextureData(T.Name) || LoadedTextureData.count(T.Name) > 0;
 		if (T.TextureType == Texture2DArray) AssetFound = HasTextureArrayData(T.Name);
 		if (T.TextureType == RenderTargetTexture2D) AssetFound = HasRenderTargetData(T.Name);
 		if (T.TextureType == DepthStencilTexture2D) AssetFound = HastDepthStencilData(T.Name);
 		if (T.TextureType == StencilTexture2D) AssetFound = HastDepthStencilData(T.Name);
-		if (T.TextureType == CubeMap) AssetFound = HasTextureData(T.Name);
+		if (T.TextureType == CubeMap) AssetFound = HasTextureData(T.Name) || LoadedTextureData.count(T.Name) > 0;
 		if (!AssetFound)
 		{
 			std::cout << "Material texture asset not loaded: " << T.Name << "\n";
@@ -3700,20 +3878,14 @@ bool FPAssetManager::HasBuiltInPixelShaderData(const std::string& PixelShaderNam
 //
 bool FPAssetManager::HasVertexShader(const std::string& ShaderName)
 {
-	if (VertexShaderData.count(ShaderName) > 0)
-	{
-		return true;
-	}
-	return false;
+	auto Iter = VertexShaderData.find(ShaderName);
+	return Iter != VertexShaderData.end() && std::get<0>(Iter->second) != nullptr;
 }
 
 bool FPAssetManager::HasPixelShader(const std::string& ShaderName)
 {
-	if (PixelShaderData.count(ShaderName) > 0)
-	{
-		return true;
-	}
-	return false;
+	auto Iter = PixelShaderData.find(ShaderName);
+	return Iter != PixelShaderData.end() && Iter->second.first != nullptr;
 }
 
 void FPAssetManager::AddVertexShader(const std::string& ShaderName, void* VertexShader, void* VSCode, void* VBLayout)
@@ -3784,11 +3956,8 @@ bool FPAssetManager::HasGeometryShaderInfo(const std::string& GeometryShaderName
 
 bool FPAssetManager::HasGeometryShader(const std::string& ShaderName)
 {
-	if (GeometryShaderData.count(ShaderName) > 0)
-	{
-		return true;
-	}
-	return false;
+	auto Iter = GeometryShaderData.find(ShaderName);
+	return Iter != GeometryShaderData.end() && Iter->second.first != nullptr;
 }
 
 void FPAssetManager::AddGeometryShader(const std::string& ShaderName, void* GeometryShader, void* GSCode)
@@ -3857,12 +4026,11 @@ bool FPAssetManager::HasSoundInfoData(const std::string& SoundName)
 //
 // Sound
 //
-void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
+bool FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 {
 	if (HasSoundData(SoundInfo.Name))
 	{
-		std::cout << SoundInfo.Name << " : 이미 생성된 Sound입니다." << "\n";
-		return;
+		return true;		//Sound 는 Device 복구와 무관하게 유지됨
 	}
 
 	FPAudioSystem* AudioSystem = static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem());
@@ -3870,7 +4038,7 @@ void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 	if (AudioSystem == nullptr || !AudioSystem->IsInitialized())
 	{
 		std::cout << SoundInfo.Name << " : FMOD System이 초기화되어 있지 않았습니다." << "\n";
-		return;
+		return false;
 	}
 
 	std::string SoundResourcePath = SoundInfo.Path;
@@ -3893,13 +4061,14 @@ void FPAssetManager::MakeSound(FPSoundInfo& SoundInfo)
 	if (Result != FMOD_OK || Sound == nullptr)
 	{
 		std::cout << SoundResourcePath << " : Sound 로딩이 실패했습니다. (" << FMOD_ErrorString(Result) << ")" << "\n";
-		return;
+		return false;
 	}
 
 	FPSoundData Data;
 	Data.SoundData = Sound;
 
 	this->SoundData[SoundInfo.Name] = Data;
+	return true;
 }
 
 FPSoundData& FPAssetManager::GetSoundData(const std::string& SoundName)

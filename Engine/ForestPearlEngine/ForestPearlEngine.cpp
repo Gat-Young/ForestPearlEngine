@@ -1,4 +1,5 @@
 ﻿#include "ForestPearlEngine.h"
+#include "FPGameTimer.h"
 #include "../ForestPearlEngine/Object/Object.h"
 #include "../ForestPearlEngine/Object/Actor.h"
 #include "Renderers/RenderingDevice.h"
@@ -110,7 +111,12 @@ bool ForestPearlEngine::PreInitialize()
 
     //Render 등록
     Render = new Renderer(*RenderDevice);
-    Render->InitializeRenderer(Hwnd);
+    if (FAILED(Render->InitializeRenderer(Hwnd)))
+    {
+        std::cout << "[ForestPearlEngine] Renderer 초기화 실패로 초기화를 중단합니다. (" << RenderDevice->GetLastFailureDescription() << ")" << "\n";
+        system("pause");
+        return false;
+    }
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] Render 등록 : ", profileID7);
 
@@ -160,14 +166,18 @@ bool ForestPearlEngine::PreInitialize()
     unsigned int profileID13 = FPSystemTimer::Get().StartProfileTimer();
 
     //PreLoad : Loading Screen 에 필요한 최소 Asset 을 동기 방식으로 등록하고 GPU Resource 까지 만듦
-    if (!PreLoad())
+    if (!PreLoad() || RenderDevice->IsDeviceLost())
     {
+        RenderDevice->SetDeviceState(EGPUDeviceState::Failed);
         std::cout << "[ForestPearlEngine] PreLoad 실패로 초기화를 중단합니다." << "\n";
         system("pause");
         return false;
     }
 
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] PreLoad() : ", profileID13);
+
+    //필수 Resource 까지 만들어졌으므로 Frame 렌더링 가능
+    RenderDevice->SetDeviceState(EGPUDeviceState::Ready);
 
     return true;
 }
@@ -249,6 +259,8 @@ bool ForestPearlEngine::AssetLoadingLoop()
         }
 
         //Device 소실 복구 : Main Thread 에서 수행. 복구가 끝나면 이어서 Loading (이미 만든 Asset 만 다시 만들고 나머지는 작업 Queue 가 이어서 만듦)
+        if (RenderDevice->ApplyRecoveryRequest()) Recovery.AttemptCount = 0;
+
         if (RenderDevice->IsDeviceLost())
         {
             if (!RecoverDevice())
@@ -257,6 +269,9 @@ bool ForestPearlEngine::AssetLoadingLoop()
                 continue;
             }
         }
+
+        ApplyPendingResize();
+        if (RenderDevice->IsDeviceLost()) continue;
 
         const std::chrono::steady_clock::time_point Now = std::chrono::steady_clock::now();
         const float DeltaTime = std::chrono::duration<float>(Now - Prev).count();
@@ -270,8 +285,12 @@ bool ForestPearlEngine::AssetLoadingLoop()
             continue;
         }
 
+        //Loading 의 GPU 작업 중에 소실되었으면 이번 Frame 은 그리지 않음
+        if (!RenderDevice->IsDeviceReady()) continue;
+
         Render->LoadingScreenRenderPass();
         Render->RenderTargetPresent();
+        CountStableFrame();
 
         const double FrameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - Now).count();
 
@@ -307,54 +326,231 @@ bool ForestPearlEngine::AssetLoadingLoop()
 //Device(Renderer/RenderingDevice)와 Asset(FPAssetManager)을 구분해서 처리한다.
 // 해제 : Pipeline Binding -> Asset -> Device (Asset을 먼저 해제해야 Device의 자식 객체가 남지 않음)
 // 재생성 : Device -> Asset -> BRDF LUT (Asset 생성에 Device가 필요하고, BRDF LUT는 Asset(Mesh/Shader/State)이 필요)
-//모든 해제 단계는 여러 번 호출해도 안전하므로, 도중에 실패해도 다음 Frame에 처음부터 다시 호출할 수 있다.
+//모든 해제 단계는 여러 번 호출해도 안전하므로, 도중에 실패해도 처음부터 다시 호출할 수 있다.
 bool ForestPearlEngine::RecoverDevice()
 {
-    unsigned int profileID = FPSystemTimer::Get().StartProfileTimer();
-
-    std::cout << "[ForestPearlEngine] Device 복구 시작 (Reason = 0x" << std::hex << static_cast<unsigned long>(RenderDevice->GetDeviceLostReason()) << std::dec << ")" << "\n";
+    if (!Recovery.bInProgress) BeginDeviceRecovery();
 
     FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
-    FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+    const FPGameSettingData* Setting = AssetManager->GetGameSettingData();
 
-    //0. Asset Loading Worker 정지 : Texture Worker 가 옛 Device 로 GPU Texture 를 만드는 동안 Device 를 교체하면 안 됨
+    //복구에 성공해도 곧바로 다시 소실되는 경우까지 포함해 횟수를 제한
+    if (Recovery.AttemptCount >= Setting->DeviceRecoveryMaxRetry)
+    {
+        GiveUpDeviceRecovery();
+        return false;
+    }
+
+    const std::chrono::steady_clock::time_point Now = std::chrono::steady_clock::now();
+    const bool bRetry = RenderDevice->GetDeviceState() == EGPUDeviceState::Failed;
+    if (bRetry && std::chrono::duration<float>(Now - Recovery.LastAttempt).count() < Setting->DeviceRecoveryRetryInterval)
+    {
+        //대기하는 동안에도 Window 메시지는 호출한 Loop 가 처리
+        return false;
+    }
+
+    ++Recovery.AttemptCount;
+    Recovery.LastAttempt = Now;
+
+    unsigned int profileID = FPSystemTimer::Get().StartProfileTimer();
+
+    std::cout << "[ForestPearlEngine] Device 복구 시작 (시도 " << Recovery.AttemptCount << "/" << Setting->DeviceRecoveryMaxRetry
+        << ", 최초 원인 = " << Recovery.FirstLostFunction << " 0x" << std::hex << static_cast<unsigned long>(Recovery.FirstLostReason) << std::dec << ")" << "\n";
+
+    const bool bSuccess = RunDeviceRecovery();
+
+    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RecoverDevice() : ", profileID);
+
+    if (bSuccess)
+    {
+        static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem())->ResumeWorkers();
+        EndDeviceRecovery();
+        return true;
+    }
+
+    //부분적으로 만들어진 Resource 는 바로 정리 (다시 만들 Asset 목록은 AssetManager 가 유지)
+    const std::string FailureDescription = RenderDevice->GetLastFailureDescription();
+    RenderDevice->SetDeviceState(EGPUDeviceState::Releasing);
+    ReleaseGPUResources();
+    RenderDevice->SetDeviceState(EGPUDeviceState::Failed);
+
+    //복구 중 종료 요청
+    if (!bEngineLoop) return false;
+
+    std::cout << "[ForestPearlEngine] Device 복구 실패 : 단계 = " << Recovery.FailedStep << " / Resource = " << Recovery.FailedResource
+        << " / 마지막 오류 = " << FailureDescription << " / 시도 " << Recovery.AttemptCount << "\n";
+
+    if (IsIconic(Hwnd))
+    {
+        //최소화 상태의 실패는 횟수에 넣지 않음
+        --Recovery.AttemptCount;
+    }
+    else if (Recovery.AttemptCount >= Setting->DeviceRecoveryMaxRetry)
+    {
+        GiveUpDeviceRecovery();
+    }
+
+    return false;
+}
+
+bool ForestPearlEngine::RunDeviceRecovery()
+{
+    FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+    FPAssetLoadingSystem* LoadingSystem = static_cast<FPAssetLoadingSystem*>(FPGameInstance::Get().GetAssetLoadingSystem());
+    FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+
+    auto Fail = [this](const char* Step, const std::string& Resource)
+    {
+        Recovery.FailedStep = Step;
+        Recovery.FailedResource = Resource;
+        return false;
+    };
+
+    //0. Asset Loading Worker 정지 (실행 중인 작업이 끝날 때까지 대기) : Texture Worker 가 옛 Device 로 GPU Texture 를 만드는 동안 Device 를 교체하면 안 됨
     //   이미 Worker 가 만들어 둔 (아직 등록되지 않은) GPU Texture 도 옛 Device 의 것이므로 버리고, MakeTexture 가 파일에서 다시 만들게 함
     LoadingSystem->PauseWorkers();
     LoadingSystem->DiscardWorkerGpuResults();
 
-    //1. Pipeline Binding 해제 (Asset 해제 전에 수행)
-    RenderDevice->ClearDeviceState();
+    //1. 이전 Device 의 GPU Resource 해제
+    RenderDevice->SetDeviceState(EGPUDeviceState::Releasing);
+    ReleaseGPUResources();
 
-    //2. Asset 일괄 해제
-    AssetManager->ReleaseAllAssetData();
-
-    //3. Device 일괄 해제 (FontBatch, 상수 버퍼, BackBuffer RTV, SwapChain, Context, Device, Factory) : SpriteFont 는 2단계의 Asset 해제에서 이미 소멸
-    Render->ReleaseDeviceResources();
-
-    //4. Device 재생성 (실패하면 Device가 아직 준비되지 않은 것이므로 다음 Frame에 다시 시도)
-    HRESULT hr = Render->RecreateDeviceResources(Hwnd);
-    if (FAILED(hr))
+    //2. 대기 중인 창 크기가 있으면 새 SwapChain 에 반영
+    if (bResizePending && !IsIconic(Hwnd))
     {
-        std::cout << "[ForestPearlEngine] Device 재생성 실패, 다시 시도합니다. (HRESULT = 0x" << std::hex << static_cast<unsigned long>(hr) << std::dec << ")" << "\n";
-        return false;
+        bResizePending = false;
+        GameProjectSetting->SetWinWidth(PendingWidth);
+        GameProjectSetting->SetWinHeight(PendingHeight);
+        GameProjectSetting->CalculateDisplaySize();
+        GameProjectSetting->SyncGameSettingData();
+    }
+    RenderDevice->SetSwapChainRect(GameProjectSetting->GetDisplayWidth(), GameProjectSetting->GetDeisplayHeight());
+
+    //3. Device · SwapChain · BackBuffer · Renderer 공용 Resource 재생성
+    RenderDevice->SetDeviceState(EGPUDeviceState::RecreatingDevice);
+    if (FAILED(Render->RecreateDeviceResources(Hwnd)))
+    {
+        return Fail("Device / Renderer 공용 Resource 생성", RenderDevice->GetLastFailureDescription());
     }
 
-    //5. Asset 일괄 재생성 (IBL은 굽기 큐에 다시 요청되어 다음 Frame의 IBLBakeRenderPass에서 구워짐)
-    AssetManager->RecreateAllAssetData();
+    //4. Asset 재생성 (IBL 은 굽기 큐에 다시 요청됨)
+    if (!AssetManager->RecreateAllAssetData([this]() { return PumpDuringRecovery(); }))
+    {
+        return Fail("Asset GPU Resource 재생성", RenderDevice->GetLastFailureDescription());
+    }
 
-    //6. BRDF LUT 재생성 (SkyLight와 무관한 엔진 전역 자원)
+    //5. BRDF LUT / IBL 재생성
     //   Asset Loading 중에는 BRDF LUT 가 의존하는 Shader · State 가 아직 모두 만들어지지 않았을 수 있으므로 Loading 이 끝난 뒤에 처음 굽는다
     if (bAssetLoadingFinished)
     {
-        Render->BakeBRDFLUT();
+        if (!Render->BakeBRDFLUT()) return Fail("BRDF LUT 굽기", FPDefaultAssetName::RenderTarget_BRDFLUT);
+        Render->IBLBakeRenderPass();
     }
 
-    //Device 복구가 끝났으므로 Asset Loading 이 진행 중이었다면 Worker 재개
-    LoadingSystem->ResumeWorkers();
+    //6. Scene Capture · Planar Reflection 등 GPU 결과물 Cache 무효화
+    Render->InvalidateRenderCaches();
 
-    FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] RecoverDevice() : ", profileID);
+    //7. 필수 Resource 검증 : 생성 함수를 호출한 것만으로는 완료가 아님
+    std::string FailedResource;
+    if (!AssetManager->VerifyRecoveredResources(FailedResource)) return Fail("필수 Resource 검증", FailedResource);
 
+    if (RenderDevice->IsDeviceLost()) return Fail("복구 도중 Device 재소실", RenderDevice->GetDeviceLostFunction());
+
+    RenderDevice->SetDeviceState(EGPUDeviceState::Ready);
     return true;
+}
+
+void ForestPearlEngine::BeginDeviceRecovery()
+{
+    Recovery.bInProgress = true;
+
+    //연속된 실패 중이 아니면 이번 소실을 최초 원인으로 기록
+    if (Recovery.AttemptCount == 0)
+    {
+        Recovery.FirstLostReason = RenderDevice->GetDeviceLostReason();
+        Recovery.FirstLostFunction = RenderDevice->GetDeviceLostFunction();
+    }
+
+    FPGameTimer* GameTimer = static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer());
+    if (!GameTimer->IsStopped())
+    {
+        GameTimer->Stop();
+        Recovery.bTimerStopped = true;
+    }
+
+    static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->SetAllPaused(true);
+}
+
+void ForestPearlEngine::EndDeviceRecovery()
+{
+    //복구 중에 쌓였거나 눌린 채 남은 입력 정리
+    static_cast<FPInputSystem*>(FPGameInstance::Get().GetInputSystem())->ResetKeyStates();
+    static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->SetAllPaused(false);
+
+    //복구에 걸린 시간은 DeltaTime 에 포함되지 않음
+    if (Recovery.bTimerStopped)
+    {
+        static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer())->Start();
+        Recovery.bTimerStopped = false;
+    }
+
+    Recovery.bInProgress = false;
+    Recovery.StableFrameCount = 0;
+}
+
+void ForestPearlEngine::GiveUpDeviceRecovery()
+{
+    std::cout << "[ForestPearlEngine] Device 복구 포기 : 최초 원인 = " << Recovery.FirstLostFunction << " 0x" << std::hex << static_cast<unsigned long>(Recovery.FirstLostReason) << std::dec
+        << " / 실패 단계 = " << Recovery.FailedStep << " / 실패 Resource = " << Recovery.FailedResource << " / 시도 " << Recovery.AttemptCount << "\n";
+
+    RenderDevice->SetDeviceState(EGPUDeviceState::Failed);
+
+    ShowWindow(Hwnd, SW_MINIMIZE);
+    MessageBoxW(nullptr, L"그래픽 장치를 복구하지 못해 게임을 종료합니다.", L"ForestPearlEngine", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+
+    //Loop 를 빠져나가 정상 종료 절차(Finalize)를 수행
+    bEngineLoop = false;
+}
+
+void ForestPearlEngine::ReleaseGPUResources()
+{
+    RenderDevice->ClearDeviceState();
+    static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->ReleaseAllAssetData();
+
+    //Device 일괄 해제 (FontBatch, 상수 버퍼, BackBuffer RTV, SwapChain, Context, Device, Factory) : SpriteFont 는 Asset 해제에서 이미 소멸
+    Render->ReleaseDeviceResources();
+}
+
+bool ForestPearlEngine::PumpDuringRecovery()
+{
+    //MessagePump 가 WM_QUIT 을 소비하므로 여기서 Loop 종료를 기록
+    if (!MessagePump()) bEngineLoop = false;
+    return bEngineLoop;
+}
+
+void ForestPearlEngine::ApplyPendingResize()
+{
+    if (!bResizePending || !RenderDevice->IsDeviceReady() || IsIconic(Hwnd)) return;
+    bResizePending = false;
+
+    FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+    GameProjectSetting->SetWinWidth(PendingWidth);
+    GameProjectSetting->SetWinHeight(PendingHeight);
+    GameProjectSetting->CalculateDisplaySize();
+
+    Render->ResizeRenderTarget();
+}
+
+void ForestPearlEngine::CountStableFrame()
+{
+    //복구 직후 곧바로 다시 소실되는 반복을 걸러내기 위해, 일정 Frame 이 지난 뒤에만 시도 횟수를 초기화
+    constexpr unsigned int StableFrames = 300;
+
+    if (Recovery.AttemptCount > 0 && RenderDevice->IsDeviceReady() && ++Recovery.StableFrameCount >= StableFrames)
+    {
+        Recovery.AttemptCount = 0;
+        Recovery.StableFrameCount = 0;
+    }
 }
 
 //BaseWorld 생성 및 Begin Play 수행
@@ -382,7 +578,10 @@ void ForestPearlEngine::GameLoop()
             break;
         }
 
-        //Device 소실 복구 : 이전 Frame의 Present에서 감지된 소실을 Frame 사이에서 복구
+        //Debug 용 강제 복구 요청
+        if (RenderDevice->ApplyRecoveryRequest()) Recovery.AttemptCount = 0;
+
+        //Device 소실 복구 : 이전 Frame 에서 감지된 소실을 Frame 사이에서 복구
         //복구에 실패하면 Device가 없는 상태이므로 이번 Frame은 Game 로직과 렌더링을 모두 건너뛰고 잠시 뒤 다시 시도
         if (RenderDevice->IsDeviceLost())
         {
@@ -392,6 +591,9 @@ void ForestPearlEngine::GameLoop()
                 continue;
             }
         }
+
+        ApplyPendingResize();
+        if (RenderDevice->IsDeviceLost()) continue;
 
         FPGameInstance::Get().Tick();
 
@@ -430,6 +632,7 @@ void ForestPearlEngine::GameLoop()
         // Render Pass의 개념으로 동작
         // 단, Pass 별 객체를 만들기 보다는 Render Class에서 각 Pass의 함수를 만들어 호출 하는 방식으로 동작
         // Clear -> RenderPass 1 -> RenderPass 2 -> RenderPass 3 -> RenderPass N -> Preset 
+        //Frame 도중에 Device 가 소실되면 각 Pass 가 시작할 때 상태를 검사해 건너뜀 (복구는 다음 Loop 의 처음에서 수행)
         Render->ClearDepthStencil();
         //IBL : AssetManager에 쌓인 굽기 요청을 소비해서 IrradianceMap/PrefilteredMap을 굽는다 (요청이 없으면 즉시 반환)
         Render->IBLBakeRenderPass();
@@ -443,6 +646,8 @@ void ForestPearlEngine::GameLoop()
         Render->NormalRenderPass();
         Render->UIRenderPass();
         Render->RenderTargetPresent();
+
+        CountStableFrame();
 
         //이번 프레임의 모든 관련 RenderPass가 끝났으므로 Effect Render List 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
         static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList())->Clear();
@@ -466,6 +671,11 @@ void ForestPearlEngine::Finalize()
 
     //World Finalize로 Audio Channel이 모두 정지된 이후 Sound Asset 해제 및 FMOD System 해제
     static_cast<FPAudioSystem*>(FPGameInstance::Get().GetAudioSystem())->Finalize();
+
+    //Game 객체를 정리한 뒤 GPU Resource 를 해제 : Pipeline Binding -> Asset -> Renderer / Device
+    RenderDevice->SetDeviceState(EGPUDeviceState::Releasing);
+    RenderDevice->ClearDeviceState();
+    static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->ReleaseAllAssetData();
 
     Render->Finalize();
 }
@@ -596,18 +806,36 @@ LRESULT CALLBACK ForestPearlEngine::WndProc(HWND hWnd, UINT message, WPARAM wPar
         int Width = LOWORD(lParam);
         int Height = HIWORD(lParam);
 
-        FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
-        GameProjectSetting->SetWinWidth(Width);
-        GameProjectSetting->SetWinHeight(Height);
-        GameProjectSetting->CalculateDisplaySize();
+        //최소화(크기 0)는 무시하고 마지막으로 유효한 크기를 유지
+        if (wParam == SIZE_MINIMIZED || Width == 0 || Height == 0) break;
 
         if (Engine != nullptr && Engine->Render != nullptr)
         {
-            Engine->Render->ResizeRenderTarget();
+            //크기와 요청만 기록 : 실제 변경은 Main Loop 의 ApplyPendingResize 가 수행
+            Engine->PendingWidth = Width;
+            Engine->PendingHeight = Height;
+            Engine->bResizePending = true;
+        }
+        else
+        {
+            FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
+            GameProjectSetting->SetWinWidth(Width);
+            GameProjectSetting->SetWinHeight(Height);
+            GameProjectSetting->CalculateDisplaySize();
         }
 
         break;
     }
+
+#ifdef _DEBUG
+    case WM_KEYDOWN:
+        //Ctrl + Shift + F11 : 전체 Device 복구 절차를 강제로 실행 (실제 GPU 오류가 아닌 복구 시험용)
+        if (wParam == VK_F11 && !(lParam & (1 << 30)) && (GetKeyState(VK_CONTROL) & 0x8000) && (GetKeyState(VK_SHIFT) & 0x8000))
+        {
+            RenderingDevice::GetRenderingDevice().RequestDeviceRecovery();
+        }
+        return DefWindowProc(hWnd, message, wParam, lParam);
+#endif
 
     case WM_QUIT:
     case WM_DESTROY:

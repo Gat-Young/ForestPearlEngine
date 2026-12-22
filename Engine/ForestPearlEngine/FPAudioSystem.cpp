@@ -195,6 +195,17 @@ void FPAudioSystem::StopSound(FPAudioComponent* Component)
 	ActiveChannels.erase(It);
 }
 
+void FPAudioSystem::SetAllPaused(bool bPaused)
+{
+	if (!IsInitialized()) return;
+
+	FMOD::ChannelGroup* MasterGroup = nullptr;
+	if (FMODSystem->getMasterChannelGroup(&MasterGroup) != FMOD_OK || MasterGroup == nullptr) return;
+
+	MasterGroup->setPaused(bPaused);
+	FMODSystem->update();
+}
+
 void FPAudioSystem::PauseSound(FPAudioComponent* Component)
 {
 	auto It = ActiveChannels.find(Component);

@@ -89,6 +89,8 @@ void Renderer::SetRasterizerState(FPAssetManager* AssetManager, bool bFillSolid,
 
 void Renderer::Quad2DRenderPass(std::string& InRenderTarget)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::Quad2DRenderPass);
 
 	//상수 버퍼 14개씩 Set
@@ -298,6 +300,8 @@ void Renderer::DrawLoadingQuad(FPMaterialInterface* Material, float X, float Y, 
 
 void Renderer::DrawLoadingText(float Width, float Height)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	if (FontBatch == nullptr) return;
 
 	//Loading Screen 은 Engine Asset 의 DefaultFont 를 씀 (일반 Load 그룹의 Font 가 아직 없어도 동작해야 하므로 PreLoad 로 만들어 둔 것). 없으면 글자를 그리지 않음
@@ -342,12 +346,16 @@ void Renderer::DrawLoadingText(float Width, float Height)
 	}
 	catch (...)
 	{
+		HandleSpriteBatchFailure("Renderer::DrawLoadingText");
+
 		//글자 출력 실패는 Loading 을 막지 않음
 	}
 }
 
 void Renderer::LoadingScreenRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::LoadingScreenRenderPass);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -1168,6 +1176,8 @@ FPMatrix Renderer::CalculateCascadeLightViewProj(const RenderingData::FPCascadeN
 //(Cascade별 LightViewProj 선택은 DefaultShadowGeometryShader.gsh의 GS Instancing이 담당)
 void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeCB, const FPVector3& RepresentativeLightPosition)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	//해당 Shadow Map 리소스가 없으면 스킵
@@ -1195,6 +1205,8 @@ void Renderer::CascadeShadowMapRenderPass(const RenderingData::FPCascadeShadowRe
 //CascadeCount에 맞는 Geometry Shader Variant 하나로 모든 Cascade Slice를 한 Draw Call에 기록 (Mesh당 Cascade 수만큼 반복 Draw하지 않음)
 void Renderer::CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& ShadowCamItem, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeCB, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::CascadeShadowMapMeshRenderPass);
 
 	//상수 버퍼 14개씩 Set (이전 RenderPass에서 사용하던 값이 그대로 남아있을 수 있으므로 매번 재설정. Pixel Shader는 사용하지 않아 제외)
@@ -1743,6 +1755,8 @@ void Renderer::CreatePlanarReflectionList()
 
 void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamItem)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	if (PlanarReflectionList.empty()) return;
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -1815,6 +1829,7 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		ClipCB.ClipPlaneEnabled = 1;
 		Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&ClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
+		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionRenderPass);
 		{
 			MeshDrawParams SkyParams;
@@ -1855,6 +1870,7 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		DecalRenderPass(ReflectedCamera, AssetManager, RTData, DSData, 0.0f, 0.0f, (float)RTInfo.SizeX, (float)RTInfo.SizeY, true, ShadowList[0], 0, &(PlanarReflectionItem.HiddenActors));
 
 		//Translucent : Shadow List 개수만큼 Pass를 반복 수행, Decal이 합성된 이후에 그려짐
+		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionRenderPass);
 		for (size_t ShadowIndex = 0; ShadowIndex < ShadowList.size(); ++ShadowIndex)
 		{
@@ -1897,8 +1913,11 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 
 HRESULT Renderer::InitializeRenderer(HWND hwnd)
 {
+	//Device 객체 생성만으로는 Ready 가 아님 : 필수 Resource 를 만든 뒤 ForestPearlEngine 이 Ready 로 바꿈
+	Device.SetDeviceState(EGPUDeviceState::RecreatingDevice);
+
 	HRESULT hr = CreateDeviceResources(hwnd);
-	assert(SUCCEEDED(hr) && "Failed To Initialize Device Resources\n");
+	if (FAILED(hr)) Device.SetDeviceState(EGPUDeviceState::Failed);
 
 	return hr;
 }
@@ -1926,20 +1945,27 @@ HRESULT Renderer::CreateDeviceResources(HWND hwnd)
 
 	Device.GetDeviceInfo();
 
+	//Device · SwapChain 생성 완료 : 이제부터는 Resource 생성 단계
+	Device.SetDeviceState(EGPUDeviceState::RecreatingResources);
+
 	//Device 복구로 재호출되어도 이전 SpriteBatch가 누수되지 않도록 먼저 해제
 	//SpriteFont 는 여기서 만들지 않음 : FPAssetManager 가 Font Asset 으로 만들고 (PreLoad 의 DefaultFont 포함) Device 복구 때도 다시 만듦
 	FontRelease();
 	FontBatch = Device.CreateSpriteBatch();
+	if (FontBatch == nullptr) { std::cout << "SpriteBatch 생성 실패\n"; return E_FAIL; }
 
 	shaderFactory = &ShaderFactory::GetShaderFactory();
 
 
 	//9232B의 ConstBuffer 생성
-	Device.CreateVertexShaderConstBuffer(9232);
-	Device.CreatePixelShaderConstBuffer(9232);
+	hr = Device.CreateVertexShaderConstBuffer(9232);
+	if (FAILED(hr)) { std::cout << "Vertex Shader 상수 버퍼 생성 실패\n"; return hr; }
+	hr = Device.CreatePixelShaderConstBuffer(9232);
+	if (FAILED(hr)) { std::cout << "Pixel Shader 상수 버퍼 생성 실패\n"; return hr; }
 
 	//Cascade Shadow Map Layered Rendering 전용 Geometry Shader ConstBuffer 생성 (FPShadowCascadeConstBuffer : 528B)
-	Device.CreateGeometryShaderConstBuffer(9232);
+	hr = Device.CreateGeometryShaderConstBuffer(9232);
+	if (FAILED(hr)) { std::cout << "Geometry Shader 상수 버퍼 생성 실패\n"; return hr; }
 
 	return hr;
 }
@@ -1952,19 +1978,51 @@ void Renderer::ReleaseDeviceResources()
 	Device.ReleaseDeviceResources();
 }
 
-//Device 소유 객체 재생성 : 성공하면 Device 소실 상태를 해제
+//Device 소유 객체 재생성 : 상태 전환(Ready)은 Resource 재생성과 검증까지 끝낸 호출한 쪽이 수행
 HRESULT Renderer::RecreateDeviceResources(HWND hwnd)
 {
-	HRESULT hr = CreateDeviceResources(hwnd);
-	if (FAILED(hr)) return hr;
+	return CreateDeviceResources(hwnd);
+}
 
-	Device.ClearDeviceLost();
+//Device 복구 뒤에 GPU 결과물에 의존하는 Cache 를 무효화
+void Renderer::InvalidateRenderCaches()
+{
+	//Scene Capture : 매 Frame Capture 가 아니어도 한 번은 다시 Capture
+	auto* SceneCaptureProxyList = static_cast<FPSceneCaptureRenderProxyList*>(FPGameInstance::Get().GetSceneCaptureList());
+	for (const auto& Proxy : SceneCaptureProxyList->GetRenderList())
+	{
+		if (Proxy->CaptureThisFrame != nullptr) *(Proxy->CaptureThisFrame) = true;
+	}
 
-	return hr;
+	//Planar Reflection : Plane · Transform · ReflectionWeight 는 Component 에 남아 있으므로 Capture 결과와 Camera Cache 만 버림
+	auto* PlanarProxyList = static_cast<FPPlanarReflectionRenderProxyList*>(FPGameInstance::Get().GetPlanarReflectionList());
+	for (const auto& Proxy : PlanarProxyList->GetRenderList())
+	{
+		if (Proxy->CaptureThisFrame != nullptr) *(Proxy->CaptureThisFrame) = true;
+	}
+
+	PlanarReflectionCache.clear();
+	SceneCaptureList.clear();
+	PlanarReflectionList.clear();
+	SceneRenderTarget = FPDefaultAssetName::RenderTarget_MeshRenderPass;
+}
+
+//SpriteBatch 출력 실패 처리
+void Renderer::HandleSpriteBatchFailure(const char* FunctionName)
+{
+	std::cout << "[Renderer] SpriteBatch 출력 실패 : " << FunctionName << "\n";
+
+	if (Device.GetDXDevice() != nullptr) Device.CheckDeviceResult(Device.GetDXDevice()->GetDeviceRemovedReason(), FunctionName);
+
+	//실패한 SpriteBatch 는 Begin 상태로 남을 수 있으므로 다시 만듦
+	FontRelease();
+	if (Device.CanUseDevice()) FontBatch = Device.CreateSpriteBatch();
 }
 
 void Renderer::SceneCaptureRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	//BackBuffer RenderTarget / DepthStencil Default Set
 	FPDepthStencilData& BackBufferDepthStencilData = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
 	Device.OMSetBackBufferRenderTargets(1, BackBufferDepthStencilData.DepthStencilView);
@@ -2039,6 +2097,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		Device.SetViewPort(0.0f, 0.0f, (float)CaptureRTInfo.SizeX, (float)CaptureRTInfo.SizeY, 0.0f, 1.0f);
 
+		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
 			MeshDrawParams SkyParams;
@@ -2049,6 +2108,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		PlanarReflectionOpaqueSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
 		//SceneCapture Opaque : Front to Back
+		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
 			{
@@ -2062,6 +2122,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		PlanarReflectionMaskedSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
 		//SceneCapture Masked : Front to Back
+		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
 			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, FilterMeshIndexByHiddenActors(MaskedRenderList, MakeVisibleMeshIndices(MaskedRenderList, CaptureCamItem), CaptureItem.HiddenActors), CaptureCamItem, true);
@@ -2075,6 +2136,7 @@ void Renderer::SceneCaptureRenderPass()
 
 		PlanarReflectionmTranslucentSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
 		//SceneCapture Translucent : Back to Front
+		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
 			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, FilterMeshIndexByHiddenActors(TranslucentRenderList, MakeVisibleMeshIndices(TranslucentRenderList, CaptureCamItem), CaptureItem.HiddenActors), CaptureCamItem, false);
@@ -2667,6 +2729,8 @@ void Renderer::DrawShadowMeshBatch(const std::vector<RenderingData::MeshRenderIt
 //View 기준(Back to Front)으로 정렬한 뒤, 같은 Mesh/Material(MeshBatchingKey)이 연속으로 나오는 구간을 Instance Batching한다.
 void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::EffectRenderPass);
 
 	FPEffectRenderList* EffectRenderList = static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList());
@@ -2840,6 +2904,8 @@ void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::PreDepthStencilRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	//MeshRenderPass와 같은 Letterbox ViewPort를 사용해 Pre-Pass 깊이가 색상 Pass와 일치하도록 함
@@ -2865,6 +2931,8 @@ void Renderer::PreDepthStencilRenderPass()
 
 void Renderer::PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PreDepthStencilPass);
 
 	FPDepthStencilData& CustomDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
@@ -2887,6 +2955,8 @@ void Renderer::PreDepthStencilPass(const RenderingData::CameraItem& CamItem, FPA
 
 void Renderer::CustomDepthStencilPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::CustomDepthStencilPass);
 
 	FPDepthStencilData& CustomDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_Custom);
@@ -2918,6 +2988,8 @@ void Renderer::CustomDepthStencilPass(const RenderingData::CameraItem& CamItem, 
 
 void Renderer::SkyBoxRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::SkyBoxRenderPass);
 
 	MeshDrawParams Params;
@@ -2927,6 +2999,8 @@ void Renderer::SkyBoxRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::OpaqueRenderPass);
 
 	//Opaque : 같은 Mesh/Material(MeshBatchingKey) 는 GPU Instancing 으로 묶어 그리고, Group 은 가장 가까운 항목 기준 Front to Back
@@ -2940,6 +3014,8 @@ void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::MaskedRenderPass);
 
 	//Masked : Front to Back 로 정렬한 뒤, 같은 Key 가 연속으로 나오는 구간만 GPU Instancing 으로 묶음
@@ -2952,6 +3028,8 @@ void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::TranslucentRenderPass);
 
 	//Translucent : Back to Front 로 정렬한 뒤, 같은 Key 가 연속으로 나오는 구간만 GPU Instancing 으로 묶음 (Alpha Blending 순서 보존)
@@ -2968,6 +3046,8 @@ void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, F
 //옮겨 담아 두고 Decal은 그 결과만 읽게 한다. RenderTarget은 최초 1회만 생성하고 이후에는 재사용한다.
 void Renderer::ResolveDecalSceneDepth()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	//그릴 Decal이 하나도 없으면 Resolve할 필요가 없으므로 RT 생성/바인딩/Draw Call을 전혀 수행하지 않음
 	if (DecalRenderList.empty()) { return; }
 
@@ -3229,6 +3309,8 @@ void Renderer::DrawDecalBatch(const std::vector<const RenderingData::DecalRender
 
 void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const FPRenderTargetData& SceneColor, const FPDepthStencilData& SceneDepth, float ViewportX, float ViewportY, float ViewportWidth, float ViewportHeight, bool bFlipCull, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex, const std::vector<std::string>* HiddenActors, bool bUseResolvedSceneDepth)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	//유효한 Decal이 없으면 Resource Binding 및 Draw Call을 전혀 수행하지 않음
 	if (DecalRenderList.empty()) { return; }
 
@@ -3328,6 +3410,8 @@ FPMatrix Renderer::ComputePlanarReflectionViewProj(const std::vector<FPReflectio
 
 void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionOpaqueRenderPass);
 
 	//PlanarReflection Opaque : GPU Instancing Group, Group 은 Front to Back (Reflection Matrix / Weight 는 Batch 대표 항목의 Resources 로 계산)
@@ -3342,6 +3426,8 @@ void Renderer::PlanarReflectionOpaqueRenderPass(const RenderingData::CameraItem&
 
 void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionMaskedRenderPass);
 
 	//PlanarReflection Masked : Front to Back, 연속된 같은 Key 만 GPU Instancing
@@ -3355,6 +3441,8 @@ void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem&
 
 void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionmTranslucentRenderPass);
 
 	//PlanarReflection Translucent : Back to Front, 연속된 같은 Key 만 GPU Instancing
@@ -3368,6 +3456,8 @@ void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::Camer
 
 void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionOpaqueSceneCaptureRenderPass);
 
 	//PlanarReflection Opaque(SceneCapture) : Front to Back, 연속된 같은 Key 만 GPU Instancing
@@ -3383,6 +3473,8 @@ void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData:
 
 void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionMaskedSceneCaptureRenderPass);
 
 	//PlanarReflection Masked(SceneCapture) : Front to Back, 연속된 같은 Key 만 GPU Instancing
@@ -3398,6 +3490,8 @@ void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData:
 
 void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::PlanarReflectionmTranslucentSceneCaptureRenderPass);
 
 	//PlanarReflection Translucent(SceneCapture) : Back to Front, 연속된 같은 Key 만 GPU Instancing
@@ -3413,6 +3507,8 @@ void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const Renderin
 
 void Renderer::MeshRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	std::string MeshRenderPassRT = FPDefaultAssetName::RenderTarget_MeshRenderPass;
 	SceneRenderTarget = MeshRenderPassRT;		//이번 프레임의 장면 색상 RT (PostProcessRenderPass가 바꿀 수 있음)
@@ -3565,6 +3661,8 @@ void Renderer::MeshRenderPass()
 
 void Renderer::GizmoRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	//그릴 Gizmo가 하나도 없으면 이전 Pass가 이미 BackBuffer에 그려 둔 결과가 그대로 최종 화면이므로
 	//RT 바인딩/상태 설정/Resolve를 전혀 수행하지 않음 (Quad2DRenderPass 재호출도 불필요)
 	if (GizmoRenderList.empty()) { return; }
@@ -3915,6 +4013,8 @@ void Renderer::DrawOceanInstancedRenderItem(const RenderingData::OceanRenderItem
 //ShadowIndex 가 (unsigned int)-1 이면 SceneCapture View (Main Camera 와 통계를 구분)
 void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::OceanRenderPass);
 
 	//Ocean 은 Geometry Shader 를 쓰지 않으므로 Cascade Shadow Pass 가 남긴 GS 를 해제 (보이는 Tile 이 0개여도 유지)
@@ -3933,6 +4033,8 @@ void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 
 void Renderer::NormalRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	if (!bNormal) return;
 
 	Device.SetCurrentRenderPass(FPRenderPassName::NormalRenderPass);
@@ -4222,6 +4324,8 @@ void Renderer::CompositeCanvasToBackBuffer(const std::string& InRenderTarget)
 
 void Renderer::RenderCanvasToRenderTarget(FPCanvasPanel* Canvas)
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	//FPCanvasPanel::CreateRenderData()가 Canvas RT를 항상 RGBA8로 생성하므로 동일한 Format을 사용
 	FPRenderTargetFormat CanvasRenderTargetFormat = FPRenderTargetFormat::RGBA8;
@@ -4266,36 +4370,43 @@ void Renderer::RenderCanvasToRenderTarget(FPCanvasPanel* Canvas)
 	//Canvas 의 Text : 연속된 Text 는 하나의 Begin / End 로 묶어 제출 순서를 그대로 유지해서 그림 (SpriteBatch 가 같은 Font Texture 의 연속 Glyph 를 알아서 묶음)
 	//SpriteBatch 는 Geometry Shader 를 쓰지 않으므로 Begin 전에 이전 Pass 의 Geometry Shader 를 해제. 그릴 Text 가 하나도 없으면 Begin 도 하지 않음
 	{
-		bool bBatchBegun = false;
-		const std::string* LastFontName = nullptr;
-		SpriteFont* Font = nullptr;
-
-		for (const RenderingData::WidgetTextDrawItem& TextItem : Canvas->GetTextDrawItems())
+		try
 		{
-			if (!TextItem.Active || TextItem.Text.empty()) continue;
+			bool bBatchBegun = false;
+			const std::string* LastFontName = nullptr;
+			SpriteFont* Font = nullptr;
 
-			//같은 Font 가 이어지면 직전 조회 결과를 이 구간에서만 재사용 (장기간 SpriteFont 포인터를 저장하지 않음)
-			if (LastFontName == nullptr || *LastFontName != TextItem.FontName)
+			for (const RenderingData::WidgetTextDrawItem& TextItem : Canvas->GetTextDrawItems())
 			{
-				Font = AssetManager->GetFontOrDefault(TextItem.FontName);
-				LastFontName = &TextItem.FontName;
-			}
-			if (Font == nullptr) continue;
+				if (FontBatch == nullptr || !Device.IsDeviceReady() || !TextItem.Active || TextItem.Text.empty()) continue;
 
-			if (!bBatchBegun)
-			{
-				Device.ResetGeometryShader();
-				FontBatch->Begin();
-				bBatchBegun = true;
+				//같은 Font 가 이어지면 직전 조회 결과를 이 구간에서만 재사용 (장기간 SpriteFont 포인터를 저장하지 않음)
+				if (LastFontName == nullptr || *LastFontName != TextItem.FontName)
+				{
+					Font = AssetManager->GetFontOrDefault(TextItem.FontName);
+					LastFontName = &TextItem.FontName;
+				}
+				if (Font == nullptr) continue;
+
+				if (!bBatchBegun)
+				{
+					Device.ResetGeometryShader();
+					FontBatch->Begin();
+					bBatchBegun = true;
+				}
+
+				XMFLOAT4 TextColor = { TextItem.Color.x, TextItem.Color.y, TextItem.Color.z, TextItem.Color.w };
+				XMFLOAT2 TextPosition = { TextItem.Position.x, TextItem.Position.y };
+				XMFLOAT2 TextOrigin = { 0.0f, 0.0f };
+				Font->DrawString(FontBatch, TextItem.Text.c_str(), TextPosition, XMLoadFloat4(&TextColor), 0.0f, TextOrigin, TextItem.Scale);
 			}
 
-			XMFLOAT4 TextColor = { TextItem.Color.x, TextItem.Color.y, TextItem.Color.z, TextItem.Color.w };
-			XMFLOAT2 TextPosition = { TextItem.Position.x, TextItem.Position.y };
-			XMFLOAT2 TextOrigin = { 0.0f, 0.0f };
-			Font->DrawString(FontBatch, TextItem.Text.c_str(), TextPosition, XMLoadFloat4(&TextColor), 0.0f, TextOrigin, TextItem.Scale);
+			if (bBatchBegun) FontBatch->End();
 		}
-
-		if (bBatchBegun) FontBatch->End();
+		catch (const std::exception&)
+		{
+			HandleSpriteBatchFailure("Renderer::RenderCanvasToRenderTarget");
+		}
 	}
 
 	//RenderTargetView(Texture)에 그린 내용을 ShaderResourceView가 실제로 읽는 ResolveTexture로 복사한다
@@ -4415,6 +4526,8 @@ void Renderer::DrawWidgetComponentItem(FPWidgetComponent* Component, const Rende
 
 void Renderer::ScreenSpaceCanvasRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::ScreenSpaceCanvasRenderPass);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -4449,6 +4562,8 @@ void Renderer::ScreenSpaceCanvasRenderPass()
 
 void Renderer::WorldSpaceWidgetRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	Device.SetCurrentRenderPass(FPRenderPassName::WorldSpaceWidgetRenderPass);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -4504,8 +4619,13 @@ void Renderer::WorldSpaceWidgetRenderPass()
 
 void Renderer::UIRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	//Screen Space Canvas(Widget) 렌더 및 BackBuffer 합성 (서브 RenderPass)
 	ScreenSpaceCanvasRenderPass();
+
+	//Canvas 를 그리는 동안 소실되었을 수 있음 (SpriteBatch 는 RenderingDevice 의 차단을 거치지 않으므로 여기서 다시 검사)
+	if (!Device.IsDeviceReady()) return;
 
 	//BackBuffer RenderTarget / DepthStencil Default Set
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -4525,37 +4645,46 @@ void Renderer::UIRenderPass()
 	//UI : 지정된 Priority
 	//Priority 순서를 그대로 지키면서 하나의 Begin / End 로 묶어 그림 (Font 별로 순서를 바꾸지 않음)
 	//SpriteBatch 는 Geometry Shader 를 쓰지 않으므로 Begin 전에 이전 Pass 의 Geometry Shader 를 해제. 그릴 Text 가 하나도 없으면 Begin 도 하지 않음
-	std::vector<size_t> SortedIndex = SortUIIndexByPriority(UIRenderList);
-	bool bBatchBegun = false;
-	const std::string* LastFontName = nullptr;
-	SpriteFont* Font = nullptr;
-
-	for (size_t Index : SortedIndex)
+	try
 	{
-		const RenderingData::UIContextItem& UIData = UIRenderList[Index];
+		std::vector<size_t> SortedIndex = SortUIIndexByPriority(UIRenderList);
+		bool bBatchBegun = false;
+		const std::string* LastFontName = nullptr;
+		SpriteFont* Font = nullptr;
 
-		//같은 Font 가 이어지면 직전 조회 결과를 이 구간에서만 재사용 (장기간 SpriteFont 포인터를 저장하지 않음)
-		if (LastFontName == nullptr || *LastFontName != UIData.FontName)
+		for (size_t Index : SortedIndex)
 		{
-			Font = AssetManager->GetFontOrDefault(UIData.FontName);
-			LastFontName = &UIData.FontName;
-		}
-		if (Font == nullptr) continue;
+			if (FontBatch == nullptr) break;
 
-		if (!bBatchBegun)
-		{
-			Device.ResetGeometryShader();
-			FontBatch->Begin();
-			bBatchBegun = true;
+			const RenderingData::UIContextItem& UIData = UIRenderList[Index];
+
+			//같은 Font 가 이어지면 직전 조회 결과를 이 구간에서만 재사용 (장기간 SpriteFont 포인터를 저장하지 않음)
+			if (LastFontName == nullptr || *LastFontName != UIData.FontName)
+			{
+				Font = AssetManager->GetFontOrDefault(UIData.FontName);
+				LastFontName = &UIData.FontName;
+			}
+			if (Font == nullptr) continue;
+
+			if (!bBatchBegun)
+			{
+				Device.ResetGeometryShader();
+				FontBatch->Begin();
+				bBatchBegun = true;
+			}
+
+			XMFLOAT4 Color = { (UIData.color.x), (UIData.color.y), (UIData.color.z), (UIData.color.w) };
+			XMFLOAT2 Position = { (float)((UIData.x)), (float)((UIData.y)) };
+			XMFLOAT2 Origin = { 0.0f, 0.0f };
+			Font->DrawString(FontBatch, UIData.msg.c_str(), Position, XMLoadFloat4(&Color), 0.0f, Origin, UIData.FontScale);
 		}
 
-		XMFLOAT4 Color = { (UIData.color.x), (UIData.color.y), (UIData.color.z), (UIData.color.w) };
-		XMFLOAT2 Position = { (float)((UIData.x)), (float)((UIData.y)) };
-		XMFLOAT2 Origin = { 0.0f, 0.0f };
-		Font->DrawString(FontBatch, UIData.msg.c_str(), Position, XMLoadFloat4(&Color), 0.0f, Origin, UIData.FontScale);
+		if (bBatchBegun) FontBatch->End();
 	}
-
-	if (bBatchBegun) FontBatch->End();
+	catch (const std::exception&)
+	{
+		HandleSpriteBatchFailure("Renderer::UIRenderPass");
+	}
 
 }
 
@@ -4576,6 +4705,8 @@ RenderingDevice& Renderer::GetRenderingDevice()
 
 void Renderer::ClearDepthStencil()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	FPDepthStencilData& BackBufferDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
 	FPDepthStencilInfo& BackBufferDepthStencilInfo = AssetManager->GetBuiltInDepthStencilInfoData(FPDefaultAssetName::DepthStencil_BackBuffer);
@@ -4614,8 +4745,10 @@ void Renderer::FontRelease()
 }
 
 //RenderTarget 재생성 (임시)
-void Renderer::ResizeRenderTarget()
+bool Renderer::ResizeRenderTarget()
 {
+	if (!Device.IsDeviceReady()) return false;
+
 	FPGameProjectSetting* GameProjectSetting = static_cast<FPGameProjectSetting*>(FPGameInstance::Get().GetGameProjectSetting());
 	
 	//기존 렌더 타겟 바인딩 해제
@@ -4627,24 +4760,27 @@ void Renderer::ResizeRenderTarget()
 	//DisplayMode 재설정
 	Device.DisplayModeSize(GameProjectSetting->GetDisplayWidth(), GameProjectSetting->GetDeisplayHeight());
 
-	//Swapchain BackBuffer Resize
-	Device.ResizeSwapChainBuffer(GameProjectSetting->GetDisplayWidth(), GameProjectSetting->GetDeisplayHeight());
+	//Swapchain BackBuffer Resize : 소실이면 중단하고 Main Loop 의 복구에 맡김. 그 밖의 실패는 BackBuffer RTV 를 다시 만들어 계속 진행
+	const HRESULT ResizeResult = Device.ResizeSwapChainBuffer(GameProjectSetting->GetDisplayWidth(), GameProjectSetting->GetDeisplayHeight());
+	if (Device.IsDeviceLost()) return false;
 
 	GameProjectSetting->SyncGameSettingData();
 
 	//새 BackBuffer로 RTV 생성
-	HRESULT hr = S_OK;
-	hr = Device.CreateBackBufferRenderTarget();
-	assert(SUCCEEDED(hr) && "백버퍼 - 렌더타겟 설정 실패\n");
+	if (FAILED(Device.CreateBackBufferRenderTarget())) return false;
 
 	//새 Depth Buffer생성
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	//BuiltIn Render Target / DepthStencil 전체 재생성 (BackBufferDepthStencil 포함)
-	AssetManager->ResizeBuiltInRenderTargetAndDepthStencil();
+	const bool bResourcesReady = AssetManager->ResizeBuiltInRenderTargetAndDepthStencil();
+
+	if (Device.IsDeviceLost() || !AssetManager->HastDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer)) return false;
 
 	FPDepthStencilData& BackBufferDepthStencilData = AssetManager->GetDepthStencilData(FPDefaultAssetName::DepthStencil_BackBuffer);
 	Device.OMSetBackBufferRenderTargets(1, BackBufferDepthStencilData.DepthStencilView);
+
+	return SUCCEEDED(ResizeResult) && bResourcesReady;
 }
 
 
@@ -4714,8 +4850,10 @@ void Renderer::CreatePostProcessList()
 	}
 }
 
-void Renderer::BakeBRDFLUT()
+bool Renderer::BakeBRDFLUT()
 {
+	if (!Device.CanUseDevice()) return false;		//Device 복구 중에도 호출됨
+
 	Device.SetCurrentRenderPass(FPRenderPassName::BakeBRDFLUT);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -4731,7 +4869,7 @@ void Renderer::BakeBRDFLUT()
 	RTInfo.Owner = AssetOwner::Engine;
 
 	//추후 자원 소실(Device Lost 등) 대응을 위해 생성 Info도 저장해둠
-	AssetManager->MakeRenderTarget(RTInfo);
+	if (!AssetManager->MakeRenderTarget(RTInfo)) return false;
 	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(RTInfo.Name);
 
 	for (int i = 0; i < 14; ++i)
@@ -4783,11 +4921,16 @@ void Renderer::BakeBRDFLUT()
 	Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
 
 	//BRDF_LUT는 1회성 전역 자원이므로 전용 플래그로 저장한다 (자원 소실시 BakeBRDFLUT를 직접 다시 호출)
+	if (!Device.CanUseDevice()) return false;		//굽는 도중 소실
+
 	AssetManager->AddLoadedBRDFLUT(RTInfo.Name);
+	return true;
 }
 
-void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName)
+bool Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName)
 {
+	if (!Device.CanUseDevice()) return false;		//Device 복구 중에도 호출됨
+
 	Device.SetCurrentRenderPass(FPRenderPassName::BakeIrradianceMap);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -4795,7 +4938,7 @@ void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::
 	if (!AssetManager->HasTextureData(SourceSphereMap))
 	{
 		std::cout << "[IBL] SphereMap 텍스처를 찾을 수 없습니다 : " << SourceSphereMap << "\n";
-		return;
+		return false;
 	}
 
 	FPRenderTargetTexture2DInfo RTInfo;
@@ -4808,7 +4951,7 @@ void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::
 	RTInfo.Owner = AssetOwner::Engine;
 
 	//추후 자원 소실(Device Lost 등) 대응을 위해 생성 Info도 저장해둠
-	AssetManager->MakeRenderTarget(RTInfo);
+	if (!AssetManager->MakeRenderTarget(RTInfo)) return false;
 	FPRenderTargetData& RTData = AssetManager->GetRenderTargetData(RTInfo.Name);
 
 	for (int i = 0; i < 14; ++i)
@@ -4863,14 +5006,20 @@ void Renderer::BakeIrradianceMap(const std::string& SourceSphereMap, const std::
 	Device.ResolveRenderTarget(RTInfo.RenderTragetFormat, RTData.Texture, RTData.ResolveTexture);
 
 	//IBL Irradiance는 BakeQueue 구조이므로 자원 소실시 다시 요청할 수 있도록 별도로 저장
+	if (!Device.CanUseDevice()) return false;		//굽는 도중 소실
+
 	AssetManager->AddLoadedIrradianceMap(OutputName, SourceSphereMap);
 
 	//다음 Draw에서 t127이 그대로 남아있지 않도록 해제
 	Device.PSSetShaderResources(127, 1, nullptr);
+
+	return true;
 }
 
-void Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName)
+bool Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName)
 {
+	if (!Device.CanUseDevice()) return false;		//Device 복구 중에도 호출됨
+
 	Device.SetCurrentRenderPass(FPRenderPassName::BakePrefilteredMap);
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
@@ -4878,7 +5027,7 @@ void Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std:
 	if (!AssetManager->HasTextureData(SourceSphereMap))
 	{
 		std::cout << "[IBL] SphereMap 텍스처를 찾을 수 없습니다 : " << SourceSphereMap << "\n";
-		return;
+		return false;
 	}
 
 	//밉 레벨 수/해상도는 IBL.hlsli의 IBL_PREFILTER_MIP_COUNT, CalculateIBL()의 MipLevel 계산과 반드시 맞아야 함
@@ -4895,7 +5044,7 @@ void Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std:
 	MipChainRTInfo.Owner = AssetOwner::Engine;
 
 	//추후 자원 소실(Device Lost 등) 대응을 위해 생성 Info도 저장해둠 (일반 RenderTarget과 생성 호출이 달라 별도 map 사용)
-	AssetManager->MakeMipChainRenderTarget(MipChainRTInfo);
+	if (!AssetManager->MakeMipChainRenderTarget(MipChainRTInfo)) return false;
 	FPMipChainRenderTargetData& RTData = AssetManager->GetMipChainRenderTargetData(OutputName);
 
 	std::tuple<void*, void*, void*> VertexShaderData = AssetManager->GetVertexShader(FPDefaultAssetName::VertexShader_DefaultQuad2D);
@@ -4958,21 +5107,37 @@ void Renderer::BakePrefilteredMap(const std::string& SourceSphereMap, const std:
 	}
 
 	//IBL Prefiltered는 BakeQueue 구조이므로 자원 소실시 다시 요청할 수 있도록 별도로 저장
+	if (!Device.CanUseDevice()) return false;		//굽는 도중 소실
+
 	AssetManager->AddLoadedPrefilteredMap(OutputName, SourceSphereMap);
 
 	Device.PSSetShaderResources(127, 1, nullptr);
+
+	return true;
 }
 
 void Renderer::IBLBakeRenderPass()
 {
+	//Device 복구 중에도 호출되므로 Ready 가 아니라 Device 사용 가능 여부로 검사 (남은 요청은 큐에 그대로 둠)
+	if (!Device.CanUseDevice()) return;
+
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	std::vector<FPPendingIBLBakeRequest> Requests = AssetManager->ConsumePendingIBLBakeRequests();
 
 	for (const FPPendingIBLBakeRequest& Request : Requests)
 	{
-		BakeIrradianceMap(Request.SourceSphereMap, Request.IrradianceMapName);
-		BakePrefilteredMap(Request.SourceSphereMap, Request.PrefilteredMapName);
+		if (Device.CanUseDevice())
+		{
+			BakeIrradianceMap(Request.SourceSphereMap, Request.IrradianceMapName);
+			BakePrefilteredMap(Request.SourceSphereMap, Request.PrefilteredMapName);
+		}
+
+		//Device 소실로 굽지 못한 요청은 다시 큐에 넣어 복구 뒤에 굽도록 함
+		if (!Device.CanUseDevice())
+		{
+			AssetManager->RequestIBLBake(Request.SourceSphereMap, Request.IrradianceMapName, Request.PrefilteredMapName);
+		}
 	}
 }
 
@@ -4980,6 +5145,8 @@ void Renderer::IBLBakeRenderPass()
 //BloomComponent의 설정값(BloomItem)을 상수 버퍼(b1)로 전달하고, 단계마다 출력 / 입력 / Pixel Shader / Step만 바꿔서 같은 Quad를 그린다
 void Renderer::BloomRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	//활성 카메라들이 같은 장면을 공유하므로 한 대일 때만 적용
 	if (BloomList.empty() || CameraList.size() != 1) return;
 
@@ -5058,6 +5225,7 @@ void Renderer::BloomRenderPass()
 	auto DrawBloomStep = [&](const std::string& RenderPassName, void* Shader, void* SourceSRV, void* BloomSRV,
 		FPRenderTargetData& Output, FPRenderTargetTexture2DInfo& OutputInfo, float StepX, float StepY)
 	{
+		if (!Device.IsDeviceReady()) return;
 		Device.SetCurrentRenderPass(RenderPassName);
 
 		BloomCB.StepX = StepX;
@@ -5101,6 +5269,8 @@ void Renderer::BloomRenderPass()
 //PostProcess : Mesh RT -> (PostProcess Material의 PS, DefaultQuad2DVertexShader) -> PostProcess RT -> Quad2DRenderPass -> BackBuffer
 void Renderer::PostProcessRenderPass()
 {
+	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
+
 	if (PostProcessList.empty()) return;
 
 	Device.SetCurrentRenderPass(FPRenderPassName::PostProcessRenderPass);

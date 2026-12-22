@@ -7,6 +7,8 @@
 #include <set>
 #include <map>
 #include <string>
+#include <atomic>
+#include <mutex>
 
 #include <d3d11.h>
 #include <dxgi1_6.h>
@@ -27,6 +29,21 @@ using namespace DirectX;
 using namespace DirectX;
 
 #include "FPRenderingCommon.h"
+
+//GPU Device 의 상태. RenderingDevice 가 관리하고, 복구 순서는 ForestPearlEngine 이 제어한다
+enum class EGPUDeviceState
+{
+	Uninitialized,			//Device 를 만들기 전
+	Ready,					//일반 렌더링 가능
+	Lost,					//Device 소실 감지 : 렌더링 · GPU Resource 작업 금지
+	Releasing,				//이전 Device 의 GPU Resource 해제 중
+	RecreatingDevice,		//Device · SwapChain 생성 중
+	RecreatingResources,	//GPU Resource 생성 중 (초기화 · 복구에 필요한 GPU 작업만 수행)
+	Failed,					//복구 실패 : 잠시 후 다시 시도
+	Shutdown				//종료 중
+};
+
+const char* ToString(EGPUDeviceState State);
 
 class RenderingDevice
 {
@@ -61,11 +78,32 @@ class RenderingDevice
 		DWORD dwAF = 8;				//Anisotropic Filter 배수. ( 최대 16 )
 		BOOL IsMipMap = TRUE;
 
-		//Device 소실 여부 : Present 결과가 DEVICE_REMOVED / DEVICE_RESET 이거나 GetDeviceRemovedReason이 실패를 돌려주면 true (복구 성공 시 false로 되돌림)
-		bool bDeviceLost = false;
+		//Device 상태 (Worker Thread 의 Texture 생성도 읽으므로 atomic)
+		std::atomic<EGPUDeviceState> DeviceState{ EGPUDeviceState::Uninitialized };
 
-		//Device 소실 사유 (ID3D11Device::GetDeviceRemovedReason 결과)
+		//아래 소실 정보의 갱신을 보호
+		std::mutex DeviceLostMutex;
+
+		//Device 소실 사유와 처음 감지한 함수 이름
 		HRESULT DeviceLostReason = S_OK;
+		std::string DeviceLostFunction;
+
+		//가장 최근에 실패한 D3D 호출 설명 (복구 실패 Log 용)
+		std::string LastFailureDescription;
+
+		//새 Device 를 만들 때마다 1씩 증가
+		unsigned int DeviceGeneration = 0;
+
+		//Debug 전용 강제 복구 요청
+		std::atomic<bool> bRecoveryRequested{ false };
+
+		static bool IsDeviceLostResult(HRESULT Result);
+		void MarkDeviceLost(HRESULT Reason, const char* FunctionName);
+
+		//상수 버퍼 14개를 모두 새로 만든 뒤에만 기존 것을 교체
+		HRESULT CreateConstBufferSet(std::vector<ID3D11Buffer*>& Buffers, UINT Size);
+		//Map(WRITE_DISCARD) 후 복사. Map 이 실패하면 복사하지 않음
+		HRESULT WriteDynamicBuffer(ID3D11Buffer* Buffer, const void* Data, UINT ByteSize, const char* FunctionName);
 
 		//Frame당 DrawCall 횟수 : Draw/DrawIndexed/DrawInstanced가 호출될 때마다 1씩 증가, RenderTargetPresent에서 Log 후 0으로 초기화
 		unsigned int DrawCallCount = 0;
@@ -202,7 +240,8 @@ class RenderingDevice
 		void ClearRenderTargetView(void* InRenderTargetView, float* ClearColor);
 		void ClearDepthStencilView(void* InDepthStencilView, float ClearDepth = 1.0f, UINT8 ClearStencil = 0);
 
-		void RenderTargetPresent();
+		//Ready 상태에서만 Present
+		HRESULT RenderTargetPresent();
 
 		HRESULT DeviceFinalize();
 
@@ -211,20 +250,40 @@ class RenderingDevice
 		// Device가 소유한 객체(Factory/Device/Context/SwapChain/BackBuffer RTV/상수 버퍼)만 다룬다.
 		// Asset(GPU 리소스)의 해제/재생성은 FPAssetManager가 담당한다.
 
-		//Device 소실 여부 (RenderTargetPresent에서 감지)
-		bool IsDeviceLost() const { return bDeviceLost; }
+		//Device 소실 탐지 공통 함수 : D3D / DXGI 호출 결과는 모두 이 함수로 확인하며, 받은 Result 를 그대로 돌려줌
+		//  실패하면 함수 이름 · HRESULT · DeviceRemovedReason · Device 상태 · Resource 정보를 Log 로 남기고, 소실 후보이면 상태를 Lost 로 바꿈
+		//  여기서는 복구하지 않음 (복구는 Main Loop / AssetLoadingLoop 에서만 시작)
+		//  잘못된 인자 · Asset 데이터 오류 · 메모리 부족은 Device 가 제거되지 않았다면 소실로 보지 않음
+		HRESULT CheckDeviceResult(HRESULT Result, const char* FunctionName);
+
+		//CheckDeviceResult 의 Log 에 함께 남길 Resource 이름 (Thread 별로 보관)
+		static void SetResourceContext(const std::string& ResourceName);
+		static const std::string& GetResourceContext();
+
+		EGPUDeviceState GetDeviceState() const { return DeviceState.load(); }
+		void SetDeviceState(EGPUDeviceState NewState);
+
+		bool IsDeviceReady() const { return GetDeviceState() == EGPUDeviceState::Ready; }
+		bool IsDeviceLost() const;		//Lost 또는 Failed : 복구가 필요
+		bool IsRecovering() const;		//Releasing · RecreatingDevice · RecreatingResources
+		bool CanUseDevice() const;		//Ready · RecreatingDevice · RecreatingResources : GPU 작업 가능
 
 		//Device 소실 사유
 		HRESULT GetDeviceLostReason() const { return DeviceLostReason; }
+		const std::string& GetDeviceLostFunction() const { return DeviceLostFunction; }
+		const std::string& GetLastFailureDescription() const { return LastFailureDescription; }
+		unsigned int GetDeviceGeneration() const { return DeviceGeneration; }
+
+		//Debug 전용 : 실제 GPU 오류를 내지 않고 전체 복구 과정을 실행하도록 요청 (Release 에서는 아무것도 하지 않음)
+		void RequestDeviceRecovery();
+		//요청이 있으면 Ready 상태를 Lost 로 바꾸고 true (Main Loop 에서 호출)
+		bool ApplyRecoveryRequest();
 
 		//Pipeline Binding을 모두 해제 (Asset 해제 전에 호출해서 Pipeline이 해제될 리소스를 붙잡고 있지 않도록 함)
 		void ClearDeviceState();
 
 		//Device 소유 객체를 모두 해제 (여러 번 호출해도 안전)
 		void ReleaseDeviceResources();
-
-		//Device 소실 상태 해제 (Device/SwapChain/상수 버퍼 재생성이 모두 끝난 뒤 호출)
-		void ClearDeviceLost();
 
 		//지금부터 호출되는 DrawCall이 어느 RenderPass에서 발생했는지 기록 (각 RenderPass 함수 진입 시 호출)
 		void SetCurrentRenderPass(const std::string& InRenderPassName);
@@ -261,10 +320,10 @@ class RenderingDevice
 		HRESULT GSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView);
 
 		//VB 만들기
-		void* CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride);
+		HRESULT CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride, void** OutBuffer);
 
 		//IB 만들기
-		void* CreateIndexBuffer(void* IndexData, UINT Size, UINT stride);
+		HRESULT CreateIndexBuffer(void* IndexData, UINT Size, UINT stride, void** OutBuffer);
 
 		//StructuredBuffer 만들기 (BufferData가 nullptr이면 초기화 없이 생성)
 		HRESULT CreateStructuredBuffer(void* BufferData, UINT StructureByteStride, UINT ElementCount, void** OutBuffer);
@@ -283,7 +342,7 @@ class RenderingDevice
 		HRESULT CreateVertexShaderConstBuffer(UINT Size);
 		HRESULT CreatePixelShaderConstBuffer(UINT Size);
 		HRESULT CreateGeometryShaderConstBuffer(UINT Size);
-		int CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer);
+		HRESULT CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer);
 
 		//CB 등록
 		HRESULT VSSetConstantBuffers(UINT StartSlot, UINT NumBuffers);
@@ -413,7 +472,7 @@ class RenderingDevice
 		void ResetRTVandDepthObj();
 
 		//SwapChainBuffer 크기 재설정
-		void ResizeSwapChainBuffer(int Width, int Height);
+		HRESULT ResizeSwapChainBuffer(int Width, int Height);
 
 		void DisplayModeSize(int Width, int Height);
 };

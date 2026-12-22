@@ -86,6 +86,14 @@ namespace
 			OutSetting.bShowCursor = GameSetting.at("Input").value("ShowCursor", true);
 		}
 
+		// Device 복구 재시도 설정 (선택)
+		if (GameSetting.contains("DeviceRecovery") && GameSetting.at("DeviceRecovery").is_object())
+		{
+			const auto& Recovery = GameSetting.at("DeviceRecovery");
+			OutSetting.DeviceRecoveryMaxRetry = (std::max)(1, Recovery.value("MaxRetry", OutSetting.DeviceRecoveryMaxRetry));
+			OutSetting.DeviceRecoveryRetryInterval = (std::max)(0.0f, Recovery.value("RetryInterval", OutSetting.DeviceRecoveryRetryInterval));
+		}
+
 		return OutSetting;
 	}
 }

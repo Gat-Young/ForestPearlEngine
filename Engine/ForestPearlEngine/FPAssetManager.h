@@ -10,6 +10,7 @@
 #include <atomic>
 #include <array>
 #include <unordered_set>
+#include <functional>
 
 class FPStaticMesh;
 class FPMaterial;
@@ -153,6 +154,10 @@ private:
 	//  CreatedAssetKeys : ExecuteAssetCreateJob 이 GPU Resource 를 만든 Asset ("<Kind>:<Name>")
 	//  비동기 Loading 중 Device 소실 복구가 "이미 만들어진 Asset 만" 다시 만들고, 아직 만들지 않은 Asset 은 Loading Queue 에 맡기기 위해 사용
 	std::unordered_set<std::string> CreatedAssetKeys;
+	//  RecreateAssetKeys : Device 소실 전에 만들어져 있어 다시 만들어야 하는 Asset (다시 만들면 CreatedAssetKeys 로 옮김)
+	std::unordered_set<std::string> RecreateAssetKeys;
+	//  FailedAssetKeys : 설명 데이터는 있지만 GPU Resource 생성에 실패한 Asset
+	std::unordered_set<std::string> FailedAssetKeys;
 	bool bAsyncLoadingActive = false;
 
 	//종류별 GPU Resource 생성 누적 시간 / 개수 (성능 비교용)
@@ -188,6 +193,9 @@ public:
 	//작업 하나를 실행해 GPU Resource 를 만들고 생성 기록(CreatedAssetKeys) 에 남김. 설명 데이터가 없으면 false
 	bool ExecuteAssetCreateJob(const FPAssetCreateJob& Job);
 
+	//ExecuteAssetCreateJob 이 false 를 돌려준 이유가 "설명 데이터는 있지만 생성 실패" 인지 확인
+	bool IsAssetCreateFailed(const FPAssetCreateJob& Job) const { return FailedAssetKeys.count(MakeAssetCreateKey(Job.Kind, Job.Name)) > 0; }
+
 	//Asset Create 작업 한 건의 이름을 Loading Screen 에 표시하기 위한 문자열
 	static const char* GetAssetCreateKindName(FPAssetCreateKind Kind);
 
@@ -195,7 +203,8 @@ public:
 	void CreatePreLoadAssets();
 
 	//모든 Asset Data를 객체 생성 (동기 방식 전체 생성 : 동기 Loading 모드 · Device 소실 복구가 사용. 비동기 Loading 에서는 일반 초기화에 호출하지 않음)
-	void AllAssetDataCreate();
+	//  KeepGoing 이 false 를 돌려주면 중단하고 false (남은 Asset 은 다음 복구에서 다시 만듦)
+	bool AllAssetDataCreate(const std::function<bool()>& KeepGoing = {});
 
 	//비동기 Loading 이 진행 중인 동안 true : Device 소실 복구가 만들어 둔 Asset 만 다시 생성함
 	void SetAsyncLoadingActive(bool bActive) { bAsyncLoadingActive = bActive; }
@@ -277,13 +286,20 @@ public:
 	// 1. AllAssetDataCreate로 설명 데이터 기반 GPU 객체를 모두 다시 생성 (Ocean Mesh 포함)
 	// 2. 소실 전에 구워져 있던 IBL(Irradiance / Prefiltered)을 굽기 큐에 다시 요청
 	// 단, BRDF LUT는 Renderer 소관이므로 호출한 쪽이 Renderer::BakeBRDFLUT를 이어서 호출해야 함
-	void RecreateAllAssetData();
+	//  KeepGoing : Asset 사이마다 호출 (Window Message 처리용). Device 가 다시 소실되었거나 KeepGoing 이 false 면 false
+	bool RecreateAllAssetData(const std::function<bool()>& KeepGoing = {});
+
+	//복구에 필요한 Resource 가 실제로 만들어졌는지 확인. 실패하면 OutFailed 에 첫 번째 Resource 이름
+	bool VerifyRecoveredResources(std::string& OutFailed);
+
+	//실행 중에 만든 RenderTarget 하나를 해제 (없으면 아무것도 하지 않음)
+	void ReleaseRenderTarget(const std::string& RenderTargetName);
 
 	//Gizmo Vertex Buffer 생성
 	void MakeGizmoVertexBuffer(std::vector<struct VERTEX>& Mesh, const std::string& GizemoMeshPath);
 
 	//Buffer 생성
-	void MakeMeshBuffer(FPMeshData& MeshData);
+	bool MakeMeshBuffer(FPMeshData& MeshData);
 	void* MakePositionVertexBuffer(std::vector<struct POSITION_VERTEX>& Mesh);
 	void* MakeColorVertexBuffer(std::vector<struct COLOR_VERTEX>& Mesh);
 	void* MakeNormalVertexBuffer(std::vector<struct NORMAL_VERTEX>& Mesh);
@@ -293,9 +309,9 @@ public:
 	void* MakeTangentVertexBuffer(std::vector<struct TANGENT_VERTEX>& Mesh);
 
 	//Shader 생성
-	void MakeVertexShader(FPVertexShaderData& VertexShaderData);
-	void MakePixelShader(FPPixelShaderData& PixelShaderData);
-	void MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo);
+	bool MakeVertexShader(FPVertexShaderData& VertexShaderData);
+	bool MakePixelShader(FPPixelShaderData& PixelShaderData);
+	bool MakeGeometryShader(FPGeometryShaderInfo& GeometryShaderInfo);
 
 	//FBX Load
 	void LoadFbxData(FPStaticMeshData& StaticMeshData);
@@ -331,7 +347,7 @@ public:
 	bool HasBuiltInDepthStencilInfoData(const std::string& DepthStencilName);
 
 	//BuiltIn Render Target / DepthStencil 전체 크기 갱신 (해상도 대응)
-	void ResizeBuiltInRenderTargetAndDepthStencil();
+	bool ResizeBuiltInRenderTargetAndDepthStencil();
 
 	//Mesh
 	void AddMeshData(const std::string& ModelNodeName, FPMeshData& MeshData);
@@ -394,13 +410,13 @@ public:
 	FPTextureData& GetTextureData(const std::string& TextureName);
 	void AddTextureData(const std::string& TextureName, FPTextureData& TextureData);
 	bool HasTextureData(const std::string& TextureName);
-	void MakeTexture(FPTextureInfo& TextureInfo);
+	bool MakeTexture(FPTextureInfo& TextureInfo);
 
 	//Texture Array
 	FPTextureArrayData& GetTextureArrayData(const std::string& TextureArrayName);
 	void AddTextureArrayData(const std::string& TextureArrayName, FPTextureArrayData& TextureArrayData);
 	bool HasTextureArrayData(const std::string& TextureArrayName);
-	void MakeTextureArray(FPTextureArrayInfo& TextureInfo);
+	bool MakeTextureArray(FPTextureArrayInfo& TextureInfo);
 
 	//Texture Info
 	FPTextureInfo& GetTextureInfoData(const std::string& TextureName);
@@ -421,7 +437,7 @@ public:
 	FPStructuredBufferData& GetStructuredBufferData(const std::string& Name);
 	void AddStructuredBufferData(const std::string& Name, FPStructuredBufferData& Data);
 	bool HasStructuredBufferData(const std::string& Name);
-	void MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount);
+	bool MakeStructuredBuffer(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount);
 
 	//사용하는 쪽 호출용 : 이름에 해당하는 데이터가 없으면 생성하고, 있으면 만들어 놓은 데이터를 그대로 반환
 	FPStructuredBufferData& GetOrCreateStructuredBufferData(const std::string& Name, void* BufferData, unsigned int StructureByteStride, unsigned int ElementCount);
@@ -435,8 +451,8 @@ public:
 	FPRenderTargetData& GetRenderTargetData(const std::string& RenderTargetName);
 	void AddRenderTargetData(const std::string& RenderTargetName, FPRenderTargetData& RenderTargetData);
 	bool HasRenderTargetData(const std::string& RenderTargetName);
-	void MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
-	void MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
+	bool MakeRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
+	bool MakeBuiltInRenderTarget(FPRenderTargetTexture2DInfo& RenderTargetInfo);
 
 //Mip Chain Render Target Data (IBL PrefilteredMap)
 	FPMipChainRenderTargetData& GetMipChainRenderTargetData(const std::string& RenderTargetName);
@@ -448,7 +464,7 @@ public:
 	void AddMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName, FPMipChainRenderTargetTexture2DInfo& RenderTargetTexture2DData);
 	bool HasMipChainRenderTargetTexture2DData(const std::string& RenderTargetTexture2DName);
 
-	void MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo);
+	bool MakeMipChainRenderTarget(FPMipChainRenderTargetTexture2DInfo& RenderTargetInfo);
 
 	//IBL 굽기 요청 (이미 구워져 있으면 큐에 쌓지 않고 재사용) / 소비 (가져가면서 큐를 비움)
 	void RequestIBLBake(std::string SourceSphereMap, std::string IrradianceMapName, std::string PrefilteredMapName);
@@ -477,8 +493,8 @@ public:
 	FPDepthStencilData& GetDepthStencilData(const std::string& DepthStencilName);
 	void AddDepthStencilData(const std::string& DepthStencilName, FPDepthStencilData& TextureData);
 	bool HastDepthStencilData(const std::string& DepthStencilName);
-	void MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
-	void MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
+	bool MakeDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
+	bool MakeBuiltInDepthStencil(FPDepthStencilInfo& DepthStecilInfo);
 	std::unordered_map<std::string, FPDepthStencilData>& GetDepthStencilDataMap(); //살짝 아쉬움
 
 	//DepthStencil Array Info
@@ -490,7 +506,7 @@ public:
 	FPDepthStencilArrayData& GetDepthStencilArrayData(const std::string& DepthStencilArrayName);
 	void AddDepthStencilArrayData(const std::string& DepthStencilArrayName, FPDepthStencilArrayData& DepthStencilArrayData);
 	bool HasDepthStencilArrayData(const std::string& DepthStencilArrayName);
-	void MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencilArrayInfo);
+	bool MakeDepthStencilArray(FPDepthStencilArrayInfo& DepthStencilArrayInfo);
 	std::unordered_map<std::string, FPDepthStencilArrayData>& GetDepthStencilArrayDataMap();
 
 	//Cascade Shadow Map 생성/갱신 (자동 할당된 Name을 반환)
@@ -507,7 +523,7 @@ public:
 	FPDepthStencilStateData& GetDepthStencilStateData(const std::string& DepthStencilStateName);
 	void AddDepthStencilStateData(const std::string& DepthStencilStateName, FPDepthStencilStateData& DepthStencilStateData);
 	bool HasDepthStencilStateData(const std::string& DepthStencilStateName);
-	void MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo);
+	bool MakeDepthStencilState(FPDepthStencilStateInfo& DepthStencilStateInfo);
 
 	//Hardware Stencil Test 를 쓰는 Decal 용 DepthStencilState : Depth Test/Write 끔, Stencil 은 EQUAL 비교만 하고 기록하지 않음 (WriteMask = 0, Front · Back Face 동일 규칙)
 	//StencilReadMask 는 State 생성 시 결정되므로 ReadMask 별로 한 번만 만들어 재사용함 (StencilRef 는 State 를 바인딩할 때 전달)
@@ -526,7 +542,7 @@ public:
 	FPBlendStateData& GetBlendStateData(const std::string& BlendStateName);
 	void AddBlendStateData(const std::string& BlendStateName, FPBlendStateData& BlendStateData);
 	bool HasBlendStateData(const std::string& BlendStateName);
-	void MakeBlendState(FPBlendStateInfo& BlendStateInfo);
+	bool MakeBlendState(FPBlendStateInfo& BlendStateInfo);
 
 	//RasterizerState Info
 	FPRasterizerStateInfo& GetRasterizerStateInfoData(const std::string& RasterizerStateName);
@@ -537,7 +553,7 @@ public:
 	FPRasterizerStateData& GetRasterizerStateData(const std::string& RasterizerStateName);
 	void AddRasterizerStateData(const std::string& RasterizerStateName, FPRasterizerStateData& RasterizerStateData);
 	bool HasRasterizerStateData(const std::string& RasterizerStateName);
-	void MakeRasterizerState(FPRasterizerStateInfo& RasterizerStateInfo);
+	bool MakeRasterizerState(FPRasterizerStateInfo& RasterizerStateInfo);
 
 	//SamplerState Info
 	FPSamplerStateInfo& GetSamplerStateInfoData(const std::string& SamplerStateName);
@@ -548,7 +564,7 @@ public:
 	FPSamplerStateData& GetSamplerStateData(const std::string& SamplerStateName);
 	void AddSamplerStateData(const std::string& SamplerStateName, FPSamplerStateData& SamplerStateData);
 	bool HasSamplerStateData(const std::string& SamplerStateName);
-	void MakeSamplerState(FPSamplerStateInfo& SamplerStateInfo);
+	bool MakeSamplerState(FPSamplerStateInfo& SamplerStateInfo);
 
 	//Material Info
 	FPMaterialData& GetMaterialData(const std::string& MaterialName);
@@ -573,7 +589,7 @@ public:
 	bool HasSoundInfoData(const std::string& SoundName);
 
 	//Sound
-	void MakeSound(FPSoundInfo& SoundInfo);
+	bool MakeSound(FPSoundInfo& SoundInfo);
 	FPSoundData& GetSoundData(const std::string& SoundName);
 	bool HasSoundData(const std::string& SoundName);
 	void ReleaseSoundData(std::string SoundName);

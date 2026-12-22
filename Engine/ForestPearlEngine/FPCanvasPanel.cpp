@@ -21,6 +21,9 @@ FPCanvasPanel::~FPCanvasPanel()
 {
 	UnregisterAsRootCanvas();
 
+	//실행 중에 만든 Canvas RenderTarget 해제
+	static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->ReleaseRenderTarget(RenderTargetName);
+
 	if (bOwnsMaterial && Material != nullptr) { delete Material; Material = nullptr; }
 }
 

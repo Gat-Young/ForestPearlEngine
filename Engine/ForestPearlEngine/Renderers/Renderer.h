@@ -55,6 +55,9 @@ class Renderer
 		//폰트 해제
 		void FontRelease();
 
+		//SpriteBatch 출력이 예외로 실패했을 때 : Device 소실 여부를 확인하고 SpriteBatch 를 다시 만듦
+		void HandleSpriteBatchFailure(const char* FunctionName);
+
 		//Device 의존 객체 생성 (Factory, Device, SwapChain, BackBuffer RTV, FontBatch, 상수 버퍼) : 최초 초기화와 Device 복구가 공유
 		HRESULT CreateDeviceResources(HWND hwnd);
 
@@ -160,8 +163,8 @@ class Renderer
 		void ScreenSpaceCanvasRenderPass();
 
 		//IBL 굽기용 Quad2D 패스 (BackBuffer가 아닌, 자체적으로 만든 RenderTarget/MipChain RenderTarget에 그림)
-		void BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName);
-		void BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName);
+		bool BakeIrradianceMap(const std::string& SourceSphereMap, const std::string& OutputName);
+		bool BakePrefilteredMap(const std::string& SourceSphereMap, const std::string& OutputName);
 
 		//RasterizerState name resolution (bFillSolid, bCullBack) -> RS_SOLID/RS_WIREFRM/RS_CULLBACK/RS_WIRECULLBACK
 		void SetRasterizerState(FPAssetManager* AssetManager, bool bFillSolid, bool bCullBack, bool bFlipCull = false);
@@ -422,7 +425,7 @@ class Renderer
 
 		//IBL : AssetManager의 굽기 대기 큐를 소비해서 IrradianceMap/PrefilteredMap을 굽는다 (대기 큐가 비어있으면 즉시 반환)
 		//BRDF_LUT는 SkyLight와 무관한 엔진 전역 자원이라 엔진 초기화 시점(ForestPearlEngine.cpp)에서 1회 직접 호출하므로 public
-		void BakeBRDFLUT();
+		bool BakeBRDFLUT();
 
 		void IBLBakeRenderPass();
 
@@ -440,8 +443,11 @@ class Renderer
 
 		RenderingDevice& GetRenderingDevice();
 
-		//RenderTarget 재생성 (임시)
-		void ResizeRenderTarget();
+		//RenderTarget 재생성 (임시) : Device 가 Ready 일 때 Main Loop 에서만 호출. 성공하면 true
+		bool ResizeRenderTarget();
+
+		//Device 복구 뒤에 GPU 결과물에 의존하는 Cache 를 무효화 (Scene Capture · Planar Reflection 은 최소 한 번 다시 Capture)
+		void InvalidateRenderCaches();
 
 		//렌더링 속성 변경
 		void SetZEnable(bool State) { ZEnable = State; };

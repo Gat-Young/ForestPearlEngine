@@ -3,6 +3,9 @@
 #include <assert.h>
 #include <set>
 #include <iostream>
+#ifdef _DEBUG
+#include <dxgidebug.h>
+#endif
 
 //객체 해제/제거 매크로()
 #ifndef SafeRelease
@@ -402,8 +405,9 @@ HRESULT RenderingDevice::SetDisplayMode(HWND hwnd)
 	int BackBufferWidth = rect.right - rect.left;
 	int BackBufferHeight = rect.bottom - rect.top;
 
-	DisplayMode.Width = BackBufferWidth;
-	DisplayMode.Height = BackBufferHeight;
+	//최소화 상태(크기 0)에서 복구하는 경우에는 마지막으로 요청받은 크기를 사용
+	DisplayMode.Width = BackBufferWidth > 0 ? BackBufferWidth : SwapChainWidth;
+	DisplayMode.Height = BackBufferHeight > 0 ? BackBufferHeight : SwapChainHeight;
 	DisplayMode.RefreshRate = { 0, 1 };
 	DisplayMode.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 
@@ -411,6 +415,133 @@ HRESULT RenderingDevice::SetDisplayMode(HWND hwnd)
 }
 
 // Factory생성
+const char* ToString(EGPUDeviceState State)
+{
+	switch (State)
+	{
+		case EGPUDeviceState::Uninitialized:		return "Uninitialized";
+		case EGPUDeviceState::Ready:				return "Ready";
+		case EGPUDeviceState::Lost:					return "Lost";
+		case EGPUDeviceState::Releasing:			return "Releasing";
+		case EGPUDeviceState::RecreatingDevice:		return "RecreatingDevice";
+		case EGPUDeviceState::RecreatingResources:	return "RecreatingResources";
+		case EGPUDeviceState::Failed:				return "Failed";
+		case EGPUDeviceState::Shutdown:				return "Shutdown";
+	}
+	return "Unknown";
+}
+
+namespace
+{
+	//CheckDeviceResult Log 에 남길 Resource 이름 (Worker Thread 와 섞이지 않도록 Thread 별)
+	thread_local std::string GResourceContext;
+}
+
+void RenderingDevice::SetResourceContext(const std::string& ResourceName) { GResourceContext = ResourceName; }
+const std::string& RenderingDevice::GetResourceContext() { return GResourceContext; }
+
+bool RenderingDevice::IsDeviceLostResult(HRESULT Result)
+{
+	return Result == DXGI_ERROR_DEVICE_REMOVED
+		|| Result == DXGI_ERROR_DEVICE_RESET
+		|| Result == DXGI_ERROR_DEVICE_HUNG
+		|| Result == DXGI_ERROR_DRIVER_INTERNAL_ERROR;
+}
+
+//Device 소실 탐지 공통 함수
+HRESULT RenderingDevice::CheckDeviceResult(HRESULT Result, const char* FunctionName)
+{
+	if (SUCCEEDED(Result)) return Result;
+
+	//Device 가 제거된 뒤에는 다른 오류 코드가 돌아올 수 있으므로 제거 사유를 함께 확인
+	const HRESULT RemovedReason = (Device != nullptr) ? Device->GetDeviceRemovedReason() : S_OK;
+	const bool bLost = IsDeviceLostResult(Result) || FAILED(RemovedReason);
+
+	char Codes[96] = {};
+	sprintf_s(Codes, "HRESULT = 0x%08lX, DeviceRemovedReason = 0x%08lX", static_cast<unsigned long>(Result), static_cast<unsigned long>(RemovedReason));
+
+	std::string Description = std::string(FunctionName) + " 실패 : " + Codes
+		+ ", State = " + ToString(GetDeviceState())
+		+ ", Resource = " + (GResourceContext.empty() ? std::string("-") : GResourceContext);
+
+	std::cout << "[RenderingDevice] " << Description << "\n";
+
+	{
+		std::lock_guard<std::mutex> Lock(DeviceLostMutex);
+		LastFailureDescription = std::move(Description);
+	}
+
+	if (bLost) MarkDeviceLost(FAILED(RemovedReason) ? RemovedReason : Result, FunctionName);
+
+	return Result;
+}
+
+void RenderingDevice::MarkDeviceLost(HRESULT Reason, const char* FunctionName)
+{
+	std::lock_guard<std::mutex> Lock(DeviceLostMutex);
+
+	//이미 소실 처리 중이거나, 해제 · 종료 중에 나오는 오류는 새 소실로 보지 않음
+	const EGPUDeviceState State = DeviceState.load();
+	if (State == EGPUDeviceState::Lost || State == EGPUDeviceState::Releasing || State == EGPUDeviceState::Failed || State == EGPUDeviceState::Shutdown) return;
+
+	DeviceLostReason = Reason;
+	DeviceLostFunction = FunctionName;
+	DeviceState.store(EGPUDeviceState::Lost);
+
+	char Code[32] = {};
+	sprintf_s(Code, "0x%08lX", static_cast<unsigned long>(Reason));
+	std::cout << "[RenderingDevice] Device 소실 감지 : " << FunctionName << " (Reason = " << Code << ", 이전 상태 = " << ToString(State) << ")" << "\n";
+}
+
+void RenderingDevice::SetDeviceState(EGPUDeviceState NewState)
+{
+	std::lock_guard<std::mutex> Lock(DeviceLostMutex);
+
+	const EGPUDeviceState OldState = DeviceState.exchange(NewState);
+	if (OldState == NewState) return;
+
+	if (NewState == EGPUDeviceState::Ready)
+	{
+		DeviceLostReason = S_OK;
+		DeviceLostFunction.clear();
+	}
+
+	std::cout << "[RenderingDevice] Device 상태 : " << ToString(OldState) << " -> " << ToString(NewState) << "\n";
+}
+
+bool RenderingDevice::IsDeviceLost() const
+{
+	const EGPUDeviceState State = GetDeviceState();
+	return State == EGPUDeviceState::Lost || State == EGPUDeviceState::Failed;
+}
+
+bool RenderingDevice::IsRecovering() const
+{
+	const EGPUDeviceState State = GetDeviceState();
+	return State == EGPUDeviceState::Releasing || State == EGPUDeviceState::RecreatingDevice || State == EGPUDeviceState::RecreatingResources;
+}
+
+bool RenderingDevice::CanUseDevice() const
+{
+	const EGPUDeviceState State = GetDeviceState();
+	return State == EGPUDeviceState::Ready || State == EGPUDeviceState::RecreatingDevice || State == EGPUDeviceState::RecreatingResources;
+}
+
+void RenderingDevice::RequestDeviceRecovery()
+{
+#ifdef _DEBUG
+	bRecoveryRequested.store(true);
+#endif
+}
+
+bool RenderingDevice::ApplyRecoveryRequest()
+{
+	if (!bRecoveryRequested.exchange(false) || !IsDeviceReady()) return false;
+
+	MarkDeviceLost(DXGI_ERROR_DEVICE_RESET, "RequestDeviceRecovery (Debug)");
+	return true;
+}
+
 HRESULT RenderingDevice::CreateFactory()
 {
 	HRESULT hr = S_OK;
@@ -420,7 +551,7 @@ HRESULT RenderingDevice::CreateFactory()
 #if defined(_DEBUG) || !defined(NDEBUG)
 	DXGIFactoryFlags |= DXGI_CREATE_FACTORY_DEBUG;
 #endif
-	hr = CreateDXGIFactory2(DXGIFactoryFlags, IID_PPV_ARGS(Factory.GetAddressOf()));
+	hr = CheckDeviceResult(CreateDXGIFactory2(DXGIFactoryFlags, IID_PPV_ARGS(Factory.ReleaseAndGetAddressOf())), "CreateDXGIFactory2");
 
 	return hr;
 }
@@ -438,6 +569,8 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 	IDXGIAdapter1* Adapter = nullptr;
 	IDXGIAdapter1* SelectedAdapter = nullptr;
 	SIZE_T MaxDedicatedMemory = 0;
+
+	if (Factory == nullptr) return E_ABORT;
 
 	for (UINT i = 0; Factory->EnumAdapters1(i, &Adapter) != DXGI_ERROR_NOT_FOUND; ++i)
 	{
@@ -469,10 +602,8 @@ HRESULT RenderingDevice::CreateHighSpecDevice()
 		}
 	}
 
-	assert(SelectedAdapter != nullptr && "No Compatible DX11 Adapter Found");
-
-	//Device 복구 중에는 Adapter가 아직 준비되지 않았을 수 있으므로 실패를 돌려줘서 다음 프레임에 재시도할 수 있게 함
-	if (SelectedAdapter == nullptr) return DXGI_ERROR_NOT_FOUND;
+	//Device 복구 중에는 Adapter가 아직 준비되지 않았을 수 있으므로 실패를 돌려줘서 다시 시도할 수 있게 함
+	if (SelectedAdapter == nullptr) return CheckDeviceResult(DXGI_ERROR_NOT_FOUND, "EnumAdapters1 (사용 가능한 DX11 Adapter 없음)");
 
 	//색상 Format 설정
 	UINT DeviceFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
@@ -502,12 +633,12 @@ HRESULT RenderingDevice::CreateDevice(IDXGIAdapter1* Adapter, UINT DeviceFlags)
 		&ActualLevel,				//[출력] (생성된) 디바이스 기능 레벨. 필요없다면 NULL 설정.
 		nullptr						//[출력] 디바이스 컨텍스트 얻기. 필요없다면 NULL 설정.
 	);
-	assert(Device != nullptr && "Failed To Create DX11 Device");
+	//생성에 실패하면 nullptr 접근을 막고 호출한 쪽이 재시도할 수 있게 함
+	if (SUCCEEDED(hr) && Device == nullptr) hr = E_FAIL;
+	if (FAILED(CheckDeviceResult(hr, "D3D11CreateDevice"))) return hr;
 
-	//Device 복구 중 생성 실패 시 nullptr 접근을 막고 호출한 쪽이 재시도할 수 있게 함
-	if (FAILED(hr) || Device == nullptr) return FAILED(hr) ? hr : E_FAIL;
-
-	Device->GetImmediateContext(&DeviceContext);	//현재 디바이스 컨텐스트 얻기
+	Device->GetImmediateContext(DeviceContext.ReleaseAndGetAddressOf());	//현재 디바이스 컨텐스트 얻기
+	++DeviceGeneration;
 
 	return hr;
 }
@@ -516,6 +647,8 @@ HRESULT RenderingDevice::CreateDevice(IDXGIAdapter1* Adapter, UINT DeviceFlags)
 HRESULT RenderingDevice::CreateSwapChain(HWND hwnd)
 {
 	HRESULT hr = S_OK;
+	if (Factory == nullptr || Device == nullptr) return E_ABORT;
+
 	//Swap Chain 생성
 	DXGI_SWAP_CHAIN_DESC1 SwapChainDesc = {};
 	ZeroMemory(&SwapChainDesc, sizeof(SwapChainDesc));
@@ -551,13 +684,14 @@ HRESULT RenderingDevice::CreateSwapChain(HWND hwnd)
 		nullptr,
 		SwapChain.ReleaseAndGetAddressOf());
 
-	assert(SUCCEEDED(hr) && "스왑체인 생성 실패\n");
+	CheckDeviceResult(hr, "CreateSwapChainForHwnd");
 
 	return hr;
 }
 
 HRESULT RenderingDevice::CreateRTTex(UINT SizeX, UINT SizeY, UINT MSAA, bool MipMap, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex, void** OutResolveTexture)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	//텍스처 정보 구성
 
@@ -574,12 +708,9 @@ HRESULT RenderingDevice::CreateRTTex(UINT SizeX, UINT SizeY, UINT MSAA, bool Mip
 	TextureDesc.CPUAccessFlags = 0;
 	TextureDesc.MiscFlags = 0;
 
-	ID3D11Texture2D* RTTex = nullptr;
-	hr = Device->CreateTexture2D(&TextureDesc, NULL, &RTTex);
-	if (FAILED(hr)) { std::cout << "RT Tex 생성 실패" << "\n"; }
-
-	//외부로 Return
-	*OutRTTex = RTTex;
+	ComPtr<ID3D11Texture2D> RTTex;
+	hr = CheckDeviceResult(Device->CreateTexture2D(&TextureDesc, NULL, RTTex.GetAddressOf()), "CreateRTTex (RenderTarget Texture2D)");
+	if (FAILED(hr)) return hr;
 
 	//SRV용 Texture
 	//RenderTarget용 Texture와 구성은 같으나 일부 설정이 다름
@@ -594,18 +725,20 @@ HRESULT RenderingDevice::CreateRTTex(UINT SizeX, UINT SizeY, UINT MSAA, bool Mip
 	}
 
 
-	ID3D11Texture2D* SRVTex = nullptr;
-	hr = Device->CreateTexture2D(&TextureDesc, NULL, &SRVTex);
-	if (FAILED(hr)) { std::cout << "SRV Tex 생성 실패" << "\n"; return hr; }
+	ComPtr<ID3D11Texture2D> SRVTex;
+	hr = CheckDeviceResult(Device->CreateTexture2D(&TextureDesc, NULL, SRVTex.GetAddressOf()), "CreateRTTex (Resolve Texture2D)");
+	if (FAILED(hr)) return hr;
 
-	//외부로 Return
-	*OutResolveTexture = SRVTex;
+	//둘 다 만들어진 경우에만 외부로 Return
+	*OutRTTex = RTTex.Detach();
+	*OutResolveTexture = SRVTex.Detach();
 
 	return hr;
 }
 
 HRESULT RenderingDevice::CreateRTView(FPRenderTargetFormat& RenderTargetFormat, UINT MSAA, void* InRTTex, void** OutRTView, UINT MipSlice)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	D3D11_RENDER_TARGET_VIEW_DESC  RTVDesc = {};
 
 	RTVDesc.Format = FPRenderTargetFormatToDXGI_FORMAT(RenderTargetFormat);		//Texture 와 동일 Format  유지
@@ -622,7 +755,7 @@ HRESULT RenderingDevice::CreateRTView(FPRenderTargetFormat& RenderTargetFormat, 
 	//렌더타겟 뷰 생성
 	ID3D11RenderTargetView* RTView = nullptr;
 	ID3D11Texture2D* InTex = static_cast<ID3D11Texture2D*>(InRTTex);
-	HRESULT hr = Device->CreateRenderTargetView(InTex, &RTVDesc, &RTView);
+	HRESULT hr = CheckDeviceResult(Device->CreateRenderTargetView(InTex, &RTVDesc, &RTView), "CreateRenderTargetView");
 	if (FAILED(hr)) { std::cout << "RTV 생성 실패" << "\n"; return hr; }
 
 	//외부 리턴
@@ -633,6 +766,7 @@ HRESULT RenderingDevice::CreateRTView(FPRenderTargetFormat& RenderTargetFormat, 
 
 HRESULT RenderingDevice::CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat, void* InRTRelsolveTex, void** OutSRVView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	
 	D3D11_SHADER_RESOURCE_VIEW_DESC  SRVVDesc = {};
 
@@ -646,7 +780,7 @@ HRESULT RenderingDevice::CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat
 	//렌더타겟 뷰 생성
 	ID3D11ShaderResourceView* SRVView = nullptr;
 	ID3D11Texture2D* InTex = static_cast<ID3D11Texture2D*>(InRTRelsolveTex);
-	HRESULT hr = Device->CreateShaderResourceView(InTex, &SRVVDesc, &SRVView);
+	HRESULT hr = CheckDeviceResult(Device->CreateShaderResourceView(InTex, &SRVVDesc, &SRVView), "CreateShaderResourceView");
 	if (FAILED(hr)) { std::cout << "RTSRV 생성 실패" << "\n"; return hr; }
 
 	//외부 리턴
@@ -657,6 +791,7 @@ HRESULT RenderingDevice::CreateRTSRView(FPRenderTargetFormat& RenderTargetFormat
 
 HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCount, FPRenderTargetFormat& RenderTargetFormat, void** OutRTTex)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	//RT + SRV 겸용 Texture 하나에 밉 레벨 전체를 직접 담음 (MSAA 없음, 자동 밉 생성도 사용하지 않음 : 밉마다 직접 렌더링해서 채움)
 	D3D11_TEXTURE2D_DESC TextureDesc = {};
 	TextureDesc.Width = SizeX;
@@ -672,7 +807,7 @@ HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCou
 	TextureDesc.MiscFlags = 0;
 
 	ID3D11Texture2D* RTTex = nullptr;
-	HRESULT hr = Device->CreateTexture2D(&TextureDesc, NULL, &RTTex);
+	HRESULT hr = CheckDeviceResult(Device->CreateTexture2D(&TextureDesc, NULL, &RTTex), "CreateTexture2D");
 	if (FAILED(hr)) { std::cout << "Mip Chain RT Tex 생성 실패" << "\n"; return hr; }
 
 	*OutRTTex = RTTex;
@@ -682,9 +817,11 @@ HRESULT RenderingDevice::CreateMipChainRTTex(UINT SizeX, UINT SizeY, UINT MipCou
 
 void RenderingDevice::ResolveRenderTarget(FPRenderTargetFormat& RenderTargetFormat, void* InRTTex, void* InResolveTex)
 {
+	if (!CanUseDevice()) return;
 	// MSAA RT를 SRV용 Resolve Texture로 옮겨야 하므로(서로 다른 GPU 리소스) MSAA==1이어도 호출은 필요함
 	ID3D11Texture2D* RTTex = static_cast<ID3D11Texture2D*>(InRTTex);
 	ID3D11Texture2D* ResolveTex = static_cast<ID3D11Texture2D*>(InResolveTex);
+	if (RTTex == nullptr || ResolveTex == nullptr) return;
 
 	//실제 Sample Count를 확인해서, MSAA가 아니면(1) ResolveSubresource 대신 더 가벼운 CopyResource로 분기
 	D3D11_TEXTURE2D_DESC RTTexDesc = {};
@@ -702,6 +839,7 @@ void RenderingDevice::ResolveRenderTarget(FPRenderTargetFormat& RenderTargetForm
 
 HRESULT RenderingDevice::CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT MSAA, bool ShaderResource, FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	//깊이 - 스텐실 버퍼용 정보 구성
@@ -724,7 +862,7 @@ HRESULT RenderingDevice::CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT 
 	}
 
 	ID3D11Texture2D* Texture;
-	hr = Device->CreateTexture2D(&TextureDesc, NULL, &Texture);
+	hr = CheckDeviceResult(Device->CreateTexture2D(&TextureDesc, NULL, &Texture), "CreateTexture2D");
 	if (FAILED(hr)) { std::cout << "DepthStencil Texture Create Fail!" << "\n"; return hr; }
 	*OutDSTex = Texture;
 
@@ -733,6 +871,7 @@ HRESULT RenderingDevice::CreateDepthStencilTexture(UINT SizeX, UINT SizeY, UINT 
 
 HRESULT RenderingDevice::CreateDepthStencilView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, void* InDSTex, void** OutDSView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	D3D11_DEPTH_STENCIL_VIEW_DESC DSVDesc = {};
@@ -750,7 +889,7 @@ HRESULT RenderingDevice::CreateDepthStencilView(FPDepthStencilFormat& DepthStenc
 	ID3D11DepthStencilView* DSV;
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
 
-	hr = Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV);
+	hr = CheckDeviceResult(Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV), "CreateDepthStencilView");
 	if (FAILED(hr)) { std::cout << "DSV Create Fail!" << "\n"; return hr; }
 	
 	*OutDSView = DSV;
@@ -759,6 +898,7 @@ HRESULT RenderingDevice::CreateDepthStencilView(FPDepthStencilFormat& DepthStenc
 
 HRESULT RenderingDevice::CreateReadOnlyDepthStencilView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, void* InDSTex, void** OutDSView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	D3D11_DEPTH_STENCIL_VIEW_DESC DSVDesc = {};
@@ -776,7 +916,7 @@ HRESULT RenderingDevice::CreateReadOnlyDepthStencilView(FPDepthStencilFormat& De
 	ID3D11DepthStencilView* DSV = nullptr;
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
 
-	hr = Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV);
+	hr = CheckDeviceResult(Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV), "CreateDepthStencilView");
 	if (FAILED(hr)) { std::cout << "ReadOnly DSV Create Fail!" << "\n"; return hr; }
 
 	*OutDSView = DSV;
@@ -785,6 +925,7 @@ HRESULT RenderingDevice::CreateReadOnlyDepthStencilView(FPDepthStencilFormat& De
 
 HRESULT RenderingDevice::CreateDepthStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	if (!ShaderResource) return hr;
 
@@ -803,7 +944,7 @@ HRESULT RenderingDevice::CreateDepthStencilSRView(FPDepthStencilFormat& DepthSte
 	ID3D11ShaderResourceView* DSSRV;
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
 
-	hr = Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV);
+	hr = CheckDeviceResult(Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV), "CreateShaderResourceView");
 	if (FAILED(hr)) { std::cout << "DSSRV Create Fail!" << "\n"; return hr; }
 
 	*OutDSSRView = DSSRV;
@@ -812,6 +953,7 @@ HRESULT RenderingDevice::CreateDepthStencilSRView(FPDepthStencilFormat& DepthSte
 
 HRESULT RenderingDevice::CreateDepthStencilStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, void* InDSTex, void** OutDSSRView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	if (!ShaderResource) return hr;
 
@@ -835,7 +977,7 @@ HRESULT RenderingDevice::CreateDepthStencilStencilSRView(FPDepthStencilFormat& D
 	ID3D11ShaderResourceView* DSSRV;
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
 
-	hr = Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV);
+	hr = CheckDeviceResult(Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV), "CreateShaderResourceView");
 	if (FAILED(hr)) { std::cout << "Stencil DSSRV Create Fail!" << "\n"; return hr; }
 
 	*OutDSSRView = DSSRV;
@@ -844,6 +986,7 @@ HRESULT RenderingDevice::CreateDepthStencilStencilSRView(FPDepthStencilFormat& D
 
 HRESULT RenderingDevice::CreateDepthStencilArrayTexture(UINT SizeX, UINT SizeY, UINT ArraySize, UINT MSAA, bool ShaderResource, FPDepthStencilFormat& DepthStencilFormat, void** OutDSTex)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	//Cascade Shadow Map 등 Depth-Stencil Texture2DArray용 정보 구성
@@ -866,7 +1009,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayTexture(UINT SizeX, UINT SizeY, 
 	}
 
 	ID3D11Texture2D* Texture;
-	hr = Device->CreateTexture2D(&TextureDesc, NULL, &Texture);
+	hr = CheckDeviceResult(Device->CreateTexture2D(&TextureDesc, NULL, &Texture), "CreateTexture2D");
 	if (FAILED(hr)) { std::cout << "DepthStencil Array Texture Create Fail!" << "\n"; return hr; }
 	*OutDSTex = Texture;
 
@@ -875,6 +1018,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayTexture(UINT SizeX, UINT SizeY, 
 
 HRESULT RenderingDevice::CreateDepthStencilArrayViews(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, UINT ArraySize, void* InDSTex, std::vector<void*>* OutDSViews)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
@@ -903,8 +1047,13 @@ HRESULT RenderingDevice::CreateDepthStencilArrayViews(FPDepthStencilFormat& Dept
 		}
 
 		ID3D11DepthStencilView* DSV;
-		hr = Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV);
-		if (FAILED(hr)) { std::cout << "DepthStencil Array DSV Create Fail!" << "\n"; return hr; }
+		hr = CheckDeviceResult(Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV), "CreateDepthStencilView");
+		if (FAILED(hr))
+		{
+			for (void* Created : *OutDSViews) static_cast<ID3D11DepthStencilView*>(Created)->Release();
+			OutDSViews->clear();
+			return hr;
+		}
 
 		OutDSViews->push_back(DSV);
 	}
@@ -915,6 +1064,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayViews(FPDepthStencilFormat& Dept
 //전체 Cascade Slice를 포함하는 DSV 1개 생성 (Directional Light당 1회만 Binding하는 Layered Rendering용. Cascade별 개별 DSV는 CreateDepthStencilArrayViews가 그대로 생성)
 HRESULT RenderingDevice::CreateDepthStencilArrayView(FPDepthStencilFormat& DepthStencilFormat, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
@@ -938,7 +1088,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayView(FPDepthStencilFormat& Depth
 	}
 
 	ID3D11DepthStencilView* DSV;
-	hr = Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV);
+	hr = CheckDeviceResult(Device->CreateDepthStencilView(DSTex, &DSVDesc, &DSV), "CreateDepthStencilView");
 	if (FAILED(hr)) { std::cout << "DepthStencil Array(전체 Slice) DSV Create Fail!" << "\n"; return hr; }
 
 	*OutDSView = DSV;
@@ -947,6 +1097,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayView(FPDepthStencilFormat& Depth
 
 HRESULT RenderingDevice::CreateDepthStencilArraySRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSSRView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	if (!ShaderResource) return hr;
 
@@ -972,7 +1123,7 @@ HRESULT RenderingDevice::CreateDepthStencilArraySRView(FPDepthStencilFormat& Dep
 	ID3D11ShaderResourceView* DSSRV;
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
 
-	hr = Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV);
+	hr = CheckDeviceResult(Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV), "CreateShaderResourceView");
 	if (FAILED(hr)) { std::cout << "DepthStencil Array DSSRV Create Fail!" << "\n"; return hr; }
 
 	*OutDSSRView = DSSRV;
@@ -981,6 +1132,7 @@ HRESULT RenderingDevice::CreateDepthStencilArraySRView(FPDepthStencilFormat& Dep
 
 HRESULT RenderingDevice::CreateDepthStencilArrayStencilSRView(FPDepthStencilFormat& DepthStencilFormat, bool ShaderResource, UINT MSAA, UINT ArraySize, void* InDSTex, void** OutDSSRView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	if (!ShaderResource) return hr;
 
@@ -1011,7 +1163,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayStencilSRView(FPDepthStencilForm
 	ID3D11ShaderResourceView* DSSRV;
 	ID3D11Texture2D* DSTex = static_cast<ID3D11Texture2D*>(InDSTex);
 
-	hr = Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV);
+	hr = CheckDeviceResult(Device->CreateShaderResourceView(DSTex, &SRVDesc, &DSSRV), "CreateShaderResourceView");
 	if (FAILED(hr)) { std::cout << "Stencil DepthStencil Array DSSRV Create Fail!" << "\n"; return hr; }
 
 	*OutDSSRView = DSSRV;
@@ -1020,6 +1172,7 @@ HRESULT RenderingDevice::CreateDepthStencilArrayStencilSRView(FPDepthStencilForm
 
 HRESULT RenderingDevice::CreateDepthStencilState(FPDepthStencilStateInfo& DepthStencilInfo, void** OutDSState)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	D3D11_DEPTH_STENCIL_DESC Desc = {};
 
@@ -1046,7 +1199,7 @@ HRESULT RenderingDevice::CreateDepthStencilState(FPDepthStencilStateInfo& DepthS
 	Desc.BackFace.StencilFunc = FPCompraisionFuncToD3DComparisonFunc(DepthStencilInfo.BackStencilFunc);
 
 	ID3D11DepthStencilState* State;
-	hr = Device->CreateDepthStencilState(&Desc, &State);
+	hr = CheckDeviceResult(Device->CreateDepthStencilState(&Desc, &State), "CreateDepthStencilState");
 	if (FAILED(hr)) { std::cout << "DepthStencil State Create Fail!" << "\n"; return hr; }
 
 	*OutDSState = State;
@@ -1056,18 +1209,17 @@ HRESULT RenderingDevice::CreateDepthStencilState(FPDepthStencilStateInfo& DepthS
 //BackBuffer를 가져온 후 RenderTargetView 생성
 HRESULT RenderingDevice::CreateBackBufferRenderTarget()
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
+	if (SwapChain == nullptr) return E_ABORT;
+
 	//렌더 타겟(백버퍼) 획득
-	ID3D11Texture2D* BackBuffer = nullptr;
-	hr = SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&BackBuffer);
-	assert(SUCCEEDED(hr) && "백버퍼 가져오기 실패\n");
+	ComPtr<ID3D11Texture2D> BackBuffer;
+	hr = CheckDeviceResult(SwapChain->GetBuffer(0, IID_PPV_ARGS(BackBuffer.GetAddressOf())), "IDXGISwapChain::GetBuffer");
 	if (FAILED(hr)) return hr;
 
 	//획득한 백버퍼에 렌더타겟 뷰 생성(렌더타겟 "형"으로 설정함)
-	hr = Device->CreateRenderTargetView(BackBuffer, NULL, BackBufferRenderTargetView.ReleaseAndGetAddressOf());
-	assert(SUCCEEDED(hr) && "백버퍼 - 렌더타겟뷰 생성 실패\n");
-
-	BackBuffer->Release();
+	hr = CheckDeviceResult(Device->CreateRenderTargetView(BackBuffer.Get(), NULL, BackBufferRenderTargetView.ReleaseAndGetAddressOf()), "CreateBackBufferRenderTarget");
 
 	return hr;
 }
@@ -1075,6 +1227,7 @@ HRESULT RenderingDevice::CreateBackBufferRenderTarget()
 //BackBufferRenderTarget Setting
 HRESULT RenderingDevice::OMSetBackBufferRenderTargets(UINT RenderTargetNum, void* InDepthStencilView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11DepthStencilView* DepthStencilView = static_cast<ID3D11DepthStencilView*>(InDepthStencilView);
@@ -1085,6 +1238,7 @@ HRESULT RenderingDevice::OMSetBackBufferRenderTargets(UINT RenderTargetNum, void
 
 HRESULT RenderingDevice::OMSetRenderTargets(UINT RenderTargetNum, void* InRenderTargetView, void* InDepthStencilView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11RenderTargetView* RenderTargetView = static_cast<ID3D11RenderTargetView*>(InRenderTargetView);
@@ -1097,6 +1251,7 @@ HRESULT RenderingDevice::OMSetRenderTargets(UINT RenderTargetNum, void* InRender
 
 HRESULT RenderingDevice::OMResetRenderTargets()
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	DeviceContext->OMSetRenderTargets(0, nullptr, nullptr);
@@ -1107,6 +1262,7 @@ HRESULT RenderingDevice::OMResetRenderTargets()
 //ViewPort 설정
 HRESULT RenderingDevice::SetViewPort(float TopLeftX, float TopLeftY, float Width, float Height, float MinDepth, float MaxDepth)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	// 뷰포트 설정
@@ -1135,6 +1291,7 @@ HRESULT RenderingDevice::SetBackGroundColor(float R, float G, float B, float A)
 
 void RenderingDevice::ClearBackBuffer(void* InDepthStencilView, float ClearDepth, UINT8 ClearStencil)
 {
+	if (!CanUseDevice()) return;
 	ID3D11DepthStencilView* DepthStencilView = static_cast<ID3D11DepthStencilView*>(InDepthStencilView);
 
 	DeviceContext->ClearRenderTargetView(BackBufferRenderTargetView.Get(), (float*)&BackGroundColor);
@@ -1143,36 +1300,27 @@ void RenderingDevice::ClearBackBuffer(void* InDepthStencilView, float ClearDepth
 
 void RenderingDevice::ClearRenderTargetView(void* InRenderTargetView, float* ClearColor)
 {
+	if (!CanUseDevice() || InRenderTargetView == nullptr) return;
 	ID3D11RenderTargetView* RenderTargetView = static_cast<ID3D11RenderTargetView*>(InRenderTargetView);
 	DeviceContext->ClearRenderTargetView(RenderTargetView, ClearColor);
 }
 
 void RenderingDevice::ClearDepthStencilView(void* InDepthStencilView, float ClearDepth, UINT8 ClearStencil)
 {
+	if (!CanUseDevice() || InDepthStencilView == nullptr) return;
 	ID3D11DepthStencilView* DepthStencilView = static_cast<ID3D11DepthStencilView*>(InDepthStencilView);
 	DeviceContext->ClearDepthStencilView(DepthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, ClearDepth, ClearStencil);
 }
 
-void RenderingDevice::RenderTargetPresent()
+HRESULT RenderingDevice::RenderTargetPresent()
 {
+	if (!IsDeviceReady() || SwapChain == nullptr) return E_ABORT;
+
 	//Present시 첫번째 인자 SyncInterval이 VSync 여부 ( 0 : 끔 , 1 : 켬(모니터 주사율에 맞춤) , 2 : 수직동기마다 출력)
-	HRESULT PresentResult = SwapChain->Present(IsVSync ? 1 : 0, 0);
+	const HRESULT PresentResult = CheckDeviceResult(SwapChain->Present(IsVSync ? 1 : 0, 0), "IDXGISwapChain::Present");
 
-	//Device 소실 감지 : Present가 REMOVED/RESET을 돌려주거나, Device가 제거 사유를 가지고 있으면 소실로 판단
-	//(실제 복구는 엔진이 이번 Frame이 끝난 뒤에 수행)
-	if (!bDeviceLost)
-	{
-		HRESULT RemovedReason = (Device != nullptr) ? Device->GetDeviceRemovedReason() : S_OK;
-
-		if (PresentResult == DXGI_ERROR_DEVICE_REMOVED || PresentResult == DXGI_ERROR_DEVICE_RESET || FAILED(RemovedReason))
-		{
-			bDeviceLost = true;
-			DeviceLostReason = FAILED(RemovedReason) ? RemovedReason : PresentResult;
-
-			std::cout << "[RenderingDevice] Device 소실 감지 (Present = 0x" << std::hex << static_cast<unsigned long>(PresentResult)
-				<< ", Reason = 0x" << static_cast<unsigned long>(DeviceLostReason) << std::dec << ")" << "\n";
-		}
-	}
+	//Present 가 성공해도 Device 가 제거 사유를 가지고 있으면 소실
+	if (SUCCEEDED(PresentResult)) CheckDeviceResult(Device->GetDeviceRemovedReason(), "ID3D11Device::GetDeviceRemovedReason");
 
 	//이번 Frame의 DrawCall 횟수 Log (매 Frame 출력되어 콘솔을 가득 채우므로 주석 처리. 필요할 때만 주석을 해제해서 사용)
 	//std::cout << "[RenderingDevice] Frame DrawCall Count = " << DrawCallCount << "\n";
@@ -1187,6 +1335,8 @@ void RenderingDevice::RenderTargetPresent()
 	DrawCallCountByRenderPass.clear();
 
 	DrawCallCount = 0;
+
+	return PresentResult;
 }
 
 //
@@ -1211,8 +1361,11 @@ void RenderingDevice::RenderTargetPresent()
 // param		Size			정점 데이터크기
 // param		Stride			정점 데이터 하나의 크기
 //
-void* RenderingDevice::CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride)
+HRESULT RenderingDevice::CreateVertexBuffer(void* VertexData, UINT Size, UINT Stride, void** OutBuffer)
 {
+	if (OutBuffer == nullptr || VertexData == nullptr || Size == 0 || Stride == 0) return E_INVALIDARG;
+	if (!CanUseDevice()) return E_ABORT;
+
 	// 정점 버퍼 정보 구성
 	D3D11_BUFFER_DESC Bd = {};
 	ZeroMemory(&Bd, sizeof(Bd));
@@ -1228,14 +1381,18 @@ void* RenderingDevice::CreateVertexBuffer(void* VertexData, UINT Size, UINT Stri
 	//정점 버퍼 생성
 	ID3D11Buffer* VertexBuffer = nullptr;
 
-	HRESULT hr = Device->CreateBuffer(&Bd, &Rd, &VertexBuffer);
-	assert(SUCCEEDED(hr) && "정점 버퍼 생성 실패");
+	const HRESULT hr = CheckDeviceResult(Device->CreateBuffer(&Bd, &Rd, &VertexBuffer), "CreateVertexBuffer");
+	if (FAILED(hr)) return hr;
 
-	return VertexBuffer;
+	*OutBuffer = VertexBuffer;
+	return hr;
 }
 
-void* RenderingDevice::CreateIndexBuffer(void* IndexData, UINT Size, UINT Stride)
+HRESULT RenderingDevice::CreateIndexBuffer(void* IndexData, UINT Size, UINT Stride, void** OutBuffer)
 {
+	if (OutBuffer == nullptr || IndexData == nullptr || Size == 0 || Stride == 0) return E_INVALIDARG;
+	if (!CanUseDevice()) return E_ABORT;
+
 	// 정점 버퍼 정보 구성
 	D3D11_BUFFER_DESC Bd = {};
 	ZeroMemory(&Bd, sizeof(Bd));
@@ -1251,10 +1408,11 @@ void* RenderingDevice::CreateIndexBuffer(void* IndexData, UINT Size, UINT Stride
 	//정점 버퍼 생성
 	ID3D11Buffer* IndexBuffer = nullptr;
 
-	HRESULT hr = Device->CreateBuffer(&Bd, &Rd, &IndexBuffer);
-	assert(SUCCEEDED(hr) && "정점 버퍼 생성 실패");
+	const HRESULT hr = CheckDeviceResult(Device->CreateBuffer(&Bd, &Rd, &IndexBuffer), "CreateIndexBuffer");
+	if (FAILED(hr)) return hr;
 
-	return IndexBuffer;
+	*OutBuffer = IndexBuffer;
+	return hr;
 }
 
 // StructuredBuffer 생성
@@ -1265,6 +1423,7 @@ void* RenderingDevice::CreateIndexBuffer(void* IndexData, UINT Size, UINT Stride
 //
 HRESULT RenderingDevice::CreateStructuredBuffer(void* BufferData, UINT StructureByteStride, UINT ElementCount, void** OutBuffer)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	D3D11_BUFFER_DESC Bd = {};
@@ -1292,7 +1451,7 @@ HRESULT RenderingDevice::CreateStructuredBuffer(void* BufferData, UINT Structure
 		hr = Device->CreateBuffer(&Bd, nullptr, &StructuredBuffer);
 	}
 
-	assert(SUCCEEDED(hr) && "StructuredBuffer 생성 실패");
+	if (FAILED(CheckDeviceResult(hr, "CreateStructuredBuffer"))) return hr;
 
 	*OutBuffer = StructuredBuffer;
 
@@ -1304,16 +1463,23 @@ HRESULT RenderingDevice::UpdateStructuredBuffer(void* InBuffer, const void* Data
 {
 	if (InBuffer == nullptr || Data == nullptr || ByteSize == 0) return E_INVALIDARG;
 
-	ID3D11Buffer* Buffer = static_cast<ID3D11Buffer*>(InBuffer);
+	return WriteDynamicBuffer(static_cast<ID3D11Buffer*>(InBuffer), Data, ByteSize, "UpdateStructuredBuffer (Map)");
+}
+
+//Dynamic Buffer 갱신 공통 처리 : Map 이 실패하면 memcpy 하지 않음
+HRESULT RenderingDevice::WriteDynamicBuffer(ID3D11Buffer* Buffer, const void* Data, UINT ByteSize, const char* FunctionName)
+{
+	if (Buffer == nullptr || Data == nullptr) return E_INVALIDARG;
+	if (!CanUseDevice()) return E_ABORT;
 
 	D3D11_MAPPED_SUBRESOURCE Mapped{};
-	HRESULT hr = DeviceContext->Map(Buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
+	const HRESULT hr = CheckDeviceResult(DeviceContext->Map(Buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped), FunctionName);
 	if (FAILED(hr)) return hr;
 
-	memcpy(Mapped.pData, Data, ByteSize);
+	if (Mapped.pData != nullptr) memcpy(Mapped.pData, Data, ByteSize);
 	DeviceContext->Unmap(Buffer, 0);
 
-	return S_OK;
+	return hr;
 }
 
 //Shader Asset 하나의 Resource Binding 분석
@@ -1417,6 +1583,7 @@ bool RenderingDevice::ReflectShaderResources(void* ShaderByteCode, FPShaderType 
 //
 HRESULT RenderingDevice::CreateStructuredBufferSRV(void* InBuffer, UINT ElementCount, void** OutSRV)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	D3D11_SHADER_RESOURCE_VIEW_DESC SRVDesc = {};
@@ -1429,7 +1596,7 @@ HRESULT RenderingDevice::CreateStructuredBufferSRV(void* InBuffer, UINT ElementC
 	ID3D11ShaderResourceView* SRV = nullptr;
 
 	hr = Device->CreateShaderResourceView(static_cast<ID3D11Buffer*>(InBuffer), &SRVDesc, &SRV);
-	assert(SUCCEEDED(hr) && "StructuredBuffer SRV 생성 실패");
+	if (FAILED(CheckDeviceResult(hr, "CreateStructuredBufferSRV"))) return hr;
 
 	*OutSRV = SRV;
 
@@ -1444,47 +1611,42 @@ HRESULT RenderingDevice::CreateStructuredBufferSRV(void* InBuffer, UINT ElementC
 
 HRESULT RenderingDevice::CreateVertexShaderConstBuffer(UINT Size)
 {
-	HRESULT hr = S_OK;
-	for (ID3D11Buffer*& ConstBuffer : VertexShaderConstBuffer)
-	{
-		//Device 복구로 재호출될 때 이전 상수 버퍼가 누수되지 않도록 먼저 해제
-		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
-
-		hr = CreateConstBuffer(Size, &ConstBuffer);
-	}
-
-	return hr;
+	return CreateConstBufferSet(VertexShaderConstBuffer, Size);
 }
 
 HRESULT RenderingDevice::CreatePixelShaderConstBuffer(UINT Size)
 {
-	HRESULT hr = S_OK;
-	for (ID3D11Buffer*& ConstBuffer : PixelShaderConstBuffer)
-	{
-		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
-
-		hr = CreateConstBuffer(Size, &ConstBuffer);
-	}
-
-	return hr;
+	return CreateConstBufferSet(PixelShaderConstBuffer, Size);
 }
 
 HRESULT RenderingDevice::CreateGeometryShaderConstBuffer(UINT Size)
 {
-	HRESULT hr = S_OK;
-	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
-	{
-		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
-
-		hr = CreateConstBuffer(Size, &ConstBuffer);
-	}
-
-	return hr;
+	return CreateConstBufferSet(GeometryShaderConstBuffer, Size);
 }
 
-int RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer)
+HRESULT RenderingDevice::CreateConstBufferSet(std::vector<ID3D11Buffer*>& Buffers, UINT Size)
 {
-	HRESULT hr = S_OK;
+	//새 버퍼를 모두 만든 뒤에만 교체 (중간에 실패하면 임시 버퍼는 ComPtr 이 해제)
+	std::vector<ComPtr<ID3D11Buffer>> NewBuffers(Buffers.size());
+	for (ComPtr<ID3D11Buffer>& NewBuffer : NewBuffers)
+	{
+		const HRESULT hr = CreateConstBuffer(Size, NewBuffer.GetAddressOf());
+		if (FAILED(hr)) return hr;
+	}
+
+	for (size_t i = 0; i < Buffers.size(); ++i)
+	{
+		if (Buffers[i] != nullptr) Buffers[i]->Release();
+		Buffers[i] = NewBuffers[i].Detach();
+	}
+
+	return S_OK;
+}
+
+HRESULT RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuffer)
+{
+	if (ReturnConstBuffer == nullptr || Size == 0) return E_INVALIDARG;
+	if (!CanUseDevice()) return E_ABORT;
 
 	D3D11_BUFFER_DESC BufferDesc = {};
 	ZeroMemory(&BufferDesc, sizeof(BufferDesc));
@@ -1495,18 +1657,17 @@ int RenderingDevice::CreateConstBuffer(UINT Size, ID3D11Buffer** ReturnConstBuff
 
 	//상수 버퍼 생성
 	ID3D11Buffer* pConstBuffer = nullptr;
-	hr = Device->CreateBuffer(&BufferDesc, nullptr, &pConstBuffer);
-	assert(SUCCEEDED(hr) && "상수 버퍼 생성 실패\n");
+	const HRESULT hr = CheckDeviceResult(Device->CreateBuffer(&BufferDesc, nullptr, &pConstBuffer), "CreateConstBuffer");
+	if (FAILED(hr)) return hr;
 
 	*ReturnConstBuffer = pConstBuffer;
 
-
-
-	return 0;
+	return hr;
 }
 
 HRESULT RenderingDevice::VSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	DeviceContext->VSSetConstantBuffers(StartSlot, NumBuffers, &VertexShaderConstBuffer[StartSlot]);
 	return hr;
@@ -1514,6 +1675,7 @@ HRESULT RenderingDevice::VSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 
 HRESULT RenderingDevice::PSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	DeviceContext->PSSetConstantBuffers(StartSlot, NumBuffers, &PixelShaderConstBuffer[StartSlot]);
 	return hr;
@@ -1521,6 +1683,7 @@ HRESULT RenderingDevice::PSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 
 HRESULT RenderingDevice::GSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	DeviceContext->GSSetConstantBuffers(StartSlot, NumBuffers, &GeometryShaderConstBuffer[StartSlot]);
 	return hr;
@@ -1528,84 +1691,26 @@ HRESULT RenderingDevice::GSSetConstantBuffers(UINT StartSlot, UINT NumBuffers)
 
 HRESULT RenderingDevice::UpdateVertexShaderSubresource(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size)
 {
-	assert(pSrcData != nullptr);
-	assert(VertexShaderConstBuffer[Slot] != nullptr);
+	if (pSrcData == nullptr || Slot >= VertexShaderConstBuffer.size()) return E_INVALIDARG;
 
-	HRESULT hr = S_OK;
-	//memcpy 형식으로 변경 (고정 크기 상수 버퍼에 대해서 상수 버퍼보다 크기가 작은 가변 크기 사용자 상수 버퍼를 대응하기 위해)
-	D3D11_MAPPED_SUBRESOURCE Mapped{};
-	
-	hr = DeviceContext->Map(VertexShaderConstBuffer[Slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
-
-	if (FAILED(hr))
-	{
-		return hr;
-	}
-
-	assert(Mapped.pData != nullptr);
-
-	memcpy( Mapped.pData, (pSrcData+Offset), Size);
-
-	DeviceContext->Unmap(VertexShaderConstBuffer[Slot], 0);
-
-	//DeviceContext->UpdateSubresource(VertexShaderConstBuffer[Slot], DstSubresource, nullptr, pSrcData, SrcRowPitch, SrcDepthPitch);
-
-	return hr;
+	//memcpy 형식 : 고정 크기 상수 버퍼보다 작은 가변 크기 사용자 상수 버퍼를 대응하기 위함
+	return WriteDynamicBuffer(VertexShaderConstBuffer[Slot], pSrcData + Offset, Size, "UpdateVertexShaderSubresource (Map)");
 }
 
 HRESULT RenderingDevice::UpdatePixelShaderSubresource(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size)
 {
-	assert(pSrcData != nullptr);
-	assert(PixelShaderConstBuffer[Slot] != nullptr);
+	if (pSrcData == nullptr || Slot >= PixelShaderConstBuffer.size()) return E_INVALIDARG;
 
-	HRESULT hr = S_OK;
-	//memcpy 형식으로 변경 (고정 크기 상수 버퍼에 대해서 상수 버퍼보다 크기가 작은 가변 크기 사용자 상수 버퍼를 대응하기 위해)
-	D3D11_MAPPED_SUBRESOURCE Mapped{};
-
-	hr = DeviceContext->Map(PixelShaderConstBuffer[Slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
-
-	if (FAILED(hr))
-	{
-		return hr;
-	}
-
-	assert(Mapped.pData != nullptr);
-
-	memcpy(Mapped.pData, (pSrcData + Offset), Size);
-
-	DeviceContext->Unmap(PixelShaderConstBuffer[Slot], 0);
-
-	//DeviceContext->UpdateSubresource(PixelShaderConstBuffer[Slot], DstSubresource, nullptr, pSrcData, SrcRowPitch, SrcDepthPitch);
-	return hr;
+	return WriteDynamicBuffer(PixelShaderConstBuffer[Slot], pSrcData + Offset, Size, "UpdatePixelShaderSubresource (Map)");
 }
 
 HRESULT RenderingDevice::UpdateGeometryShaderConstantBuffer(UINT Slot, const uint8_t* pSrcData, UINT Offset, UINT Size)
 {
-	assert(pSrcData != nullptr);
-	assert(GeometryShaderConstBuffer[Slot] != nullptr);
+	if (pSrcData == nullptr || Slot >= GeometryShaderConstBuffer.size()) return E_INVALIDARG;
 
-	HRESULT hr = S_OK;
-	//memcpy 형식으로 변경 (고정 크기 상수 버퍼에 대해서 상수 버퍼보다 크기가 작은 가변 크기 사용자 상수 버퍼를 대응하기 위해)
-	D3D11_MAPPED_SUBRESOURCE Mapped{};
-
-	hr = DeviceContext->Map(GeometryShaderConstBuffer[Slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &Mapped);
-
-	if (FAILED(hr))
-	{
-		return hr;
-	}
-
-	assert(Mapped.pData != nullptr);
-
-	memcpy(Mapped.pData, (pSrcData + Offset), Size);
-
-	DeviceContext->Unmap(GeometryShaderConstBuffer[Slot], 0);
-
-	return hr;
+	return WriteDynamicBuffer(GeometryShaderConstBuffer[Slot], pSrcData + Offset, Size, "UpdateGeometryShaderConstantBuffer (Map)");
 }
 
-
-//추후에 Shader Factory에서 처리할지 고민 (책임 분리)
 HRESULT RenderingDevice::ReflectionShader(void* VScode, void* PScode, const std::set<std::pair<FPShaderType, std::string> >& ManagedCBs, FPShaderReflectionData* OutReflectionData, FPConstantBufferRenderData* OutVS, FPConstantBufferRenderData* OutPS)
 {
 	HRESULT hr = S_OK;
@@ -1875,6 +1980,7 @@ HRESULT RenderingDevice::AppendMaterialParameter(ID3D11ShaderReflectionType* Ref
 
 HRESULT RenderingDevice::CreateInputLayout(D3D11_INPUT_ELEMENT_DESC* Ed, DWORD Num, ID3DBlob* InVSCode, ID3D11InputLayout** ReturnLayout)
 {
+	if (!CanUseDevice()) return E_ABORT;
 
 	HRESULT hr = S_OK;
 
@@ -1882,18 +1988,19 @@ HRESULT RenderingDevice::CreateInputLayout(D3D11_INPUT_ELEMENT_DESC* Ed, DWORD N
 	//함께 사용될 셰이더(컴파일된 바이너리 코드)가 필요
 
 	hr = Device->CreateInputLayout(Ed, Num, InVSCode->GetBufferPointer(), InVSCode->GetBufferSize(), ReturnLayout);
-	assert(SUCCEEDED(hr));
-	return hr;
+	return CheckDeviceResult(hr, "CreateInputLayout");
 }
 
 void RenderingDevice::OMSetDepthStencilState(void* InDepthStencilState, UINT StencilRef)
 {
+	if (!CanUseDevice()) return;
 	ID3D11DepthStencilState* DepthStencilState = static_cast<ID3D11DepthStencilState*>(InDepthStencilState);
 	DeviceContext->OMSetDepthStencilState(DepthStencilState, StencilRef);
 }
 
 HRESULT RenderingDevice::CreateSamplerState(FPSamplerStateInfo& SamplerStateInfo, void** OutSamplerState)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	D3D11_SAMPLER_DESC Desc = {};
@@ -1912,7 +2019,7 @@ HRESULT RenderingDevice::CreateSamplerState(FPSamplerStateInfo& SamplerStateInfo
 	Desc.MipLODBias = SamplerStateInfo.MipLODBias;
 
 	ID3D11SamplerState* State;
-	hr = Device->CreateSamplerState(&Desc, &State);
+	hr = CheckDeviceResult(Device->CreateSamplerState(&Desc, &State), "CreateSamplerState");
 	if (FAILED(hr)) { std::cout << "SamplerState Create Fail!" << "\n"; return hr; }
 
 	*OutSamplerState = State;
@@ -1921,6 +2028,7 @@ HRESULT RenderingDevice::CreateSamplerState(FPSamplerStateInfo& SamplerStateInfo
 
 HRESULT RenderingDevice::PSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamplerState)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	ID3D11SamplerState* pSamplerState = static_cast<ID3D11SamplerState*>(InSamplerState);
 	ID3D11SamplerState* const* ppSamplerState = &pSamplerState;
 	DeviceContext->PSSetSamplers(Slot, NumSamplers, ppSamplerState);
@@ -1929,6 +2037,7 @@ HRESULT RenderingDevice::PSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamp
 
 HRESULT RenderingDevice::GSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamplerState)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	ID3D11SamplerState* pSamplerState = static_cast<ID3D11SamplerState*>(InSamplerState);
 	ID3D11SamplerState* const* ppSamplerState = &pSamplerState;
 	DeviceContext->GSSetSamplers(Slot, NumSamplers, ppSamplerState);
@@ -1941,6 +2050,7 @@ HRESULT RenderingDevice::GSSetSamplers(UINT Slot, UINT NumSamplers, void* InSamp
 //
 HRESULT RenderingDevice::CreateBlendState(FPBlendStateInfo& BlendStateInfo, void** OutBSState)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	D3D11_BLEND_DESC Desc = {};
 
@@ -1977,7 +2087,7 @@ HRESULT RenderingDevice::CreateBlendState(FPBlendStateInfo& BlendStateInfo, void
 	}
 
 	ID3D11BlendState* State;
-	hr = Device->CreateBlendState(&Desc, &State);
+	hr = CheckDeviceResult(Device->CreateBlendState(&Desc, &State), "CreateBlendState");
 	if (FAILED(hr)) { std::cout << "BlendState Create Fail!" << "\n"; return hr; }
 
 	*OutBSState = State;
@@ -1986,6 +2096,7 @@ HRESULT RenderingDevice::CreateBlendState(FPBlendStateInfo& BlendStateInfo, void
 
 void RenderingDevice::OMSetBlendState(void* InBlendState)
 {
+	if (!CanUseDevice()) return;
 	ID3D11BlendState* BlendState = static_cast<ID3D11BlendState*>(InBlendState);
 	DeviceContext->OMSetBlendState(BlendState, NULL, 0xFFFFFFFF);
 }
@@ -1996,7 +2107,7 @@ void RenderingDevice::OMSetBlendState(void* InBlendState)
 //지정한 .sfont 로 SpriteFont 를 만듦 (DirectXTK). 경로 · LineSpacing · DefaultCharacter 는 하드코딩하지 않고 호출한 쪽(FPAssetManager::MakeFont)이 정함
 SpriteFont* RenderingDevice::CreateSpriteFont(const std::wstring& FilePath)
 {
-	if (Device == nullptr)
+	if (Device == nullptr || !CanUseDevice())
 	{
 		std::wcout << L"폰트 생성 실패 : Device 가 없습니다 : " << FilePath << L"\n";
 		return nullptr;
@@ -2019,6 +2130,7 @@ SpriteFont* RenderingDevice::CreateSpriteFont(const std::wstring& FilePath)
 		//잘못된 .sfont 형식 등
 		std::wcout << L"폰트 생성 실패 : " << FilePath << L" : ";
 		std::cout << e.what() << "\n";
+		CheckDeviceResult(Device->GetDeviceRemovedReason(), "CreateSpriteFont");
 	}
 
 	return nullptr;
@@ -2027,16 +2139,23 @@ SpriteFont* RenderingDevice::CreateSpriteFont(const std::wstring& FilePath)
 //Font Batch Create
 SpriteBatch* RenderingDevice::CreateSpriteBatch()
 {
+	if (Device == nullptr || !CanUseDevice()) return nullptr;
+
 	//장치 목록 획득
-	ID3D11DeviceContext* DC = nullptr;
-	Device->GetImmediateContext(&DC);
+	ComPtr<ID3D11DeviceContext> DC;
+	Device->GetImmediateContext(DC.GetAddressOf());
 
-	SpriteBatch* Batch = new SpriteBatch(DC);
+	try
+	{
+		return new SpriteBatch(DC.Get());
+	}
+	catch (std::exception& e)
+	{
+		std::cout << "[RenderingDevice] SpriteBatch 생성 실패 : " << e.what() << "\n";
+		CheckDeviceResult(Device->GetDeviceRemovedReason(), "CreateSpriteBatch");
+	}
 
-	//사용 후, 장치 목록 해제
-	SafeRelease(DC);
-
-	return Batch;
+	return nullptr;
 }
 
 //Device 정보 얻기
@@ -2122,7 +2241,9 @@ HRESULT RenderingDevice::GetDXVRAMInfo(IDXGIAdapter1* Adapter, DEVICEINFO& Di)
 	HRESULT hr = Adapter->QueryInterface(__uuidof(IDXGIAdapter4), reinterpret_cast<void**>(&Adapter4));
 
 	ZeroMemory(&Di.VRAMInfo, sizeof(Di.VRAMInfo));
+	if (FAILED(hr) || Adapter4 == nullptr) return hr;
 
+	//Adapter4 참조는 일부러 해제하지 않음 : CreateHighSpecDevice 의 MaestroNet Agent 문제와 겹칠 수 있어 별도 검증 후 수정
 	hr = Adapter4->QueryVideoMemoryInfo(
 		0,
 		DXGI_MEMORY_SEGMENT_GROUP_LOCAL,
@@ -2134,6 +2255,7 @@ HRESULT RenderingDevice::GetDXVRAMInfo(IDXGIAdapter1* Adapter, DEVICEINFO& Di)
 
 HRESULT RenderingDevice::CreateRasterizerState(FPRasterizerStateInfo& RasterizerStateInfo, void** OutRSState)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	D3D11_RASTERIZER_DESC Desc = {};
@@ -2149,7 +2271,7 @@ HRESULT RenderingDevice::CreateRasterizerState(FPRasterizerStateInfo& Rasterizer
 	Desc.AntialiasedLineEnable = RasterizerStateInfo.AntialiasedLineEnable ? TRUE : FALSE;
 
 	ID3D11RasterizerState* State;
-	hr = Device->CreateRasterizerState(&Desc, &State);
+	hr = CheckDeviceResult(Device->CreateRasterizerState(&Desc, &State), "CreateRasterizerState");
 	if (FAILED(hr)) { std::cout << "RasterizerState Create Fail!" << "\n"; return hr; }
 
 	*OutRSState = State;
@@ -2158,6 +2280,7 @@ HRESULT RenderingDevice::CreateRasterizerState(FPRasterizerStateInfo& Rasterizer
 
 void RenderingDevice::RSSetState(void* InRasterizerState)
 {
+	if (!CanUseDevice()) return;
 	ID3D11RasterizerState* State = static_cast<ID3D11RasterizerState*>(InRasterizerState);
 	DeviceContext->RSSetState(State);
 }
@@ -2165,18 +2288,21 @@ void RenderingDevice::RSSetState(void* InRasterizerState)
 
 void RenderingDevice::VSSetShader(void* VS)
 {
+	if (!CanUseDevice()) return;
 	ID3D11VertexShader* pVS = static_cast<ID3D11VertexShader*>(VS);
 	DeviceContext->VSSetShader(pVS, nullptr, 0);
 }
 
 void RenderingDevice::PSSetShader(void* PS)
 {
+	if (!CanUseDevice()) return;
 	ID3D11PixelShader* pPS = static_cast<ID3D11PixelShader*>(PS);
 	DeviceContext->PSSetShader(pPS, nullptr, 0);
 }
 
 void RenderingDevice::GSSetShader(void* GS)
 {
+	if (!CanUseDevice()) return;
 	ID3D11GeometryShader* pGS = static_cast<ID3D11GeometryShader*>(GS);
 	DeviceContext->GSSetShader(pGS, nullptr, 0);
 }
@@ -2184,16 +2310,18 @@ void RenderingDevice::GSSetShader(void* GS)
 //Geometry Shader는 Cascade Shadow Map Rendering 전용이므로, 사용이 끝나면 반드시 nullptr로 Binding을 해제해 다른 RenderPass의 Pipeline State에 남지 않도록 함
 void RenderingDevice::ResetGeometryShader()
 {
+	if (!CanUseDevice()) return;
 	DeviceContext->GSSetShader(nullptr, nullptr, 0);
 }
 
 HRESULT RenderingDevice::CreateGeometryShader(const void* ShaderBytecode, SIZE_T BytecodeLength, void** OutGS)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11GeometryShader* GS = nullptr;
 	hr = Device->CreateGeometryShader(ShaderBytecode, BytecodeLength, nullptr, &GS);
-	assert(SUCCEEDED(hr) && "지오메트리 셰이더 객체 생성 실패");
+	if (FAILED(CheckDeviceResult(hr, "CreateGeometryShader"))) return hr;
 
 	*OutGS = GS;
 	return hr;
@@ -2202,12 +2330,14 @@ HRESULT RenderingDevice::CreateGeometryShader(const void* ShaderBytecode, SIZE_T
 
 void RenderingDevice::IASetVertexBuffers(UINT StartSlot, UINT NumBuffers, void* VertexBuffer, UINT* Strides, UINT* Offsets)
 {
+	if (!CanUseDevice()) return;
 	ID3D11Buffer* VB = static_cast<ID3D11Buffer*>(VertexBuffer);
 	DeviceContext->IASetVertexBuffers(StartSlot, NumBuffers, &VB, Strides, Offsets);
 }
 
 void RenderingDevice::IASetIndexBuffers(void* IndexBuffer, UINT Offset)
 {
+	if (!CanUseDevice()) return;
 	ID3D11Buffer* IB = static_cast<ID3D11Buffer*>(IndexBuffer);
 	DeviceContext->IASetIndexBuffer(IB, DXGI_FORMAT_R32_UINT ,Offset);
 }
@@ -2215,12 +2345,14 @@ void RenderingDevice::IASetIndexBuffers(void* IndexBuffer, UINT Offset)
 
 void RenderingDevice::IASetInputLayout(void* InputLayout)
 {
+	if (!CanUseDevice()) return;
 	ID3D11InputLayout* pInputLayout = static_cast<ID3D11InputLayout*>(InputLayout);
 	DeviceContext->IASetInputLayout(pInputLayout);
 }
 
 void RenderingDevice::IASetPrimitiveTopology(Topology topo)
 {
+	if (!CanUseDevice()) return;
 	D3D_PRIMITIVE_TOPOLOGY D3DTopo = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 	
 	switch (topo)
@@ -2243,8 +2375,19 @@ void RenderingDevice::IASetPrimitiveTopology(Topology topo)
 //장치 제거
 HRESULT RenderingDevice::DeviceFinalize()
 {
+	SetDeviceState(EGPUDeviceState::Shutdown);
+
 	//Device 소유 객체 해제 (ComPtr은 Reset으로 해제해서 싱글톤 소멸 시 이중 해제가 일어나지 않도록 함)
 	ReleaseDeviceResources();
+
+#ifdef _DEBUG
+	//남아 있는 DXGI 객체를 Debug 출력 창에 보고
+	ComPtr<IDXGIDebug1> DxgiDebug;
+	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(DxgiDebug.GetAddressOf()))))
+	{
+		DxgiDebug->ReportLiveObjects(DXGI_DEBUG_ALL, static_cast<DXGI_DEBUG_RLO_FLAGS>(DXGI_DEBUG_RLO_DETAIL | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
+	}
+#endif
 
 	return S_OK;
 }
@@ -2266,17 +2409,9 @@ void RenderingDevice::ReleaseDeviceResources()
 	ClearDeviceState();
 
 	//상수 버퍼 해제
-	for (ID3D11Buffer*& ConstBuffer : VertexShaderConstBuffer)
+	for (std::vector<ID3D11Buffer*>* Buffers : { &VertexShaderConstBuffer, &PixelShaderConstBuffer, &GeometryShaderConstBuffer })
 	{
-		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
-	}
-	for (ID3D11Buffer*& ConstBuffer : PixelShaderConstBuffer)
-	{
-		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
-	}
-	for (ID3D11Buffer*& ConstBuffer : GeometryShaderConstBuffer)
-	{
-		if (ConstBuffer != nullptr) { ConstBuffer->Release(); ConstBuffer = nullptr; }
+		for (ID3D11Buffer*& ConstBuffer : *Buffers) SafeRelease(ConstBuffer);
 	}
 
 	BackBufferRenderTargetView.Reset();
@@ -2288,19 +2423,26 @@ void RenderingDevice::ReleaseDeviceResources()
 	}
 	SwapChain.Reset();
 
+	//SwapChain 해제로 미뤄진 파괴까지 처리한 뒤 Context 해제
+	ClearDeviceState();
 	DeviceContext.Reset();
+
+#ifdef _DEBUG
+	//남아 있는 Device 객체를 Debug 출력 창에 보고
+	ComPtr<ID3D11Debug> DeviceDebug;
+	if (Device) Device.As(&DeviceDebug);
+	if (DeviceDebug)
+	{
+		DeviceDebug->ReportLiveDeviceObjects(static_cast<D3D11_RLDO_FLAGS>(D3D11_RLDO_DETAIL | D3D11_RLDO_IGNORE_INTERNAL));
+		DeviceDebug.Reset();
+	}
+#endif
+
 	Device.Reset();
 	Factory.Reset();
 
 	//Adapter 정보는 새 Device 생성 시 GetDeviceInfo가 다시 채움
 	DevInfo.clear();
-}
-
-//Device 소실 상태 해제 (Device/SwapChain/상수 버퍼 재생성 완료 후 호출)
-void RenderingDevice::ClearDeviceLost()
-{
-	bDeviceLost = false;
-	DeviceLostReason = S_OK;
 }
 
 void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)
@@ -2310,6 +2452,7 @@ void RenderingDevice::SetCurrentRenderPass(const std::string& InRenderPassName)
 
 HRESULT RenderingDevice::Draw(UINT VertexCount, UINT StartVertexLocation)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	DeviceContext->Draw(VertexCount, StartVertexLocation);
 	++DrawCallCount;
 	++DrawCallCountByRenderPass[CurrentRenderPassName];
@@ -2318,6 +2461,7 @@ HRESULT RenderingDevice::Draw(UINT VertexCount, UINT StartVertexLocation)
 
 HRESULT RenderingDevice::DrawIndexed(UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	DeviceContext->DrawIndexed(IndexCount, StartIndexLocation, BaseVertexLocation);
 	++DrawCallCount;
 	++DrawCallCountByRenderPass[CurrentRenderPassName];
@@ -2327,6 +2471,7 @@ HRESULT RenderingDevice::DrawIndexed(UINT IndexCount, UINT StartIndexLocation, I
 //WIC Texture Load
 HRESULT RenderingDevice::CreateWICTextureFromFile(std::string& FilePath, void** TextureResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	ID3D11Device* DevicePointer = Device.Get();
 	ID3D11DeviceContext* DeviceContextPointer = DeviceContext.Get();
@@ -2350,7 +2495,7 @@ HRESULT RenderingDevice::CreateWICTextureFromFile(std::string& FilePath, void** 
 		WIC_LOADER_DEFAULT,
 		nullptr, &TextureRV);
 
-	if (FAILED(hr))
+	if (FAILED(CheckDeviceResult(hr, "CreateWICTextureFromFile")))
 	{
 		std::cout << FilePath << " 텍스처 로드 실패" << "\n";
 		return hr;
@@ -2363,6 +2508,7 @@ HRESULT RenderingDevice::CreateWICTextureFromFile(std::string& FilePath, void** 
 //DDS Texture Load
 HRESULT RenderingDevice::CreateDDSTextureFromFile(std::string& FilePath, void** TextureResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 	ID3D11Device* DevicePointer = Device.Get();
 	ID3D11DeviceContext* DeviceContextPointer = DeviceContext.Get();
@@ -2387,7 +2533,7 @@ HRESULT RenderingDevice::CreateDDSTextureFromFile(std::string& FilePath, void** 
 											&TextureRV);
 
 
-	if (FAILED(hr))
+	if (FAILED(CheckDeviceResult(hr, "CreateDDSTextureFromFile")))
 	{
 		std::cout << FilePath << " 텍스처 로드 실패" << "\n";
 		return hr;
@@ -2398,6 +2544,7 @@ HRESULT RenderingDevice::CreateDDSTextureFromFile(std::string& FilePath, void** 
 
 HRESULT RenderingDevice::CreateWICCubeTextureFromFile(std::string& FilePath, void** TextureResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11Device* DevicePointer = Device.Get();
@@ -2422,7 +2569,7 @@ HRESULT RenderingDevice::CreateWICCubeTextureFromFile(std::string& FilePath, voi
 		WIC_LOADER_DEFAULT,
 		nullptr, &TextureRV);
 
-	if (FAILED(hr))
+	if (FAILED(CheckDeviceResult(hr, "CreateWICCubeTextureFromFile")))
 	{
 		std::cout << FilePath << " 큐브맵 텍스처 로드 실패" << "\n";
 		return hr;
@@ -2434,6 +2581,7 @@ HRESULT RenderingDevice::CreateWICCubeTextureFromFile(std::string& FilePath, voi
 
 HRESULT RenderingDevice::CreateDDSCubeTextureFromFile(std::string& FilePath, void** TextureResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	HRESULT hr = S_OK;
 
 	ID3D11Device* DevicePointer = Device.Get();
@@ -2458,7 +2606,7 @@ HRESULT RenderingDevice::CreateDDSCubeTextureFromFile(std::string& FilePath, voi
 												DDS_LOADER_DEFAULT,
 												nullptr, &TextureRV);
 
-	if (FAILED(hr))
+	if (FAILED(CheckDeviceResult(hr, "CreateDDSCubeTextureFromFile")))
 	{
 		std::cout << FilePath << " 큐브맵 텍스처 로드 실패" << "\n";
 		return hr;
@@ -2471,6 +2619,7 @@ HRESULT RenderingDevice::CreateDDSCubeTextureFromFile(std::string& FilePath, voi
 //Worker Thread 용 DDS Texture 생성 (Context 없음)
 HRESULT RenderingDevice::CreateDDSTextureFromFileNoContext(const std::string& FilePath, bool bCubeMap, void** TextureResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	ID3D11ShaderResourceView* TextureRV = nullptr;
 
 	const std::wstring TexturePath(FilePath.begin(), FilePath.end());
@@ -2487,7 +2636,12 @@ HRESULT RenderingDevice::CreateDDSTextureFromFileNoContext(const std::string& Fi
 															nullptr,
 															&TextureRV);
 
-	if (FAILED(hr)) return hr;
+	//Worker Thread 는 일반 실패를 Log 로 남기지 않고, Device 소실만 알림
+	if (FAILED(hr))
+	{
+		if (IsDeviceLostResult(hr)) CheckDeviceResult(hr, "CreateDDSTextureFromFileNoContext");
+		return hr;
+	}
 
 	*TextureResourceView = TextureRV;
 	return hr;
@@ -2499,26 +2653,25 @@ HRESULT RenderingDevice::GetTextureDesc(void* TextureResourceView, void** Desc)
 	HRESULT hr = S_OK;
 
 	ID3D11ShaderResourceView* TextureRV = static_cast<ID3D11ShaderResourceView*>(TextureResourceView);
+	if (TextureRV == nullptr || Desc == nullptr) return E_INVALIDARG;
 
 	//셰이더 리소스 뷰 정보 획득
 	D3D11_SHADER_RESOURCE_VIEW_DESC ResourceDesc;
 	TextureRV->GetDesc(&ResourceDesc);
 
-	//텍스처 정보 획득
-	ID3D11Resource* Res = nullptr;
-	TextureRV->GetResource(&Res);
+	//텍스처 정보 획득 (GetResource 가 늘린 참조는 ComPtr 이 해제)
+	ComPtr<ID3D11Resource> Res;
+	TextureRV->GetResource(Res.GetAddressOf());
 
-	ID3D11Texture2D* Tex = nullptr;
-	Res->QueryInterface<ID3D11Texture2D>(&Tex);
-	if (Tex)
+	ComPtr<ID3D11Texture2D> Tex;
+	hr = Res.As(&Tex);
+	if (SUCCEEDED(hr))
 	{
 		D3D11_TEXTURE2D_DESC* TextureDesc = new D3D11_TEXTURE2D_DESC();
 
 		Tex->GetDesc(TextureDesc);
 
 		*Desc = TextureDesc;
-
-		Tex->Release();
 	}
 	return hr;
 }
@@ -2541,9 +2694,10 @@ HRESULT RenderingDevice::CheckTextureArrayData(UINT Texture2DArrayWidth, UINT Te
 		SourceSRV->GetResource(&Resource);
 
 		//SRV에서 실제 리소스 획득
-		ID3D11Texture2D* SourceTexture;
-		
-		HRESULT hr = Resource->QueryInterface(__uuidof(ID3D11Texture2D),reinterpret_cast<void**>(&SourceTexture));
+		//여기서 얻은 참조는 ComPtr 이 해제. TextureSources 에 담는 포인터는 원본 SRV 가 살아 있는 동안만 쓰는 비소유 참조
+		ComPtr<ID3D11Texture2D> SourceTexture;
+
+		HRESULT hr = Resource->QueryInterface(__uuidof(ID3D11Texture2D), reinterpret_cast<void**>(SourceTexture.GetAddressOf()));
 
 		// GetResource()로 획득한 참조 해제
 		Resource->Release();
@@ -2610,7 +2764,7 @@ HRESULT RenderingDevice::CheckTextureArrayData(UINT Texture2DArrayWidth, UINT Te
 		//최소 MipLevels 계산
 		MinMipLevels = (std::min)(MinMipLevels, Desc.MipLevels);
 		TextureMiplevels->push_back(Desc.MipLevels);
-		TextureSources->push_back(SourceTexture);
+		TextureSources->push_back(SourceTexture.Get());
 	}
 
 	D3D11_TEXTURE2D_DESC* BucketBaseDesc = new D3D11_TEXTURE2D_DESC();
@@ -2631,7 +2785,10 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 	D3D11_TEXTURE2D_DESC* InBaseDesc = static_cast<D3D11_TEXTURE2D_DESC*>(BaseDesc);
 	D3D11_SHADER_RESOURCE_VIEW_DESC* InBaseSRVDesc = static_cast<D3D11_SHADER_RESOURCE_VIEW_DESC*>(BaseSRVDesc);
 
-	ID3D11Texture2D* NewTexture = nullptr;
+	if (!CanUseDevice()) return E_ABORT;
+	if (InBaseDesc == nullptr || InBaseSRVDesc == nullptr) return E_INVALIDARG;
+
+	ComPtr<ID3D11Texture2D> NewTexture;		//SRV 가 Texture 를 참조하므로 함수를 벗어날 때 이 참조는 해제
 	ID3D11ShaderResourceView* NewSRV = nullptr;
 
 	D3D11_TEXTURE2D_DESC ArrayDesc = {};
@@ -2653,7 +2810,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 	ArrayDesc.CPUAccessFlags = 0;
 	ArrayDesc.MiscFlags = 0;
 
-	HRESULT hr = Device->CreateTexture2D(&ArrayDesc,nullptr, &NewTexture);
+	HRESULT hr = CheckDeviceResult(Device->CreateTexture2D(&ArrayDesc, nullptr, NewTexture.GetAddressOf()), "CreateTextureArray2D (Texture2D)");
 
 	if (FAILED(hr))
 	{
@@ -2681,7 +2838,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 			);
 
 			DeviceContext->CopySubresourceRegion(
-				NewTexture,
+				NewTexture.Get(),
 				DestSubresource,
 				0, 0, 0,
 				static_cast<ID3D11Resource*>((*TextureSources)[Slice]),
@@ -2707,7 +2864,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 	ViewDesc.Texture2DArray.FirstArraySlice = 0;
 	ViewDesc.Texture2DArray.ArraySize = ArraySize;
 
-	hr = Device->CreateShaderResourceView(NewTexture,&ViewDesc,&NewSRV);
+	hr = CheckDeviceResult(Device->CreateShaderResourceView(NewTexture.Get(), &ViewDesc, &NewSRV), "CreateTextureArray2D (SRV)");
 
 	if (FAILED(hr))
 	{
@@ -2722,6 +2879,7 @@ HRESULT RenderingDevice::CreateTextureArray2D(UINT Width, UINT Height, UINT Arra
 
 HRESULT RenderingDevice::PSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	ID3D11ShaderResourceView* pShaderResourceView = static_cast<ID3D11ShaderResourceView*>(ShaderResourceView);
 	ID3D11ShaderResourceView* const* ppShaderResourceView = &pShaderResourceView;
 	DeviceContext->PSSetShaderResources(Slot, NumViews, ppShaderResourceView);
@@ -2730,6 +2888,7 @@ HRESULT RenderingDevice::PSSetShaderResources(UINT Slot, UINT NumViews, void* Sh
 
 HRESULT RenderingDevice::VSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	ID3D11ShaderResourceView* pShaderResourceView = static_cast<ID3D11ShaderResourceView*>(ShaderResourceView);
 	ID3D11ShaderResourceView* const* ppShaderResourceView = &pShaderResourceView;
 	DeviceContext->VSSetShaderResources(Slot, NumViews, ppShaderResourceView);
@@ -2738,6 +2897,7 @@ HRESULT RenderingDevice::VSSetShaderResources(UINT Slot, UINT NumViews, void* Sh
 
 HRESULT RenderingDevice::GSSetShaderResources(UINT Slot, UINT NumViews, void* ShaderResourceView)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	ID3D11ShaderResourceView* pShaderResourceView = static_cast<ID3D11ShaderResourceView*>(ShaderResourceView);
 	ID3D11ShaderResourceView* const* ppShaderResourceView = &pShaderResourceView;
 	DeviceContext->GSSetShaderResources(Slot, NumViews, ppShaderResourceView);
@@ -2746,6 +2906,7 @@ HRESULT RenderingDevice::GSSetShaderResources(UINT Slot, UINT NumViews, void* Sh
 
 HRESULT RenderingDevice::DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	DeviceContext->DrawInstanced(VertexCountPerInstance, InstanceCount, StartVertexLocation, StartInstanceLocation);
 	++DrawCallCount;
 	++DrawCallCountByRenderPass[CurrentRenderPassName];
@@ -2754,6 +2915,7 @@ HRESULT RenderingDevice::DrawInstanced(UINT VertexCountPerInstance, UINT Instanc
 
 HRESULT RenderingDevice::DrawIndexedInstanced(UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation)
 {
+	if (!CanUseDevice()) return E_ABORT;
 	DeviceContext->DrawIndexedInstanced(IndexCountPerInstance, InstanceCount, StartIndexLocation, BaseVertexLocation, StartInstanceLocation);
 	++DrawCallCount;
 	++DrawCallCountByRenderPass[CurrentRenderPassName];
@@ -2770,12 +2932,15 @@ void RenderingDevice::ResetRTVandDepthObj()
 
 
 //SwapChainBuffer 크기 재설정
-void RenderingDevice::ResizeSwapChainBuffer(int Width, int Height)
+HRESULT RenderingDevice::ResizeSwapChainBuffer(int Width, int Height)
 {
+	//마지막으로 요청받은 크기 (Device 복구 때도 사용)
 	SwapChainWidth = Width;
 	SwapChainHeight = Height;
 
-	SwapChain->ResizeBuffers(0, Width, Height, DXGI_FORMAT_UNKNOWN, 0);
+	if (!CanUseDevice() || SwapChain == nullptr) return E_ABORT;
+
+	return CheckDeviceResult(SwapChain->ResizeBuffers(0, Width, Height, DXGI_FORMAT_UNKNOWN, 0), "IDXGISwapChain::ResizeBuffers");
 }
 
 void RenderingDevice::DisplayModeSize(int Width, int Height)

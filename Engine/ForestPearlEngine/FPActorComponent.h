@@ -10,14 +10,8 @@ class FPActorComponent : public FPObject
 {
 	protected:
 		FPActor* Owner;
-		bool bPendingDestroy = false;	//소멸 대기 : 메모리에는 남아 있지만 Gameplay 에서는 소멸한 것으로 취급
 
 	public:
 		FPActorComponent(FPActor* Owner) : Owner(Owner) {};
 		FPActor* GetOwner() { return Owner; };
-
-		bool IsPendingDestroy() const { return bPendingDestroy; }
-
-		//소멸 요청. 지연 소멸은 FPSceneComponent 부터 적용하며, Transform 이 없는 Component 는 기존처럼 소유자가 직접 정리함
-		virtual void DestroyComponent() {}
 };

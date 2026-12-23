@@ -66,7 +66,7 @@ void FPDecalComponent::Tick()
 	__super::Tick();
 
 	//이미 제거가 요청된 경우 더 이상 LifeTime을 갱신하지 않음
-	if (IsPendingDestroy()) { return; }
+	if (bPendingDestroy) { return; }
 
 	//비활성 Decal(Pool 에 반환된 Component 등)은 LifeTime · Opacity 계산이 필요 없음
 	if (!bIsActive) { return; }
@@ -160,19 +160,29 @@ void FPDecalComponent::SetActive(bool bActive)
 void FPDecalComponent::RequestDestroy()
 {
 	//중복 요청 방지
-	if (IsPendingDestroy()) { return; }
+	if (bPendingDestroy) { return; }
 
+	bPendingDestroy = true;
 	SetActive(false);
-	DestroyComponent();
-}
 
-void FPDecalComponent::OnAttachmentRejected()
-{
-	//부모를 얻지 못한 Decal 은 엉뚱한 위치에 그려지지 않게 제거
-	if (bDestroyIfAttachRejected && GetParentComponent() == nullptr)
+	//RenderList에서 즉시 해제 (소멸자에서도 해제되지만, delete 이전에 명시적으로 먼저 해제함)
+	FPDecalRenderProxyList* DecalRenderList = static_cast<FPDecalRenderProxyList*>(FPGameInstance::Get().GetDecalRenderList());
+	DecalRenderList->UnregistRenderList(RenderItem);
+	RenderItem = nullptr;
+
+	FPActor* Owner = GetOwner();
+
+	//Parent에 Attach되어 있었다면 Detach (SpawnDecalAtLocation으로 생성되어 Root로 쓰인 경우는 ParentComponent가 없어 영향 없음)
+	DetachFromComponent();
+
+	//이 Decal이 Owner Actor의 RootComponent였다면, Actor가 들고 있는 참조를 정리해 dangling을 방지
+	//(Owner가 FPADecalActor라면 자신의 Tick에서 Root가 비었음을 감지해 스스로 World에서 제거를 요청함)
+	if (Owner != nullptr)
 	{
-		RequestDestroy();
+		Owner->ClearRootComponent(this);
 	}
+
+	delete this;
 }
 
 float FPDecalComponent::CalculateOpacity() const

@@ -6,7 +6,6 @@
 #include "../FPSceneComponent.h"
 #include "../FPDecalComponent.h"
 #include "../FPADecalActor.h"
-#include <algorithm>
 #include <typeindex>
 #include <typeinfo>
 #include <vector>
@@ -27,7 +26,7 @@ FPActor* FPGameplayStatics::GetActorOfClass(FPWorld* World, std::string ClassNam
 
 	for (FPActor* LevelActor : Actors)
 	{
-		if (LevelActor == nullptr || LevelActor->IsPendingDestroy())
+		if (LevelActor == nullptr)
 			continue;
 
 		if (std::type_index(typeid(*LevelActor)) == *TargetType)
@@ -57,7 +56,7 @@ void FPGameplayStatics::GetAllActorsOfClass(FPWorld* World, std::string ClassNam
 
 	for (FPActor* LevelActor : Acotrs)
 	{
-		if (LevelActor == nullptr || LevelActor->IsPendingDestroy())
+		if (LevelActor == nullptr)
 			continue;
 
 		if (std::type_index(typeid(*LevelActor)) == *TargetType)
@@ -70,7 +69,6 @@ void FPGameplayStatics::GetAllActorsOfClass(FPWorld* World, std::string ClassNam
 std::vector<class FPActor*> FPGameplayStatics::GetAllActors(FPWorld* World)
 {
 	std::vector<FPActor*> Acotrs = World->GetGameActorList();
-	Acotrs.erase(std::remove_if(Acotrs.begin(), Acotrs.end(), [](FPActor* Actor) { return Actor->IsPendingDestroy(); }), Acotrs.end());
 	return Acotrs;
 }
 
@@ -109,7 +107,7 @@ FPDecalComponent* FPGameplayStatics::SpawnDecalAtLocation(
 
 	DecalPtr->SetActive(true);
 
-	World->RegisterActor(NewActor);
+	World->GetGameActorList().push_back(NewActor);
 
 	return DecalPtr;
 }
@@ -129,7 +127,6 @@ FPDecalComponent* FPGameplayStatics::SpawnDecalAttached(
 
 	FPActor* ParentOwner = Parent->GetOwner();
 	if (ParentOwner == nullptr) { return nullptr; }
-	if (Parent->IsPendingDestroy() || ParentOwner->IsPendingDestroy()) { return nullptr; }
 
 	FPWorld* World = ParentOwner->GetWorld();
 	if (World == nullptr) { return nullptr; }
@@ -145,8 +142,6 @@ FPDecalComponent* FPGameplayStatics::SpawnDecalAttached(
 	DecalPtr->SetFadeOutDuration(FadeOutDuration);
 	DecalPtr->SetOpacity(Opacity);
 
-	//World Tick 중이면 Attach 는 Tick 이후에 적용됨 (상대 Transform 은 그대로 유지). 폐기되면 Decal 을 제거
-	DecalPtr->SetDestroyIfAttachRejected(true);
 	DecalPtr->SetupAttachment(Parent);
 	DecalPtr->SetRelativeLocation(RelativeLocation);
 	DecalPtr->SetRelativeRotation(RelativeRotation);

@@ -65,13 +65,6 @@ FPGameInstance::~FPGameInstance() = default;
 //Level을 열고 생성
 void FPGameInstance::OpenLevel(std::string LevelName)
 {
-	//World 순회 중에는 객체를 제거할 수 없으므로 Tick 이 끝난 뒤에 전환
-	if (GameWorld.World != nullptr && GameWorld.World->ShouldDeferOperations())
-	{
-		PendingLevelName = LevelName;
-		return;
-	}
-
 	if (GameWorld.World != nullptr)
 	{
 		//월드 전환 : 기존 World 및 관련 리소스가 해제되기 전에 EffectSystem Reset 수행
@@ -117,17 +110,6 @@ void FPGameInstance::Tick()
 
 	static_cast<FPGameTimer*>(GetGameTimer())->Tick();
 	GameWorld.World->Tick();
-
-	if (!PendingLevelName.empty())
-	{
-		const std::string LevelName = std::move(PendingLevelName);
-		PendingLevelName.clear();
-
-		//시작 Level 을 열 때와 같은 순서
-		OpenLevel(LevelName);
-		Initialize();
-		BeginPlay();
-	}
 
 	//World Tick 이후 등록된 모든 EffectSystem의 Update 수행
 	static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Update(static_cast<FPGameTimer*>(GetGameTimer())->DeltaTime());

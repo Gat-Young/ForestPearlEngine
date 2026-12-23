@@ -18,9 +18,7 @@ class FPDecalComponent : public FPSceneComponent
 		FPDecalRenderProxy* RenderItem = nullptr;
 
 		bool bIsActive = false;
-		bool bDestroyIfAttachRejected = false;
-
-		void OnAttachmentRejected() override;
+		bool bPendingDestroy = false;
 
 		//Local X : Projection Width, Local Y : Projection Height, Local Z : Projection Depth
 		FPVector3 DecalSize = { 1.0f, 1.0f, 1.0f };
@@ -91,14 +89,13 @@ class FPDecalComponent : public FPSceneComponent
 		void SetActive(bool bActive);
 
 		//LifeTime 만료 또는 외부 요청으로 제거를 수행
-		//비활성화한 뒤 DestroyComponent 로 소멸을 요청함. Detach · Owner 의 Root 참조 정리 · RenderList 해제는 실제 소멸 때 수행
-		//호출 이후에는 이 Component의 어떤 멤버에도 접근하지 않아야 함 (Tick 밖에서는 즉시 delete 됨)
+		//RenderList에서 즉시 해제하고, Parent에 Attach되어 있었다면 Detach하고, Owner Actor의 RootComponent였다면
+		//그 참조를 정리한 뒤 스스로 delete함 (Owner Actor는 자신의 Tick에서 Root가 비었음을 감지해 스스로 정리됨)
+		//호출 이후에는 이 Component의 어떤 멤버에도 접근하지 않아야 함 (delete this와 동일)
 		void RequestDestroy();
-
-		//부모에 Attach 하지 못하면 스스로 소멸할지 여부 (SpawnDecalAttached 용)
-		void SetDestroyIfAttachRejected(bool bDestroy) { bDestroyIfAttachRejected = bDestroy; }
 
 		float CalculateOpacity() const;
 
 		bool GetIsActive() const { return bIsActive; }
+		bool GetPendingDestroy() const { return bPendingDestroy; }
 };

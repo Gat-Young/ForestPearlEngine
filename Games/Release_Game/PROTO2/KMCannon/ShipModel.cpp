@@ -57,7 +57,7 @@ int ShipModel::TypeOrder(const std::string& Id)
 void ShipModel::GetAll(FPWorld* World, std::vector<ShipModel*>& Out)
 {
 	for (FPActor* Actor : World->GetGameActorList())
-		if (ShipModel* Model = dynamic_cast<ShipModel*>(Actor); Model && !Model->IsPendingDestroy())
+		if (ShipModel* Model = dynamic_cast<ShipModel*>(Actor))
 			Out.push_back(Model);
 }
 

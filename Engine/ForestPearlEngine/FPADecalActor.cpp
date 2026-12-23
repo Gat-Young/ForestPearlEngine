@@ -1,6 +1,5 @@
 ﻿#include "FPADecalActor.h"
 #include "FPWorld.h"
-#include "FPSceneComponent.h"
 
 void FPADecalActor::Initialize()
 {
@@ -14,14 +13,12 @@ void FPADecalActor::BeginPlay()
 
 void FPADecalActor::Tick()
 {
-	//RootComponent(Decal)가 아직 살아있다면 Tick 수행 (만료 시 내부에서 스스로 소멸을 요청)
+	//RootComponent(Decal)가 아직 살아있다면 Tick 수행 (만료 시 내부에서 스스로 Detach/delete 및 RootComponent 참조 정리)
 	__super::Tick();
 
-	FPSceneComponent* Root = GetRootComponent();
-
-	if (Root == nullptr || Root->IsPendingDestroy())
+	if (GetRootComponent() == nullptr)
 	{
-		//Decal이 소멸했거나 소멸 대기 중이므로, 이 전용 Actor도 더 이상 필요 없음
+		//Decal이 스스로 소멸하여 Root가 비었으므로, 이 전용 Actor도 더 이상 필요 없음
 		FPWorld* World = GetWorld();
 
 		if (World != nullptr)

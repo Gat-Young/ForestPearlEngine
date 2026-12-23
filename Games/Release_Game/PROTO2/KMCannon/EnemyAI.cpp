@@ -89,7 +89,7 @@ void EnemyAI::ResolveTarget()
 	if (Context.Target != nullptr)
 	{
 		const std::vector<FPActor*>& List = World->GetGameActorList();
-		if (std::find(List.begin(), List.end(), Context.Target) == List.end() || Context.Target->IsPendingDestroy()) Context.Target = nullptr;
+		if (std::find(List.begin(), List.end(), Context.Target) == List.end()) Context.Target = nullptr;
 	}
 	if (Context.Target == nullptr) Context.Target = FPGameplayStatics::GetActorOfClass(World, "Ship");	//플레이어 = Ship 액터 (모델이 뭐든)
 	Context.bTargetValid = (Context.Target != nullptr);

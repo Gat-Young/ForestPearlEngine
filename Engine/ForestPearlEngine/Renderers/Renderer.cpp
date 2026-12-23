@@ -549,13 +549,16 @@ void Renderer::CreateMeshRenderList()
 			switch (Detail)
 			{
 				case FPMaterialDetail::Masked:
-					TargetList = bUsePlanarForwardReflections ? &PlanarReflectionMaskedRenderList : &MaskedRenderList;
+					if (bUsePlanarForwardReflections) TargetList = &PlanarReflectionMaskedRenderList;
+					else TargetList = &MaskedRenderList;
 					break;
 				case FPMaterialDetail::Translucent:
-					TargetList = bUsePlanarForwardReflections ? &PlanarReflectionmTranslucentRenderList : &TranslucentRenderList;
+					if (bUsePlanarForwardReflections) TargetList = &PlanarReflectionmTranslucentRenderList;
+					else TargetList = &TranslucentRenderList;
 					break;
 				default:
-					TargetList = bUsePlanarForwardReflections ? &PlanarReflectionOpaqueRenderList : &OpaqueRenderList;
+					if (bUsePlanarForwardReflections) TargetList = &PlanarReflectionOpaqueRenderList;
+					else TargetList = &OpaqueRenderList;
 					break;
 			}
 		}

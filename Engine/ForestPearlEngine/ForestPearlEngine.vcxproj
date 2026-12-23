@@ -219,6 +219,7 @@
     <ClInclude Include="FPEffectSystemManager.h" />
     <ClInclude Include="FPEffectRenderList.h" />
     <ClInclude Include="FPRenderProxyPool.h" />
+    <ClInclude Include="FPReusablePointerList.h" />
     <ClInclude Include="Object\Actor.h" />
     <ClInclude Include="Object\Components\InputAction.h" />
     <ClInclude Include="Object\Components\InputComponent.h" />

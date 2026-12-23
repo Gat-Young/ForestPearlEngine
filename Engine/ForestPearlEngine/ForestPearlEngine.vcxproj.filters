@@ -453,6 +453,9 @@
     <ClInclude Include="FPRenderProxyPool.h">
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
+    <ClInclude Include="FPReusablePointerList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
+    </ClInclude>
     <ClInclude Include="FPTextRenderProxyList.h">
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>

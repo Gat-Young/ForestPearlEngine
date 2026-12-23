@@ -1457,7 +1457,7 @@ void FPAssetManager::LoadFbxData(FPStaticMeshData& StaticMeshData)
 
 	if (!LoadFbxCPUData(FbxFilePath, FbxFileStem, Meshes, Error))
 	{
-		fprintf(stderr, "Failed to load Scene : %s\n", Error.c_str());
+		std::cerr << "Failed to load Scene : " << Error << "\n";
 		return;
 	}
 

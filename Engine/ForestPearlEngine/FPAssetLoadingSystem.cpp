@@ -8,7 +8,6 @@
 #include "FPAssetManager.h"
 #include "FPAssetLoader.h"
 #include "Utility/FPSystemTimer.h"
-#include "Utility/FPLogSystem.h"
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -39,7 +38,6 @@ namespace
 	void WriteLogLine(const std::string& Text)
 	{
 		std::cout << Text << std::endl;
-		FPLogSystem::Get().WriteLog(Text);
 	}
 }
 
@@ -792,7 +790,6 @@ void FPAssetLoadingSystem::ReportError(const std::string& Message)
 
 	++FailedTaskCount;
 	std::cerr << "[FPAssetLoadingSystem] 오류 : " << Message << "\n";
-	FPLogSystem::Get().WriteLog("[FPAssetLoadingSystem] 오류 : " + Message);
 }
 
 void FPAssetLoadingSystem::Tick(float DeltaTime)

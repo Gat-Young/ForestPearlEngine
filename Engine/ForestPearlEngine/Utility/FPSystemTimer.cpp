@@ -1,5 +1,4 @@
 ﻿#include "FPSystemTimer.h"
-#include "FPLogSystem.h"
 #include <iostream>
 #include <sstream>
 
@@ -14,7 +13,7 @@ unsigned int FPSystemTimer::StartProfileTimer()
 	return ProfileID;
 }
 
-// ProfileID와 기록된 시간 사이의 경과 시간을 LogText 뒤에 붙여 ms 단위로 출력/Log.txt에 기록하고 ID를 제거
+// ProfileID와 기록된 시간 사이의 경과 시간을 LogText 뒤에 붙여 ms 단위로 출력(Log.txt 에도 남음)하고 ID를 제거
 void FPSystemTimer::EndProfileTimer(std::string LogText, unsigned int ProfileID)
 {
 	std::lock_guard<std::mutex> Lock(TimerMutex);
@@ -32,7 +31,6 @@ void FPSystemTimer::EndProfileTimer(std::string LogText, unsigned int ProfileID)
 	Oss << LogText << ElapsedMs << "ms";
 
 	std::cout << Oss.str() << std::endl;
-	FPLogSystem::Get().WriteLog(Oss.str());
 
 	ProfileTimerMap.erase(Iter);
 }

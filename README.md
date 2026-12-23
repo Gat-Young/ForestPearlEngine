@@ -268,8 +268,8 @@ Engine/ForestPearlEngine/
 ├── Utility/
 │   ├── FPPathManager.h / .cpp        # 에셋 경로 해석 (Debug / Release). Release는 현재 작업 디렉터리가 아니라 **exe 위치 기준**(`GetExecutableDirectory()`)
 │   ├── FPGameplayStatics.h / .cpp    # 액터 검색 유틸 + `SpawnDecalAtLocation`([Screen Space Decal](#screen-space-decal))
-│   ├── FPSystemTimer.h / .cpp        # 프로파일링용 싱글톤 타이머 (StartProfileTimer / EndProfileTimer / CancelProfileTimer, 신규) — 결과를 FPLogSystem에도 기록
-│   └── FPLogSystem.h / .cpp          # 신규. exe와 같은 경로에 `Log.txt`를 만들어 한 줄씩 기록하는 파일 로그 싱글톤(`WriteLog`, 스레드 안전). 지금은 `FPSystemTimer::EndProfileTimer`만 사용
+│   ├── FPSystemTimer.h / .cpp        # 프로파일링용 싱글톤 타이머 (StartProfileTimer / EndProfileTimer / CancelProfileTimer, 신규) — 결과를 std::cout으로 출력
+│   └── FPLogSystem.h / .cpp          # 신규. exe와 같은 경로에 `Log.txt`를 만들고 std::cout / cerr / clog / wcout / wcerr 출력을 함께 기록하는 파일 로그 싱글톤(스레드 안전)
 ├── Assets/
 │   ├── Model/Primitive_Model/        # Cube / Sphere / Plane / SkyBoxQuad .fbx
 │   ├── StaticMesh/                   # Cube / Sphere / Plane / SkyBoxQuad _StaticMesh.json
@@ -502,8 +502,8 @@ FPAssetLoader* AssetLoader =
 | `FPPawn` | `Object/FPPawn.h/.cpp` | `PossessedBy / UnPossesed`, `GetController`, `AddControllerYaw/Pitch/RollInput` |
 | `FPGameplayStatics` | `Utility/FPGameplayStatics.h/.cpp` | `GetActorOfClass`, `GetAllActorsOfClass`, `GetAllActors`. 클래스 이름은 `FPGameProjectClassRegistry::GetClassType()`이 돌려주는 `std::type_index`로 비교하며, 등록되지 않은 이름이면 `nullptr`을 반환 |
 | `FPPathManager` | `Utility/FPPathManager.h/.cpp` | 구성(Debug/Release)에 따른 에셋 경로, `StringToWString` |
-| `FPSystemTimer` | `Utility/FPSystemTimer.h/.cpp` | 프로파일링용 싱글톤. `StartProfileTimer()`가 `std::chrono::steady_clock`으로 시작 시각을 기록하고 발급한 `ProfileID`(`unsigned int`, 호출마다 증가)를 돌려주면, `EndProfileTimer(LogText, ProfileID)`가 경과 시간(ms)을 `LogText` 뒤에 붙여 `std::cout`으로 출력**하고 `FPLogSystem::Get().WriteLog(...)`로 `Log.txt`에도 기록**(신규)한 뒤 그 항목을 지움. 여러 구간을 동시에 잴 수 있도록 `ProfileID`별로 시작 시각을 `unordered_map`에 보관. 결과를 쓰지 않고 `ProfileID`만 버리는 **`CancelProfileTimer(ProfileID)`**(신규, Start만 해두고 더 이상 쓰지 않게 된 타이머 정리용)도 추가됨 |
-| `FPLogSystem` *(신규)* | `Utility/FPLogSystem.h/.cpp` | 파일 로그 싱글톤. 생성 시 exe와 같은 폴더에 `Log.txt`를 **새로 만들며**(매 실행마다 덮어씀), `WriteLog(LogText)`가 `std::mutex`로 보호된 채 `"[YYYY-MM-DD HH:MM:SS] LogText"` 한 줄을 기록하고 즉시 `flush`. 지금은 `FPSystemTimer::EndProfileTimer`만 호출하며, `MCLOG.h`(`PrintMCLog`)는 아직 연결되지 않아 콘솔에만 출력됨 |
+| `FPSystemTimer` | `Utility/FPSystemTimer.h/.cpp` | 프로파일링용 싱글톤. `StartProfileTimer()`가 `std::chrono::steady_clock`으로 시작 시각을 기록하고 발급한 `ProfileID`(`unsigned int`, 호출마다 증가)를 돌려주면, `EndProfileTimer(LogText, ProfileID)`가 경과 시간(ms)을 `LogText` 뒤에 붙여 `std::cout`으로 출력**(`FPLogSystem`을 거쳐 `Log.txt`에도 남음)한 뒤 그 항목을 지움. 여러 구간을 동시에 잴 수 있도록 `ProfileID`별로 시작 시각을 `unordered_map`에 보관. 결과를 쓰지 않고 `ProfileID`만 버리는 **`CancelProfileTimer(ProfileID)`**(신규, Start만 해두고 더 이상 쓰지 않게 된 타이머 정리용)도 추가됨 |
+| `FPLogSystem` *(신규)* | `Utility/FPLogSystem.h/.cpp` | 파일 로그 싱글톤. 생성 시 exe와 같은 폴더에 `Log.txt`를 **새로 만들며**(매 실행마다 덮어씀), `Runner`의 `main()` 첫 줄에서 `Get()`으로 생성하면서 `std::cout` / `cerr` / `clog` / `wcout` / `wcerr`의 버퍼를 교체해, `MCLOG.h`를 포함한 모든 표준 스트림 출력이 콘솔과 `Log.txt`에 함께 남음. 줄마다 `"[YYYY-MM-DD HH:MM:SS] "`가 붙고 `std::mutex`로 보호되며, 문자열 출력과 줄바꿈마다 `flush`하므로 강제 종료해도 직전 출력까지 남음. 콘솔 없이 파일에만 남기려면 `WriteLog(LogText)` 사용. 파일 인코딩은 시스템 ANSI 코드 페이지(한글 Windows는 CP949) |
 | `MCLOG` | `MCLOG.h` | `MCLOG(LogMC, "fmt %d", v)` → `Log: [Class::Func] 메시지` |
 
 </details>

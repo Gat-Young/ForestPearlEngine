@@ -2,12 +2,30 @@
 #include "Object.h"
 #include "../Define/FPMath.h"
 #include <string>
+#include <vector>
 
 class FPSceneComponent;
 
 class FPActor : public FPObject
 {
+	friend class FPWorld;
+	friend class FPSceneComponent;
+
+	private:
+		bool bRegisteredToWorld = false;	//World 의 GameActorList 에 등록됨 (Tick 순회 대상)
+
+		//부모에서 Detach 되었지만 RootComponent 가 아닌 Component : 이 Actor 가 계속 소유하고 소멸시 함께 정리함
+		std::vector<FPSceneComponent*> DetachedComponents;
+
+		void AddDetachedComponent(FPSceneComponent* Component);
+		void RemoveDetachedComponent(FPSceneComponent* Component);
+
+		//자신과 소속 Component 를 소멸 대기 상태로 만듦
+		void MarkPendingDestroy();
+
 	protected:
+		bool bPendingDestroy = false;
+
 		std::string ActorName = "";
 		FPSceneComponent* RootComponent = nullptr;
 
@@ -27,7 +45,9 @@ class FPActor : public FPObject
 
 		virtual ~FPActor();
 
-		virtual FPWorld* GetWorld() override final{ return Outer->GetWorld(); }
+		virtual FPWorld* GetWorld() override final{ return Outer != nullptr ? Outer->GetWorld() : nullptr; }
+
+		bool IsPendingDestroy() const { return bPendingDestroy; }
 
 		bool AttachToComponent(FPSceneComponent* Parent, std::string SocketName = "");
 		bool AttachToActor(FPActor* Parent, std::string SocketName = "");

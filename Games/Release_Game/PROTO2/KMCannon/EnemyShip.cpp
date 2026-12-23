@@ -56,7 +56,7 @@ void EnemyShip::GetAll(FPWorld* World, std::vector<EnemyShip*>& Out)
 {
 	Out.clear();
 	for (FPActor* Actor : World->GetGameActorList())
-		if (EnemyShip* Enemy = dynamic_cast<EnemyShip*>(Actor))
+		if (EnemyShip* Enemy = dynamic_cast<EnemyShip*>(Actor); Enemy && !Enemy->IsPendingDestroy())
 			Out.push_back(Enemy);
 }
 

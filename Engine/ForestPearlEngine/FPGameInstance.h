@@ -58,6 +58,7 @@ class FPGameInstance : public FPObject
 			std::unique_ptr<FPWorld> World = nullptr;
 		};
 		WorldContext GameWorld;
+		std::string PendingLevelName;	//World 순회 중에 요청된 Level (Tick 이후에 전환)
 
 		//GameInstanceSubSystem이 들어있는 배열
 		FPGameInstanceSubSystem* GameInstanceSubSystem[static_cast<size_t>(GameInstanceSubSystemName::GameInstanceSubSystemList_MAX)];

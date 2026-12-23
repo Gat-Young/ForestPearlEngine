@@ -1,6 +1,8 @@
 ﻿#include "FPSceneComponent.h"
 #include "Object/Actor.h"
+#include "FPWorld.h"
 #include <algorithm>
+#include <cassert>
 #include <iostream>
 
 FPSceneComponent::FPSceneComponent(FPActor* Owner) : FPActorComponent(Owner)
@@ -13,6 +15,8 @@ FPSceneComponent::~FPSceneComponent()
 	//  DetachFromComponent 와 달리 소멸 중에는 Transform 을 다시 계산하지 않음
 	if (ParentComponent != nullptr)
 	{
+		ParentComponent->ValidateHierarchyChange();
+
 		auto& Siblings = ParentComponent->ChildComponent;
 		Siblings.erase(std::remove(Siblings.begin(), Siblings.end(), this), Siblings.end());
 		ParentComponent = nullptr;
@@ -26,14 +30,20 @@ FPSceneComponent::~FPSceneComponent()
 	for (FPSceneComponent* Child : Children)
 	{
 		Child->ParentComponent = nullptr;
-
-		//자식이 다른 Actor 의 RootComponent 라면 (예 : 배에 붙은 모델) 그 Actor 가 나중에 같은 Component 를 다시 delete 하지 않게 참조를 비움
-		if (FPActor* ChildOwner = Child->GetOwner(); ChildOwner != nullptr)
-		{
-			ChildOwner->ClearRootComponent(Child);
-		}
-
 		delete Child;
+	}
+
+	//소유 Actor 와 World 에 남아 있는 참조를 정리
+	//  자식이 다른 Actor 의 RootComponent 였다면 (예 : 배에 붙은 모델) 그 Actor 가 같은 Component 를 다시 delete 하지 않게 됨
+	if (Owner != nullptr)
+	{
+		Owner->ClearRootComponent(this);
+		Owner->RemoveDetachedComponent(this);
+
+		if (FPWorld* World = Owner->GetWorld())
+		{
+			World->OnComponentDestroyed(this);
+		}
 	}
 }
 
@@ -278,35 +288,178 @@ void FPSceneComponent::UpdateBounds()
 //임시로 사용
 void FPSceneComponent::Tick()
 {
+	if (IsPendingDestroy()) { return; }
+
 	//Transform 계산 분기, virtual 함수 이므로 필요에 따라 상속으로 변경 가능
 	CalculateTransformBranch();
 
-	//자식이 자신의 Tick 중에 스스로 Detach/소멸하는 경우(Decal LifeTime 만료 등)에도 안전하게 순회하기 위해 복사본을 사용
-	std::vector<FPSceneComponent*> ChildComponentSnapshot = ChildComponent;
+	//Tick 중의 계층 변경 · 소멸은 Tick 이후로 지연되므로 복사 없이 직접 순회함
+	bTraversingChildren = true;
 
-	for (FPSceneComponent* child : ChildComponentSnapshot)
+	for (FPSceneComponent* Child : ChildComponent)
 	{
-		child->Tick();
+		//파생 클래스의 Tick 은 Super 호출 뒤에도 로직이 있으므로 호출 전에 검사
+		if (Child->IsPendingDestroy()) { continue; }
+
+		Child->Tick();
 	}
+
+	bTraversingChildren = false;
 }
 
 //컴포넌트 등록 및 해제
 void FPSceneComponent::SetupAttachment(FPSceneComponent* Parent, std::string SocketName)
 {
-	DetachFromComponent();
-	ParentComponent = Parent;
-	ParentSocketName = SocketName;
-	ParentComponent->AttachChildComponent(this);
-	CalculateWorldTransform();
+	if (!CanAttachTo(Parent)) { return; }
+
+	FPWorld* World = GetOwnerWorld();
+
+	if (World != nullptr && World->ShouldDeferAttachment(this, Parent))
+	{
+		//대기 중인 작업이 계층을 바꿀 수 있으면 순환 참조는 적용 시점에만 판단
+		if (!World->HasPendingAttachmentOperations() && IsAncestorOf(Parent)) { return; }
+
+		World->RequestAttachComponent(this, Parent, SocketName);
+		return;
+	}
+
+	AttachImmediate(Parent, SocketName);
 }
 
 void FPSceneComponent::DetachFromComponent()
+{
+	if (IsPendingDestroy()) { return; }
+
+	FPWorld* World = GetOwnerWorld();
+
+	if (World != nullptr && World->ShouldDeferAttachment(this, nullptr))
+	{
+		World->RequestDetachComponent(this);
+		return;
+	}
+
+	DetachImmediate();
+}
+
+void FPSceneComponent::DestroyComponent()
+{
+	if (IsPendingDestroy()) { return; }
+
+	//World 를 찾을 수 없는 Component 는 생성한 소유자가 정리함
+	if (FPWorld* World = GetOwnerWorld())
+	{
+		World->DestroyComponent(this);
+	}
+}
+
+FPWorld* FPSceneComponent::GetOwnerWorld() const
+{
+	return Owner != nullptr ? Owner->GetWorld() : nullptr;
+}
+
+bool FPSceneComponent::IsInActiveTree() const
+{
+	//다른 Actor 에 붙은 RootComponent 도 자기 Actor 의 Tick 이 순회하므로 상위 계층 전체를 검사
+	for (const FPSceneComponent* Component = this; Component != nullptr; Component = Component->ParentComponent)
+	{
+		const FPActor* ComponentOwner = Component->Owner;
+
+		if (ComponentOwner != nullptr && ComponentOwner->bRegisteredToWorld && ComponentOwner->GetRootComponent() == Component)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool FPSceneComponent::CanAttachTo(FPSceneComponent* Parent) const
+{
+	if (Parent == nullptr || Parent == this) { return false; }
+	if (IsPendingDestroy() || Parent->IsPendingDestroy()) { return false; }
+
+	const FPWorld* World = GetOwnerWorld();
+	const FPWorld* ParentWorld = Parent->GetOwnerWorld();
+
+	return World == nullptr || ParentWorld == nullptr || World == ParentWorld;
+}
+
+bool FPSceneComponent::IsAncestorOf(const FPSceneComponent* Component) const
+{
+	for (; Component != nullptr; Component = Component->ParentComponent)
+	{
+		if (Component == this) { return true; }
+	}
+
+	return false;
+}
+
+bool FPSceneComponent::AttachImmediate(FPSceneComponent* Parent, const std::string& SocketName)
+{
+	if (!CanAttachTo(Parent)) { return false; }
+
+	if (IsAncestorOf(Parent))
+	{
+		std::cerr << "[FPSceneComponent] 하위 Component 에는 Attach 할 수 없음 (순환 참조)" << std::endl;
+		return false;
+	}
+
+	DetachImmediate();
+
+	ParentComponent = Parent;
+	ParentSocketName = SocketName;
+	ParentComponent->AttachChildComponent(this);
+
+	if (Owner != nullptr) { Owner->RemoveDetachedComponent(this); }
+
+	CalculateWorldTransform();
+	return true;
+}
+
+void FPSceneComponent::DetachImmediate()
 {
 	if (ParentComponent == nullptr) return;
 	ParentComponent->DetachChildComponent(this);
 	ParentComponent = nullptr;
 	ParentSocketName = "";
 	CalculateLocalTransform();
+
+	//RootComponent 가 아니면 부모 대신 Actor 가 소유
+	if (Owner != nullptr && Owner->GetRootComponent() != this)
+	{
+		Owner->AddDetachedComponent(this);
+	}
+}
+
+void FPSceneComponent::UpdateTransformSubtree()
+{
+	CalculateTransformBranch();
+
+	for (FPSceneComponent* Child : ChildComponent)
+	{
+		Child->UpdateTransformSubtree();
+	}
+}
+
+void FPSceneComponent::MarkPendingDestroy()
+{
+	bPendingDestroy = true;
+
+	for (FPSceneComponent* Child : ChildComponent)
+	{
+		Child->MarkPendingDestroy();
+	}
+}
+
+void FPSceneComponent::ValidateHierarchyChange() const
+{
+#if defined(_DEBUG)
+	if (bTraversingChildren)
+	{
+		std::cerr << "[FPSceneComponent] Tick 순회 중에 ChildComponent 가 변경됨" << std::endl;
+		assert(false);
+	}
+#endif
 }
 
 //부모의 월드와 나의 로컬을 바탕으로 월드를 계산
@@ -394,11 +547,14 @@ void FPSceneComponent::CalculateLocalTransform()
 
 void FPSceneComponent::AttachChildComponent(FPSceneComponent* Child)
 {
+	ValidateHierarchyChange();
 	ChildComponent.push_back(Child);
 }
 
 void FPSceneComponent::DetachChildComponent(FPSceneComponent* Child)
 {
+	ValidateHierarchyChange();
+
 	auto It = std::find(ChildComponent.begin(), ChildComponent.end(), Child);
 
 	if (It != ChildComponent.end())

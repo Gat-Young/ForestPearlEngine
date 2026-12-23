@@ -1,6 +1,9 @@
 ﻿#include "Actor.h"
 #include "../FPSceneComponent.h"
+#include "../FPWorld.h"
 #include "../Systems/InputSystem.h"
+#include <algorithm>
+#include <iostream>
 #include <typeinfo>
 
 FPActor::FPActor()
@@ -18,13 +21,52 @@ FPActor::~FPActor()
         InputSystem->UnbindObject(this);
     }
 
+    //Detach 된 Component 정리 (각 소멸자가 목록에서 스스로 빠지므로 목록을 먼저 비워서 가져옴)
+    std::vector<FPSceneComponent*> Detached;
+    Detached.swap(DetachedComponents);
+
+    for (FPSceneComponent* Component : Detached)
+    {
+        delete Component;
+    }
+
     delete RootComponent;
+
+    if (FPWorld* World = GetWorld())
+    {
+        World->OnActorDestroyed(this);
+    }
+}
+
+void FPActor::AddDetachedComponent(FPSceneComponent* Component)
+{
+    if (std::find(DetachedComponents.begin(), DetachedComponents.end(), Component) == DetachedComponents.end())
+    {
+        DetachedComponents.push_back(Component);
+    }
+}
+
+void FPActor::RemoveDetachedComponent(FPSceneComponent* Component)
+{
+    DetachedComponents.erase(std::remove(DetachedComponents.begin(), DetachedComponents.end(), Component), DetachedComponents.end());
+}
+
+void FPActor::MarkPendingDestroy()
+{
+    bPendingDestroy = true;
+
+    if (RootComponent != nullptr) RootComponent->MarkPendingDestroy();
+
+    for (FPSceneComponent* Component : DetachedComponents)
+    {
+        Component->MarkPendingDestroy();
+    }
 }
 
 //임시로 컴포넌트 Tick 수행
 void FPActor::Tick()
 {
-    if (RootComponent != nullptr) RootComponent->Tick();
+    if (!bPendingDestroy && RootComponent != nullptr) RootComponent->Tick();
 }
 
 void FPActor::UpdateBounds()
@@ -60,13 +102,14 @@ bool FPActor::AttachToComponent(FPSceneComponent* Parent, std::string SocketName
 
 bool FPActor::AttachToActor(FPActor* Parent, std::string SocketName)
 {
-    if (RootComponent == nullptr) return false;
+    if (RootComponent == nullptr || Parent == nullptr || Parent->RootComponent == nullptr) return false;
     RootComponent->SetupAttachment(Parent->RootComponent, SocketName);
     return true;
 }
 
 bool FPActor::DetachFromActor()
 {
+    if (RootComponent == nullptr) return false;
     RootComponent->DetachFromComponent();
     return true;
 }
@@ -81,21 +124,36 @@ void FPActor::ClearRootComponent(FPSceneComponent* Component)
 
 bool FPActor::SetRootComponent(FPSceneComponent* Component)
 {
-    //Default SceneComponent 지우고 설정, 아니라면 교체
-    Component->SetWorldLocation(RootComponent->GetComponentLocation());
-    Component->SetWorldRotation(RootComponent->GetComponentRotation());
-    Component->SetWorldScale3D(RootComponent->GetComponentScale());
+    if (Component == nullptr) return false;
 
-    if (typeid(*RootComponent) == typeid(FPSceneComponent))
+    //Tick 중인 Actor 의 계층은 바꿀 수 없음. 아직 World 에 등록되지 않은 신규 Actor 의 초기 구성은 허용
+    FPWorld* World = GetWorld();
+    if (World != nullptr && bRegisteredToWorld && World->IsTraversingHierarchy())
     {
-        delete(RootComponent);
+        std::cerr << "[FPActor] " << ActorName << " : World Tick 중에는 SetRootComponent 를 사용할 수 없음" << std::endl;
+        return false;
     }
-    else
+
+    if (RootComponent != nullptr)
     {
-        Component->DetachFromComponent();
-        RootComponent->SetupAttachment(Component);
+        //Default SceneComponent 지우고 설정, 아니라면 교체
+        Component->SetWorldLocation(RootComponent->GetComponentLocation());
+        Component->SetWorldRotation(RootComponent->GetComponentRotation());
+        Component->SetWorldScale3D(RootComponent->GetComponentScale());
+
+        if (typeid(*RootComponent) == typeid(FPSceneComponent))
+        {
+            delete(RootComponent);
+        }
+        else
+        {
+            Component->DetachFromComponent();
+            RootComponent->SetupAttachment(Component);
+        }
     }
+
     RootComponent = Component;
+    RemoveDetachedComponent(Component);
     return true;
 }
 

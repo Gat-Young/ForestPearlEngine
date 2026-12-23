@@ -83,4 +83,7 @@ FPVector4 FPLightComponent::GetLightColor() const
 
 FPLightComponent::~FPLightComponent()
 {
+	//Proxy 가 이 Component 의 멤버를 가리키므로 소멸 전에 해제
+	static_cast<FPLightRenderProxyList*>(FPGameInstance::Get().GetLightRenderList())->UnregistRenderList(RenderItem);
+	RenderItem = nullptr;
 }

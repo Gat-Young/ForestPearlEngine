@@ -1,6 +1,6 @@
 ﻿#pragma once
-#include <vector>
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 
 class FPWidgetComponent;
 
@@ -11,7 +11,7 @@ class FPWidgetComponent;
 class FPWidgetComponentRenderProxyList : public FPGameInstanceSubSystem
 {
 	private:
-		std::vector<FPWidgetComponent*> RenderList;
+		FPReusablePointerList<FPWidgetComponent> RenderList;
 
 	public:
 		FPWidgetComponentRenderProxyList() = default;
@@ -20,7 +20,7 @@ class FPWidgetComponentRenderProxyList : public FPGameInstanceSubSystem
 		void RegistRenderList(FPWidgetComponent* WidgetComponent);
 		void UnregistRenderList(FPWidgetComponent* WidgetComponent);
 
-		std::vector<FPWidgetComponent*>& GetRenderList()
+		const FPReusablePointerList<FPWidgetComponent>& GetRenderList() const
 		{
 			return RenderList;
 		}

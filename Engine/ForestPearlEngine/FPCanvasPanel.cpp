@@ -181,13 +181,15 @@ void FPCanvasPanel::CreateRenderData()
 	}
 
 	//ZOrder 순으로 정렬된 Image/중첩 Canvas/TextBlock Child들의 DrawItems(TextDrawItems)를 다시 채운다
-	DrawItems.clear();
-	TextDrawItems.clear();
+	DrawItems.Reset();
+	TextDrawItems.Reset();
 
 	//Material과 WorldMatrix로부터 WidgetDrawItem 하나를 구성 (Image Child와 중첩 Canvas Child가 공통으로 사용)
 	auto MakeDrawItem = [this](FPMaterialInterface* ChildMaterial, const FPMatrix& WorldMatrix)
 	{
-		RenderingData::WidgetDrawItem DrawItem;
+		//재사용 슬롯에 직접 기록 (모든 멤버를 갱신)
+		RenderingData::WidgetDrawItem& DrawItem = DrawItems.Acquire();
+		DrawItem.Active = true;
 		DrawItem.WorldMatrix = WorldMatrix;
 		DrawItem.VertexShaderPath = *(ChildMaterial->GetVertexShader());
 		DrawItem.PixelShaderPath = *(ChildMaterial->GetPixelShader());
@@ -196,7 +198,6 @@ void FPCanvasPanel::CreateRenderData()
 		DrawItem.Samplers = ChildMaterial->GetReflectionData()->Samplers;
 		DrawItem.VertexConstBuffer = *(ChildMaterial->GetVertexConstantBufferRenderData());
 		DrawItem.PixelConstBuffer = *(ChildMaterial->GetPixelConstantBufferRenderData());
-		DrawItems.push_back(std::move(DrawItem));
 	};
 
 	std::vector<FPWidget*> SortedChildren = GetChildrenSortedByZOrder();
@@ -222,7 +223,8 @@ void FPCanvasPanel::CreateRenderData()
 		{
 			ChildText->CreateRenderData();
 
-			RenderingData::WidgetTextDrawItem TextItem;
+			RenderingData::WidgetTextDrawItem& TextItem = TextDrawItems.Acquire();
+			TextItem.Active = true;
 			TextItem.Position = ChildText->GetCachedScreenPosition();
 			TextItem.Color = ChildText->GetColor();
 			TextItem.Color.w *= ChildText->GetRenderOpacity();
@@ -230,7 +232,6 @@ void FPCanvasPanel::CreateRenderData()
 			TextItem.FontName = ChildText->GetFontName();
 			TextItem.Text = ChildText->GetText();
 
-			TextDrawItems.push_back(std::move(TextItem));
 			continue;
 		}
 

@@ -195,6 +195,8 @@ void Renderer::Quad2DRenderPass(std::string& InRenderTarget)
 	Device.PSSetShaderResources(0, 1, nullptr);
 }
 
+Renderer::~Renderer() = default;
+
 Renderer::Renderer(RenderingDevice& Device) : Device(Device)
 {
 }
@@ -454,9 +456,9 @@ void Renderer::LoadingScreenRenderPass()
 
 void Renderer::CreateCamList()
 {
-	//List에 값이 있다면 우선 비운
-	CameraList.clear();
-	BloomList.clear();
+	//객체는 남기고 유효 개수만 초기화
+	this->CameraList.Reset();
+	BloomList.Reset();
 
 	//Camera List
 	FPCameraRenderProxyList* CameraList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
@@ -469,7 +471,7 @@ void Renderer::CreateCamList()
 		//Cam이 활성 상태가 아니라면 넘어감
 		if (!(*(CamItem.Active))) continue;
 
-		RenderingData::CameraItem RenderCamItem;
+		RenderingData::CameraItem& RenderCamItem = this->CameraList.Acquire();
 		RenderCamItem.Location = *(CamItem.Location);
 		RenderCamItem.Rotation = *(CamItem.Rotation);
 		RenderCamItem.Scale = *(CamItem.Scale);
@@ -485,10 +487,8 @@ void Renderer::CreateCamList()
 		RenderCamItem.OrthoWidth = *(CamItem.OrthoWidth);
 
 		//Frustum Culling : 설정은 값으로 복사하고, 이 View 의 최종 View · Projection 으로 Culling Frustum 을 한 번만 계산 (같은 CameraItem 을 쓰는 Pass 가 재사용)
-		if (CamItem.FrustumCullingSettings != nullptr) RenderCamItem.FrustumCullingSettings = *(CamItem.FrustumCullingSettings);
+		RenderCamItem.FrustumCullingSettings = (CamItem.FrustumCullingSettings != nullptr) ? *(CamItem.FrustumCullingSettings) : FPFrustumCullingSettings();
 		UpdateCameraFrustum(RenderCamItem);
-
-		this->CameraList.push_back(RenderCamItem);
 	}
 
 	//Bloom List : BloomComponent가 등록한 Proxy 중 사용 중인 것만 복사
@@ -501,7 +501,7 @@ void Renderer::CreateCamList()
 		if (BloomItem.Active && !(*BloomItem.Active)) continue;
 		if (!(*BloomItem.Enabled)) continue;
 
-		RenderingData::BloomItem RenderBloomItem{};
+		RenderingData::BloomItem& RenderBloomItem = BloomList.Acquire();
 		RenderBloomItem.Threshold = *BloomItem.Threshold;
 		RenderBloomItem.Intensity = *BloomItem.Intensity;
 		RenderBloomItem.BlurScale = *BloomItem.BlurScale;
@@ -509,21 +509,20 @@ void Renderer::CreateCamList()
 		std::copy_n(BloomItem.BlurWeights, 5, RenderBloomItem.BlurWeights);
 		std::copy_n(BloomItem.LumaCoefficients, 3, RenderBloomItem.LumaCoefficients);
 		RenderBloomItem.ExtractScale = *BloomItem.ExtractScale;
-		BloomList.push_back(RenderBloomItem);
 	}
 
 }
 
 void Renderer::CreateMeshRenderList()
 {
-	//비어 있지 않다면 비우기
-	OpaqueRenderList.clear();
-	MaskedRenderList.clear();
-	TranslucentRenderList.clear();
-	SkyBoxRenderList.clear();
-	PlanarReflectionOpaqueRenderList.clear();
-	PlanarReflectionMaskedRenderList.clear();
-	PlanarReflectionmTranslucentRenderList.clear();
+	//객체와 내부 String · Vector 메모리는 남기고 유효 개수만 초기화
+	OpaqueRenderList.Reset();
+	MaskedRenderList.Reset();
+	TranslucentRenderList.Reset();
+	SkyBoxRenderList.Reset();
+	PlanarReflectionOpaqueRenderList.Reset();
+	PlanarReflectionMaskedRenderList.Reset();
+	PlanarReflectionmTranslucentRenderList.Reset();
 
 	//Mesh Render List
 	FPMeshRenderProxyList* MeshRenderList = static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList());
@@ -539,7 +538,30 @@ void Renderer::CreateMeshRenderList()
 			continue;
 		}
 
-		RenderingData::MeshRenderItem MeshRenderData;
+		//Proxy 정보로 먼저 담을 목록을 정함 (분류용 임시 RenderItem 을 만들지 않음)
+		const bool bIsSky = *(RenderItemData.bIsSky);
+		const bool bUsePlanarForwardReflections = *(RenderItemData.bUsePlanarForwardReflections);
+		const FPMaterialDetail Detail = *(RenderItemData.Detail);
+
+		FPReusableRenderList<RenderingData::MeshRenderItem>* TargetList = &SkyBoxRenderList;
+		if (!bIsSky)
+		{
+			switch (Detail)
+			{
+				case FPMaterialDetail::Masked:
+					TargetList = bUsePlanarForwardReflections ? &PlanarReflectionMaskedRenderList : &MaskedRenderList;
+					break;
+				case FPMaterialDetail::Translucent:
+					TargetList = bUsePlanarForwardReflections ? &PlanarReflectionmTranslucentRenderList : &TranslucentRenderList;
+					break;
+				default:
+					TargetList = bUsePlanarForwardReflections ? &PlanarReflectionOpaqueRenderList : &OpaqueRenderList;
+					break;
+			}
+		}
+
+		//재사용 슬롯 : 이전 Frame 의 값이 남아 있으므로 모든 멤버를 갱신
+		RenderingData::MeshRenderItem& MeshRenderData = TargetList->Acquire();
 		MeshRenderData.Bounds = *(RenderItemData.Bounds);
 		MeshRenderData.ActorName = static_cast<FPActor*>(RenderItemData.OwnActor)->GetName();		//살짝 맘에 들지는 않네...
 		MeshRenderData.MeshPath = *(RenderItemData.MeshPath);
@@ -549,10 +571,16 @@ void Renderer::CreateMeshRenderList()
 		MeshRenderData.Scale = *(RenderItemData.Scale);
 		MeshRenderData.VertexConstBuffer = *(RenderItemData.VertexConstBuffer);		//Material에 있는 모든 Vertex Constatnt Buffer를 넘겨 받음
 		MeshRenderData.PixelConstBuffer = *(RenderItemData.PixelConstBuffer);		//Material에 있는 모든 Pixel Constatnt Buffer를 넘겨 받음
-		if (RenderItemData.InstanceBuffers != nullptr) MeshRenderData.InstanceBuffers = *(RenderItemData.InstanceBuffers);	//Material Instance 의 StructuredBuffer 데이터(Engine Material · 사용자 정의 Buffer)
 
-		if(RenderItemData.Resources != nullptr) MeshRenderData.Resources = *(RenderItemData.Resources);
-		if(RenderItemData.Samplers != nullptr) MeshRenderData.Samplers = *(RenderItemData.Samplers);
+		//Material Instance 의 StructuredBuffer 데이터(Engine Material · 사용자 정의 Buffer)
+		if (RenderItemData.InstanceBuffers != nullptr) MeshRenderData.InstanceBuffers = *(RenderItemData.InstanceBuffers);
+		else MeshRenderData.InstanceBuffers.clear();
+
+		if (RenderItemData.Resources != nullptr) MeshRenderData.Resources = *(RenderItemData.Resources);
+		else MeshRenderData.Resources.clear();
+
+		if (RenderItemData.Samplers != nullptr) MeshRenderData.Samplers = *(RenderItemData.Samplers);
+		else MeshRenderData.Samplers.clear();
 
 		//모델링 행렬 계산
 		FPMatrix WorldMatrix = ((MeshRenderData.Scale) * (MeshRenderData.Rotation) * (MeshRenderData.Location));
@@ -564,9 +592,9 @@ void Renderer::CreateMeshRenderList()
 		MeshRenderData.PixelShaderPath = *(RenderItemData.PixelShaderPath);
 		MeshRenderData.TwoSided = *(RenderItemData.TwoSided);
 		MeshRenderData.BlendState = *(RenderItemData.BlendState);
-		MeshRenderData.Detail = *(RenderItemData.Detail);
-		MeshRenderData.bIsSky = *(RenderItemData.bIsSky);
-		MeshRenderData.bUsePlanarForwardReflections = *(RenderItemData.bUsePlanarForwardReflections);
+		MeshRenderData.Detail = Detail;
+		MeshRenderData.bIsSky = bIsSky;
+		MeshRenderData.bUsePlanarForwardReflections = bUsePlanarForwardReflections;
 		MeshRenderData.StencilRefValue = *(RenderItemData.StencilRefValue);
 		MeshRenderData.bCustomDepthStencil = *(RenderItemData.bCustomDepthStencil);
 		MeshRenderData.bCastShadow = *(RenderItemData.bCastShadow);
@@ -574,43 +602,7 @@ void Renderer::CreateMeshRenderList()
 		//World Bounds : RenderList 수집 때 항목당 한 번만 계산 (카메라가 여러 개여도 재사용). SkyBox 와 Component 가 Culling 에서 제외한 Mesh 는 항상 그림
 		MeshRenderData.WorldBounds = TransformBounds(MeshRenderData.Bounds, WorldMatrix);
 		MeshRenderData.bVisibleInCaptures = RenderItemData.bVisibleInCaptures;
-		MeshRenderData.bFrustumCullable = !MeshRenderData.bIsSky && (RenderItemData.bFrustumCulling == nullptr || *(RenderItemData.bFrustumCulling));
-
-		//Material Detail에 따라 각각의 RenderPass에 넣음
-		if (MeshRenderData.bIsSky)
-		{
-			this->SkyBoxRenderList.push_back(MeshRenderData);
-		}
-		else if (MeshRenderData.bUsePlanarForwardReflections)
-		{
-			switch (MeshRenderData.Detail)
-			{
-				case FPMaterialDetail::Masked:
-					this->PlanarReflectionMaskedRenderList.push_back(MeshRenderData);
-					break;
-				case FPMaterialDetail::Translucent:
-					this->PlanarReflectionmTranslucentRenderList.push_back(MeshRenderData);
-					break;
-				default:
-					this->PlanarReflectionOpaqueRenderList.push_back(MeshRenderData);
-					break;
-			}
-		}
-		else
-		{
-			switch (MeshRenderData.Detail)
-			{
-				case FPMaterialDetail::Masked:
-					this->MaskedRenderList.push_back(MeshRenderData);
-					break;
-				case FPMaterialDetail::Translucent:
-					this->TranslucentRenderList.push_back(MeshRenderData);
-					break;
-				default:
-					this->OpaqueRenderList.push_back(MeshRenderData);
-					break;
-			}
-		}
+		MeshRenderData.bFrustumCullable = !bIsSky && (RenderItemData.bFrustumCulling == nullptr || *(RenderItemData.bFrustumCulling));
 	}
 
 }
@@ -619,7 +611,7 @@ void Renderer::CreateMeshRenderList()
 //(Light/SkyLight 상수버퍼 병합, Detail별 분류는 OceanRenderPass 구현 시점에 추가)
 void Renderer::CreateOceanRenderList()
 {
-	OceanRenderList.clear();
+	OceanRenderList.Reset();
 
 	//Ocean Tile 통계는 Frame 마다 새로 집계
 	OceanTileStatsMain = RenderingData::FPOceanTileStats();
@@ -644,7 +636,8 @@ void Renderer::CreateOceanRenderList()
 			continue;
 		}
 
-		RenderingData::OceanRenderItem OceanRenderData;
+		//재사용 슬롯 : 모든 멤버를 갱신
+		RenderingData::OceanRenderItem& OceanRenderData = OceanRenderList.Acquire();
 		OceanRenderData.Bounds = *(RenderItemData.Bounds);
 		OceanRenderData.ActorName = static_cast<FPActor*>(RenderItemData.OwnActor)->GetName();
 		OceanRenderData.MeshPath = *(RenderItemData.MeshPath);
@@ -653,7 +646,9 @@ void Renderer::CreateOceanRenderList()
 		OceanRenderData.PixelConstBuffer = *(RenderItemData.PixelConstBuffer);
 
 		if (RenderItemData.Resources != nullptr) OceanRenderData.Resources = *(RenderItemData.Resources);
+		else OceanRenderData.Resources.clear();
 		if (RenderItemData.Samplers != nullptr) OceanRenderData.Samplers = *(RenderItemData.Samplers);
+		else OceanRenderData.Samplers.clear();
 
 		OceanRenderData.VertexShaderPath = *(RenderItemData.VertexShaderPath);
 		OceanRenderData.PixelShaderPath = *(RenderItemData.PixelShaderPath);
@@ -684,14 +679,12 @@ void Renderer::CreateOceanRenderList()
 		OceanTileStatsMain.ActiveTileCount += ActiveTiles;
 
 		//Light / SkyLight 는 Frame 공용 데이터를 OceanRenderPass 가 바인딩
-
-		this->OceanRenderList.push_back(OceanRenderData);
 	}
 }
 
 void Renderer::CreateDecalRenderList()
 {
-	DecalRenderList.clear();
+	DecalRenderList.Reset();
 
 	FPDecalRenderProxyList* DecalProxyList = static_cast<FPDecalRenderProxyList*>(FPGameInstance::Get().GetDecalRenderList());
 	auto& RenderList = DecalProxyList->GetRenderList();
@@ -725,7 +718,8 @@ void Renderer::CreateDecalRenderList()
 			* (*(RenderItemData.Rotation))
 			* (*(RenderItemData.Location));
 
-		RenderingData::DecalRenderItem DecalRenderData;
+		//재사용 슬롯 : 모든 멤버를 갱신
+		RenderingData::DecalRenderItem& DecalRenderData = DecalRenderList.Acquire();
 		DecalRenderData.WorldMatrix = DecalWorldMatrix;
 		DecalRenderData.Bounds = TransformBounds(DecalLocalBounds, DecalWorldMatrix);
 		DecalRenderData.ActorName = static_cast<FPActor*>(RenderItemData.OwnActor)->GetName();
@@ -741,6 +735,11 @@ void Renderer::CreateDecalRenderList()
 			DecalRenderData.StencilReadMask = *(RenderItemData.StencilReadMask);
 			DecalRenderData.StencilRef = *(RenderItemData.StencilRef) & DecalRenderData.StencilReadMask;
 		}
+		else
+		{
+			DecalRenderData.StencilReadMask = 0xFF;
+			DecalRenderData.StencilRef = 0;
+		}
 
 		DecalRenderData.VertexShaderPath = *(DecalMaterial->GetVertexShader());
 		DecalRenderData.PixelShaderPath = *(DecalMaterial->GetPixelShader());
@@ -750,19 +749,18 @@ void Renderer::CreateDecalRenderList()
 		DecalRenderData.Samplers = DecalMaterial->GetReflectionData()->Samplers;
 
 		if (std::vector<FPInstanceBufferData>* DecalInstanceBuffers = DecalMaterial->GetInstanceBuffers()) DecalRenderData.InstanceBuffers = *DecalInstanceBuffers;
+		else DecalRenderData.InstanceBuffers.clear();
 
 		DecalRenderData.Material = DecalMaterial;
 
 		//Light / SkyLight 는 Frame 공용 데이터를 DecalRenderPass 가 바인딩
-
-		this->DecalRenderList.push_back(DecalRenderData);
 	}
 }
 
 void Renderer::CreateGizmoRenderList()
 {
 	//비어 있지 않다면 비우기
-	GizmoRenderList.clear();
+	this->GizmoRenderList.Reset();
 
 	//Gizmo Render List
 	FPGizmoRenderProxyList* GizmoRenderList = static_cast<FPGizmoRenderProxyList*>(FPGameInstance::Get().GetGizmoRenderList());
@@ -778,7 +776,7 @@ void Renderer::CreateGizmoRenderList()
 			continue;
 		}
 
-		RenderingData::GizmoRenderItem GizmoRenderData;
+		RenderingData::GizmoRenderItem& GizmoRenderData = this->GizmoRenderList.Acquire();
 		GizmoRenderData.Priority = *(RenderItemData.Priority);
 		GizmoRenderData.MeshPath = *(RenderItemData.MeshPath);
 		GizmoRenderData.Location = *(RenderItemData.Location);
@@ -788,9 +786,9 @@ void Renderer::CreateGizmoRenderList()
 		GizmoRenderData.PixelShaderPath = *(RenderItemData.PixelShaderPath);
 
 		if (RenderItemData.VertexConstBuffer != nullptr) GizmoRenderData.VertexConstBuffer = *(RenderItemData.VertexConstBuffer);
+		else { GizmoRenderData.VertexConstBuffer.Buffer.clear(); GizmoRenderData.VertexConstBuffer.ConstantBuffers.clear(); }
 		if (RenderItemData.PixelConstBuffer != nullptr) GizmoRenderData.PixelConstBuffer = *(RenderItemData.PixelConstBuffer);
-
-		this->GizmoRenderList.push_back(GizmoRenderData);
+		else { GizmoRenderData.PixelConstBuffer.Buffer.clear(); GizmoRenderData.PixelConstBuffer.ConstantBuffers.clear(); }
 	}
 
 	std::sort(this->GizmoRenderList.begin(), this->GizmoRenderList.end(), RenderingData::GizmoRenderItemCompare{});
@@ -800,7 +798,7 @@ void Renderer::CreateGizmoRenderList()
 void Renderer::CreateUIRenderList()
 {
 	//비어 있지 않다면 비우기
-	UIRenderList.clear();
+	UIRenderList.Reset();
 
 	//Text Render List
 	FPTextRenderProxyList* TextRenderList = static_cast<FPTextRenderProxyList*>(FPGameInstance::Get().GetTextRenderList());
@@ -816,7 +814,8 @@ void Renderer::CreateUIRenderList()
 			continue;
 		}
 
-		RenderingData::UIContextItem UIRenderingData;
+		RenderingData::UIContextItem& UIRenderingData = UIRenderList.Acquire();
+		UIRenderingData.active = true;
 		UIRenderingData.Priority = *(UIItem.Priority);
 		UIRenderingData.x = *(UIItem.x);
 		UIRenderingData.y = *(UIItem.y);
@@ -825,14 +824,12 @@ void Renderer::CreateUIRenderList()
 		UIRenderingData.FontName = *(UIItem.FontName);
 		UIRenderingData.FontScale = *(UIItem.FontScale);
 
-
-		UIRenderList.push_back(UIRenderingData);
 	}
 }
 
 void Renderer::CreateLightRenderList()
 {
-	LightRenderList.clear();
+	this->LightRenderList.Reset();
 
 	FPLightRenderProxyList* LightRenderList = static_cast<FPLightRenderProxyList*>(FPGameInstance::Get().GetLightRenderList());
 	auto& RenderList = LightRenderList->GetRenderList();
@@ -847,7 +844,7 @@ void Renderer::CreateLightRenderList()
 			continue;
 		}
 
-		RenderingData::LightRenderItem LightRenderingData;
+		RenderingData::LightRenderItem& LightRenderingData = this->LightRenderList.Acquire();
 		LightRenderingData.LightType = *(LightItem.LightType);
 		LightRenderingData.Direction = *(LightItem.Direction);
 		LightRenderingData.Range = *(LightItem.Range);
@@ -861,7 +858,6 @@ void Renderer::CreateLightRenderList()
 		LightRenderingData.Location = *(LightItem.Location);
 		LightRenderingData.Rotation = *(LightItem.Rotation);
 		LightRenderingData.Scale = *(LightItem.Scale);
-		this->LightRenderList.push_back(LightRenderingData);
 	}
 
 
@@ -869,7 +865,7 @@ void Renderer::CreateLightRenderList()
 
 void Renderer::CreateSkyLightRenderList()
 {
-	FPSkyLightList.clear();
+	FPSkyLightList.Reset();
 
 	FPSkyLightRenderProxyList* SkyLightRenderList = static_cast<FPSkyLightRenderProxyList*>(FPGameInstance::Get().GetSkyLightRenderList());
 	auto& RenderList = SkyLightRenderList->GetRenderList();
@@ -884,14 +880,12 @@ void Renderer::CreateSkyLightRenderList()
 			continue;
 		}
 
-		RenderingData::FPSkyLightRenderItem SkyLightRenderingData;
+		RenderingData::FPSkyLightRenderItem& SkyLightRenderingData = FPSkyLightList.Acquire();
 		SkyLightRenderingData.SkyLightDataItem.LightColor = *(SkyLightItem.LightColor);
 		SkyLightRenderingData.SkyLightDataItem.LightIntensity = *(SkyLightItem.LightIntensity);
 		SkyLightRenderingData.SphereMap = *(SkyLightItem.SphereMap);
 		SkyLightRenderingData.IrradianceMap = *(SkyLightItem.IrradianceMap);
 		SkyLightRenderingData.PrefilteredMap = *(SkyLightItem.PrefilteredMap);
-
-		FPSkyLightList.push_back(SkyLightRenderingData);
 	}
 }
 
@@ -900,7 +894,7 @@ void Renderer::CreateSkyLightRenderList()
 void Renderer::UpdateGlobalLightingData()
 {
 	const int MaxLight = 64;
-	const int LightLoopSize = (std::min)(MaxLight, static_cast<int>(LightRenderList.size()));
+	const int LightLoopSize = (std::min)(MaxLight, static_cast<int>(LightRenderList.GetValidCount()));
 
 	GlobalLightData = RenderingData::LightItem{};
 	GlobalLightData.LightCnt = LightLoopSize;
@@ -928,7 +922,7 @@ void Renderer::UpdateGlobalLightingData()
 	}
 
 	GlobalSkyLightData = RenderingData::FPSkyLightDataItem{};
-	if (!FPSkyLightList.empty())
+	if (!FPSkyLightList.IsEmpty())
 	{
 		GlobalSkyLightData = FPSkyLightList[0].SkyLightDataItem;
 	}
@@ -947,7 +941,7 @@ void Renderer::BindGlobalIBLResources(FPAssetManager* AssetManager)
 {
 	//SkyLight 환경맵 텍스처/샘플러 고정 바인딩 (EnvTex : t127, EnvSampler : s15)
 	void* EnvTextureData = nullptr;
-	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
+	if (!FPSkyLightList.IsEmpty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
 	{
 		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].SphereMap).ShaderResourceView;
 	}
@@ -957,7 +951,7 @@ void Renderer::BindGlobalIBLResources(FPAssetManager* AssetManager)
 	//IBL IrradianceMap(t126) / PrefilteredMap(t125) : SphereMap으로부터 구워낸 결과, 없으면(아직 안 구움) null 바인딩
 	void* IrradianceTextureData = nullptr;
 	void* PrefilteredTextureData = nullptr;
-	if (!FPSkyLightList.empty())
+	if (!FPSkyLightList.IsEmpty())
 	{
 		if (AssetManager->HasRenderTargetData(FPSkyLightList[0].IrradianceMap))
 		{
@@ -984,7 +978,7 @@ void Renderer::BindGlobalIBLResources(FPAssetManager* AssetManager)
 
 void Renderer::CreateCascadeShadowRenderList()
 {
-	CascadeShadowList.clear();
+	CascadeShadowList.Reset();
 
 	FPCascadeShadowRenderProxyList* CascadeShadowRenderList = static_cast<FPCascadeShadowRenderProxyList*>(FPGameInstance::Get().GetCascadeShadowRenderList());
 	auto& RenderList = CascadeShadowRenderList->GetRenderList();
@@ -999,7 +993,7 @@ void Renderer::CreateCascadeShadowRenderList()
 			continue;
 		}
 
-		RenderingData::FPCascadeShadowRenderItem CascadeShadowRenderingData;
+		RenderingData::FPCascadeShadowRenderItem& CascadeShadowRenderingData = CascadeShadowList.Acquire();
 		CascadeShadowRenderingData.CastShadow = *(CascadeShadowItem.CastShadow);
 		CascadeShadowRenderingData.Direction = *(CascadeShadowItem.Direction);
 		CascadeShadowRenderingData.CascadeCount = *(CascadeShadowItem.CascadeCount);
@@ -1012,20 +1006,18 @@ void Renderer::CreateCascadeShadowRenderList()
 		CascadeShadowRenderingData.ShadowSlopeBias = *(CascadeShadowItem.ShadowSlopeBias);
 		CascadeShadowRenderingData.DistanceMargin = *(CascadeShadowItem.DistanceMargin);
 		CascadeShadowRenderingData.CascadeShadowMapName = *(CascadeShadowItem.CascadeShadowMapName);
-
-		CascadeShadowList.push_back(CascadeShadowRenderingData);
 	}
 }
 
 //카메라 Near/Far, Light의 CascadeCount/DynamicShadowDistance/CascadeSplitLambda로 Cascade별 Near/Far 계산
 //TODO: 각 카메라가 사용되기 전에 호출될 예정 (현재는 호출하지 않음)
-std::vector<RenderingData::FPCascadeNearFar> Renderer::CalculateCascadeNearFar(float CameraNear, float CameraFar, unsigned int CascadeCount, float DynamicShadowDistance, float CascadeSplitLambda)
+void Renderer::CalculateCascadeNearFar(float CameraNear, float CameraFar, unsigned int CascadeCount, float DynamicShadowDistance, float CascadeSplitLambda, std::vector<RenderingData::FPCascadeNearFar>& OutList)
 {
-	std::vector<RenderingData::FPCascadeNearFar> Result;
+	OutList.clear();
 
 	if (CascadeCount == 0)
 	{
-		return Result;
+		return;
 	}
 
 	//DynamicShadowDistance로 그림자 적용 거리를 제한
@@ -1054,21 +1046,19 @@ std::vector<RenderingData::FPCascadeNearFar> Renderer::CalculateCascadeNearFar(f
 		CascadeNearFarData.Near = PrevFar;
 		CascadeNearFarData.Far = Split;
 
-		Result.push_back(CascadeNearFarData);
+		OutList.push_back(CascadeNearFarData);
 
 		PrevFar = Split;
 	}
-
-	return Result;
 }
 
 //매 카메라 사용 시(카메라별로) CalculateCascadeNearFar() 이후 호출되어야 함
-std::vector<RenderingData::FPCascadeFrustum> Renderer::CalculateFrustumCascade(const RenderingData::CameraItem& CamItem, std::vector<RenderingData::FPCascadeNearFar> CascadeNearFarList)
+void Renderer::CalculateFrustumCascade(const RenderingData::CameraItem& CamItem, const std::vector<RenderingData::FPCascadeNearFar>& CascadeNearFarList, FPReusableRenderList<RenderingData::FPCascadeFrustum>& OutList)
 {
-	std::vector<RenderingData::FPCascadeFrustum> Result;
+	OutList.Reset();
 
 	//NDC 공간의 단위 큐브 8개 정점 (LH, Depth 0~1)
-	std::vector<FPVector3> NDCVertex =
+	static std::vector<FPVector3> NDCVertex =
 	{
 		FPVector3(-1.0f,  1.0f, 0.0f),
 		FPVector3( 1.0f,  1.0f, 0.0f),
@@ -1080,7 +1070,7 @@ std::vector<RenderingData::FPCascadeFrustum> Renderer::CalculateFrustumCascade(c
 		FPVector3(-1.0f, -1.0f, 1.0f),
 	};
 
-	for (RenderingData::FPCascadeNearFar& CascadeNearFar : CascadeNearFarList)
+	for (const RenderingData::FPCascadeNearFar& CascadeNearFar : CascadeNearFarList)
 	{
 		//카메라 Projection 설정을 바탕으로 Cascade Near/Far의 Projection 생성
 		FPMatrix CascadeProjection;
@@ -1107,15 +1097,11 @@ std::vector<RenderingData::FPCascadeFrustum> Renderer::CalculateFrustumCascade(c
 		}
 		Center = Center * (1.0f / static_cast<float>(NDCVertex.size()));
 
-		RenderingData::FPCascadeFrustum CascadeFrustum;
+		RenderingData::FPCascadeFrustum& CascadeFrustum = OutList.Acquire();
 		CascadeFrustum.NDCVertex = NDCVertex;
 		CascadeFrustum.Center = Center;
 		CascadeFrustum.InvCascadeVP = InvCascadeVP;
-
-		Result.push_back(CascadeFrustum);
 	}
-
-	return Result;
 }
 
 //하나의 Cascade에 대한 Light View/Projection(LightVP) 계산. Bounding Sphere 기준 고정 크기 직교 투영, Near 확장과 Texel Snapping으로 CSM을 안정화
@@ -1219,64 +1205,85 @@ void Renderer::CascadeShadowMapMeshRenderPass(const RenderingData::CameraItem& S
 	//Asset Name은 고정 규칙(Prefix + CascadeCount)으로 결정됨 (DefaultShadowCascadeGS1~8)
 	std::string ShadowGeometryShaderName = FPDefaultAssetName::GeometryShader_ShadowCascadePrefix + std::to_string(ShadowCascadeCB.CascadeCount);
 
-	for (const std::vector<RenderingData::MeshRenderItem>* RenderList : { &OpaqueRenderList, &MaskedRenderList, &TranslucentRenderList })
+	for (const FPReusableRenderList<RenderingData::MeshRenderItem>* RenderList : { &OpaqueRenderList, &MaskedRenderList, &TranslucentRenderList })
 	{
 		//Shadow : 광원 기준 가시성(bCastShadow) 및 렌더링 상태
-		std::vector<size_t> SortedIndex = SortMeshIndexForShadow(*RenderList, ShadowCamItem);
+		SortMeshIndexForShadow(*RenderList, ShadowCamItem, ShadowIndexScratch);
 
-		//같은 Mesh(ShadowBatchingKey) 를 한 Group 으로 모아 GPU Instancing 으로 그림 (Group 순서는 광원 기준 가장 가까운 항목 순서 = Early-Z 유지)
-		//Shadow Pass 는 Material / Texture 를 쓰지 않으므로 Key 는 NodeName 과 TwoSided 만 비교
-		std::unordered_map<RenderingData::ShadowBatchingKey, size_t, RenderingData::ShadowBatchingKeyHash> KeyToGroup;
-		std::vector<std::vector<size_t>> Groups;
-		for (size_t Index : SortedIndex)
+		//같은 Mesh(NodeName · TwoSided) 를 한 Group 으로 모아 GPU Instancing 으로 그림 (Group 순서는 광원 기준 가장 가까운 항목 순서 = Early-Z 유지)
+		//Shadow Pass 는 Material / Texture 를 쓰지 않으므로 NodeName 과 TwoSided 만 비교
+		ResetBatchGroups(ShadowIndexScratch.size());
+		const size_t TableMask = BatchGroupTableScratch.size() - 1;
+
+		for (size_t Index : ShadowIndexScratch)
 		{
-			RenderingData::ShadowBatchingKey Key;
-			Key.NodeName = (*RenderList)[Index].NodeName;
-			Key.TwoSided = (*RenderList)[Index].TwoSided;
+			const RenderingData::MeshRenderItem& Item = (*RenderList)[Index];
+			const size_t Hash = std::hash<std::string>()(Item.NodeName) ^ (Item.TwoSided ? 0x9E3779B9u : 0u);
 
-			auto Found = KeyToGroup.find(Key);
-			if (Found == KeyToGroup.end())
+			size_t Slot = Hash & TableMask;
+			MeshBatchGroup* Found = nullptr;
+			while (BatchGroupTableScratch[Slot] != 0)
 			{
-				KeyToGroup.emplace(std::move(Key), Groups.size());
-				Groups.push_back({ Index });
+				MeshBatchGroup& Group = BatchGroupScratch[BatchGroupTableScratch[Slot] - 1];
+				const RenderingData::MeshRenderItem& First = (*RenderList)[Group.Items[0]];
+				if (Group.Hash == Hash && First.TwoSided == Item.TwoSided && First.NodeName == Item.NodeName)
+				{
+					Found = &Group;
+					break;
+				}
+				Slot = (Slot + 1) & TableMask;
 			}
-			else
+
+			if (Found == nullptr)
 			{
-				Groups[Found->second].push_back(Index);
+				Found = &BatchGroupScratch.Acquire();
+				Found->Items.clear();
+				Found->Hash = Hash;
+				BatchGroupTableScratch[Slot] = BatchGroupScratch.GetValidCount();
 			}
+			Found->Items.push_back(Index);
 		}
 
-		for (const std::vector<size_t>& Group : Groups)
+		for (const MeshBatchGroup& Group : BatchGroupScratch)
 		{
-			for (size_t Start = 0; Start < Group.size(); Start += MaxMeshInstanceCount)
+			for (size_t Start = 0; Start < Group.Items.size(); Start += MaxMeshInstanceCount)
 			{
-				const size_t Count = (std::min)(MaxMeshInstanceCount, Group.size() - Start);
-				DrawShadowMeshBatch(*RenderList, Group.data() + Start, Count, ShadowGeometryShaderName, ShadowCascadeCB, AssetManager);
+				const size_t Count = (std::min)(MaxMeshInstanceCount, Group.Items.size() - Start);
+				DrawShadowMeshBatch(*RenderList, Group.Items.data() + Start, Count, ShadowGeometryShaderName, ShadowCascadeCB, AssetManager);
 			}
 		}
 	}
 }
 
-//RenderList 전체 항목의 Index 배열(0 ~ Count-1)
-static std::vector<size_t> MakeMeshIndexRange(size_t Count)
+//Group 목록과 Hash 조회표를 비움 (조회표 크기 : 항목 수의 2배 이상인 2의 거듭제곱)
+void Renderer::ResetBatchGroups(size_t ItemCount)
 {
-	std::vector<size_t> Indices(Count);
-	for (size_t i = 0; i < Count; ++i) Indices[i] = i;
-	return Indices;
+	size_t TableSize = 16;
+	while (TableSize < ItemCount * 2) TableSize *= 2;
+
+	BatchGroupTableScratch.assign(TableSize, 0);
+	BatchGroupScratch.Reset();
 }
 
-//HiddenActors 소유 Mesh 를 제외한 Index 배열 (Planar Reflection / Scene Capture 에서 숨길 Actor 처리)
-static std::vector<size_t> FilterMeshIndexByHiddenActors(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const std::vector<std::string>& HiddenActors)
+//RenderList 전체 항목의 Index 배열(0 ~ Count-1)
+static void MakeMeshIndexRange(size_t Count, std::vector<size_t>& OutIndices)
 {
-	std::vector<size_t> Result;
-	Result.reserve(Indices.size());
+	OutIndices.resize(Count);
+	for (size_t i = 0; i < Count; ++i) OutIndices[i] = i;
+}
+
+//HiddenActors 소유 Mesh 를 제외한 Index 배열 (Planar Reflection / Scene Capture 에서 숨길 Actor 처리). Indices 와 OutIndices 는 서로 다른 Buffer 여야 함
+static void FilterMeshIndexByHiddenActors(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const std::vector<std::string>& HiddenActors, std::vector<size_t>& OutIndices)
+{
+	assert(&Indices != &OutIndices);
+
+	OutIndices.clear();
 	for (size_t Index : Indices)
 	{
 		if (!RenderList[Index].bVisibleInCaptures) continue;
 		if (std::find(HiddenActors.begin(), HiddenActors.end(), RenderList[Index].ActorName) != HiddenActors.end()) continue;
-		Result.push_back(Index);
+		OutIndices.push_back(Index);
 	}
-	return Result;
 }
 
 //Cascade Shadow Map 전용 Draw 함수 (Layered Rendering)
@@ -1342,20 +1349,18 @@ float Renderer::CalculateDistanceFromCamera(const RenderingData::MeshRenderItem&
 
 //PreDepth(Front to Back) / Translucent(Back to Front) : Indices 항목만 CamItem 기준 깊이로 정렬한 Index 배열
 //Frustum Culling 을 통과한 Index 만 넘기면 제외된 Mesh 의 거리 계산은 하지 않음 (Culling 이 꺼져 있으면 RenderList 전체를 넘겨 기존과 같은 정렬)
-std::vector<size_t> Renderer::SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const RenderingData::CameraItem& CamItem, bool bFrontToBack)
+void Renderer::SortMeshIndexByDepth(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const RenderingData::CameraItem& CamItem, bool bFrontToBack, std::vector<size_t>& OutIndices)
 {
-	std::vector<size_t> SortedIndex = Indices;
+	OutIndices = Indices;
 
 	//거리는 항목당 한 번만 계산해 두고 비교에 사용 (Comparator 안에서 매번 계산하면 O(N log N) 번 행렬 연산이 반복됨)
-	std::vector<float> Distances(RenderList.size(), 0.0f);
-	for (size_t Index : SortedIndex) Distances[Index] = CalculateDistanceFromCamera(RenderList[Index], CamItem);
+	DistanceScratch.assign(RenderList.GetValidCount(), 0.0f);
+	for (size_t Index : OutIndices) DistanceScratch[Index] = CalculateDistanceFromCamera(RenderList[Index], CamItem);
 
-	std::sort(SortedIndex.begin(), SortedIndex.end(), [&Distances, bFrontToBack](size_t Left, size_t Right)
+	std::sort(OutIndices.begin(), OutIndices.end(), [this, bFrontToBack](size_t Left, size_t Right)
 	{
-		return bFrontToBack ? (Distances[Left] < Distances[Right]) : (Distances[Left] > Distances[Right]);
+		return bFrontToBack ? (DistanceScratch[Left] < DistanceScratch[Right]) : (DistanceScratch[Left] > DistanceScratch[Right]);
 	});
-
-	return SortedIndex;
 }
 
 //CamItem 의 Culling 설정으로 Culling Frustum 을 계산 (View · Projection · 설정이 모두 정해진 뒤에 호출). Culling 이 꺼져 있으면 유효하지 않은 Frustum 을 저장해 검사를 생략하게 함
@@ -1373,31 +1378,33 @@ void Renderer::UpdateCameraFrustum(RenderingData::CameraItem& CamItem)
 }
 
 //Frustum 안에 있는 (또는 Culling 대상이 아닌) 항목의 Index 를 RenderList 순서대로 반환. Batching · 깊이 정렬 · MVP / Instance 데이터 수집은 이 Index 만 대상으로 하므로 제외된 Mesh 는 어떤 연산도 하지 않음
-std::vector<size_t> Renderer::MakeVisibleMeshIndices(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem)
+void Renderer::MakeVisibleMeshIndices(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, std::vector<size_t>& OutIndices)
 {
-	std::vector<size_t> VisibleIndices;
-	VisibleIndices.reserve(RenderList.size());
+	const size_t ItemCount = RenderList.GetValidCount();
 
-	FrustumCullingStats.TotalMeshCount += (unsigned int)RenderList.size();
+	OutIndices.clear();
+	OutIndices.reserve(ItemCount);
+
+	FrustumCullingStats.TotalMeshCount += (unsigned int)ItemCount;
 
 	//Culling 이 꺼져 있거나 Frustum 이 유효하지 않으면 전체 (잘못된 Frustum 으로 Mesh 가 사라지지 않게)
 	if (!CamItem.FrustumCullingSettings.bEnabled || !CamItem.Frustum.bValid)
 	{
-		for (size_t i = 0; i < RenderList.size(); ++i) VisibleIndices.push_back(i);
+		for (size_t i = 0; i < ItemCount; ++i) OutIndices.push_back(i);
 
-		FrustumCullingStats.ExcludedMeshCount += (unsigned int)RenderList.size();
-		FrustumCullingStats.VisibleMeshCount += (unsigned int)VisibleIndices.size();
-		return VisibleIndices;
+		FrustumCullingStats.ExcludedMeshCount += (unsigned int)ItemCount;
+		FrustumCullingStats.VisibleMeshCount += (unsigned int)OutIndices.size();
+		return;
 	}
 
-	for (size_t i = 0; i < RenderList.size(); ++i)
+	for (size_t i = 0; i < ItemCount; ++i)
 	{
 		const RenderingData::MeshRenderItem& Item = RenderList[i];
 
 		//SkyBox · Culling 제외 Mesh 는 검사 없이 그림
 		if (!Item.bFrustumCullable)
 		{
-			VisibleIndices.push_back(i);
+			OutIndices.push_back(i);
 			++FrustumCullingStats.ExcludedMeshCount;
 			continue;
 		}
@@ -1409,46 +1416,43 @@ std::vector<size_t> Renderer::MakeVisibleMeshIndices(const std::vector<Rendering
 			continue;
 		}
 
-		VisibleIndices.push_back(i);
+		OutIndices.push_back(i);
 	}
 
-	FrustumCullingStats.VisibleMeshCount += (unsigned int)VisibleIndices.size();
-	return VisibleIndices;
+	FrustumCullingStats.VisibleMeshCount += (unsigned int)OutIndices.size();
 }
 
-RenderingData::FPVisibleMeshLists Renderer::MakeVisibleMeshLists(const RenderingData::CameraItem& CamItem)
+void Renderer::MakeVisibleMeshLists(const RenderingData::CameraItem& CamItem, RenderingData::FPVisibleMeshLists& OutLists)
 {
-	RenderingData::FPVisibleMeshLists Lists;
-	Lists.OpaqueIndices = MakeVisibleMeshIndices(OpaqueRenderList, CamItem);
-	Lists.MaskedIndices = MakeVisibleMeshIndices(MaskedRenderList, CamItem);
-	Lists.TranslucentIndices = MakeVisibleMeshIndices(TranslucentRenderList, CamItem);
-	Lists.PlanarOpaqueIndices = MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem);
-	Lists.PlanarMaskedIndices = MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem);
-	Lists.PlanarTranslucentIndices = MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem);
-	return Lists;
+	MakeVisibleMeshIndices(OpaqueRenderList, CamItem, OutLists.OpaqueIndices);
+	MakeVisibleMeshIndices(MaskedRenderList, CamItem, OutLists.MaskedIndices);
+	MakeVisibleMeshIndices(TranslucentRenderList, CamItem, OutLists.TranslucentIndices);
+	MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem, OutLists.PlanarOpaqueIndices);
+	MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem, OutLists.PlanarMaskedIndices);
+	MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem, OutLists.PlanarTranslucentIndices);
 }
 
 //CameraList 의 각 View 마다 Visible Mesh 목록을 한 번만 만들어 둠 (Depth PrePass · CustomDepthStencil · MeshRenderPass 가 같은 결과를 재사용)
 //CameraList · 원본 RenderList 가 만들어진 뒤 Frame 당 1회만 호출. 목록은 해당 Frame 에서만 유효
 void Renderer::CreateCameraVisibleMeshLists()
 {
-	CameraVisibleMeshLists.clear();
+	CameraVisibleMeshLists.Reset();
 	FrustumCullingStats = RenderingData::FPFrustumCullingStats();
 
 	//Main Camera View 의 Frustum 은 CreateCamList 에서 이미 계산했으므로 통계의 View 수에 직접 더함 (통계 초기화 이전에 센 값은 사라지기 때문)
-	FrustumCullingStats.ViewCount = (unsigned int)CameraList.size();
+	FrustumCullingStats.ViewCount = (unsigned int)CameraList.GetValidCount();
 
-	CameraVisibleMeshLists.reserve(CameraList.size());
 	for (const RenderingData::CameraItem& CamItem : CameraList)
 	{
-		CameraVisibleMeshLists.push_back(MakeVisibleMeshLists(CamItem));
+		//View 별 목록도 재사용 슬롯의 내부 Vector 에 직접 기록
+		MakeVisibleMeshLists(CamItem, CameraVisibleMeshLists.Acquire());
 	}
 }
 
-std::vector<size_t> Renderer::GetVisibleMeshIndices(const RenderingData::CameraItem& CamItem, EVisibleMeshList ListType)
+const std::vector<size_t>& Renderer::GetVisibleMeshIndices(const RenderingData::CameraItem& CamItem, EVisibleMeshList ListType)
 {
 	//CameraList 에 있는 View 면 미리 만든 결과 재사용
-	for (size_t i = 0; i < CameraList.size() && i < CameraVisibleMeshLists.size(); ++i)
+	for (size_t i = 0; i < CameraList.GetValidCount() && i < CameraVisibleMeshLists.GetValidCount(); ++i)
 	{
 		if (&CameraList[i] != &CamItem) continue;
 
@@ -1467,64 +1471,59 @@ std::vector<size_t> Renderer::GetVisibleMeshIndices(const RenderingData::CameraI
 	//CameraList 에 없는 View (ReflectedCamera · Capture Camera 등) 는 바로 계산
 	switch (ListType)
 	{
-		case EVisibleMeshList::Opaque:				return MakeVisibleMeshIndices(OpaqueRenderList, CamItem);
-		case EVisibleMeshList::Masked:				return MakeVisibleMeshIndices(MaskedRenderList, CamItem);
-		case EVisibleMeshList::Translucent:			return MakeVisibleMeshIndices(TranslucentRenderList, CamItem);
-		case EVisibleMeshList::PlanarOpaque:		return MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem);
-		case EVisibleMeshList::PlanarMasked:		return MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem);
-		case EVisibleMeshList::PlanarTranslucent:	return MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem);
+		case EVisibleMeshList::Opaque:				MakeVisibleMeshIndices(OpaqueRenderList, CamItem, VisibleIndexScratch); break;
+		case EVisibleMeshList::Masked:				MakeVisibleMeshIndices(MaskedRenderList, CamItem, VisibleIndexScratch); break;
+		case EVisibleMeshList::Translucent:			MakeVisibleMeshIndices(TranslucentRenderList, CamItem, VisibleIndexScratch); break;
+		case EVisibleMeshList::PlanarOpaque:		MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem, VisibleIndexScratch); break;
+		case EVisibleMeshList::PlanarMasked:		MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem, VisibleIndexScratch); break;
+		case EVisibleMeshList::PlanarTranslucent:	MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem, VisibleIndexScratch); break;
 	}
-	return {};
+	return VisibleIndexScratch;
 }
 
 //Shadow : 광원 위치를 Cam으로 하여 가시성(bCastShadow)인 항목만 남기고 깊이(Bounding Sphere 중심)로 정렬한 Index 배열
-std::vector<size_t> Renderer::SortMeshIndexForShadow(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem)
+void Renderer::SortMeshIndexForShadow(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, std::vector<size_t>& OutIndices)
 {
-	std::vector<size_t> SortedIndex;
-	SortedIndex.reserve(RenderList.size());
+	OutIndices.clear();
 
-	for (size_t i = 0; i < RenderList.size(); ++i)
+	for (size_t i = 0; i < RenderList.GetValidCount(); ++i)
 	{
-		if (RenderList[i].bCastShadow) SortedIndex.push_back(i);
+		if (RenderList[i].bCastShadow) OutIndices.push_back(i);
 	}
 
-	std::vector<float> Distances(RenderList.size(), 0.0f);
-	for (size_t Index : SortedIndex) Distances[Index] = CalculateDistanceFromCamera(RenderList[Index], CamItem);
+	DistanceScratch.assign(RenderList.GetValidCount(), 0.0f);
+	for (size_t Index : OutIndices) DistanceScratch[Index] = CalculateDistanceFromCamera(RenderList[Index], CamItem);
 
-	std::sort(SortedIndex.begin(), SortedIndex.end(), [&Distances](size_t Left, size_t Right)
+	std::sort(OutIndices.begin(), OutIndices.end(), [this](size_t Left, size_t Right)
 	{
-		return Distances[Left] < Distances[Right];
+		return DistanceScratch[Left] < DistanceScratch[Right];
 	});
-
-	return SortedIndex;
 }
 
 //UI : 지정된 Priority로 정렬한 Index 배열
-std::vector<size_t> Renderer::SortUIIndexByPriority(const std::vector<RenderingData::UIContextItem>& RenderList)
+void Renderer::SortUIIndexByPriority(const FPReusableRenderList<RenderingData::UIContextItem>& RenderList, std::vector<size_t>& OutIndices)
 {
-	std::vector<size_t> SortedIndex(RenderList.size());
-	for (size_t i = 0; i < SortedIndex.size(); ++i) SortedIndex[i] = i;
+	OutIndices.resize(RenderList.GetValidCount());
+	for (size_t i = 0; i < OutIndices.size(); ++i) OutIndices[i] = i;
 
-	std::sort(SortedIndex.begin(), SortedIndex.end(), [&RenderList](size_t Left, size_t Right)
+	std::sort(OutIndices.begin(), OutIndices.end(), [&RenderList](size_t Left, size_t Right)
 	{
 		return RenderList[Left].Priority < RenderList[Right].Priority;
 	});
-
-	return SortedIndex;
 }
 
 //카메라(또는 그에 대응하는 시점) 사용 시 Cascade별 LightVP를 계산해 CascadeShadowMapRenderPass()로 ShadowMap만 그리고, 계산된 CascadeShadowConstBuffer를 Light별로 반환
-std::vector<RenderingData::CascadeShadowConstBuffer> Renderer::UpdateCascadeShadowMaps(const RenderingData::CameraItem& CamItem)
+void Renderer::UpdateCascadeShadowMaps(const RenderingData::CameraItem& CamItem, std::vector<RenderingData::CascadeShadowConstBuffer>& OutList)
 {
-	std::vector<RenderingData::CascadeShadowConstBuffer> CascadeShadowCBList;
+	OutList.clear();
 
 	for (RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem : CascadeShadowList)
 	{
-		std::vector<RenderingData::FPCascadeNearFar> CascadeNearFarList = CalculateCascadeNearFar(CamItem.Zn, CamItem.Zf, CascadeShadowItem.CascadeCount, CascadeShadowItem.DynamicShadowDistance, CascadeShadowItem.CascadeSplitLambda);
-		std::vector<RenderingData::FPCascadeFrustum> CascadeFrustumList = CalculateFrustumCascade(CamItem, CascadeNearFarList);
+		CalculateCascadeNearFar(CamItem.Zn, CamItem.Zf, CascadeShadowItem.CascadeCount, CascadeShadowItem.DynamicShadowDistance, CascadeShadowItem.CascadeSplitLambda, CascadeNearFarScratch);
+		CalculateFrustumCascade(CamItem, CascadeNearFarScratch, CascadeFrustumScratch);
 
 		RenderingData::CascadeShadowConstBuffer CascadeShadowCB{};
-		CascadeShadowCB.CascadeCount = static_cast<unsigned int>(CascadeFrustumList.size());
+		CascadeShadowCB.CascadeCount = static_cast<unsigned int>(CascadeFrustumScratch.GetValidCount());
 
 		CascadeShadowCB.DynamicShadowDistance = CascadeShadowItem.DynamicShadowDistance;
 		CascadeShadowCB.CascadeTransitionFraction = CascadeShadowItem.CascadeTransitionFraction;
@@ -1543,29 +1542,29 @@ std::vector<RenderingData::CascadeShadowConstBuffer> Renderer::UpdateCascadeShad
 		ShadowCascadeCB.CascadeCount = CascadeShadowCB.CascadeCount;
 		FPVector3 NearestCascadeLightPosition;
 
-		for (size_t CascadeIndex = 0; CascadeIndex < CascadeFrustumList.size() && CascadeIndex < RenderingData::Cascade_MAX; ++CascadeIndex)
+		for (size_t CascadeIndex = 0; CascadeIndex < CascadeFrustumScratch.GetValidCount() && CascadeIndex < RenderingData::Cascade_MAX; ++CascadeIndex)
 		{
 			float LightDepthRange = 0.0f;
 			FPVector3 LightPosition;
-			FPMatrix LightVP = CalculateCascadeLightViewProj(CascadeNearFarList[CascadeIndex], CascadeFrustumList[CascadeIndex], CascadeShadowItem, LightDepthRange, LightPosition);
+			FPMatrix LightVP = CalculateCascadeLightViewProj(CascadeNearFarScratch[CascadeIndex], CascadeFrustumScratch[CascadeIndex], CascadeShadowItem, LightDepthRange, LightPosition);
 
 			if (CascadeIndex == 0) NearestCascadeLightPosition = LightPosition;
 
 			ShadowCascadeCB.LightViewProj[CascadeIndex] = LightVP;
 
 			CascadeShadowCB.mLightViewProj[CascadeIndex] = LightVP;
-			CascadeShadowCB.CascadeNear[CascadeIndex].x = CascadeNearFarList[CascadeIndex].Near;
-			CascadeShadowCB.CascadeFar[CascadeIndex].x = CascadeNearFarList[CascadeIndex].Far;
+			CascadeShadowCB.CascadeNear[CascadeIndex].x = CascadeNearFarScratch[CascadeIndex].Near;
+			CascadeShadowCB.CascadeFar[CascadeIndex].x = CascadeNearFarScratch[CascadeIndex].Far;
 			CascadeShadowCB.CascadeDepthRange[CascadeIndex].x = LightDepthRange;
 		}
 
 		//Cascade가 하나도 없으면(CascadeCount == 0) ShadowMap을 그릴 필요가 없음 (기존 Per-Cascade Loop가 비어 그려지지 않던 것과 동일)
-		if (!CascadeFrustumList.empty())
+		if (!CascadeFrustumScratch.IsEmpty())
 		{
 			CascadeShadowMapRenderPass(CascadeShadowItem, ShadowCascadeCB, NearestCascadeLightPosition);
 		}
 
-		CascadeShadowCBList.push_back(CascadeShadowCB);
+		OutList.push_back(CascadeShadowCB);
 	}
 
 	//Geometry Shader는 Cascade Shadow Map Rendering 전용. 이 함수가 끝나면 곧바로 Opaque/Masked/Translucent 등
@@ -1573,8 +1572,6 @@ std::vector<RenderingData::CascadeShadowConstBuffer> Renderer::UpdateCascadeShad
 	//GS에 그대로 흘러들어가) 렌더링이 깨지지 않도록 여기서 반드시 해제
 	//(DepthStencilArray 내용 자체의 Clear는 아직 이 Shadow Map을 샘플링해야 할 메인 Pass가 남아있어 ClearCascadeShadowMaps에서 별도로, 더 나중에 수행)
 	Device.ResetGeometryShader();
-
-	return CascadeShadowCBList;
 }
 
 
@@ -1600,7 +1597,7 @@ void Renderer::ClearCascadeShadowMaps()
 void Renderer::CreateNormalRenderList()
 {
 	//비어 있지 않다면 비우기
-	NormalRenderList.clear();
+	this->NormalRenderList.Reset();
 
 	//Gizmo Render List
 	FPMeshNormalRenderProxyList* NormalRenderList = static_cast<FPMeshNormalRenderProxyList*>(FPGameInstance::Get().GetNormalRenderList());
@@ -1616,19 +1613,11 @@ void Renderer::CreateNormalRenderList()
 			continue;
 		}
 
-		RenderingData::NormalRenderItem NormalRenderData;
-		NormalRenderData.MeshPath = *(RenderItemData.MeshPath);
-		NormalRenderData.Location = *(RenderItemData.Location);
-		NormalRenderData.Rotation = *(RenderItemData.Rotation);
-		NormalRenderData.Scale = *(RenderItemData.Scale);
-		NormalRenderData.NormalLength = *(RenderItemData.NormalLength);
-		NormalRenderData.VertexShaderPath = *(RenderItemData.VertexShaderPath);
-		NormalRenderData.PixelShaderPath = *(RenderItemData.PixelShaderPath);
-
-		RenderingData::NormalDebugItem NormalItem;
-		NormalItem.NormalLength = NormalRenderData.NormalLength;
-		//모델링 행렬 계산
-		FPMatrix WorldMatrix = ((NormalRenderData.Scale) * (NormalRenderData.Rotation) * (NormalRenderData.Location));
+		//모델링 행렬 계산 : 슬롯을 받기 전에 먼저 검사
+		const FPMatrix Location = *(RenderItemData.Location);
+		const FPMatrix Rotation = *(RenderItemData.Rotation);
+		const FPMatrix Scale = *(RenderItemData.Scale);
+		FPMatrix WorldMatrix = ((Scale) * (Rotation) * (Location));
 
 		const DirectX::XMMATRIX World = WorldMatrix.Matrix;
 		//역행렬이 존재하는지 확인
@@ -1640,24 +1629,41 @@ void Renderer::CreateNormalRenderList()
 			continue;
 		}
 
+		RenderingData::NormalRenderItem& NormalRenderData = this->NormalRenderList.Acquire();
+		NormalRenderData.MeshPath = *(RenderItemData.MeshPath);
+		NormalRenderData.Location = Location;
+		NormalRenderData.Rotation = Rotation;
+		NormalRenderData.Scale = Scale;
+		NormalRenderData.NormalLength = *(RenderItemData.NormalLength);
+		NormalRenderData.VertexShaderPath = *(RenderItemData.VertexShaderPath);
+		NormalRenderData.PixelShaderPath = *(RenderItemData.PixelShaderPath);
+
+		//AddConstantBuffer 는 뒤에 덧붙이므로 재사용 슬롯의 이전 내용을 먼저 비움
+		NormalRenderData.VertexConstBuffer.Buffer.clear();
+		NormalRenderData.VertexConstBuffer.ConstantBuffers.clear();
+		NormalRenderData.PixelConstBuffer.Buffer.clear();
+		NormalRenderData.PixelConstBuffer.ConstantBuffers.clear();
+
+		RenderingData::NormalDebugItem NormalItem;
+		NormalItem.NormalLength = NormalRenderData.NormalLength;
 		NormalItem.NormalMatrix = DirectX::XMMatrixTranspose(DirectX::XMMatrixInverse(nullptr, World));
 
 		//VB 설정
 		FPConstantBufferRenderDataUtil::AddConstantBuffer(NormalRenderData.VertexConstBuffer, 2, NormalItem);
 
-		this->NormalRenderList.push_back(NormalRenderData);
+		//뒷면 노말 : 다음 슬롯을 받으면 앞의 참조가 무효가 될 수 있으므로 Index 로 다시 가져옴
+		const size_t FrontIndex = this->NormalRenderList.GetValidCount() - 1;
+		RenderingData::NormalRenderItem& BackRenderData = this->NormalRenderList.Acquire();
+		BackRenderData = this->NormalRenderList[FrontIndex];
 
-		//뒷면 노말
 		NormalItem.NormalSign = -1.0f;
-		FPConstantBufferRenderDataUtil::UpdateConstantBuffer(NormalRenderData.VertexConstBuffer, 0, NormalItem);
-		this->NormalRenderList.push_back(NormalRenderData);
+		FPConstantBufferRenderDataUtil::UpdateConstantBuffer(BackRenderData.VertexConstBuffer, 0, NormalItem);
 	}
 }
 
 void Renderer::CreateSceneCaptureList()
 {
-	//List에 값이 있다면 우선 비운
-	SceneCaptureList.clear();
+	this->SceneCaptureList.Reset();
 
 	//Camera List
 	FPSceneCaptureRenderProxyList* SceneCaptureList = static_cast<FPSceneCaptureRenderProxyList*>(FPGameInstance::Get().GetSceneCaptureList());
@@ -1677,7 +1683,7 @@ void Renderer::CreateSceneCaptureList()
 		if (CaptureThisFrame)
 		{
 			//SceneCaptureList에 항목을 만들어 서 추가
-			RenderingData::SceneCaptureItem RenderSceneCaptureItem;
+			RenderingData::SceneCaptureItem& RenderSceneCaptureItem = this->SceneCaptureList.Acquire();
 
 			RenderSceneCaptureItem.Location = *(SceneCaptureItem.Location);
 			RenderSceneCaptureItem.Rotation = *(SceneCaptureItem.Rotation);
@@ -1699,9 +1705,7 @@ void Renderer::CreateSceneCaptureList()
 			RenderSceneCaptureItem.ProjectionMode = *(SceneCaptureItem.ProjectionMode);
 			RenderSceneCaptureItem.OrthoWidth = *(SceneCaptureItem.OrthoWidth);
 
-			if (SceneCaptureItem.FrustumCullingSettings != nullptr) RenderSceneCaptureItem.FrustumCullingSettings = *(SceneCaptureItem.FrustumCullingSettings);
-
-			this->SceneCaptureList.push_back(RenderSceneCaptureItem);
+			RenderSceneCaptureItem.FrustumCullingSettings = (SceneCaptureItem.FrustumCullingSettings != nullptr) ? *(SceneCaptureItem.FrustumCullingSettings) : FPFrustumCullingSettings();
 		}
 
 		//CaptureEveryFrame을 따라감  (true면 계속 true, False면 호출시만 Capture 될꺼임)
@@ -1711,7 +1715,7 @@ void Renderer::CreateSceneCaptureList()
 
 void Renderer::CreatePlanarReflectionList()
 {
-	PlanarReflectionList.clear();
+	this->PlanarReflectionList.Reset();
 
 	FPPlanarReflectionRenderProxyList* PlanarReflectionRenderList = static_cast<FPPlanarReflectionRenderProxyList*>(FPGameInstance::Get().GetPlanarReflectionList());
 	auto& PlanarReflectionItemList = PlanarReflectionRenderList->GetRenderList();
@@ -1727,7 +1731,7 @@ void Renderer::CreatePlanarReflectionList()
 
 		if (CaptureThisFrame)
 		{
-			RenderingData::PlanarReflectionItem RenderPlanarReflectionItem;
+			RenderingData::PlanarReflectionItem& RenderPlanarReflectionItem = this->PlanarReflectionList.Acquire();
 
 			RenderPlanarReflectionItem.Location = *(PlanarReflectionItem.Location);
 			RenderPlanarReflectionItem.Rotation = *(PlanarReflectionItem.Rotation);
@@ -1743,10 +1747,8 @@ void Renderer::CreatePlanarReflectionList()
 			RenderPlanarReflectionItem.ReflectionWeight = *(PlanarReflectionItem.ReflectionWeight);
 			RenderPlanarReflectionItem.FresnelBias = *(PlanarReflectionItem.FresnelBias);
 
-			if (PlanarReflectionItem.FrustumCullingSettings != nullptr) RenderPlanarReflectionItem.FrustumCullingSettings = *(PlanarReflectionItem.FrustumCullingSettings);
-			if (PlanarReflectionItem.bOverrideSourceCullingSettings != nullptr) RenderPlanarReflectionItem.bOverrideSourceCullingSettings = *(PlanarReflectionItem.bOverrideSourceCullingSettings);
-
-			this->PlanarReflectionList.push_back(RenderPlanarReflectionItem);
+			RenderPlanarReflectionItem.FrustumCullingSettings = (PlanarReflectionItem.FrustumCullingSettings != nullptr) ? *(PlanarReflectionItem.FrustumCullingSettings) : FPFrustumCullingSettings();
+			RenderPlanarReflectionItem.bOverrideSourceCullingSettings = (PlanarReflectionItem.bOverrideSourceCullingSettings != nullptr) && *(PlanarReflectionItem.bOverrideSourceCullingSettings);
 		}
 
 		*(PlanarReflectionItem.CaptureThisFrame) = CaptureEveryFrame;
@@ -1757,12 +1759,12 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 {
 	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
 
-	if (PlanarReflectionList.empty()) return;
+	if (PlanarReflectionList.IsEmpty()) return;
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
 	bool bAnyDrawn = false;
-	std::vector<std::string> UsedDepthStencils;
+	UsedDepthStencilScratch.clear();
 
 	for (const RenderingData::PlanarReflectionItem& PlanarReflectionItem : PlanarReflectionList)
 	{
@@ -1799,7 +1801,8 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		//반사 View · Projection(RenderTarget Aspect 반영)이 모두 정해진 뒤, 실제 반사 렌더링에 쓰는 ViewProjection 으로 Frustum 계산 (원본 Camera 의 Frustum 을 복사하지 않음)
 		UpdateCameraFrustum(ReflectedCamera);
 
-		std::vector<RenderingData::CascadeShadowConstBuffer> ShadowList = UpdateCascadeShadowMaps(ReflectedCamera);
+		std::vector<RenderingData::CascadeShadowConstBuffer>& ShadowList = ReflectionShadowListScratch;
+		UpdateCascadeShadowMaps(ReflectedCamera, ShadowList);
 
 		//ShadowList가 비어 있어도(그림자를 가진 Light가 하나도 없어도) Opaque/Masked/Translucent/Decal이 정상적으로
 		//그려지도록 기본(Shadow 없음) 경로를 보장함 (MeshRenderPass와 동일한 방식)
@@ -1836,15 +1839,27 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 			SkyParams.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 			SkyParams.bClipPlaneEnabled = true;
 			SkyParams.ClipPlane = PlanarReflectionItem.Plane;
-			DrawMeshRenderItemBatches(SkyBoxRenderList, FilterMeshIndexByHiddenActors(SkyBoxRenderList, MakeMeshIndexRange(SkyBoxRenderList.size()), PlanarReflectionItem.HiddenActors), EMeshBatchMode::Consecutive, ReflectedCamera, AssetManager, SkyParams);
+			MakeMeshIndexRange(SkyBoxRenderList.GetValidCount(), VisibleIndexScratch);
+			FilterMeshIndexByHiddenActors(SkyBoxRenderList, VisibleIndexScratch, PlanarReflectionItem.HiddenActors, FilteredIndexScratch);
+			DrawMeshRenderItemBatches(SkyBoxRenderList, FilteredIndexScratch, EMeshBatchMode::Consecutive, ReflectedCamera, AssetManager, SkyParams);
 		}
 
 		//ReflectedCamera 기준 Opaque/Masked : Front to Back, Translucent : Back to Front
 		//HiddenActors 소유 Mesh 는 제외. Opaque 는 같은 Key 를 한 Group 으로 모아 GPU Instancing(Group 은 ReflectedCamera 기준 Front to Back), Masked/Translucent 는 정렬 순서에서 연속된 같은 Key 만 GPU Instancing
 		//HiddenActors · 반사 Frustum Culling 은 Batching · 깊이 정렬 이전에 처리 (제외된 Mesh 는 거리 계산도 하지 않음)
-		std::vector<size_t> OpaqueSortedIndex = FilterMeshIndexByHiddenActors(OpaqueRenderList, MakeVisibleMeshIndices(OpaqueRenderList, ReflectedCamera), PlanarReflectionItem.HiddenActors);
-		std::vector<size_t> MaskedSortedIndex = SortMeshIndexByDepth(MaskedRenderList, FilterMeshIndexByHiddenActors(MaskedRenderList, MakeVisibleMeshIndices(MaskedRenderList, ReflectedCamera), PlanarReflectionItem.HiddenActors), ReflectedCamera, true);
-		std::vector<size_t> TranslucentSortedIndex = SortMeshIndexByDepth(TranslucentRenderList, FilterMeshIndexByHiddenActors(TranslucentRenderList, MakeVisibleMeshIndices(TranslucentRenderList, ReflectedCamera), PlanarReflectionItem.HiddenActors), ReflectedCamera, false);
+		std::vector<size_t>& OpaqueSortedIndex = ReflectionOpaqueIndexScratch;
+		MakeVisibleMeshIndices(OpaqueRenderList, ReflectedCamera, VisibleIndexScratch);
+		FilterMeshIndexByHiddenActors(OpaqueRenderList, VisibleIndexScratch, PlanarReflectionItem.HiddenActors, OpaqueSortedIndex);
+
+		std::vector<size_t>& MaskedSortedIndex = ReflectionMaskedIndexScratch;
+		MakeVisibleMeshIndices(MaskedRenderList, ReflectedCamera, VisibleIndexScratch);
+		FilterMeshIndexByHiddenActors(MaskedRenderList, VisibleIndexScratch, PlanarReflectionItem.HiddenActors, FilteredIndexScratch);
+		SortMeshIndexByDepth(MaskedRenderList, FilteredIndexScratch, ReflectedCamera, true, MaskedSortedIndex);
+
+		std::vector<size_t>& TranslucentSortedIndex = ReflectionTranslucentIndexScratch;
+		MakeVisibleMeshIndices(TranslucentRenderList, ReflectedCamera, VisibleIndexScratch);
+		FilterMeshIndexByHiddenActors(TranslucentRenderList, VisibleIndexScratch, PlanarReflectionItem.HiddenActors, FilteredIndexScratch);
+		SortMeshIndexByDepth(TranslucentRenderList, FilteredIndexScratch, ReflectedCamera, false, TranslucentSortedIndex);
 
 		//Reflection View 는 Winding 이 뒤집히므로 bFlipCull, Clip Plane 활성
 		MeshDrawParams ReflectionParams;
@@ -1888,9 +1903,10 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 		ClearCascadeShadowMaps();
 
 		bAnyDrawn = true;
-		if (std::find(UsedDepthStencils.begin(), UsedDepthStencils.end(), PlanarReflectionItem.DepthStencil) == UsedDepthStencils.end())
+		const std::string& UsedDepthStencil = PlanarReflectionItem.DepthStencil;
+		if (std::none_of(UsedDepthStencilScratch.begin(), UsedDepthStencilScratch.end(), [&UsedDepthStencil](const std::string* Name) { return *Name == UsedDepthStencil; }))
 		{
-			UsedDepthStencils.push_back(PlanarReflectionItem.DepthStencil);
+			UsedDepthStencilScratch.push_back(&UsedDepthStencil);
 		}
 	}
 
@@ -1901,8 +1917,9 @@ void Renderer::PlanarReflectionRenderPass(const RenderingData::CameraItem& CamIt
 	Device.UpdateVertexShaderSubresource(13, reinterpret_cast<const uint8_t*>(&DisabledClipCB), 0, sizeof(RenderingData::ClipPlanarReflectionConstBuffer));
 
 	//이 Pass가 사용한 Depth/Stencil은 다음 사용 전에 깨끗이 지워둠 (다음 카메라/다음 프레임 캡처에 이전 깊이가 남지 않도록)
-	for (const std::string& DepthStencilName : UsedDepthStencils)
+	for (const std::string* DepthStencilNamePtr : UsedDepthStencilScratch)
 	{
+		const std::string& DepthStencilName = *DepthStencilNamePtr;
 		FPDepthStencilData& UsedDSData = AssetManager->GetDepthStencilData(DepthStencilName);
 		FPDepthStencilInfo& UsedDSInfo = AssetManager->HasDepthStencilInfoData(DepthStencilName) ? AssetManager->GetDepthStencilInfoData(DepthStencilName) : AssetManager->GetBuiltInDepthStencilInfoData(DepthStencilName);
 		Device.ClearDepthStencilView(UsedDSData.DepthStencilView, UsedDSInfo.ClearDepth, (UINT8)UsedDSInfo.ClearStencil);
@@ -2002,8 +2019,7 @@ void Renderer::InvalidateRenderCaches()
 	}
 
 	PlanarReflectionCache.clear();
-	SceneCaptureList.clear();
-	PlanarReflectionList.clear();
+	InvalidateRenderLists();
 	SceneRenderTarget = FPDefaultAssetName::RenderTarget_MeshRenderPass;
 }
 
@@ -2034,7 +2050,7 @@ void Renderer::SceneCaptureRenderPass()
 		Device.PSSetConstantBuffers(i, 1);
 	}
 
-	if (SceneCaptureList.empty()) return;
+	if (SceneCaptureList.IsEmpty()) return;
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 
@@ -2065,7 +2081,7 @@ void Renderer::SceneCaptureRenderPass()
 		PlanarReflectionRenderPass(CaptureCamItem);
 
 		//Cascade Shadow Map 계산 및 Cascade별 RenderPass 호출
-		UpdateCascadeShadowMaps(CaptureCamItem);
+		UpdateCascadeShadowMaps(CaptureCamItem, CaptureShadowListScratch);
 
 		//PlanarReflectionRenderPass가 바꾼 상태를 이 Capture용으로 복원
 		for (int i = 0; i < 14; ++i)
@@ -2103,7 +2119,9 @@ void Renderer::SceneCaptureRenderPass()
 			MeshDrawParams SkyParams;
 			SkyParams.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 			SkyParams.bFillSolid = bFill;
-			DrawMeshRenderItemBatches(SkyBoxRenderList, FilterMeshIndexByHiddenActors(SkyBoxRenderList, MakeMeshIndexRange(SkyBoxRenderList.size()), CaptureItem.HiddenActors), EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, SkyParams);
+			MakeMeshIndexRange(SkyBoxRenderList.GetValidCount(), VisibleIndexScratch);
+			FilterMeshIndexByHiddenActors(SkyBoxRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+			DrawMeshRenderItemBatches(SkyBoxRenderList, FilteredIndexScratch, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, SkyParams);
 		}
 
 		PlanarReflectionOpaqueSceneCaptureRenderPass(CaptureItem, CaptureCamItem, AssetManager);
@@ -2116,7 +2134,9 @@ void Renderer::SceneCaptureRenderPass()
 				MeshDrawParams Params;
 				Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 				Params.bFillSolid = bFill;
-				DrawMeshRenderItemBatches(OpaqueRenderList, FilterMeshIndexByHiddenActors(OpaqueRenderList, MakeVisibleMeshIndices(OpaqueRenderList, CaptureCamItem), CaptureItem.HiddenActors), EMeshBatchMode::Grouped, CaptureCamItem, AssetManager, Params);
+				MakeVisibleMeshIndices(OpaqueRenderList, CaptureCamItem, VisibleIndexScratch);
+				FilterMeshIndexByHiddenActors(OpaqueRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+				DrawMeshRenderItemBatches(OpaqueRenderList, FilteredIndexScratch, EMeshBatchMode::Grouped, CaptureCamItem, AssetManager, Params);
 			}
 		}
 
@@ -2125,12 +2145,14 @@ void Renderer::SceneCaptureRenderPass()
 		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
-			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(MaskedRenderList, FilterMeshIndexByHiddenActors(MaskedRenderList, MakeVisibleMeshIndices(MaskedRenderList, CaptureCamItem), CaptureItem.HiddenActors), CaptureCamItem, true);
+			MakeVisibleMeshIndices(MaskedRenderList, CaptureCamItem, VisibleIndexScratch);
+			FilterMeshIndexByHiddenActors(MaskedRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+			SortMeshIndexByDepth(MaskedRenderList, FilteredIndexScratch, CaptureCamItem, true, SortedIndexScratch);
 			{
 				MeshDrawParams Params;
 				Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 				Params.bFillSolid = bFill;
-				DrawMeshRenderItemBatches(MaskedRenderList, SortedIndex, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
+				DrawMeshRenderItemBatches(MaskedRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
 			}
 		}
 
@@ -2139,12 +2161,14 @@ void Renderer::SceneCaptureRenderPass()
 		if (!Device.IsDeviceReady()) break;		//도중에 소실되면 남은 단계를 건너뜀
 		Device.SetCurrentRenderPass(FPRenderPassName::SceneCaptureRenderPass);
 		{
-			std::vector<size_t> SortedIndex = SortMeshIndexByDepth(TranslucentRenderList, FilterMeshIndexByHiddenActors(TranslucentRenderList, MakeVisibleMeshIndices(TranslucentRenderList, CaptureCamItem), CaptureItem.HiddenActors), CaptureCamItem, false);
+			MakeVisibleMeshIndices(TranslucentRenderList, CaptureCamItem, VisibleIndexScratch);
+			FilterMeshIndexByHiddenActors(TranslucentRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+			SortMeshIndexByDepth(TranslucentRenderList, FilteredIndexScratch, CaptureCamItem, false, SortedIndexScratch);
 			{
 				MeshDrawParams Params;
 				Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 				Params.bFillSolid = bFill;
-				DrawMeshRenderItemBatches(TranslucentRenderList, SortedIndex, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
+				DrawMeshRenderItemBatches(TranslucentRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CaptureCamItem, AssetManager, Params);
 			}
 		}
 
@@ -2312,7 +2336,7 @@ void Renderer::DrawIndexedInstancedMeshRenderItem(const RenderingData::MeshRende
 
 	//CSM 상수버퍼/그림자맵/샘플러 Set (b13, CascadeShadowMap : t123, ShadowSampler : s13)
 	void* CSMTextureData = nullptr;
-	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
+	if (ShadowIndex < CascadeShadowList.GetValidCount() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
@@ -2379,8 +2403,8 @@ bool Renderer::IsInstancedMeshShader(const RenderingData::MeshRenderItem& Render
 {
 	auto CheckVS = [this, AssetManager](const std::string& ShaderName) -> bool
 	{
-		auto Iter = InstancedShaderCache.find("VS|" + ShaderName);
-		if (Iter != InstancedShaderCache.end()) return Iter->second;
+		auto Iter = InstancedVertexShaderCache.find(ShaderName);
+		if (Iter != InstancedVertexShaderCache.end()) return Iter->second;
 
 		bool bResult = false;
 		if (AssetManager->HasVertexShaderData(ShaderName))
@@ -2390,14 +2414,14 @@ bool Renderer::IsInstancedMeshShader(const RenderingData::MeshRenderItem& Render
 		}
 
 		if (!bResult) std::cout << "[Mesh Instancing] GPU Instancing 을 지원하지 않는 Vertex Shader(MeshMVPBuffer 미사용) : " << ShaderName << " - 이 Shader 를 쓰는 Mesh 는 그려지지 않음\n";
-		InstancedShaderCache["VS|" + ShaderName] = bResult;
+		InstancedVertexShaderCache[ShaderName] = bResult;
 		return bResult;
 	};
 
 	auto CheckPS = [this, AssetManager](const std::string& ShaderName) -> bool
 	{
-		auto Iter = InstancedShaderCache.find("PS|" + ShaderName);
-		if (Iter != InstancedShaderCache.end()) return Iter->second;
+		auto Iter = InstancedPixelShaderCache.find(ShaderName);
+		if (Iter != InstancedPixelShaderCache.end()) return Iter->second;
 
 		bool bResult = false;
 		if (AssetManager->HasPixelShaderData(ShaderName))
@@ -2416,7 +2440,7 @@ bool Renderer::IsInstancedMeshShader(const RenderingData::MeshRenderItem& Render
 		}
 
 		if (!bResult) std::cout << "[Mesh Instancing] GPU Instancing 으로 변환되지 않은 Pixel Shader : " << ShaderName << " - 이 Shader 를 쓰는 Mesh 는 그려지지 않음\n";
-		InstancedShaderCache["PS|" + ShaderName] = bResult;
+		InstancedPixelShaderCache[ShaderName] = bResult;
 		return bResult;
 	};
 
@@ -2479,28 +2503,6 @@ namespace
 
 		return Hash;
 	}
-
-	//Group 조회 Key : 항목을 가리키는 Pointer 와 미리 계산한 Hash (복사 없음)
-	struct MeshBatchLookupKey
-	{
-		const RenderingData::MeshRenderItem* Item = nullptr;
-		size_t Hash = 0;
-		bool bDepthOnly = false;
-	};
-
-	struct MeshBatchLookupKeyHash
-	{
-		size_t operator()(const MeshBatchLookupKey& Key) const { return Key.Hash; }
-	};
-
-	struct MeshBatchLookupKeyEqual
-	{
-		bool operator()(const MeshBatchLookupKey& Left, const MeshBatchLookupKey& Right) const
-		{
-			if (Left.Hash != Right.Hash) return false;
-			return IsSameMeshBatch(*Left.Item, *Right.Item, Left.bDepthOnly);
-		}
-	};
 }
 
 //Batch 안의 항목들이 가진 Instance StructuredBuffer 를 같은 Instance 순서로 모아 GPU Buffer 를 만들고 Binding 목록에 추가
@@ -2536,7 +2538,10 @@ void Renderer::GatherInstanceBuffers(size_t Count, const std::function<const std
 		}
 
 		//Stage 와 이름이 같은 Buffer 는 같은 GPU Buffer 를 용량만 확인하며 재사용 (Stage 가 다르면 별개)
-		const std::string GPUBufferName = NamePrefix + "|" + (Layout.ShaderType == FPShaderType::VS ? "VS|" : "PS|") + Layout.Name;
+		std::string& GPUBufferName = GPUBufferNameScratch;
+		GPUBufferName = NamePrefix;
+		GPUBufferName += (Layout.ShaderType == FPShaderType::VS ? "|VS|" : "|PS|");
+		GPUBufferName += Layout.Name;
 		AssetManager->MakeStructuredBuffer(GPUBufferName, (void*)Scratch.data(), (unsigned int)Stride, (unsigned int)Count);
 
 		RenderingData::StructuredBufferBindingInfo Binding = { AssetManager->GetStructuredBufferData(GPUBufferName).ShaderResourceView, Layout.Slot };
@@ -2547,7 +2552,7 @@ void Renderer::GatherInstanceBuffers(size_t Count, const std::function<const std
 }
 
 //같은 MeshBatchingKey 인 항목 묶음을 한 번의 DrawIndexedInstanced 로 그린다 (항목이 1개여도 동일)
-void Renderer::DrawMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params)
+void Renderer::DrawMeshBatch(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params)
 {
 	if (Count == 0) return;
 
@@ -2566,27 +2571,26 @@ void Renderer::DrawMeshBatch(const std::vector<RenderingData::MeshRenderItem>& R
 	}
 	AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_MeshMVP, (void*)MeshInstanceMVPScratch.data(), (unsigned int)sizeof(RenderingData::MVPConstBuffer), (unsigned int)Count);
 
-	std::vector<RenderingData::StructuredBufferBindingInfo> VSBuffers;
-	std::vector<RenderingData::StructuredBufferBindingInfo> PSBuffers;
+	std::vector<RenderingData::StructuredBufferBindingInfo>& VSBuffers = BatchVSBufferScratch;
+	std::vector<RenderingData::StructuredBufferBindingInfo>& PSBuffers = BatchPSBufferScratch;
+	VSBuffers.clear();
+	PSBuffers.clear();
 	void* MVPSRV = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_MeshMVP).ShaderResourceView;
 	VSBuffers.push_back({ MVPSRV, FPShaderSlot::SB_MeshMVP });
 	if (!Params.bDisablePixelShader) PSBuffers.push_back({ MVPSRV, FPShaderSlot::SB_MeshMVP });
 
 	//Engine Material(PBR / PixelLight)과 사용자 정의 StructuredBuffer : Batch 안의 항목들을 같은 Instance 순서로 모아 올림
 	//같은 MeshBatchingKey(= 같은 VS · PS) 이므로 모든 항목이 같은 Layout 목록을 가지고 있음
-	std::vector<std::pair<FPShaderType, unsigned int>> BoundSlots;
+	std::vector<std::pair<FPShaderType, unsigned int>>& BoundSlots = BatchBoundSlotScratch;
+	BoundSlots.clear();
 	BoundSlots.push_back({ FPShaderType::VS, FPShaderSlot::SB_MeshMVP });
 	if (!Params.bDisablePixelShader) BoundSlots.push_back({ FPShaderType::PS, FPShaderSlot::SB_MeshMVP });
 
 	GatherInstanceBuffers(Count, [&RenderList, Items](size_t i) -> const std::vector<FPInstanceBufferData>& { return RenderList[Items[i]].InstanceBuffers; }, Params.bDisablePixelShader, "MeshInstance", AssetManager, VSBuffers, PSBuffers, BoundSlots);
 
-	std::string DepthStencilState = Params.DepthStencilState;
-	UINT StencilRef = Params.StencilRef;
-	if (Params.bPerItemStencil && FirstItem.bCustomDepthStencil)
-	{
-		DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOnStencilOn;
-		StencilRef = (UINT)FirstItem.StencilRefValue;
-	}
+	const bool bItemStencil = Params.bPerItemStencil && FirstItem.bCustomDepthStencil;
+	const std::string& DepthStencilState = bItemStencil ? FPDefaultAssetName::DepthStencilState_DepthOnStencilOn : Params.DepthStencilState;
+	const UINT StencilRef = bItemStencil ? (UINT)FirstItem.StencilRefValue : Params.StencilRef;
 
 	//Planar Reflection 용 Matrix / Weight : 같은 Key 의 항목은 같은 Resources(= 같은 Reflection RenderTarget) 이므로 대표 항목 값을 공유
 	FPMatrix ReflectionViewProj;
@@ -2611,7 +2615,7 @@ void Renderer::DrawMeshBatch(const std::vector<RenderingData::MeshRenderItem>& R
 }
 
 //RenderList 의 Indices 항목을 Mode 방식으로 Batching 해서 그린다
-void Renderer::DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, EMeshBatchMode Mode, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params)
+void Renderer::DrawMeshRenderItemBatches(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, EMeshBatchMode Mode, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params)
 {
 	if (Indices.empty()) return;
 
@@ -2627,7 +2631,8 @@ void Renderer::DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRe
 	if (Mode == EMeshBatchMode::Consecutive)
 	{
 		//호출한 쪽이 정렬한 순서를 유지하며, 같은 Key 가 연속된 구간만 한 Batch 로 묶음 (중간에 다른 Key 가 끼면 Batch 를 끊음)
-		std::vector<size_t> Run;
+		std::vector<size_t>& Run = BatchRunScratch;
+		Run.clear();
 
 		for (size_t Index : Indices)
 		{
@@ -2657,16 +2662,8 @@ void Renderer::DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRe
 	}
 
 	//Grouped : 같은 Key 의 항목을 떨어져 있어도 한 Group 으로 모으고, Group 에서 카메라와 가장 가까운 항목 거리로 Group 을 Front to Back 정렬
-	struct MeshBatchGroup
-	{
-		std::vector<size_t> Items;
-		float MinDepth = 0.0f;
-	};
-
-	std::vector<MeshBatchGroup> Groups;
-	Groups.reserve(Indices.size());
-	std::unordered_map<MeshBatchLookupKey, size_t, MeshBatchLookupKeyHash, MeshBatchLookupKeyEqual> KeyToGroup;
-	KeyToGroup.reserve(Indices.size());
+	ResetBatchGroups(Indices.size());
+	const size_t TableMask = BatchGroupTableScratch.size() - 1;
 
 	for (size_t Index : Indices)
 	{
@@ -2674,33 +2671,51 @@ void Renderer::DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRe
 		if (!IsInstancedMeshShader(Item, bDepthOnly, AssetManager)) continue;
 
 		const float Depth = CalculateDistanceFromCamera(Item, CamItem);
+		const size_t Hash = HashMeshBatch(Item, bDepthOnly);
 
-		MeshBatchLookupKey Key;
-		Key.Item = &Item;
-		Key.bDepthOnly = bDepthOnly;
-		Key.Hash = HashMeshBatch(Item, bDepthOnly);
+		//Group 조회 : 같은 Hash 라도 실제 Rendering 조건(IsSameMeshBatch)이 같아야 같은 Group
+		size_t Slot = Hash & TableMask;
+		MeshBatchGroup* Found = nullptr;
+		while (BatchGroupTableScratch[Slot] != 0)
+		{
+			MeshBatchGroup& Group = BatchGroupScratch[BatchGroupTableScratch[Slot] - 1];
+			if (Group.Hash == Hash && IsSameMeshBatch(RenderList[Group.Items[0]], Item, bDepthOnly))
+			{
+				Found = &Group;
+				break;
+			}
+			Slot = (Slot + 1) & TableMask;
+		}
 
-		auto Inserted = KeyToGroup.emplace(Key, Groups.size());
-		if (Inserted.second)
+		if (Found == nullptr)
 		{
-			Groups.push_back({ { Index }, Depth });
+			Found = &BatchGroupScratch.Acquire();
+			Found->Items.clear();
+			Found->Hash = Hash;
+			Found->MinDepth = Depth;
+			BatchGroupTableScratch[Slot] = BatchGroupScratch.GetValidCount();
 		}
-		else
-		{
-			MeshBatchGroup& Group = Groups[Inserted.first->second];
-			Group.Items.push_back(Index);
-			if (Depth < Group.MinDepth) Group.MinDepth = Depth;
-		}
+
+		Found->Items.push_back(Index);
+		if (Depth < Found->MinDepth) Found->MinDepth = Depth;
 	}
 
-	std::stable_sort(Groups.begin(), Groups.end(), [](const MeshBatchGroup& Left, const MeshBatchGroup& Right)
+	//Group 객체는 옮기지 않고 순서만 정렬 (거리가 같으면 만들어진 순서 유지 : stable_sort 의 임시 할당을 피함)
+	BatchGroupOrderScratch.resize(BatchGroupScratch.GetValidCount());
+	for (size_t i = 0; i < BatchGroupOrderScratch.size(); ++i) BatchGroupOrderScratch[i] = i;
+
+	std::sort(BatchGroupOrderScratch.begin(), BatchGroupOrderScratch.end(), [this](size_t Left, size_t Right)
 	{
-		return Left.MinDepth < Right.MinDepth;
+		const float LeftDepth = BatchGroupScratch[Left].MinDepth;
+		const float RightDepth = BatchGroupScratch[Right].MinDepth;
+		if (LeftDepth != RightDepth) return LeftDepth < RightDepth;
+		return Left < Right;
 	});
 
-	for (const MeshBatchGroup& Group : Groups)
+	for (size_t GroupIndex : BatchGroupOrderScratch)
 	{
 		//Instance 최대 개수를 넘는 Group 은 여러 Batch 로 나눠 그림
+		const MeshBatchGroup& Group = BatchGroupScratch[GroupIndex];
 		for (size_t Start = 0; Start < Group.Items.size(); Start += MaxMeshInstanceCount)
 		{
 			const size_t Count = (std::min)(MaxMeshInstanceCount, Group.Items.size() - Start);
@@ -2710,7 +2725,7 @@ void Renderer::DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRe
 }
 
 //Shadow : 같은 Mesh(ShadowBatchingKey) 를 Instance 별 World Matrix StructuredBuffer(ShadowWorldBuffer) 로 한 번에 그림 (항목이 1개여도 동일)
-void Renderer::DrawShadowMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager)
+void Renderer::DrawShadowMeshBatch(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager)
 {
 	if (Count == 0) return;
 
@@ -2734,23 +2749,24 @@ void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	Device.SetCurrentRenderPass(FPRenderPassName::EffectRenderPass);
 
 	FPEffectRenderList* EffectRenderList = static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList());
-	const std::vector<FPEffectRenderData>& EffectList = EffectRenderList->GetRenderList();
+	const FPReusableRenderList<FPEffectRenderData>& EffectList = EffectRenderList->GetRenderList();
 
-	if (EffectList.empty()) return;
+	if (EffectList.IsEmpty()) return;
 
 	//Effect Billboard는 모두 같은 Quad Mesh(Plane_StaticMesh)를 공유한다 (판의 Vertex 위치는 Shader에서 재구성)
 	FPStaticMesh* QuadMesh = AssetManager->GetStaticMesh(FPDefaultAssetName::StaticMesh_Plane);
-	const std::string QuadNodeName = *(QuadMesh->GetNodeName());
-	const std::string QuadMeshPath = *(QuadMesh->GetMeshPath());
+	const std::string& QuadNodeName = *(QuadMesh->GetNodeName());
+	const std::string& QuadMeshPath = *(QuadMesh->GetMeshPath());
 
 	DirectX::XMVECTOR CamPos = CamItem.Location.Matrix.r[3];
 
-	//한 Batch(=StructuredBuffer 하나)에 담을 수 있는 Instance 최대 개수. 다 차면 같은 Key라도 바로 Draw하고 새 Batch를 시작한다
+	//한 Batch(=StructuredBuffer 하나)에 담을 수 있는 Instance 최대 개수. 다 차면 같은 조건이라도 바로 Draw하고 새 Batch를 시작한다
 	const size_t MaxEffectInstanceCount = 100;
 
 	//투명 Billboard : 뒤에서 앞 순서로 그리도록 카메라 기준 거리로 정렬 (Back to Front)
-	std::vector<size_t> SortedIndex(EffectList.size());
-	for (size_t i = 0; i < EffectList.size(); ++i) SortedIndex[i] = i;
+	std::vector<size_t>& SortedIndex = EffectSortedIndexScratch;
+	SortedIndex.resize(EffectList.GetValidCount());
+	for (size_t i = 0; i < SortedIndex.size(); ++i) SortedIndex[i] = i;
 
 	std::sort(SortedIndex.begin(), SortedIndex.end(),
 		[&](size_t Left, size_t Right)
@@ -2764,142 +2780,112 @@ void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 			return LeftDistSq > RightDistSq;
 		});
 
-	//View 기준 정렬 순서를 유지한 채, 같은 Key(Mesh/Material 내용)가 연속으로 나오는 동안만 한 Batch로 누적한다 (Unordered Map 기반)
-	//정렬 순서상 다른 Key가 나오면 그때까지 쌓인 Batch를 바로 Draw하고, 새 Key로 새 Batch를 시작한다
-	//MVPCBBatchMap(MVPConstBuffer 배열)과 EffectBatchMap(FXInstanceItem : Axis/Size/Color 배열)을 Key별로 따로 두고, 같은 SV_InstanceID로 짝을 맞춰 쌓는다
-	std::unordered_map<RenderingData::MeshBatchingKey, std::vector<RenderingData::MVPConstBuffer>, RenderingData::MeshBatchingKeyHash> MVPCBBatchMap;
-	std::unordered_map<RenderingData::MeshBatchingKey, std::vector<RenderingData::FXInstanceItem>, RenderingData::MeshBatchingKeyHash> EffectBatchMap;
-	RenderingData::MeshBatchingKey CurrentKey;
-	RenderingData::MeshRenderItem BatchRenderItem;
-	bool bHasBatch = false;
+	//Batch 대표 항목(Mesh/Material 관련 값). Instance 데이터가 비어 있으면 아직 Batch 가 없는 상태
+	if (EffectBatchItemScratch == nullptr) EffectBatchItemScratch = std::make_unique<RenderingData::MeshRenderItem>();
+	RenderingData::MeshRenderItem& BatchRenderItem = *EffectBatchItemScratch;
 
+	std::vector<RenderingData::MVPConstBuffer>& MVPCBs = EffectMVPScratch;
+	std::vector<RenderingData::FXInstanceItem>& Instances = EffectInstanceScratch;
+	MVPCBs.clear();
+	Instances.clear();
+
+	auto FlushBatch = [&]()
+	{
+		if (Instances.empty()) return;
+
+		AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB, (void*)MVPCBs.data(), sizeof(RenderingData::MVPConstBuffer), static_cast<unsigned int>(MVPCBs.size()));
+		FPStructuredBufferData& MVPCBBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB);
+
+		AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectInstance, (void*)Instances.data(), sizeof(RenderingData::FXInstanceItem), static_cast<unsigned int>(Instances.size()));
+		FPStructuredBufferData& InstanceBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectInstance);
+
+		//MVPConstBuffer 배열(Slot 0)과 FXInstanceItem 배열(Slot 10)을 VS/PS에 각각 따로 넘김 (지금은 둘 다 VS·PS 모두 필요해 같은 목록을 줌)
+		BatchVSBufferScratch.clear();
+		BatchVSBufferScratch.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
+		BatchVSBufferScratch.push_back({ InstanceBufferData.ShaderResourceView, 10 });
+		BatchPSBufferScratch = BatchVSBufferScratch;
+
+		DrawIndexedInstancedMeshRenderItem(BatchRenderItem, CamItem, AssetManager, BatchVSBufferScratch, BatchPSBufferScratch, static_cast<UINT>(Instances.size()), FPDefaultAssetName::DepthStencilState_DepthWriteOff);
+
+		MVPCBs.clear();
+		Instances.clear();
+	};
+
+	//View 기준 정렬 순서를 유지한 채, 같은 Mesh/Material 내용이 연속으로 나오는 동안만 한 Batch로 누적
 	for (size_t Index : SortedIndex)
 	{
 		const FPEffectRenderData& Data = EffectList[Index];
 		if (Data.Material == nullptr) continue;
 
 		//Mesh(Quad 고정)와 Material 내부 요소(Shader / BlendState / Detail / Texture 등)가 전부 같은지로 Batch 구분
-		//Material 포인터만 비교하면, 서로 다른 Material 인스턴스가 내용이 같아도 Batching되지 못하므로 내용으로 비교함
-		RenderingData::MeshBatchingKey NewKey;
-		NewKey.NodeName = QuadNodeName;
-		NewKey.VertexShaderPath = *(Data.Material->GetVertexShader());
-		NewKey.PixelShaderPath = *(Data.Material->GetPixelShader());
-		NewKey.BlendState = *(Data.Material->GetBlendState());
-		NewKey.Detail = *(Data.Material->GetDetail());
-		NewKey.TwoSided = *(Data.Material->GetTwoSided());
-		NewKey.bIsSky = *(Data.Material->GetIsSky());
-		NewKey.bUsePlanarForwardReflections = *(Data.Material->GetUsePlanarForwardReflections());
-		NewKey.Resources = Data.Material->GetReflectionData()->Resources;
-		NewKey.Samplers = Data.Material->GetReflectionData()->Samplers;
+		//Material 포인터만 비교하면 내용이 같은 서로 다른 Material 인스턴스가 Batching 되지 못하므로 내용으로 비교하며, 비교용 Key 객체는 복사해 만들지 않음
+		const std::string& VertexShaderPath = *(Data.Material->GetVertexShader());
+		const std::string& PixelShaderPath = *(Data.Material->GetPixelShader());
+		const std::string& BlendState = *(Data.Material->GetBlendState());
+		const FPMaterialDetail Detail = *(Data.Material->GetDetail());
+		const bool bTwoSided = *(Data.Material->GetTwoSided());
+		const bool bIsSky = *(Data.Material->GetIsSky());
+		const bool bUsePlanar = *(Data.Material->GetUsePlanarForwardReflections());
+		const auto& Resources = Data.Material->GetReflectionData()->Resources;
+		const auto& Samplers = Data.Material->GetReflectionData()->Samplers;
 
-		//정렬 순서상 바로 앞과 Key가 다르거나, 같은 Key라도 Instance 개수가 한도(MaxEffectInstanceCount)에 닿았으면
-		//그때까지 쌓인 Batch를 지금 바로 그린다
-		if (bHasBatch && (!(NewKey == CurrentKey) || EffectBatchMap[CurrentKey].size() >= MaxEffectInstanceCount))
+		const bool bSameBatch = !Instances.empty()
+			&& Instances.size() < MaxEffectInstanceCount
+			&& BatchRenderItem.VertexShaderPath == VertexShaderPath
+			&& BatchRenderItem.PixelShaderPath == PixelShaderPath
+			&& BatchRenderItem.BlendState == BlendState
+			&& BatchRenderItem.Detail == Detail
+			&& BatchRenderItem.TwoSided == bTwoSided
+			&& BatchRenderItem.bIsSky == bIsSky
+			&& BatchRenderItem.bUsePlanarForwardReflections == bUsePlanar
+			&& BatchRenderItem.Resources == Resources
+			&& BatchRenderItem.Samplers == Samplers;
+
+		if (!bSameBatch)
 		{
-			std::vector<RenderingData::MVPConstBuffer>& FinishedMVPCBs = MVPCBBatchMap[CurrentKey];
-			std::vector<RenderingData::FXInstanceItem>& FinishedInstances = EffectBatchMap[CurrentKey];
-			if (!FinishedInstances.empty())
-			{
-				AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB, (void*)FinishedMVPCBs.data(), sizeof(RenderingData::MVPConstBuffer), static_cast<unsigned int>(FinishedMVPCBs.size()));
-				FPStructuredBufferData& MVPCBBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB);
+			//그때까지 쌓인 Batch 를 그리고 대표 항목을 다시 구성 (객체를 새로 만들지 않고 갱신)
+			FlushBatch();
 
-				AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectInstance, (void*)FinishedInstances.data(), sizeof(RenderingData::FXInstanceItem), static_cast<unsigned int>(FinishedInstances.size()));
-				FPStructuredBufferData& InstanceBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectInstance);
-
-				//MVPConstBuffer 배열(Slot 0)과 FXInstanceItem 배열(Slot 10)을 VS/PS에 각각 따로 넘김 (지금은 둘 다 VS·PS 모두 필요해 같은 목록을 둘 다에 줌)
-				std::vector<RenderingData::StructuredBufferBindingInfo> VSInstanceBufferSRVs;
-				VSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
-				VSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
-
-				std::vector<RenderingData::StructuredBufferBindingInfo> PSInstanceBufferSRVs;
-				PSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
-				PSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
-
-				DrawIndexedInstancedMeshRenderItem(BatchRenderItem, CamItem, AssetManager, VSInstanceBufferSRVs, PSInstanceBufferSRVs, static_cast<UINT>(FinishedInstances.size()), FPDefaultAssetName::DepthStencilState_DepthWriteOff);
-
-				FinishedMVPCBs.clear();
-				FinishedInstances.clear();
-			}
-			bHasBatch = false;
-		}
-
-		//새 Batch 시작 : 대표 RenderItem(Mesh/Material 관련 값)을 이번 Key로 다시 구성
-		if (!bHasBatch)
-		{
-			CurrentKey = NewKey;
-
-			BatchRenderItem = RenderingData::MeshRenderItem();
 			BatchRenderItem.MeshPath = QuadMeshPath;
 			BatchRenderItem.NodeName = QuadNodeName;
 
-			BatchRenderItem.TwoSided = NewKey.TwoSided;
-			BatchRenderItem.BlendState = NewKey.BlendState;
-			BatchRenderItem.Detail = NewKey.Detail;
-			BatchRenderItem.bIsSky = NewKey.bIsSky;
-			BatchRenderItem.bUsePlanarForwardReflections = NewKey.bUsePlanarForwardReflections;
+			BatchRenderItem.TwoSided = bTwoSided;
+			BatchRenderItem.BlendState = BlendState;
+			BatchRenderItem.Detail = Detail;
+			BatchRenderItem.bIsSky = bIsSky;
+			BatchRenderItem.bUsePlanarForwardReflections = bUsePlanar;
 			BatchRenderItem.StencilRefValue = 0;
 			BatchRenderItem.bCustomDepthStencil = false;
 			BatchRenderItem.bCastShadow = false;
 
-			//Instance별 World(MVPCB)는 별개의 StructuredBuffer(StructuredBuffer_FXEffectMVPCB)로 전달되고 DrawIndexedInstancedMeshRenderItem은
-			//이 값을 더 이상 쓰지 않으므로 의미는 없지만, MeshRenderItem의 기본값 규약상 Identity로 둔다
+			//Instance별 World는 별개의 StructuredBuffer 로 전달되므로 의미는 없지만, MeshRenderItem의 기본값 규약상 Identity로 둔다
 			BatchRenderItem.Location = FPMatrix();
 			BatchRenderItem.Rotation = FPMatrix();
 			BatchRenderItem.Scale = FPMatrix();
 
-			BatchRenderItem.VertexShaderPath = NewKey.VertexShaderPath;
-			BatchRenderItem.PixelShaderPath = NewKey.PixelShaderPath;
+			BatchRenderItem.VertexShaderPath = VertexShaderPath;
+			BatchRenderItem.PixelShaderPath = PixelShaderPath;
 
-			BatchRenderItem.Resources = NewKey.Resources;
-			BatchRenderItem.Samplers = NewKey.Samplers;
+			BatchRenderItem.Resources = Resources;
+			BatchRenderItem.Samplers = Samplers;
 
 			BatchRenderItem.VertexConstBuffer = *(Data.Material->GetVertexConstantBufferRenderData());
 			BatchRenderItem.PixelConstBuffer = *(Data.Material->GetPixelConstantBufferRenderData());
-
-			bHasBatch = true;
 		}
 
 		//이번 Effect 항목을 Instance 데이터로 변환해 현재 Batch에 쌓는다
 		//Position을 Location으로 삼아 DrawMeshRenderItem과 동일한 방식(Scale*Rotation*Location)으로 Instance별 MVPCB를 계산
-		RenderingData::MVPConstBuffer InstanceMVPCB = ComputeMVPConstBuffer(MatrtixTranslation(Data.Position), FPMatrix(), FPMatrix(), CamItem);
+		MVPCBs.push_back(ComputeMVPConstBuffer(MatrtixTranslation(Data.Position), FPMatrix(), FPMatrix(), CamItem));
 
 		RenderingData::FXInstanceItem Instance;
 		Instance.Axis = Data.Axis;
 		Instance.Size = Data.Size;
 		Instance.Color = Data.Color;
-
-		MVPCBBatchMap[CurrentKey].push_back(InstanceMVPCB);
-		EffectBatchMap[CurrentKey].push_back(Instance);
+		Instances.push_back(Instance);
 	}
 
 	//정렬이 끝난 뒤 마지막으로 쌓인 Batch는 반드시 Draw
-	if (bHasBatch)
-	{
-		std::vector<RenderingData::MVPConstBuffer>& FinishedMVPCBs = MVPCBBatchMap[CurrentKey];
-		std::vector<RenderingData::FXInstanceItem>& FinishedInstances = EffectBatchMap[CurrentKey];
-		if (!FinishedInstances.empty())
-		{
-			AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB, (void*)FinishedMVPCBs.data(), sizeof(RenderingData::MVPConstBuffer), static_cast<unsigned int>(FinishedMVPCBs.size()));
-			FPStructuredBufferData& MVPCBBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectMVPCB);
-
-			AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_FXEffectInstance, (void*)FinishedInstances.data(), sizeof(RenderingData::FXInstanceItem), static_cast<unsigned int>(FinishedInstances.size()));
-			FPStructuredBufferData& InstanceBufferData = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_FXEffectInstance);
-
-			//MVPConstBuffer 배열(Slot 0)과 FXInstanceItem 배열(Slot 10)을 VS/PS에 각각 따로 넘김 (지금은 둘 다 VS·PS 모두 필요해 같은 목록을 둘 다에 줌)
-			std::vector<RenderingData::StructuredBufferBindingInfo> VSInstanceBufferSRVs;
-			VSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
-			VSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
-
-			std::vector<RenderingData::StructuredBufferBindingInfo> PSInstanceBufferSRVs;
-			PSInstanceBufferSRVs.push_back({ MVPCBBufferData.ShaderResourceView, 0 });
-			PSInstanceBufferSRVs.push_back({ InstanceBufferData.ShaderResourceView, 10 });
-
-			DrawIndexedInstancedMeshRenderItem(BatchRenderItem, CamItem, AssetManager, VSInstanceBufferSRVs, PSInstanceBufferSRVs, static_cast<UINT>(FinishedInstances.size()), FPDefaultAssetName::DepthStencilState_DepthWriteOff);
-
-			FinishedMVPCBs.clear();
-			FinishedInstances.clear();
-		}
-	}
+	FlushBatch();
 }
 
 void Renderer::PreDepthStencilRenderPass()
@@ -2963,7 +2949,8 @@ void Renderer::CustomDepthStencilPass(const RenderingData::CameraItem& CamItem, 
 	Device.OMSetRenderTargets(0, nullptr, CustomDepthStencilData.DepthStencilView);
 
 	//bCustomDepthStencil 항목만 (StencilRefValue 는 Key 에 포함되므로 같은 값끼리만 한 Batch 로 묶임). Frustum Culling 을 통과한 Opaque 중에서만 고름 (Depth PrePass 와 같은 가시성 결과)
-	std::vector<size_t> CustomIndices;
+	std::vector<size_t>& CustomIndices = FilteredIndexScratch;
+	CustomIndices.clear();
 	for (size_t i : GetVisibleMeshIndices(CamItem, EVisibleMeshList::Opaque))
 	{
 		const RenderingData::MeshRenderItem& RenderItem = OpaqueRenderList[i];
@@ -2994,7 +2981,8 @@ void Renderer::SkyBoxRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 
 	MeshDrawParams Params;
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
-	DrawMeshRenderItemBatches(SkyBoxRenderList, MakeMeshIndexRange(SkyBoxRenderList.size()), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	MakeMeshIndexRange(SkyBoxRenderList.GetValidCount(), VisibleIndexScratch);
+	DrawMeshRenderItemBatches(SkyBoxRenderList, VisibleIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::OpaqueRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -3023,7 +3011,8 @@ void Renderer::MaskedRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(MaskedRenderList, SortMeshIndexByDepth(MaskedRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Masked), CamItem, true), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	SortMeshIndexByDepth(MaskedRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Masked), CamItem, true, SortedIndexScratch);
+	DrawMeshRenderItemBatches(MaskedRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -3037,7 +3026,8 @@ void Renderer::TranslucentRenderPass(const RenderingData::CameraItem& CamItem, F
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(TranslucentRenderList, SortMeshIndexByDepth(TranslucentRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Translucent), CamItem, false), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	SortMeshIndexByDepth(TranslucentRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::Translucent), CamItem, false, SortedIndexScratch);
+	DrawMeshRenderItemBatches(TranslucentRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 //MSAA가 켜진 프로젝트에서는 BackBuffer DepthStencil의 SRV가 Texture2DMS가 되어, Texture2D로 Scene Depth를 읽는
@@ -3049,7 +3039,7 @@ void Renderer::ResolveDecalSceneDepth()
 	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
 
 	//그릴 Decal이 하나도 없으면 Resolve할 필요가 없으므로 RT 생성/바인딩/Draw Call을 전혀 수행하지 않음
-	if (DecalRenderList.empty()) { return; }
+	if (DecalRenderList.IsEmpty()) { return; }
 
 	Device.SetCurrentRenderPass(FPRenderPassName::ResolveDecalSceneDepth);
 
@@ -3165,14 +3155,17 @@ void Renderer::DrawDecalBatch(const std::vector<const RenderingData::DecalRender
 	AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_MeshMVP, (void*)MeshInstanceMVPScratch.data(), (unsigned int)sizeof(RenderingData::MVPConstBuffer), (unsigned int)Count);
 	AssetManager->MakeStructuredBuffer(FPDefaultAssetName::StructuredBuffer_DecalData, (void*)DecalInstanceScratch.data(), (unsigned int)sizeof(RenderingData::FPDecalInstanceData), (unsigned int)Count);
 
-	std::vector<RenderingData::StructuredBufferBindingInfo> VSBuffers;
-	std::vector<RenderingData::StructuredBufferBindingInfo> PSBuffers;
+	std::vector<RenderingData::StructuredBufferBindingInfo>& VSBuffers = BatchVSBufferScratch;
+	std::vector<RenderingData::StructuredBufferBindingInfo>& PSBuffers = BatchPSBufferScratch;
+	VSBuffers.clear();
+	PSBuffers.clear();
 	void* MVPSRV = AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_MeshMVP).ShaderResourceView;
 	VSBuffers.push_back({ MVPSRV, FPShaderSlot::SB_MeshMVP });
 	PSBuffers.push_back({ MVPSRV, FPShaderSlot::SB_MeshMVP });
 	PSBuffers.push_back({ AssetManager->GetStructuredBufferData(FPDefaultAssetName::StructuredBuffer_DecalData).ShaderResourceView, FPShaderSlot::SB_DecalData });
 
-	std::vector<std::pair<FPShaderType, unsigned int>> BoundSlots;
+	std::vector<std::pair<FPShaderType, unsigned int>>& BoundSlots = BatchBoundSlotScratch;
+	BoundSlots.clear();
 	BoundSlots.push_back({ FPShaderType::VS, FPShaderSlot::SB_MeshMVP });
 	BoundSlots.push_back({ FPShaderType::PS, FPShaderSlot::SB_MeshMVP });
 	BoundSlots.push_back({ FPShaderType::PS, FPShaderSlot::SB_DecalData });
@@ -3236,7 +3229,7 @@ void Renderer::DrawDecalBatch(const std::vector<const RenderingData::DecalRender
 
 	//CSM 상수버퍼/그림자맵/샘플러 Set (b13-PS, CascadeShadowMap : t123, ShadowSampler : s13)
 	void* CSMTextureData = nullptr;
-	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
+	if (ShadowIndex < CascadeShadowList.GetValidCount() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
@@ -3312,7 +3305,7 @@ void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
 
 	//유효한 Decal이 없으면 Resource Binding 및 Draw Call을 전혀 수행하지 않음
-	if (DecalRenderList.empty()) { return; }
+	if (DecalRenderList.IsEmpty()) { return; }
 
 	Device.SetCurrentRenderPass(FPRenderPassName::DecalRenderPass);
 
@@ -3340,7 +3333,8 @@ void Renderer::DecalRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 		return !A.bStencilTest || (A.StencilReadMask == B.StencilReadMask && A.StencilRef == B.StencilRef);
 	};
 
-	std::vector<const RenderingData::DecalRenderItem*> Run;
+	std::vector<const RenderingData::DecalRenderItem*>& Run = DecalRunScratch;
+	Run.clear();
 	for (const RenderingData::DecalRenderItem& RenderItem : DecalRenderList)
 	{
 		//Reflection View에서는 HiddenActors에 포함된 Owner Actor의 Decal을 제외
@@ -3436,7 +3430,8 @@ void Renderer::PlanarReflectionMaskedRenderPass(const RenderingData::CameraItem&
 	Params.bComputePlanarReflection = true;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(PlanarReflectionMaskedRenderList, SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarMasked), CamItem, true), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarMasked), CamItem, true, SortedIndexScratch);
+	DrawMeshRenderItemBatches(PlanarReflectionMaskedRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const RenderingData::CascadeShadowConstBuffer& ShadowItem, unsigned int ShadowIndex)
@@ -3451,7 +3446,8 @@ void Renderer::PlanarReflectionmTranslucentRenderPass(const RenderingData::Camer
 	Params.bComputePlanarReflection = true;
 	Params.ShadowItem = &ShadowItem;
 	Params.ShadowIndex = ShadowIndex;
-	DrawMeshRenderItemBatches(PlanarReflectionmTranslucentRenderList, SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarTranslucent), CamItem, false), EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, GetVisibleMeshIndices(CamItem, EVisibleMeshList::PlanarTranslucent), CamItem, false, SortedIndexScratch);
+	DrawMeshRenderItemBatches(PlanarReflectionmTranslucentRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
@@ -3462,13 +3458,15 @@ void Renderer::PlanarReflectionOpaqueSceneCaptureRenderPass(const RenderingData:
 
 	//PlanarReflection Opaque(SceneCapture) : Front to Back, 연속된 같은 Key 만 GPU Instancing
 	//Capture 에서 숨길 Actor · Capture Camera Frustum 밖 Mesh 를 먼저 제외한 뒤 정렬
-	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, FilterMeshIndexByHiddenActors(PlanarReflectionOpaqueRenderList, MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem), CaptureItem.HiddenActors), CamItem, true);
+	MakeVisibleMeshIndices(PlanarReflectionOpaqueRenderList, CamItem, VisibleIndexScratch);
+	FilterMeshIndexByHiddenActors(PlanarReflectionOpaqueRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+	SortMeshIndexByDepth(PlanarReflectionOpaqueRenderList, FilteredIndexScratch, CamItem, true, SortedIndexScratch);
 
 	MeshDrawParams Params;
 	Params.bFillSolid = bFill;		//Wireframe 디버그(Scene Capture 의 bFill)
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 	Params.bComputePlanarReflection = true;
-	DrawMeshRenderItemBatches(PlanarReflectionOpaqueRenderList, SortedIndex, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(PlanarReflectionOpaqueRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
@@ -3479,13 +3477,15 @@ void Renderer::PlanarReflectionMaskedSceneCaptureRenderPass(const RenderingData:
 
 	//PlanarReflection Masked(SceneCapture) : Front to Back, 연속된 같은 Key 만 GPU Instancing
 	//Capture 에서 숨길 Actor · Capture Camera Frustum 밖 Mesh 를 먼저 제외한 뒤 정렬
-	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, FilterMeshIndexByHiddenActors(PlanarReflectionMaskedRenderList, MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem), CaptureItem.HiddenActors), CamItem, true);
+	MakeVisibleMeshIndices(PlanarReflectionMaskedRenderList, CamItem, VisibleIndexScratch);
+	FilterMeshIndexByHiddenActors(PlanarReflectionMaskedRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+	SortMeshIndexByDepth(PlanarReflectionMaskedRenderList, FilteredIndexScratch, CamItem, true, SortedIndexScratch);
 
 	MeshDrawParams Params;
 	Params.bFillSolid = bFill;		//Wireframe 디버그(Scene Capture 의 bFill)
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthOn;
 	Params.bComputePlanarReflection = true;
-	DrawMeshRenderItemBatches(PlanarReflectionMaskedRenderList, SortedIndex, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(PlanarReflectionMaskedRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const RenderingData::SceneCaptureItem& CaptureItem, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager)
@@ -3496,13 +3496,15 @@ void Renderer::PlanarReflectionmTranslucentSceneCaptureRenderPass(const Renderin
 
 	//PlanarReflection Translucent(SceneCapture) : Back to Front, 연속된 같은 Key 만 GPU Instancing
 	//Capture 에서 숨길 Actor · Capture Camera Frustum 밖 Mesh 를 먼저 제외한 뒤 정렬
-	std::vector<size_t> SortedIndex = SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, FilterMeshIndexByHiddenActors(PlanarReflectionmTranslucentRenderList, MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem), CaptureItem.HiddenActors), CamItem, false);
+	MakeVisibleMeshIndices(PlanarReflectionmTranslucentRenderList, CamItem, VisibleIndexScratch);
+	FilterMeshIndexByHiddenActors(PlanarReflectionmTranslucentRenderList, VisibleIndexScratch, CaptureItem.HiddenActors, FilteredIndexScratch);
+	SortMeshIndexByDepth(PlanarReflectionmTranslucentRenderList, FilteredIndexScratch, CamItem, false, SortedIndexScratch);
 
 	MeshDrawParams Params;
 	Params.bFillSolid = bFill;		//Wireframe 디버그(Scene Capture 의 bFill)
 	Params.DepthStencilState = FPDefaultAssetName::DepthStencilState_DepthWriteOff;
 	Params.bComputePlanarReflection = true;
-	DrawMeshRenderItemBatches(PlanarReflectionmTranslucentRenderList, SortedIndex, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
+	DrawMeshRenderItemBatches(PlanarReflectionmTranslucentRenderList, SortedIndexScratch, EMeshBatchMode::Consecutive, CamItem, AssetManager, Params);
 }
 
 void Renderer::MeshRenderPass()
@@ -3551,7 +3553,8 @@ void Renderer::MeshRenderPass()
 		PlanarReflectionRenderPass(CamItem);
 
 		//Cascade Shadow Map 계산 및 Cascade별 RenderPass 호출
-		std::vector<RenderingData::CascadeShadowConstBuffer> ShadowList = UpdateCascadeShadowMaps(CamItem);
+		std::vector<RenderingData::CascadeShadowConstBuffer>& ShadowList = MainShadowListScratch;
+		UpdateCascadeShadowMaps(CamItem, ShadowList);
 
 		//ShadowList가 비어 있어도(그림자를 가진 Light가 하나도 없어도) Opaque/Masked/Translucent/Decal이 정상적으로
 		//그려지도록 기본(Shadow 없음) 경로를 보장함. CascadeShadowList(실제 등록된 Shadow Light)는 여전히 비어 있으므로
@@ -3665,7 +3668,7 @@ void Renderer::GizmoRenderPass()
 
 	//그릴 Gizmo가 하나도 없으면 이전 Pass가 이미 BackBuffer에 그려 둔 결과가 그대로 최종 화면이므로
 	//RT 바인딩/상태 설정/Resolve를 전혀 수행하지 않음 (Quad2DRenderPass 재호출도 불필요)
-	if (GizmoRenderList.empty()) { return; }
+	if (GizmoRenderList.IsEmpty()) { return; }
 
 	Device.SetCurrentRenderPass(FPRenderPassName::GizmoRenderPass);
 
@@ -3909,7 +3912,7 @@ void Renderer::DrawOceanInstancedRenderItem(const RenderingData::OceanRenderItem
 
 	//SkyLight 환경맵 텍스처/샘플러 바인딩 (EnvTex : t127, EnvSampler : s15)
 	void* EnvTextureData = nullptr;
-	if (!FPSkyLightList.empty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
+	if (!FPSkyLightList.IsEmpty() && AssetManager->HasTextureData(FPSkyLightList[0].SphereMap))
 	{
 		EnvTextureData = AssetManager->GetTextureData(FPSkyLightList[0].SphereMap).ShaderResourceView;
 	}
@@ -3919,7 +3922,7 @@ void Renderer::DrawOceanInstancedRenderItem(const RenderingData::OceanRenderItem
 	//IBL IrradianceMap(t126) / PrefilteredMap(t125) : SphereMap으로부터 생성된 결과, 없으면(굽기 전) null 바인딩
 	void* IrradianceTextureData = nullptr;
 	void* PrefilteredTextureData = nullptr;
-	if (!FPSkyLightList.empty())
+	if (!FPSkyLightList.IsEmpty())
 	{
 		if (AssetManager->HasRenderTargetData(FPSkyLightList[0].IrradianceMap))
 		{
@@ -3944,7 +3947,7 @@ void Renderer::DrawOceanInstancedRenderItem(const RenderingData::OceanRenderItem
 
 	//CSM 깊이맵/그림자맵/샘플러 Set (b13, CascadeShadowMap : t123, ShadowSampler : s13)
 	void* CSMTextureData = nullptr;
-	if (ShadowIndex < CascadeShadowList.size() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
+	if (ShadowIndex < CascadeShadowList.GetValidCount() && AssetManager->HasDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName))
 	{
 		CSMTextureData = AssetManager->GetDepthStencilArrayData(CascadeShadowList[ShadowIndex].CascadeShadowMapName).ShaderResourceView;
 	}
@@ -4021,7 +4024,7 @@ void Renderer::OceanRenderPass(const RenderingData::CameraItem& CamItem, FPAsset
 	Device.ResetGeometryShader();
 
 	//Ocean 도 Frame 공용 Light / SkyLight 를 사용
-	if (!OceanRenderList.empty()) BindGlobalLightingResources();
+	if (!OceanRenderList.IsEmpty()) BindGlobalLightingResources();
 
 	RenderingData::FPOceanTileStats& Stats = (ShadowIndex == (unsigned int)-1) ? OceanTileStatsCapture : OceanTileStatsMain;
 
@@ -4532,9 +4535,9 @@ void Renderer::ScreenSpaceCanvasRenderPass()
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	FPCanvasRenderProxyList* CanvasRenderList = static_cast<FPCanvasRenderProxyList*>(FPGameInstance::Get().GetCanvasRenderList());
-	std::vector<FPCanvasPanel*>& CanvasList = CanvasRenderList->GetRenderList();
+	const FPReusablePointerList<FPCanvasPanel>& CanvasList = CanvasRenderList->GetRenderList();
 
-	if (CanvasList.empty()) return;
+	if (CanvasList.IsEmpty()) return;
 
 	//1단계 : 각 RootCanvas를 자신의 RenderTarget에 그린다
 	for (FPCanvasPanel* Canvas : CanvasList)
@@ -4568,10 +4571,10 @@ void Renderer::WorldSpaceWidgetRenderPass()
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	FPWidgetComponentRenderProxyList* WidgetComponentRenderList = static_cast<FPWidgetComponentRenderProxyList*>(FPGameInstance::Get().GetWidgetComponentRenderList());
-	std::vector<FPWidgetComponent*>& WidgetComponentList = WidgetComponentRenderList->GetRenderList();
+	const FPReusablePointerList<FPWidgetComponent>& WidgetComponentList = WidgetComponentRenderList->GetRenderList();
 
-	if (WidgetComponentList.empty()) return;
-	if (CameraList.empty()) return;
+	if (WidgetComponentList.IsEmpty()) return;
+	if (CameraList.IsEmpty()) return;
 
 	for (FPWidgetComponent* Component : WidgetComponentList)
 	{
@@ -4647,7 +4650,8 @@ void Renderer::UIRenderPass()
 	//SpriteBatch 는 Geometry Shader 를 쓰지 않으므로 Begin 전에 이전 Pass 의 Geometry Shader 를 해제. 그릴 Text 가 하나도 없으면 Begin 도 하지 않음
 	try
 	{
-		std::vector<size_t> SortedIndex = SortUIIndexByPriority(UIRenderList);
+		std::vector<size_t>& SortedIndex = UISortedIndexScratch;
+		SortUIIndexByPriority(UIRenderList, SortedIndex);
 		bool bBatchBegun = false;
 		const std::string* LastFontName = nullptr;
 		SpriteFont* Font = nullptr;
@@ -4691,6 +4695,7 @@ void Renderer::UIRenderPass()
 
 HRESULT Renderer::Finalize()
 {
+	ReleaseRenderLists();
 	FontRelease();
 	HRESULT hr = Device.DeviceFinalize();
 
@@ -4830,7 +4835,7 @@ void Renderer::MakeQuad2DMVP(RenderingData::MVPConstBuffer& MVPCB, float Display
 //PostProcess 목록 (활성 상태이고 PostProcess Material을 가진 Camera)
 void Renderer::CreatePostProcessList()
 {
-	PostProcessList.clear();
+	PostProcessList.Reset();
 
 	FPCameraRenderProxyList* CameraRenderList = static_cast<FPCameraRenderProxyList*>(FPGameInstance::Get().GetCameraList());
 	auto& CamList = CameraRenderList->GetRenderList();
@@ -4843,10 +4848,7 @@ void Renderer::CreatePostProcessList()
 		if (CamItem.PostProcessMaterial == nullptr) continue;
 		if (*(CamItem.PostProcessMaterial) == nullptr) continue;
 
-		RenderingData::PostProcessItem PostProcessItem;
-		PostProcessItem.Material = *(CamItem.PostProcessMaterial);
-
-		PostProcessList.push_back(PostProcessItem);
+		PostProcessList.Acquire().Material = *(CamItem.PostProcessMaterial);
 	}
 }
 
@@ -5148,13 +5150,13 @@ void Renderer::BloomRenderPass()
 	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
 
 	//활성 카메라들이 같은 장면을 공유하므로 한 대일 때만 적용
-	if (BloomList.empty() || CameraList.size() != 1) return;
+	if (BloomList.IsEmpty() || CameraList.GetValidCount() != 1) return;
 
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
 	const std::string& BloomRT = FPDefaultAssetName::RenderTarget_BloomRenderPass;
 	if (!AssetManager->HasRenderTargetData(SceneRenderTarget) || !AssetManager->HasRenderTargetData(BloomRT)) return;
 
-	const RenderingData::BloomItem& BloomItem = BloomList.front();
+	const RenderingData::BloomItem& BloomItem = BloomList[0];
 
 	//RenderTarget 재생성에 대비해 매 프레임 조회
 	FPRenderTargetTexture2DInfo& SceneInfo = AssetManager->GetBuiltInRenderTargetTexture2DInfoData(SceneRenderTarget);
@@ -5271,7 +5273,7 @@ void Renderer::PostProcessRenderPass()
 {
 	if (!Device.IsDeviceReady()) return;		//Device 가 소실되면 이 Pass 를 건너뜀
 
-	if (PostProcessList.empty()) return;
+	if (PostProcessList.IsEmpty()) return;
 
 	Device.SetCurrentRenderPass(FPRenderPassName::PostProcessRenderPass);
 
@@ -5401,4 +5403,159 @@ void Renderer::PostProcessRenderPass()
 	//이후부터 PostProcess RT가 장면 색상 (GizmoRenderPass가 여기에 그리고 출력함)
 	SceneRenderTarget = PostProcessRT;
 	Quad2DRenderPass(SceneRenderTarget);
+}
+
+//Level 전환 · Device 복구 : 유효 개수를 초기화하고, 유효 범위 밖 슬롯까지 외부 참조를 끊음 (객체와 저장 공간은 유지)
+void Renderer::InvalidateRenderLists()
+{
+	auto ClearInstanceBuffers = [](RenderingData::MeshRenderItem& Item) { Item.InstanceBuffers.clear(); };
+
+	OpaqueRenderList.Invalidate(ClearInstanceBuffers);
+	MaskedRenderList.Invalidate(ClearInstanceBuffers);
+	TranslucentRenderList.Invalidate(ClearInstanceBuffers);
+	SkyBoxRenderList.Invalidate(ClearInstanceBuffers);
+	PlanarReflectionOpaqueRenderList.Invalidate(ClearInstanceBuffers);
+	PlanarReflectionMaskedRenderList.Invalidate(ClearInstanceBuffers);
+	PlanarReflectionmTranslucentRenderList.Invalidate(ClearInstanceBuffers);
+
+	DecalRenderList.Invalidate([](RenderingData::DecalRenderItem& Item)
+	{
+		Item.Material = nullptr;
+		Item.InstanceBuffers.clear();
+	});
+	PostProcessList.Invalidate([](RenderingData::PostProcessItem& Item) { Item.Material = nullptr; });
+
+	//나머지는 외부 객체를 가리키지 않으므로 유효 개수만 초기화
+	CameraList.Reset();
+	BloomList.Reset();
+	CameraVisibleMeshLists.Reset();
+	OceanRenderList.Reset();
+	GizmoRenderList.Reset();
+	NormalRenderList.Reset();
+	UIRenderList.Reset();
+	LightRenderList.Reset();
+	FPSkyLightList.Reset();
+	SceneCaptureList.Reset();
+	PlanarReflectionList.Reset();
+	CascadeShadowList.Reset();
+
+	DecalRunScratch.clear();
+	UsedDepthStencilScratch.clear();
+	EffectBatchItemScratch.reset();
+}
+
+//모든 RenderList · Scratch Buffer 의 메모리를 해제
+void Renderer::ReleaseRenderLists()
+{
+	CameraList.Release();
+	BloomList.Release();
+	CameraVisibleMeshLists.Release();
+	PostProcessList.Release();
+	OpaqueRenderList.Release();
+	MaskedRenderList.Release();
+	TranslucentRenderList.Release();
+	SkyBoxRenderList.Release();
+	PlanarReflectionOpaqueRenderList.Release();
+	PlanarReflectionMaskedRenderList.Release();
+	PlanarReflectionmTranslucentRenderList.Release();
+	OceanRenderList.Release();
+	DecalRenderList.Release();
+	GizmoRenderList.Release();
+	NormalRenderList.Release();
+	UIRenderList.Release();
+	LightRenderList.Release();
+	FPSkyLightList.Release();
+	SceneCaptureList.Release();
+	PlanarReflectionList.Release();
+	CascadeShadowList.Release();
+	CascadeFrustumScratch.Release();
+	BatchGroupScratch.Release();
+
+	auto ReleaseVector = [](auto& Vector) { std::decay_t<decltype(Vector)>().swap(Vector); };
+	ReleaseVector(VisibleIndexScratch);
+	ReleaseVector(FilteredIndexScratch);
+	ReleaseVector(SortedIndexScratch);
+	ReleaseVector(DistanceScratch);
+	ReleaseVector(ShadowIndexScratch);
+	ReleaseVector(ReflectionOpaqueIndexScratch);
+	ReleaseVector(ReflectionMaskedIndexScratch);
+	ReleaseVector(ReflectionTranslucentIndexScratch);
+	ReleaseVector(MainShadowListScratch);
+	ReleaseVector(ReflectionShadowListScratch);
+	ReleaseVector(CaptureShadowListScratch);
+	ReleaseVector(CascadeNearFarScratch);
+	ReleaseVector(UsedDepthStencilScratch);
+	ReleaseVector(DecalRunScratch);
+	ReleaseVector(UISortedIndexScratch);
+	ReleaseVector(BatchGroupTableScratch);
+	ReleaseVector(BatchGroupOrderScratch);
+	ReleaseVector(BatchRunScratch);
+	ReleaseVector(BatchVSBufferScratch);
+	ReleaseVector(BatchPSBufferScratch);
+	ReleaseVector(BatchBoundSlotScratch);
+	ReleaseVector(EffectSortedIndexScratch);
+	ReleaseVector(EffectMVPScratch);
+	ReleaseVector(EffectInstanceScratch);
+	ReleaseVector(DecalInstanceScratch);
+	ReleaseVector(MeshInstanceMVPScratch);
+	ReleaseVector(MeshInstanceBufferScratch);
+	ReleaseVector(ShadowInstanceWorldScratch);
+	EffectBatchItemScratch.reset();
+}
+
+//RenderList 사용량 Log (SetRenderListStatsLog(true) 일 때 약 60 Frame 마다 1회)
+void Renderer::LogRenderListStats()
+{
+	if (!bLogRenderListStats || ++RenderListStatsLogFrame < 60) return;
+	RenderListStatsLogFrame = 0;
+
+	auto PrintList = [](const char* Name, const auto& List)
+	{
+		if (List.GetAllocatedCount() == 0) return;
+
+		std::cout << "[RenderList] " << Name
+			<< " : Valid " << List.GetValidCount()
+			<< " Allocated " << List.GetAllocatedCount()
+			<< " Capacity " << List.GetCapacity()
+			<< " Peak " << List.GetPeakValidCount()
+			<< " Created " << List.GetCreatedCount() << "\n";
+	};
+
+	PrintList("Camera", CameraList);
+	PrintList("Bloom", BloomList);
+	PrintList("PostProcess", PostProcessList);
+	PrintList("CameraVisibleMesh", CameraVisibleMeshLists);
+	PrintList("Opaque", OpaqueRenderList);
+	PrintList("Masked", MaskedRenderList);
+	PrintList("Translucent", TranslucentRenderList);
+	PrintList("SkyBox", SkyBoxRenderList);
+	PrintList("PlanarOpaque", PlanarReflectionOpaqueRenderList);
+	PrintList("PlanarMasked", PlanarReflectionMaskedRenderList);
+	PrintList("PlanarTranslucent", PlanarReflectionmTranslucentRenderList);
+	PrintList("Ocean", OceanRenderList);
+	PrintList("Decal", DecalRenderList);
+	PrintList("Gizmo", GizmoRenderList);
+	PrintList("Normal", NormalRenderList);
+	PrintList("UI", UIRenderList);
+	PrintList("Light", LightRenderList);
+	PrintList("SkyLight", FPSkyLightList);
+	PrintList("SceneCapture", SceneCaptureList);
+	PrintList("PlanarReflection", PlanarReflectionList);
+	PrintList("CascadeShadow", CascadeShadowList);
+	PrintList("BatchGroup", BatchGroupScratch);
+
+	auto PrintProxy = [](const char* Name, const auto& Pool)
+	{
+		if (Pool.GetAllocatedCount() == 0) return;
+
+		std::cout << "[RenderProxy] " << Name
+			<< " : Valid " << Pool.GetValidCount()
+			<< " Allocated " << Pool.GetAllocatedCount()
+			<< " Reused " << Pool.GetReuseCount() << "\n";
+	};
+
+	PrintProxy("Mesh", static_cast<FPMeshRenderProxyList*>(FPGameInstance::Get().GetMeshRenderList())->GetRenderList());
+	PrintProxy("Decal", static_cast<FPDecalRenderProxyList*>(FPGameInstance::Get().GetDecalRenderList())->GetRenderList());
+	PrintProxy("Text", static_cast<FPTextRenderProxyList*>(FPGameInstance::Get().GetTextRenderList())->GetRenderList());
+	PrintProxy("Ocean", static_cast<FPOceanRenderProxyList*>(FPGameInstance::Get().GetOceanRenderList())->GetRenderList());
 }

@@ -216,6 +216,9 @@
     <ClInclude Include="Renderers\Renderer.h">
       <Filter>Renderers</Filter>
     </ClInclude>
+    <ClInclude Include="Renderers\FPReusableRenderList.h">
+      <Filter>Renderers</Filter>
+    </ClInclude>
     <ClInclude Include="Renderers\RenderingDevice.h">
       <Filter>Renderers</Filter>
     </ClInclude>
@@ -445,6 +448,9 @@
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
     <ClInclude Include="FPEffectRenderList.h">
+      <Filter>FPGameInstance\RenderProxyList\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="FPRenderProxyPool.h">
       <Filter>FPGameInstance\RenderProxyList\Header</Filter>
     </ClInclude>
     <ClInclude Include="FPTextRenderProxyList.h">

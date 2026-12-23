@@ -1,9 +1,11 @@
 ﻿#pragma once
 #include <vector>
+#include <memory>
 #include <queue>
 #include <unordered_map>
 #include "RenderingDevice.h"
 #include "FPShaderSlot.h"
+#include "FPReusableRenderList.h"
 #include "../Shader/ShaderFactory.h"
 
 class FPAssetManager;
@@ -67,66 +69,93 @@ class Renderer
 		//
 		
 		//Camera Item
-		std::vector<RenderingData::CameraItem> CameraList;
-		std::vector<RenderingData::BloomItem> BloomList;
+		FPReusableRenderList<RenderingData::CameraItem> CameraList;
+		FPReusableRenderList<RenderingData::BloomItem> BloomList;
 
 		//Frustum Culling : CameraList 와 같은 순서의 View 별 Visible Mesh 목록 (프레임마다 CreateCameraVisibleMeshLists 가 다시 만듦)
 		//Depth PrePass · CustomDepthStencil · Opaque · Masked · Translucent · Planar Reflection Mesh Pass 가 같은 결과를 재사용
-		std::vector<RenderingData::FPVisibleMeshLists> CameraVisibleMeshLists;
+		FPReusableRenderList<RenderingData::FPVisibleMeshLists> CameraVisibleMeshLists;
 		RenderingData::FPFrustumCullingStats FrustumCullingStats;		//이번 프레임의 Culling 통계 (CreateCameraVisibleMeshLists 에서 초기화)
 		bool bLogFrustumCullingStats = false;							//true 면 MeshRenderPass 끝에서 통계를 일정 Frame 마다 Log 로 남김
 		unsigned int FrustumCullingStatsLogFrame = 0;
 
 		//PostProcess 항목 (PostProcess Material을 가진 Camera)
-		std::vector<RenderingData::PostProcessItem> PostProcessList;
+		FPReusableRenderList<RenderingData::PostProcessItem> PostProcessList;
 
 		//현재 장면 색상을 담고 있는 RenderTarget. GizmoRenderPass가 여기에 그리고 출력함.
 		//MeshRenderPass가 Mesh RT로 초기화하고, PostProcessRenderPass가 PostProcess RT로 바꿈.
 		std::string SceneRenderTarget = FPDefaultAssetName::RenderTarget_MeshRenderPass;
 
 		//Mesh Render Item
-		std::vector<RenderingData::MeshRenderItem> OpaqueRenderList;
-		std::vector<RenderingData::MeshRenderItem> MaskedRenderList;
-		std::vector<RenderingData::MeshRenderItem> TranslucentRenderList;
-		std::vector<RenderingData::MeshRenderItem> SkyBoxRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> OpaqueRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> MaskedRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> TranslucentRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> SkyBoxRenderList;
 
 		//Material의 bUsePlanarForwardReflections가 true인 Mesh 항목 (위 목록들과는 상호 배타적으로 분류됨)
-		std::vector<RenderingData::MeshRenderItem> PlanarReflectionOpaqueRenderList;
-		std::vector<RenderingData::MeshRenderItem> PlanarReflectionMaskedRenderList;
-		std::vector<RenderingData::MeshRenderItem> PlanarReflectionmTranslucentRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> PlanarReflectionOpaqueRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> PlanarReflectionMaskedRenderList;
+		FPReusableRenderList<RenderingData::MeshRenderItem> PlanarReflectionmTranslucentRenderList;
 
 		//Ocean Render Item
-		std::vector<RenderingData::OceanRenderItem> OceanRenderList;
+		FPReusableRenderList<RenderingData::OceanRenderItem> OceanRenderList;
 
 		//Decal Render Item (Phase 1 : 실제 Draw는 Phase 2에서 구현)
-		std::vector<RenderingData::DecalRenderItem> DecalRenderList;
+		FPReusableRenderList<RenderingData::DecalRenderItem> DecalRenderList;
 
 		//Debug Render Item
-		std::vector<RenderingData::GizmoRenderItem> GizmoRenderList;
+		FPReusableRenderList<RenderingData::GizmoRenderItem> GizmoRenderList;
 
 		//Normal Render Item
-		std::vector<RenderingData::NormalRenderItem> NormalRenderList;
+		FPReusableRenderList<RenderingData::NormalRenderItem> NormalRenderList;
 
 		//UI Render Item
-		std::vector<RenderingData::UIContextItem> UIRenderList;
+		FPReusableRenderList<RenderingData::UIContextItem> UIRenderList;
 
 		//Light Render Item
-		std::vector<RenderingData::LightRenderItem> LightRenderList;
+		FPReusableRenderList<RenderingData::LightRenderItem> LightRenderList;
 
 		//SkyLight Render Item
-		std::vector<RenderingData::FPSkyLightRenderItem> FPSkyLightList;
+		FPReusableRenderList<RenderingData::FPSkyLightRenderItem> FPSkyLightList;
 
 		//SceneCapture Item
-		std::vector<RenderingData::SceneCaptureItem> SceneCaptureList;
+		FPReusableRenderList<RenderingData::SceneCaptureItem> SceneCaptureList;
 
 		//Planar Reflection Item
-		std::vector<RenderingData::PlanarReflectionItem> PlanarReflectionList;
+		FPReusableRenderList<RenderingData::PlanarReflectionItem> PlanarReflectionList;
 
 		//Cascade Shadow Render Item
-		std::vector<RenderingData::FPCascadeShadowRenderItem> CascadeShadowList;
+		FPReusableRenderList<RenderingData::FPCascadeShadowRenderItem> CascadeShadowList;
 
 		//Material이 샘플링하는 RenderTarget 텍스처 이름으로 조회하는, RenderTarget별 캐싱된 ReflectionMatrix/Plane
 		std::unordered_map<std::string, RenderingData::PlanarReflectionCacheData> PlanarReflectionCache;
+
+		////////////////////////////////////
+		//Scratch Buffer : Pass 마다 만들던 임시 목록을 재사용. 하나의 Buffer 는 한 용도로만 씀
+
+		//Index 목록 : 가시성 -> 숨김 Actor 제외 -> 깊이 정렬 순서로 채우고, 바로 이어지는 Draw 가 소비함
+		std::vector<size_t> VisibleIndexScratch;
+		std::vector<size_t> FilteredIndexScratch;
+		std::vector<size_t> SortedIndexScratch;
+		std::vector<float> DistanceScratch;
+		std::vector<size_t> ShadowIndexScratch;
+
+		//Planar Reflection 은 Shadow 반복과 Decal Pass 동안 세 목록을 함께 유지하므로 전용 Buffer 를 씀
+		std::vector<size_t> ReflectionOpaqueIndexScratch;
+		std::vector<size_t> ReflectionMaskedIndexScratch;
+		std::vector<size_t> ReflectionTranslucentIndexScratch;
+
+		//Cascade Shadow : 호출하는 View 종류별로 결과 목록을 분리 (Reflection 이 Main View 의 목록을 덮어쓰지 않게 함)
+		std::vector<RenderingData::CascadeShadowConstBuffer> MainShadowListScratch;
+		std::vector<RenderingData::CascadeShadowConstBuffer> ReflectionShadowListScratch;
+		std::vector<RenderingData::CascadeShadowConstBuffer> CaptureShadowListScratch;
+		std::vector<RenderingData::FPCascadeNearFar> CascadeNearFarScratch;
+		FPReusableRenderList<RenderingData::FPCascadeFrustum> CascadeFrustumScratch;
+		std::vector<const std::string*> UsedDepthStencilScratch;
+
+		std::vector<const RenderingData::DecalRenderItem*> DecalRunScratch;
+		std::vector<size_t> UISortedIndexScratch;
+
 
 
 		//Quad2D Render
@@ -253,14 +282,45 @@ class Renderer
 		static constexpr size_t MaxMeshInstanceCount = 2048;
 
 		//RenderList 의 Indices 항목을 Mode 방식으로 Batching 해서 그린다
-		void DrawMeshRenderItemBatches(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, EMeshBatchMode Mode, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params);
+		void DrawMeshRenderItemBatches(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, EMeshBatchMode Mode, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params);
 
 		//같은 MeshBatchingKey 인 항목들(Items[0..Count)) 을 한 번의 DrawIndexedInstanced 로 그린다 (항목이 1개여도 동일)
-		void DrawMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params);
+		void DrawMeshBatch(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const RenderingData::CameraItem& CamItem, FPAssetManager* AssetManager, const MeshDrawParams& Params);
 
 		//Mesh Shader(VS · PS)가 GPU Instancing 을 지원하는지(변환이 끝났는지). Shader 이름별로 판정해 캐싱하며, 미지원이면 Log 를 한 번 남기고 그 Mesh 는 그리지 않음
 		bool IsInstancedMeshShader(const RenderingData::MeshRenderItem& RenderItem, bool bDepthOnly, FPAssetManager* AssetManager);
-		std::unordered_map<std::string, bool> InstancedShaderCache;
+		//VS · PS 를 따로 두어 조회할 때 임시 문자열(접두어 + 이름)을 만들지 않음
+		std::unordered_map<std::string, bool> InstancedVertexShaderCache;
+		std::unordered_map<std::string, bool> InstancedPixelShaderCache;
+
+		//Batching Group : Group 객체와 내부 Index 목록을 재사용
+		struct MeshBatchGroup
+		{
+			std::vector<size_t> Items;
+			float MinDepth = 0.0f;
+			size_t Hash = 0;
+		};
+		FPReusableRenderList<MeshBatchGroup> BatchGroupScratch;
+		std::vector<size_t> BatchGroupTableScratch;		//Hash 조회표 (0 : 빈 칸, 그 외 : Group Index + 1)
+		std::vector<size_t> BatchGroupOrderScratch;
+		std::vector<size_t> BatchRunScratch;
+		void ResetBatchGroups(size_t ItemCount);
+
+		//Batch 하나를 그리는 동안 쓰는 Binding 목록
+		std::vector<RenderingData::StructuredBufferBindingInfo> BatchVSBufferScratch;
+		std::vector<RenderingData::StructuredBufferBindingInfo> BatchPSBufferScratch;
+		std::vector<std::pair<FPShaderType, unsigned int>> BatchBoundSlotScratch;
+		std::string GPUBufferNameScratch;
+
+		//Effect Pass : 정렬 Index · Instance 데이터 · Batch 대표 항목 (Renderer.h 는 MeshRenderItem 을 전방 선언만 하므로 Pointer 로 보관)
+		std::vector<size_t> EffectSortedIndexScratch;
+		std::vector<RenderingData::MVPConstBuffer> EffectMVPScratch;
+		std::vector<RenderingData::FXInstanceItem> EffectInstanceScratch;
+		std::unique_ptr<RenderingData::MeshRenderItem> EffectBatchItemScratch;
+
+		//RenderList 통계 Log
+		bool bLogRenderListStats = false;
+		unsigned int RenderListStatsLogFrame = 0;
 
 		//Batch 안의 항목들이 가진 Instance StructuredBuffer(Engine Material · 사용자 정의 Buffer)를 같은 Instance 순서로 모아 GPU Buffer 를 만들고 VS/PS Binding 목록을 채운다
 		//GetBuffers(i) : i 번째 Instance 의 StructuredBuffer 데이터. bDepthOnly 이면 Pixel Shader 용 Buffer 는 만들지 않음. NamePrefix 는 GPU Buffer 이름 구분용
@@ -286,7 +346,7 @@ class Renderer
 		std::vector<DirectX::XMMATRIX> ShadowInstanceWorldScratch;
 
 		//Shadow Draw : 같은 Mesh(ShadowBatchingKey) 를 Instance 별 World Matrix StructuredBuffer 로 한 번에 그린다 (Count == 1 이면 일반 Draw)
-		void DrawShadowMeshBatch(const std::vector<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager);
+		void DrawShadowMeshBatch(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const size_t* Items, size_t Count, const std::string& ShadowGeometryShaderName, const RenderingData::FPShadowCascadeConstBuffer& ShadowCascadeItem, FPAssetManager* AssetManager);
 
 		//FPEffectRenderList로부터 현재 프레임의 Effect(빌보드) 렌더링 데이터를 받아 View 기준(Back to Front)으로 정렬한 뒤,
 		//같은 Mesh/Material(MeshBatchingKey)이 연속으로 나오는 구간을 Instance Batching해서 DrawIndexedInstancedMeshRenderItem으로 한 번에 그린다
@@ -312,16 +372,16 @@ class Renderer
 
 		//카메라 Near/Far, Light의 CascadeCount/DynamicShadowDistance/CascadeSplitLambda로 Cascade별 Near/Far 계산
 		//TODO: 각 카메라가 사용되기 전에 호출될 예정 (현재는 호출하지 않음)
-		std::vector<RenderingData::FPCascadeNearFar> CalculateCascadeNearFar(float CameraNear, float CameraFar, unsigned int CascadeCount, float DynamicShadowDistance, float CascadeSplitLambda);
+		void CalculateCascadeNearFar(float CameraNear, float CameraFar, unsigned int CascadeCount, float DynamicShadowDistance, float CascadeSplitLambda, std::vector<RenderingData::FPCascadeNearFar>& OutList);
 
 		//CalculateCascadeNearFar() 호출 이후 사용. 매 카메라 사용 시(카메라별로) 호출되어야 함
-		std::vector<RenderingData::FPCascadeFrustum> CalculateFrustumCascade(const RenderingData::CameraItem& CamItem, std::vector<RenderingData::FPCascadeNearFar> CascadeNearFarList);
+		void CalculateFrustumCascade(const RenderingData::CameraItem& CamItem, const std::vector<RenderingData::FPCascadeNearFar>& CascadeNearFarList, FPReusableRenderList<RenderingData::FPCascadeFrustum>& OutList);
 
 		//Near/Far, Frustum, Light Shadow 설정을 받아 하나의 Cascade에 대한 Light View/Projection(LightVP) 계산
 		FPMatrix CalculateCascadeLightViewProj(const RenderingData::FPCascadeNearFar& CascadeNearFar, const RenderingData::FPCascadeFrustum& CascadeFrustum, const RenderingData::FPCascadeShadowRenderItem& CascadeShadowItem, float& OutLightDepthRange, FPVector3& OutLightPosition);
 
 		//카메라(또는 그에 대응하는 시점) 사용 시 Cascade별 LightVP를 계산해 CascadeShadowMapRenderPass()를 호출하고, 사용이 끝난 CSM(DepthStencilArray)은 Clear
-		std::vector<RenderingData::CascadeShadowConstBuffer> UpdateCascadeShadowMaps(const RenderingData::CameraItem& CamItem);
+		void UpdateCascadeShadowMaps(const RenderingData::CameraItem& CamItem, std::vector<RenderingData::CascadeShadowConstBuffer>& OutList);
 
 		void ClearCascadeShadowMaps();
 
@@ -337,7 +397,7 @@ class Renderer
 		float CalculateDistanceFromCamera(const RenderingData::MeshRenderItem& RenderItem, const RenderingData::CameraItem& CamItem);
 
 		//PreDepth(Front to Back) / Translucent(Back to Front) : Indices 항목만 CamItem 기준 깊이로 정렬한 Index 배열 (Frustum Culling 을 통과한 항목만 넘겨서 제외된 Mesh 의 거리 계산을 하지 않음)
-		std::vector<size_t> SortMeshIndexByDepth(const std::vector<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const RenderingData::CameraItem& CamItem, bool bFrontToBack);
+		void SortMeshIndexByDepth(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const std::vector<size_t>& Indices, const RenderingData::CameraItem& CamItem, bool bFrontToBack, std::vector<size_t>& OutIndices);
 
 		//Frustum Culling : CamItem.FrustumCullingSettings 로 Culling Frustum 을 계산해 CamItem.Frustum 에 저장 (Culling 이 꺼져 있으면 유효하지 않은 Frustum = 검사 생략)
 		//CamItem 의 View · Projection · Culling 설정이 모두 정해진 뒤에 호출해야 함 (Planar Reflection 의 ReflectedCamera · SceneCapture 의 Capture Camera 포함)
@@ -345,23 +405,35 @@ class Renderer
 
 		//RenderList 에서 CamItem 의 Frustum 안에 있는 (또는 Culling 대상이 아닌) 항목의 Index 를 RenderList 순서대로 반환. 원본 RenderList 는 바꾸지 않음
 		//Culling 이 꺼져 있거나 Frustum 이 유효하지 않으면 RenderList 전체. 통계(FrustumCullingStats)에 누적
-		std::vector<size_t> MakeVisibleMeshIndices(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem);
+		void MakeVisibleMeshIndices(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, std::vector<size_t>& OutIndices);
 
 		//CamItem 하나에 대해 Opaque · Masked · Translucent · Planar Reflection 용 Visible Mesh 목록을 모두 만듦
-		RenderingData::FPVisibleMeshLists MakeVisibleMeshLists(const RenderingData::CameraItem& CamItem);
+		void MakeVisibleMeshLists(const RenderingData::CameraItem& CamItem, RenderingData::FPVisibleMeshLists& OutLists);
 
 		//Mesh Pass 가 쓰는 Visible Index : CameraList 에 있는 CamItem 이면 CreateCameraVisibleMeshLists 가 만든 결과를 재사용하고, 아니면 (ReflectedCamera 등) 바로 계산
 		enum class EVisibleMeshList { Opaque, Masked, Translucent, PlanarOpaque, PlanarMasked, PlanarTranslucent };
-		std::vector<size_t> GetVisibleMeshIndices(const RenderingData::CameraItem& CamItem, EVisibleMeshList ListType);
+		//반환 참조는 CameraVisibleMeshLists 또는 VisibleIndexScratch : 다음 호출 전까지만 유효
+		const std::vector<size_t>& GetVisibleMeshIndices(const RenderingData::CameraItem& CamItem, EVisibleMeshList ListType);
 
 		//Shadow : 광원 위치를 Cam으로 하여 깊이(Bounding Sphere 중심 기준)로 정렬한 Index 배열
-		std::vector<size_t> SortMeshIndexForShadow(const std::vector<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem);
+		void SortMeshIndexForShadow(const FPReusableRenderList<RenderingData::MeshRenderItem>& RenderList, const RenderingData::CameraItem& CamItem, std::vector<size_t>& OutIndices);
 
 		//UI : 지정된 Priority로 정렬한 Index 배열
-		std::vector<size_t> SortUIIndexByPriority(const std::vector<RenderingData::UIContextItem>& RenderList);
+		void SortUIIndexByPriority(const FPReusableRenderList<RenderingData::UIContextItem>& RenderList, std::vector<size_t>& OutIndices);
 
 	public:
 		Renderer(RenderingDevice& Device);
+		~Renderer();
+
+		//Level 전환 · Device 복구 : 모든 Frame RenderData 를 무효화하고 외부 참조를 끊음 (저장 공간은 유지)
+		void InvalidateRenderLists();
+
+		//모든 RenderList · Scratch Buffer 의 메모리를 해제. 종료 시점이나, 일시적으로 커진 용량을 정리할 때 Frame 사이에서 호출
+		void ReleaseRenderLists();
+
+		//true 면 RenderList 사용량을 약 1초(60 Frame)마다 Log 로 남김 (기본 false)
+		void SetRenderListStatsLog(bool bEnable) { bLogRenderListStats = bEnable; }
+		void LogRenderListStats();
 
 		//Render List 생성 함수
 		void CreateCamList();

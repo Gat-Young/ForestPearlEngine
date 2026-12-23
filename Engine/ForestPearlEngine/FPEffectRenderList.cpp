@@ -2,15 +2,25 @@
 
 void FPEffectRenderList::Submit(const FPEffectRenderData& Data)
 {
-	RenderList.push_back(Data);
+	RenderList.Add(Data);
 }
 
-const std::vector<FPEffectRenderData>& FPEffectRenderList::GetRenderList() const
+FPEffectRenderData& FPEffectRenderList::Acquire()
+{
+	return RenderList.Acquire();
+}
+
+const FPReusableRenderList<FPEffectRenderData>& FPEffectRenderList::GetRenderList() const
 {
 	return RenderList;
 }
 
-void FPEffectRenderList::Clear()
+void FPEffectRenderList::Reset()
 {
-	RenderList.clear();
+	RenderList.Reset();
+}
+
+void FPEffectRenderList::Invalidate()
+{
+	RenderList.Invalidate([](FPEffectRenderData& Data) { Data.Material = nullptr; });
 }

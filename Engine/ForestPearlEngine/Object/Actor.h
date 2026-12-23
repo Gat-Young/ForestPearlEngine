@@ -63,5 +63,5 @@ class FPActor : public FPObject
 		//생성된 FPActor의 이름을 설정
 		void SetActorName(std::string Name) { ActorName = Name; }
 		//이름 가져오기
-		std::string GetName() { return ActorName; }
+		const std::string& GetName() const { return ActorName; }
 };

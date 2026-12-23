@@ -2,11 +2,12 @@
 #include <memory>
 #include "Renderers/FPRenderingCommon.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 
 class FPCascadeShadowRenderProxyList : public FPGameInstanceSubSystem
 {
 private:
-	std::vector<std::unique_ptr<FPCascadeShadowRenderProxy>> RenderList;
+	FPRenderProxyPool<FPCascadeShadowRenderProxy> RenderList;
 
 public:
 
@@ -16,7 +17,7 @@ public:
 	FPCascadeShadowRenderProxy* RegistRenderList();
 	void UnregistRenderList(FPCascadeShadowRenderProxy* RenderItem);
 
-	std::vector<std::unique_ptr<FPCascadeShadowRenderProxy>>& GetRenderList()
+	const FPRenderProxyPool<FPCascadeShadowRenderProxy>& GetRenderList() const
 	{
 		return RenderList;
 	}

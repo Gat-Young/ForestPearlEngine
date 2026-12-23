@@ -567,6 +567,8 @@ bool ForestPearlEngine::Initialize()
 //메인 게임 루프
 void ForestPearlEngine::GameLoop()
 {
+    unsigned int RenderedLevelSerial = FPGameInstance::Get().GetLevelSerial();
+
     while (bEngineLoop)
     {
         ///////////////////
@@ -599,6 +601,13 @@ void ForestPearlEngine::GameLoop()
 
         //
         ///////////////////
+
+        //Level 이 바뀌었으면 이전 Level 객체를 참조하는 RenderData 를 모두 무효화
+        if (RenderedLevelSerial != FPGameInstance::Get().GetLevelSerial())
+        {
+            RenderedLevelSerial = FPGameInstance::Get().GetLevelSerial();
+            Render->InvalidateRenderLists();
+        }
         
         ///////////////////
         // Make Render Queue
@@ -649,8 +658,11 @@ void ForestPearlEngine::GameLoop()
 
         CountStableFrame();
 
-        //이번 프레임의 모든 관련 RenderPass가 끝났으므로 Effect Render List 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
-        static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList())->Clear();
+        //이번 프레임의 모든 관련 RenderPass가 끝났으므로 Effect 유효 개수 초기화 (EffectSystem 내부 시뮬레이션에는 영향 없음)
+        static_cast<FPEffectRenderList*>(FPGameInstance::Get().GetEffectRenderList())->Reset();
+
+        //RenderList 사용량 Log (기본 꺼짐)
+        Render->LogRenderListStats();
     }
 
 }

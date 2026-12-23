@@ -11,6 +11,9 @@ FPSkyLightComponent::FPSkyLightComponent(FPActor* Owner) : FPLightComponentBase(
 
 FPSkyLightComponent::~FPSkyLightComponent()
 {
+	//Proxy 가 이 Component 의 멤버를 가리키므로 소멸 전에 해제
+	static_cast<FPSkyLightRenderProxyList*>(FPGameInstance::Get().GetSkyLightRenderList())->UnregistRenderList(RenderItem);
+	RenderItem = nullptr;
 }
 
 void FPSkyLightComponent::RegistSkyLightRenderList()

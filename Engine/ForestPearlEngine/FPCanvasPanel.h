@@ -2,6 +2,7 @@
 #include "FPPanelWidget.h"
 #include "Define/FPMath.h"
 #include "Renderers/FPRenderingCommon.h"
+#include "Renderers/FPReusableRenderList.h"
 #include <unordered_map>
 #include <vector>
 #include <string>
@@ -29,10 +30,10 @@ class FPCanvasPanel : public FPPanelWidget
 		bool bRegisteredAsRoot = false;
 
 		//이번 프레임에 그릴 Image Child들의 Draw 데이터 (ZOrder로 정렬된 상태로 채워짐)
-		std::vector<RenderingData::WidgetDrawItem> DrawItems;
+		FPReusableRenderList<RenderingData::WidgetDrawItem> DrawItems;
 
 		//이번 프레임에 그릴 TextBlock Child들의 Draw 데이터 (DrawItems와 별도로 관리, DrawItems를 모두 그린 뒤에 그려진다)
-		std::vector<RenderingData::WidgetTextDrawItem> TextDrawItems;
+		FPReusableRenderList<RenderingData::WidgetTextDrawItem> TextDrawItems;
 
 		//RenderTarget을 실제로 만들었을 때의 CanvasSize, CanvasSize가 바뀔 때만 RenderTarget을 재생성하기 위한 캐시
 		FPVector2 LastCreatedRTSize = { -1.0f, -1.0f };
@@ -83,6 +84,6 @@ class FPCanvasPanel : public FPPanelWidget
 
 		const FPMatrix& GetCachedWorldMatrix() const { return CachedWorldMatrix; }
 
-		const std::vector<RenderingData::WidgetDrawItem>& GetDrawItems() const { return DrawItems; }
-		const std::vector<RenderingData::WidgetTextDrawItem>& GetTextDrawItems() const { return TextDrawItems; }
+		const FPReusableRenderList<RenderingData::WidgetDrawItem>& GetDrawItems() const { return DrawItems; }
+		const FPReusableRenderList<RenderingData::WidgetTextDrawItem>& GetTextDrawItems() const { return TextDrawItems; }
 };

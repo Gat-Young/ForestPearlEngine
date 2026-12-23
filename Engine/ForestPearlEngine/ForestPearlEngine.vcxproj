@@ -218,6 +218,7 @@
     <ClInclude Include="FPEffectSystem.h" />
     <ClInclude Include="FPEffectSystemManager.h" />
     <ClInclude Include="FPEffectRenderList.h" />
+    <ClInclude Include="FPRenderProxyPool.h" />
     <ClInclude Include="Object\Actor.h" />
     <ClInclude Include="Object\Components\InputAction.h" />
     <ClInclude Include="Object\Components\InputComponent.h" />
@@ -230,6 +231,7 @@
     <ClInclude Include="Renderers\FPEngineMaterial.h" />
     <ClInclude Include="Renderers\RenderingDevice.h" />
     <ClInclude Include="Renderers\Renderer.h" />
+    <ClInclude Include="Renderers\FPReusableRenderList.h" />
     <ClInclude Include="Shader\ShaderFactory.h" />
     <ClInclude Include="SoundCommon.h" />
     <ClInclude Include="Systems\InputSystem.h" />

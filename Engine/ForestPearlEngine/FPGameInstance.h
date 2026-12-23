@@ -59,6 +59,9 @@ class FPGameInstance : public FPObject
 		};
 		WorldContext GameWorld;
 
+		//OpenLevel 이 호출될 때마다 증가 : Level 객체를 참조하는 Cache 를 무효화할 시점을 판단
+		unsigned int LevelSerial = 0;
+
 		//GameInstanceSubSystem이 들어있는 배열
 		FPGameInstanceSubSystem* GameInstanceSubSystem[static_cast<size_t>(GameInstanceSubSystemName::GameInstanceSubSystemList_MAX)];
 
@@ -67,6 +70,7 @@ class FPGameInstance : public FPObject
 
 		//레벨 전환
 		void OpenLevel(std::string LevelName);
+		unsigned int GetLevelSerial() const { return LevelSerial; }
 
 		//월드 반환
 		FPWorld* GetWorld() override;

@@ -68,7 +68,7 @@ void FPGameInstance::OpenLevel(std::string LevelName)
 	if (GameWorld.World != nullptr)
 	{
 		//월드 전환 : 기존 World 및 관련 리소스가 해제되기 전에 EffectSystem Reset 수행
-		static_cast<FPEffectRenderList*>(GetEffectRenderList())->Clear();
+		static_cast<FPEffectRenderList*>(GetEffectRenderList())->Invalidate();
 		static_cast<FPEffectSystemManager*>(GetEffectSystemManager())->Reset();
 
 		//World가 reset되기 전에 Actor 정리 절차(UnLoadData)가 실제로 수행되도록 함
@@ -77,6 +77,7 @@ void FPGameInstance::OpenLevel(std::string LevelName)
 		GameWorld.World.reset();
 	}
 
+	++LevelSerial;
 	GameWorld.WorldName = LevelName;
 
 	GameWorld.World = std::make_unique<FPWorld>();

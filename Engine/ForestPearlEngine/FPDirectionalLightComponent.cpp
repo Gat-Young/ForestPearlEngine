@@ -106,4 +106,7 @@ void FPDirectionalLightComponent::SetDistanceMargin(float InDistanceMargin)
 
 FPDirectionalLightComponent::~FPDirectionalLightComponent()
 {
+	//Proxy 가 이 Component 의 멤버를 가리키므로 소멸 전에 해제
+	static_cast<FPCascadeShadowRenderProxyList*>(FPGameInstance::Get().GetCascadeShadowRenderList())->UnregistRenderList(CascadeShadowRenderItem);
+	CascadeShadowRenderItem = nullptr;
 }

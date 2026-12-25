@@ -82,8 +82,6 @@ void FPOceanComponent::SetRenderItemData()
 
 void FPOceanComponent::Tick()
 {
-	__super::Tick();
-
 	FPGameTimer* GameTimer = static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer());
 
 	//Wave 진폭 변화를 갱신한 뒤, Wave / WaterBump / SurfaceReference 를 Shader 상수 버퍼용 구조체로 복사함 (FPOceanMaterial 이 단일 원천)
@@ -96,6 +94,8 @@ void FPOceanComponent::Tick()
 
 	ConstructBuffer.DeltaTime = GameTimer->DeltaTime();
 	ConstructBuffer.ElapsedTime = GameTimer->TotalTime();	//Gerstner Wave의 Seconds로 쓰이는 누적 경과 시간
+
+	__super::Tick();
 }
 
 void FPOceanComponent::MakeOceanGrid()

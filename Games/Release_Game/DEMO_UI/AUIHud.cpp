@@ -192,8 +192,6 @@ void AUIHud::BeginPlay()
 
 void AUIHud::Tick()
 {
-	__super::Tick();
-
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	ElapsedTime += dt;
 
@@ -216,6 +214,8 @@ void AUIHud::Tick()
 	float G = 0.5f + 0.5f * sinf(ElapsedTime * 1.3f + 2.094f);
 	float B = 0.5f + 0.5f * sinf(ElapsedTime * 1.3f + 4.188f);
 	CenterLogo->SetTintColor(FPVector4{ R, G, B, 1.0f });
+
+	__super::Tick();
 }
 
 void AUIHud::ToggleHud()

@@ -63,25 +63,24 @@ void FPDecalComponent::SetRenderItemData()
 
 void FPDecalComponent::Tick()
 {
-	__super::Tick();
-
-	//이미 제거가 요청된 경우 더 이상 LifeTime을 갱신하지 않음
-	if (bPendingDestroy) { return; }
-
 	//비활성 Decal(Pool 에 반환된 Component 등)은 LifeTime · Opacity 계산이 필요 없음
-	if (!bIsActive) { return; }
-
-	FPGameTimer* GameTimer = static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer());
-
-	ElapsedTime += GameTimer->DeltaTime();
-
-	FinalOpacity = CalculateOpacity();
-
-	if (LifeTime >= 0.0f && ElapsedTime >= LifeTime)
+	if (bIsActive)
 	{
-		//RequestDestroy 호출 이후에는 이 Component가 delete되었을 수 있으므로 더 이상 멤버에 접근하지 않음
-		RequestDestroy();
+		FPGameTimer* GameTimer = static_cast<FPGameTimer*>(FPGameInstance::Get().GetGameTimer());
+
+		ElapsedTime += GameTimer->DeltaTime();
+
+		FinalOpacity = CalculateOpacity();
+
+		if (LifeTime >= 0.0f && ElapsedTime >= LifeTime)
+		{
+			//RequestDestroy 호출 이후에는 이 Component 가 delete 되었으므로 __super::Tick() 없이 바로 끝냄
+			RequestDestroy();
+			return;
+		}
 	}
+
+	__super::Tick();
 }
 
 void FPDecalComponent::SetMaterial(FPMaterialInterface* InMaterial)

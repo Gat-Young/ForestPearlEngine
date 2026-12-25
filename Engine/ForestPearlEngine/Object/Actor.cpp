@@ -82,18 +82,23 @@ void FPActor::ClearRootComponent(FPSceneComponent* Component)
 bool FPActor::SetRootComponent(FPSceneComponent* Component)
 {
     //Default SceneComponent 지우고 설정, 아니라면 교체
-    Component->SetWorldLocation(RootComponent->GetComponentLocation());
-    Component->SetWorldRotation(RootComponent->GetComponentRotation());
-    Component->SetWorldScale3D(RootComponent->GetComponentScale());
+    if (RootComponent != nullptr && RootComponent != Component)
+    {
+        Component->SetWorldLocation(RootComponent->GetComponentLocation());
+        Component->SetWorldRotation(RootComponent->GetComponentRotation());
+        Component->SetWorldScale3D(RootComponent->GetComponentScale());
 
-    if (typeid(*RootComponent) == typeid(FPSceneComponent))
-    {
-        delete(RootComponent);
-    }
-    else
-    {
-        Component->DetachFromComponent();
-        RootComponent->SetupAttachment(Component);
+        if (typeid(*RootComponent) == typeid(FPSceneComponent))
+        {
+            //새 Root 가 기존 Root 의 하위라면 함께 지워지지 않게 먼저 분리
+            if (Component->GetAttachmentRoot() == RootComponent) { Component->DetachFromComponent(); }
+            delete(RootComponent);
+        }
+        else
+        {
+            Component->DetachFromComponent();
+            RootComponent->SetupAttachment(Component);
+        }
     }
     RootComponent = Component;
     return true;

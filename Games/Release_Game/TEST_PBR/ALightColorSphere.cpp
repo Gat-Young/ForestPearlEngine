@@ -26,8 +26,9 @@ void ALightColorSphere::BeginPlay()
 
 void ALightColorSphere::Tick()
 {
-	__super::Tick();
 	SyncWithLight();
+
+	__super::Tick();
 }
 
 void ALightColorSphere::SyncWithLight()

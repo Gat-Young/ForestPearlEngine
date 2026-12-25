@@ -281,13 +281,25 @@ void FPSceneComponent::Tick()
 	//Transform 계산 분기, virtual 함수 이므로 필요에 따라 상속으로 변경 가능
 	CalculateTransformBranch();
 
-	//자식이 자신의 Tick 중에 스스로 Detach/소멸하는 경우(Decal LifeTime 만료 등)에도 안전하게 순회하기 위해 복사본을 사용
-	std::vector<FPSceneComponent*> ChildComponentSnapshot = ChildComponent;
-
-	for (FPSceneComponent* child : ChildComponentSnapshot)
+	for (size_t i = 0; i < ChildComponent.size();)
 	{
-		child->Tick();
+		FPSceneComponent* Child = ChildComponent[i];
+		Child->Tick();
+
+		//Child 가 Tick 중에 삭제되었으면 같은 자리에 다음 자식이 와 있으므로 넘어가지 않음 (삭제된 Child 는 주소만 비교)
+		if (i < ChildComponent.size() && ChildComponent[i] == Child) { ++i; }
 	}
+}
+
+void FPSceneComponent::DestroyComponent()
+{
+	if (FPActor* ComponentOwner = GetOwner(); ComponentOwner != nullptr)
+	{
+		ComponentOwner->ClearRootComponent(this);
+	}
+
+	//부모의 목록에서 빠지는 것과 하위 Component 정리는 소멸자가 함
+	delete this;
 }
 
 //컴포넌트 등록 및 해제

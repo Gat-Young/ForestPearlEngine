@@ -14,9 +14,9 @@ FPStaticMeshComponent::FPStaticMeshComponent(FPActor* Owner, std::string StaticM
 	StencilRefValue = StaticMesh->GetStencilRefValue();
 	bCustomDepthStencil = StaticMesh->GetCustomDepthStencil();
 
-	GizmoNormalLine = new FPGizmoNormalLineComponent(this->GetOwner(), *(StaticMesh->GetNodeName()));
+	//has-a 부품이므로 트리에 붙이지 않음 : 삭제는 이 Component 의 소멸자가 함
+	GizmoNormalLine = new FPGizmoNormalLineComponent(this->GetOwner(), *(StaticMesh->GetNodeName()), WorldTransform);
 
-	GizmoNormalLine->SetupAttachment(this);
 
 	FPMaterialInterface* StaticMeshMaterial = *(StaticMesh->GetStaticMeshMaterial());
 	Material = StaticMeshMaterial;
@@ -97,6 +97,8 @@ FTransform FPStaticMeshComponent::GetSocketTransform(const std::string& SocketNa
 
 FPStaticMeshComponent::~FPStaticMeshComponent()
 {
+	delete GizmoNormalLine;
+	GizmoNormalLine = nullptr;
 }
 
 void FPStaticMeshComponent::SetActive(bool Active)

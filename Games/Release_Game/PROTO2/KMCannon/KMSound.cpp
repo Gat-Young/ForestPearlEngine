@@ -278,7 +278,6 @@ void KMSound::ResetBattleSounds()
 void KMSound::Tick()
 {
 	if (auto* Mode = dynamic_cast<KMGameMode*>(GetWorld()->GetAuthGameMode()); Mode && Mode->IsPaused()) return;
-	__super::Tick();
 	bWhooshThisFrame = false;
 
 	float dTime = GetWorld()->GetGameTimer()->DeltaTime();
@@ -315,4 +314,6 @@ void KMSound::Tick()
 	float dt = GetWorld()->GetGameTimer()->DeltaTime();
 	TickLayer(Sea, dt);
 	TickLayer(Mel, dt);
+
+	__super::Tick();
 }

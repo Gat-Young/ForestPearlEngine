@@ -13,17 +13,18 @@ void FPADecalActor::BeginPlay()
 
 void FPADecalActor::Tick()
 {
-	//RootComponent(Decal)가 아직 살아있다면 Tick 수행 (만료 시 내부에서 스스로 Detach/delete 및 RootComponent 참조 정리)
-	__super::Tick();
-
+	//Decal 이 소멸해 Root 가 비었으면(부착 대상과 함께 삭제된 경우 포함) 이 전용 Actor 도 제거
 	if (GetRootComponent() == nullptr)
 	{
-		//Decal이 스스로 소멸하여 Root가 비었으므로, 이 전용 Actor도 더 이상 필요 없음
 		FPWorld* World = GetWorld();
 
 		if (World != nullptr)
 		{
 			World->DestroyActor(this);
 		}
+		return;
 	}
+
+	//RootComponent(Decal) Tick (만료 시 내부에서 스스로 delete 하고 RootComponent 참조를 비움)
+	__super::Tick();
 }

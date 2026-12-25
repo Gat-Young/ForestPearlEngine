@@ -278,9 +278,14 @@ void KMGameMode::Tick()
 	if (!bStarted) { bStarted = true; Start(); }
 	if (Player == nullptr) return;
 
+	UpdateMatch();
+
 	// 타이머가 멈춰도 컨트롤러는 메뉴와 자유 카메라를 처리한다.
 	__super::Tick();
+}
 
+void KMGameMode::UpdateMatch()
+{
 	//적 배가 새로 생기거나 사라졌으면 목록을 다시 모으고 지금 상태의 보임 · AI 를 맞춤
 	//  일시정지 중에도 해야 함 : 삭제된 적의 포인터가 Enemies 에 남은 채로 멈추지 않게 (Actor 개수가 아니라 목록 버전으로 비교)
 	if (GetWorld()->GetActorListVersion() != KnownActorListVersion)

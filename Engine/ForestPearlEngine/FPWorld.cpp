@@ -34,12 +34,13 @@ void FPWorld::BeginPlay()
 
 void FPWorld::Tick()
 {
+	bTicking = true;
+
 	GameMode->Tick();
 
 	//Actor가 자신의 Tick 도중 스스로를 제거(DestroyActor)하는 경우에도 안전하게 순회하기 위해 복사본을 사용
 	std::vector<FPActor*> GameActorListSnapshot = GameActorList;
 
-	bTicking = true;
 	for (FPActor* actor : GameActorListSnapshot)
 	{
 		//이번 프레임에 다른 Actor 가 제거했다면 건너뜀

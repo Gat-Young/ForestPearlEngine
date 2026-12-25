@@ -4,7 +4,7 @@
 #include "FPMeshNormalRenderProxyList.h"
 #include <iostream>
 
-void FPGizmoNormalLineComponent::RegistNormalRenderList()
+void FPGizmoNormalLineComponent::RegistNormalRenderList(FTransform& OwnerTransform)
 {
 	FPMeshNormalRenderProxyList* NormalRenderList = static_cast<FPMeshNormalRenderProxyList*>(FPGameInstance::Get().GetNormalRenderList());
 	RenderItem = NormalRenderList->RegistRenderList();
@@ -15,9 +15,9 @@ void FPGizmoNormalLineComponent::RegistNormalRenderList()
 	RenderItem->MeshPath = &(MeshPath);
 	RenderItem->NormalLength = &(NormalLength);
 
-	RenderItem->Location = &(this->WorldTransform.LocationMatrix);
-	RenderItem->Rotation = &(this->WorldTransform.RotationMatrix);
-	RenderItem->Scale = &(this->WorldTransform.ScaleMatrix);
+	RenderItem->Location = &(OwnerTransform.LocationMatrix);
+	RenderItem->Rotation = &(OwnerTransform.RotationMatrix);
+	RenderItem->Scale = &(OwnerTransform.ScaleMatrix);
 
 	FPMaterialInterface* SelectedMaterial = Material;
 
@@ -25,12 +25,12 @@ void FPGizmoNormalLineComponent::RegistNormalRenderList()
 	RenderItem->PixelShaderPath = SelectedMaterial->GetPixelShader();
 }
 
-FPGizmoNormalLineComponent::FPGizmoNormalLineComponent(FPActor* Owner, std::string& StaticMeshPath) : FPPrimitiveComponent(Owner), MeshPath(StaticMeshPath)
+FPGizmoNormalLineComponent::FPGizmoNormalLineComponent(FPActor* Owner, std::string& StaticMeshPath, FTransform& OwnerTransform) : FPPrimitiveComponent(Owner), MeshPath(StaticMeshPath)
 {
 	if (Material == nullptr) { Material = new FPMaterial(); }
 	Material->SetVertexShader("NormalDebugVertexShader");
 	Material->SetPixelShader("NormalDebugPixelShader");
-	RegistNormalRenderList();
+	RegistNormalRenderList(OwnerTransform);
 }
 
 FPGizmoNormalLineComponent::~FPGizmoNormalLineComponent()

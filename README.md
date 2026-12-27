@@ -15,6 +15,7 @@
 [메인 루프](#-엔진-메인-루프) ·
 [렌더링](#-렌더링-구조) ·
 [RenderPass](#render-pass) ·
+[RenderList 재사용](#renderlist-재사용-zero-allocation-패턴) ·
 [Light · Normal](#per-pixel-light--normal-line) ·
 [Texture](#texture) ·
 [Alpha Blend · BlendState](#alpha-blend--blendstate) ·
@@ -87,7 +88,7 @@
 | 🎞️ | **[PostProcess](#postprocess-camera-단위) · Stencil 텍스처 읽기** | `FPCameraComponent::SetPostProcessMaterial(이름)`으로 카메라에 PostProcess Material을 걸면, `MeshRenderPass` 바로 뒤 새 `PostProcessRenderPass()`가 Mesh RT를 그 Material의 Pixel Shader로 다시 그려 `PostProcessRenderPass-RT-BuiltIn`에 담고 `Quad2DRenderPass`로 합성합니다(`GizmoRenderPass`는 `SceneRenderTarget`을 따라 이어 그림). `BackBufferDepthStencil` · `CustomDepthStencil`이 `D24_S8_UINT` + `ShaderResource: true`로 바뀌어 **스텐실 채널만 읽는 SRV**가 생겼고, Material JSON `Textures[].TextureType`에 새 값 `"StencilTexture2D"`로 연결할 수 있습니다. `OpaqueRenderPass`도 이제 `bCustomDepthStencil` 메시를 `DS_DEPTH_ON_STENCIL_ON`으로 그려 **백버퍼 자신의 스텐실**에 값을 남기고(`DS_DEPTH_ON_STENCIL_ON`의 `DepthFunc`도 `LESS_EQUAL`), `StencilRefValue == 1`(Wall 전용)인 메시는 `CustomDepthStencilPass`에서 건너뜁니다. 데모: Tri_World `AWall` + `PostProcessMaterial`(ToonLink가 Wall에 가려지면 주황색으로 투과 표시) |
 | 📐 | **[투영 모드 전환 (Perspective ↔ Orthographic)](#투영-모드-perspective--orthographic)** | `FPCameraComponent` · `FPSceneCaptureComponent2D`가 `ProjectionMode`(`Perspective` / `Orthographic`)와 `OrthoWidth`를 가지며, `SetProjectionMode(Mode)`로 바꾸면 Projection 행렬을 **즉시 다시 계산**합니다(Tick에서도 매 프레임 다시 계산). Tri_World는 <kbd>]</kbd>로 메인 카메라, <kbd>[</kbd>로 거울(`AMirror`)의 캡처 카메라를 토글 |
 | 🔢 | **[Mesh 정렬 (카메라 거리)](#mesh-정렬-카메라-거리)** | 메시의 `Priority` · `SetPriority()`가 **삭제**되고, 각 Pass가 그릴 때 **카메라 위치 ↔ 메시 Bounds 중심 거리**로 정렬합니다. Opaque · Masked · Pre-Depth는 **앞→뒤**(Early-Z 효율), Translucent는 **뒤→앞**(알파 블렌딩 순서), Shadow Map은 Light 위치 기준 앞→뒤. 기즈모 · UI는 계속 `Priority` |
-| 🧾 | **Render Proxy** | 컴포넌트 → 렌더러 포인터 묶음의 이름이 `RenderItem` 등에서 **`RenderProxy`** 등으로, 목록 SubSystem이 `FP…RenderProxyList`로 바뀌고 **`unique_ptr` 보관**으로 포인터가 안정해졌습니다 ([렌더러에 전달되는 데이터](#렌더러에-전달되는-데이터)) |
+| 🧾 | **Render Proxy** | 컴포넌트 → 렌더러 포인터 묶음의 이름이 `RenderItem` 등에서 **`RenderProxy`** 등으로, 목록 SubSystem이 `FP…RenderProxyList`로 바뀌고 **`unique_ptr` 보관**으로 포인터가 안정해졌습니다 ([렌더러에 전달되는 데이터](#렌더러에-전달되는-데이터)). 이후 `FPRenderProxyPool`로 한 번 더 바뀌어, 등록 해제된 Proxy도 `delete`하지 않고 **재사용 대기** 상태로 남겨 둡니다 — Renderer가 매 프레임 채우는 RenderItem 목록도 `FPReusableRenderList`로 같은 재사용 패턴을 씁니다 ([RenderList 재사용](#renderlist-재사용-zero-allocation-패턴)) |
 | 🌑 | **[Cascade Shadow Map (CSM)](#cascade-shadow-map-csm)** | `FPDirectionalLightComponent`가 생성 시 `CascadeShadowMap_N`(`D32F` **DepthStencil Array**, 기본 4장 × 2048²)을 만들고 새 SubSystem `FPCascadeShadowRenderProxyList`에 그림자 설정을 등록합니다. Renderer는 **카메라 · 평면 반사 · SceneCapture마다** 시야 절두체를 Cascade로 나눠(Log/Uniform 보간) Cascade별 Light 직교 View/Projection을 계산하고(Bounding Sphere + Texel Snapping) `bCastShadow` 메시를 깊이만 그립니다. 그리기는 **Light마다 Draw 1번** — Vertex Shader는 월드 좌표만 만들고 **Geometry Shader Instancing**(`DefaultShadowCascadeGS1 ~ 8`)이 삼각형을 Cascade 수만큼 복제해 `SV_RenderTargetArrayIndex`로 각 슬라이스에 씁니다. PS는 `CascadeShadow.hlsli::CalculateShadow`(`b13` · `t123` · `s13`(예전 `t126` · `s14`), 3×3 PCF · Cascade Blending · 거리 Fade Out · Slope-Scaled Bias)로 Diffuse · Specular를 어둡게 합니다. 엔진 `DefaultPixelShader` · `DefaultPlanarReflectionPixelShader`와 Tri_World PS 6종이 적용됨. 이어서 샘플 위치를 미리 밀어 주는 **Shadow Position Distortion** 함수 4종(`CalculateNormalDistortedShadowPosition` 등)과 높이맵 Self-Shadow 함수가 `CascadeShadow.hlsli`에 추가돼 [PROTO2](#-demo-프로젝트--proto2)의 물 셰이더가 사용 |
 | 🎚️ | **[SamplerState JSON 에셋](#samplerstate-json-에셋)** | 하드코딩이던 `FPSamplerType` 열거형(36종)과 `RenderingDevice::CreateSamplers()`가 사라지고, Sampler가 **JSON 에셋**(`Assets/SamplerState/`, 엔진 기본 38종)이 됐습니다. Material JSON의 `SamplerType`은 이제 **SamplerState 에셋 이름**(문자열)이며, 기존 이름(`Filter_Tri_Linear_Sampler_Wrap` 등)은 같은 이름의 JSON이 있어 그대로 동작합니다 |
 | 📦 | **[Bounds (AABB · BoxSphereBounds)](#bounds-aabb--boxspherebounds)** | FBX 로딩 때 메시 정점으로 **AABB**를 계산해 `FPStaticMesh`에 넣고, `FPSceneComponent` · `FPActor` · `FPWorld`에 `GetBounds()`(호출 시 즉시 재계산한 월드 `FPBoxSphereBounds`)가 생겼습니다. 현재 엔진 안에서 이 값을 쓰는 곳(컬링 등)은 아직 없습니다 |
@@ -481,7 +482,7 @@ FPAssetLoader* AssetLoader =
 | `FPWidgetComponentRenderProxyList` *(신규)* | `GetWidgetComponentRenderList()` | `FPWidgetComponent` 등록/해제. **이 목록에만** 등록되며(일반 `MeshRenderList`와 중복 등록 금지), `Renderer::WorldSpaceWidgetRenderPass`가 순회 |
 | `FPAudioSystem` *(신규)* | `GetAudioSystem()` | FMOD `System` 소유, 리스너 갱신 · 재생 Channel 관리. `FPGameInstance::Tick`이 World Tick 뒤에 `Update(DeltaTime)`을 호출 ([Audio 시스템](#-audio-시스템-fmod)) |
 | `FPEffectSystemManager` *(신규)* | `GetEffectSystemManager()` | Custom `FPEffectSystem`을 **타입당 1개**만 만들어 소유. `GetOrCreate<T>()`(타입) · `GetOrCreate("이름")`(클래스 이름)로 처음 참조할 때 생성 + `Initialize()`. `FPGameInstance::Tick`이 `Update(DeltaTime)`, `OpenLevel`이 `Reset()`, `Finalize`가 `Finalize()`를 전체 System에 전달 ([Effect System](#effect-system-fpeffectsystem)) |
-| `FPEffectRenderList` *(신규)* | `GetEffectRenderList()` | 이번 프레임에 그릴 Effect의 `FPEffectRenderData` 값 복사본 목록. 각 System이 `Submit()`으로 채우고, `Renderer::EffectRenderPass`가 읽은 뒤 프레임 끝에 `Clear()` |
+| `FPEffectRenderList` *(신규)* | `GetEffectRenderList()` | 이번 프레임에 그릴 Effect의 `FPEffectRenderData` 값 복사본 목록(`FPReusableRenderList`). 각 System이 `Submit()`(또는 `Acquire()`로 슬롯을 직접 채움)으로 넣고, `Renderer::EffectRenderPass`가 읽은 뒤 프레임 끝에 `Reset()`(저장 공간 유지) — 레벨 전환 때는 `Invalidate()`로 Material 참조까지 끊음 |
 | `FPViewPortClient` | `GetViewPortClient()` | 예전 뷰포트 시스템의 객체. 생성은 되지만 지금은 `GetViewPortClient()`를 부르는 코드가 없음 ([뷰포트 시스템 제거](#뷰포트-시스템-제거)) |
 | `FPGameProjectSetting` | `GetGameProjectSetting()` | 윈도우 클래스/타이틀, 창 크기(기본 960×600), 클라이언트 영역 크기, Aspect, **MSAA / AF / FullScreen**(`GameSetting.json`에서 `ProjectSetting()`이 읽어 채움) |
 
@@ -605,22 +606,41 @@ sequenceDiagram
 // Engine/ForestPearlEngine/ForestPearlEngine.cpp
 void ForestPearlEngine::GameLoop()
 {
+    unsigned int RenderedLevelSerial = FPGameInstance::Get().GetLevelSerial();
+
     while (bEngineLoop)
     {
         if (!MessagePump()) break;      // ① Windows 메시지
+
+        if (RenderDevice->ApplyRecoveryRequest()) Recovery.AttemptCount = 0;   // Debug용 강제 Device 복구 요청
 
         if (RenderDevice->IsDeviceLost())   // 이전 프레임의 Present에서 감지된 Device 소실을 프레임 사이에서 복구
         {
             if (!RecoverDevice()) { Sleep(100); continue; }   // 실패하면 게임 로직 · 렌더링을 건너뛰고 잠시 뒤 재시도
         }
 
+        ApplyPendingResize();
+        if (RenderDevice->IsDeviceLost()) continue;
+
         FPGameInstance::Get().Tick();   // ② 게임 로직
 
-        Render->CreateCamList();        // ③ Render List 생성
+        //Level이 바뀌었으면(OpenLevel 호출) 이전 Level 객체를 참조하던 RenderData를 모두 무효화
+        if (RenderedLevelSerial != FPGameInstance::Get().GetLevelSerial())
+        {
+            RenderedLevelSerial = FPGameInstance::Get().GetLevelSerial();
+            Render->InvalidateRenderLists();
+        }
+
+        //Ocean Tile Pool : Actor Tick이 모두 끝난 최종 위치 기준으로 Tile 재배치 (Render List 수집 이전)
+        OceanRenderList->UpdateTilePools();
+
+        Render->CreateCamList();        // ③ Render List 생성 (모두 FPReusableRenderList 재사용)
         Render->CreatePostProcessList();   // 활성 카메라 중 PostProcess Material이 걸린 것만
         Render->CreateLightRenderList();   // CreateMeshRenderList보다 먼저
         Render->CreateSkyLightRenderList();
+        Render->UpdateGlobalLightingData(); // Light · SkyLight 목록을 PBR IBL 등 전역 셰이딩 데이터로 정리
         Render->CreateMeshRenderList();
+        Render->CreateDecalRenderList();
         Render->CreateOceanRenderList();   // Light · SkyLight 목록을 사용
         Render->CreateGizmoRenderList();
         Render->CreateNormalRenderList();
@@ -628,6 +648,7 @@ void ForestPearlEngine::GameLoop()
         Render->CreateSceneCaptureList();  // RenderTarget에 비추는 가상 카메라 목록
         Render->CreatePlanarReflectionList();
         Render->CreateCascadeShadowRenderList();  // CastShadow인 Directional Light의 그림자 설정
+        Render->CreateCameraVisibleMeshLists();   // Frustum Culling : Depth PrePass · MeshRenderPass가 재사용
         EffectSystemManager->CollectRenderData(*EffectRenderList);  // 활성 Effect의 FPEffectRenderData 제출 (영구 목록이 아니라 매 프레임 새로 채움)
 
         Render->ClearDepthStencil();    // ④ Render Pass — 백버퍼 + 등록된 모든 DepthStencil을 미리 Clear
@@ -636,13 +657,16 @@ void ForestPearlEngine::GameLoop()
         Render->SceneCaptureRenderPass();  // Mesh Pass보다 반드시 먼저: 거울 등의 RenderTarget을 이번 프레임 안에 채워 둠
         Render->MeshRenderPass();          // Built-In RT에 그린 뒤 Quad2DRenderPass로 백버퍼에 합성
         Render->WorldSpaceWidgetRenderPass();  // FPWidgetComponent의 Canvas를 RT에 그린 뒤 카메라마다 World Space Quad로 SceneRenderTarget에 합성 (없으면 return)
+        Render->BloomRenderPass();         // WorldSpaceWidget까지 그려진 Scene RT에 Bloom 적용
         Render->PostProcessRenderPass();   // Mesh RT -> PostProcess Material -> PostProcess RT -> Quad2D로 백버퍼 합성 (없으면 즉시 return)
         Render->GizmoRenderPass();         // Mesh RT 또는 PostProcess RT(SceneRenderTarget)에 기즈모를 이어 그리고 다시 Quad2D 합성
         Render->NormalRenderPass();     // bNormal(F6)이 꺼져 있으면 즉시 return
-        Render->ScreenSpaceCanvasRenderPass();  // Root Canvas를 각자의 RT에 그린 뒤 백버퍼에 Alpha Blend로 합성 (Canvas가 없으면 return)
-        Render->UIRenderPass();
+        Render->UIRenderPass();         // 내부에서 ScreenSpaceCanvasRenderPass(Root Canvas 합성)를 먼저 호출한 뒤 텍스트를 그림
         Render->RenderTargetPresent();
-        EffectRenderList->Clear();      // 모든 Pass가 끝났으니 Effect 목록 비움 (EffectSystem 내부 시뮬레이션에는 영향 없음)
+
+        CountStableFrame();
+        EffectRenderList->Reset();      // 모든 Pass가 끝났으니 Effect 유효 개수만 초기화 (EffectSystem 내부 시뮬레이션에는 영향 없음)
+        Render->LogRenderListStats();   // RenderList 사용량 Log (SetRenderListStatsLog(true)일 때만 약 60프레임마다)
     }
 }
 ```
@@ -653,23 +677,26 @@ flowchart TD
     A --> B["② FPGameInstance::Tick"]
     B --> B1["InputSystem::TickInputSystem<br/>Pressed 이벤트 생성 + 게임패드 폴링"]
     B1 --> B2["GameTimer::Tick<br/>DeltaTime 갱신"]
-    B2 --> B3["World::Tick"]
+    B2 --> B3["World::Tick<br/>(Tick 중 OpenLevel 호출은 Tick 이후로 미룸)"]
     B3 --> B4["GameMode::Tick → Controller::Tick<br/>입력 큐 처리, ControlRotation 적용"]
     B4 --> B5["모든 Actor::Tick<br/>RootComponent::Tick 재귀 - 행렬 갱신"]
     B5 --> B6["EffectSystemManager::Update<br/>등록된 모든 EffectSystem 시뮬레이션"]
-    B6 --> R["③ Render List 생성<br/>Cam · PostProcess · Light · SkyLight · Mesh · Ocean · Gizmo · Normal · UI · SceneCapture · PlanarReflection · CascadeShadow<br/>+ EffectSystemManager::CollectRenderData"]
+    B6 --> LS{"LevelSerial 변경?"}
+    LS -->|"Yes"| INV["Render::InvalidateRenderLists<br/>이전 Level을 참조하던 RenderData 무효화"]
+    LS -->|"No"| R
+    INV --> R["③ Render List 생성<br/>Cam · PostProcess · Light · SkyLight · Mesh · Decal · Ocean · Gizmo · Normal · UI · SceneCapture · PlanarReflection · CascadeShadow · CameraVisibleMeshLists<br/>+ EffectSystemManager::CollectRenderData"]
     R --> C["④ ClearDepthStencil<br/>백버퍼 + 모든 DepthStencil Clear"]
     C --> IBL["IBLBakeRenderPass<br/>대기 중인 SphereMap의 Irradiance · Prefiltered Map 굽기"]
     IBL --> PD["PreDepthStencilRenderPass<br/>Opaque 메시 깊이 선기록 + CustomDepthStencil"]
     PD --> SC["SceneCaptureRenderPass<br/>RenderTarget에 씬을 미리 그려 둠(거울 등)"]
     SC --> D["MeshRenderPass<br/>카메라마다 CSM 갱신 → Mesh RT에 그림 → Quad2D로 백버퍼 합성"]
     D --> W["WorldSpaceWidgetRenderPass<br/>FPWidgetComponent Quad를 SceneRenderTarget에 합성"]
-    W --> PP["PostProcessRenderPass<br/>PostProcess Material이 있으면 Mesh RT → PostProcess RT → Quad2D 합성"]
+    W --> BL["BloomRenderPass"]
+    BL --> PP["PostProcessRenderPass<br/>PostProcess Material이 있으면 Mesh RT → PostProcess RT → Quad2D 합성"]
     PP --> G["GizmoRenderPass<br/>SceneRenderTarget(Mesh RT 또는 PostProcess RT)에 이어 그림 → Quad2D 합성"]
     G --> N["NormalRenderPass"]
-    N --> CV["ScreenSpaceCanvasRenderPass<br/>Root Canvas → 자기 RT → 백버퍼 Alpha Blend"]
-    CV --> E["UIRenderPass"]
-    E --> F["RenderTargetPresent - VSync<br/>이후 EffectRenderList::Clear"]
+    N --> E["UIRenderPass<br/>(내부에서 ScreenSpaceCanvasRenderPass 먼저 호출)"]
+    E --> F["RenderTargetPresent - VSync<br/>이후 EffectRenderList::Reset + LogRenderListStats"]
     F --> A
 ```
 
@@ -683,7 +710,7 @@ flowchart TD
 | `WM_SIZE` | 창 크기 갱신 → `Renderer::ResizeRenderTarget` (스왑체인 · Built-In RenderTarget/DepthStencil 재생성) |
 | `WM_DESTROY` | `PostQuitMessage(0)` |
 
-**② 게임 로직** — 입력 → 시간 → 월드 순서로 갱신합니다. Controller가 Actor보다 먼저 Tick 되므로, 입력에 의한 이동이 같은 프레임의 행렬 계산에 반영됩니다.
+**② 게임 로직** — 입력 → 시간 → 월드 순서로 갱신합니다. Controller가 Actor보다 먼저 Tick 되므로, 입력에 의한 이동이 같은 프레임의 행렬 계산에 반영됩니다. Actor Tick 도중 `FPGameInstance::OpenLevel()`을 호출하면(예: 게임 오버로 다음 레벨 전환) 그 자리에서 바로 World를 지우지 않고 **`PendingLevelName`에 적어 뒀다가 `World::Tick()`이 끝난 직후** 실제로 엽니다 — 순회 중인 Actor 목록이 중간에 지워지는 것을 막기 위함입니다. `OpenLevel()`은 호출마다 **`LevelSerial`**을 올리며, `ForestPearlEngine::GameLoop()`가 매 프레임 이 값을 확인해 바뀌었으면 `Render->InvalidateRenderLists()`로 이전 레벨을 참조하던 RenderData를 정리합니다.
 
 **③ Render List 생성 · ④ Render Pass** — 게임 로직이 끝난 뒤 컴포넌트가 등록해 둔 목록을 값으로 복사하고, Pass 순서대로 그립니다 ([Render Pass](#render-pass) 참고).
 
@@ -1061,12 +1088,45 @@ struct UIContextProxy         // 텍스트 1줄
 
 > [!NOTE]
 > **이름이 `*Item` → `*Proxy`로 바뀌었습니다.** 컴포넌트가 등록하는 포인터 묶음(`RenderProxy` · `GizmoRenderProxy` · `NormalRenderProxy` · `CameraProxy` · `SceneCaptureProxy` · `PlanarReflectionProxy` · `UIContextProxy` · `FPLightRenderProxy` · `FPSkyLightRenderProxy` · `FPCascadeShadowRenderProxy`)과 이를 담는 SubSystem(`FP…RenderProxyList`, 예: `FPMeshRenderList` → `FPMeshRenderProxyList`, `FPCameraList` → `FPCameraRenderProxyList`)이 대상입니다. **그대로인 것**: 렌더러가 매 프레임 만드는 값 복사본 `RenderingData::MeshRenderItem` · `CameraItem` · `SceneCaptureItem` · `GizmoRenderItem` 등, `FPGameInstance`의 Getter(`GetMeshRenderList()` · `GetCameraList()` …)와 `GameInstanceSubSystemName` 값, 컴포넌트의 멤버 변수 이름(`FPMeshComponent::RenderItem` · `FPCameraComponent::CamItem` · `FPSceneCaptureComponent2D::SceneCaptureItem` 등 — 타입만 `*Proxy*`).
-> 목록은 이제 **`std::vector<std::unique_ptr<…Proxy>>`**입니다. `RegistRenderList()`는 `make_unique`로 만든 객체의 주소를 돌려주므로, 다른 컴포넌트가 등록 · 해제돼 벡터가 재할당되거나 당겨져도 **이미 받은 포인터가 무효가 되지 않습니다**(이전에는 `&vector.back()`을 돌려줘 무효화될 수 있었음). `UnregistRenderList`는 `unique_ptr::get()`으로 비교해 지웁니다.
+> 목록은 **`FPRenderProxyPool<…Proxy>`**(`FPRenderProxyPool.h`)로 되어 있습니다. 내부적으로는 여전히 `std::vector<std::unique_ptr<…Proxy>>`를 들고 있어 `RegistRenderList()`가 돌려준 주소는 벡터가 재할당되거나 당겨져도 무효가 되지 않지만, **`UnregistRenderList()`가 호출돼도 그 `unique_ptr`은 `erase`되지 않고 목록 뒤쪽(재사용 대기 구간)으로 밀려날 뿐**입니다 — 다음 `RegistRenderList()` 호출이 그 자리를 **다른 컴포넌트에게 재사용**시킵니다(`**It = T{}`로 리셋). 그래서 Decal · Effect처럼 자주 생기고 사라지는 Proxy도 매번 `new`/`delete`하지 않습니다. 자세한 내용과 Renderer 쪽의 비슷한 재사용 패턴은 [RenderList 재사용](#renderlist-재사용-zero-allocation-패턴) 참고.
 
 `MeshRenderItem`은 값 복사본에 Material의 상수 버퍼 데이터와 `Resources` · `Samplers`(리플렉션된 텍스처 · 샘플러 목록)를 복사해 가집니다 ([Material JSON](#material-json), [Texture](#texture)).
 
 렌더러는 위 항목을 `RenderingData::MeshRenderItem` · `GizmoRenderItem` · `NormalRenderItem` · `LightRenderItem` · `CameraItem` · `UIContextItem`로 **값 복사**해 Render List에 보관합니다.
 메시 / 기즈모 / Normal Line은 셰이더 이름으로 VS · PS · InputLayout을 찾아 사용합니다. VertexBuffer · IndexBuffer 목록은 `MeshPath`가 아니라 **`NodeName`**으로 찾습니다 — `FPAssetManager::MakeMeshBuffer`가 버퍼를 `MeshData.NodeName`(FBX 노드 단위로 고유) 기준으로 등록하기 때문입니다. `MeshPath`(FBX 파일 경로)는 **하나의 FBX에 여러 StaticMesh/노드가 들어 있으면 값이 겹치므로** 더 이상 버퍼 조회 키로 쓰지 않습니다(이전에는 `MeshPath`를 키로 썼고, 매 조회마다 문자열 비교 비용도 더 컸음). `RenderItem::NodeName` → `RenderingData::MeshRenderItem::NodeName`으로 전달되어 `DrawMeshRenderItem` / `DrawSceneCaptureMeshItem`과 Quad2D(`"Quad2D"`, Built-In Quad2D StaticMesh JSON의 `NodeName`)가 이 값으로 버퍼를 가져옵니다. Gizmo · Normal Line Pass는 아직 `MeshPath` 필드로 조회하며, `FPStaticMeshComponent`가 Normal Line에는 `StaticMesh->GetNodeName()`(즉 `NodeName` 값)을 넘겨 버퍼 키와 맞춥니다 ([FBX 변환 도구의 NodeName 구성](#fbx-변환-도구-fbxtostaticmeshjsontranslator) 참고).
+
+### RenderList 재사용 (Zero-Allocation 패턴)
+
+컴포넌트가 등록하는 Proxy 목록과 Renderer가 매 프레임 채우는 RenderItem 목록 양쪽 모두, **매 프레임 `new`/`delete`하지 않고 이미 만들어 둔 객체·저장 공간을 재사용**하도록 바뀌었습니다. 세 가지 전용 컨테이너(`FPRenderProxyPool` · `FPReusableRenderList` · `FPReusablePointerList`)로 정리되어 있습니다.
+
+| 컨테이너 | 쓰는 곳 | 핵심 동작 |
+|---|---|---|
+| `FPRenderProxyPool<T>`(`FPRenderProxyPool.h`) | 각 `FP…RenderProxyList` SubSystem(컴포넌트가 생성자/소멸자에서 `RegistRenderList()` / `UnregistRenderList()`) | `std::vector<std::unique_ptr<T>>`를 `[0, ValidCount)`(등록 중) / `[ValidCount, size())`(재사용 대기) 두 구간으로 나눠 관리. `Regist()`는 재사용 대기 중인 객체가 있으면 그걸 돌려주고, 없을 때만 `make_unique`. `Unregist()`는 `erase`하지 않고 `**It = T{}`로 리셋한 뒤 유효 구간 끝으로 **`rotate`**(순서 유지) 또는 **`iter_swap`**(`bKeepOrder=false`, 더 빠름). `ReleaseUnused()`를 부르기 전까지는 재사용 대기 객체도 메모리에 남아 있음 |
+| `FPReusableRenderList<T>`(`Renderers/FPReusableRenderList.h`) | Renderer가 매 프레임 채우는 모든 RenderItem 목록(`OpaqueRenderList` · `CameraList` · `LightRenderList` · `GizmoRenderList` 등 전부)과 일부 Scratch 버퍼 | `Reset()`으로 유효 개수만 `0`으로 되돌리고(저장 공간 유지), `Acquire()`가 다음 슬롯을 돌려주되 **모자랄 때만** `emplace_back`. `Add(Data)`는 `Acquire()` 뒤 값만 복사. `operator[]` · `begin()/end()`는 `[0, ValidCount)` 범위만 순회(뒤쪽은 지난 프레임 쓰레기 값이 남아 있을 수 있음). `Invalidate(Cleanup)`은 **모든**(유효 범위 밖 포함) 항목에 `Cleanup`을 적용해 가리키던 외부 포인터(Material 등)를 끊은 뒤 유효 개수를 `0`으로. `Release()`는 저장 공간 자체를 해제 |
+| `FPReusablePointerList<T>`(`FPReusablePointerList.h`) | Canvas(`FPCanvasRenderProxyList`) · WidgetComponent 등 **객체를 소유하지 않고 포인터만** 등록하는 목록 | `Regist`/`Unregist`가 중복·`nullptr`을 걸러내고 `rotate`로 등록 순서(= 그리는 순서)를 유지하면서 슬롯을 재사용 |
+
+```mermaid
+flowchart LR
+    C["컴포넌트 생성자<br/>RegistRenderList()"] --> POOL["FPRenderProxyPool::Regist()<br/>재사용 대기 객체 있으면 재사용, 없으면 make_unique"]
+    POOL --> PTR["Proxy* 반환<br/>(벡터가 자라도 주소 불변)"]
+    D["컴포넌트 소멸자<br/>UnregistRenderList()"] --> UNREG["FPRenderProxyPool::Unregist()<br/>**It = T{} 로 리셋 + rotate/iter_swap<br/>(erase 하지 않음 = 메모리 유지)"]
+
+    F["매 프레임 Renderer::Create*RenderList()"] --> RESET["FPReusableRenderList::Reset()<br/>(ValidCount = 0, 저장 공간 유지)"]
+    RESET --> ACQ["Acquire()/Add() 로 다시 채움<br/>모자랄 때만 새로 생성"]
+```
+
+#### Scratch 버퍼 — 함수가 `std::vector`를 반환하지 않음
+
+Frustum Culling · 정렬 · Cascade 계산처럼 **호출마다 임시 `std::vector`를 만들어 반환하던 함수들**이, `Renderer`가 멤버로 들고 있는 전용 Scratch 버퍼(`VisibleIndexScratch` · `SortedIndexScratch` · `ShadowIndexScratch` · `CascadeNearFarScratch` · `BatchGroupScratch` 등, `Renderer.h`에 나열)에 결과를 써넣는 `Out` 참조 매개변수 방식으로 바뀌었습니다. 예: `std::vector<size_t> SortMeshIndexByDepth(...)` → `void SortMeshIndexByDepth(..., std::vector<size_t>& OutIndices)`, `std::vector<CascadeShadowConstBuffer> UpdateCascadeShadowMaps(CamItem)` → `void UpdateCascadeShadowMaps(CamItem, OutList&)`. 평면 반사 · Shadow Map 그리기처럼 같은 프레임에 **여러 종류의 호출이 동시에 진행 중**인 경우를 위해 용도별로 별도 Scratch 버퍼를 둡니다(예: `MainShadowListScratch` / `ReflectionShadowListScratch` / `CaptureShadowListScratch` — Main View 계산 중에 반사 View가 같은 버퍼를 덮어쓰지 않도록). `GetVisibleMeshIndices()`도 값 대신 **`const std::vector<size_t>&`**를 돌려주며, 이 참조는 **다음 호출 전까지만** 유효합니다.
+
+#### 생애주기 — `InvalidateRenderLists()` · `ReleaseRenderLists()`
+
+| 함수 | 호출 시점 | 동작 |
+|---|---|---|
+| `InvalidateRenderLists()` | ① `ForestPearlEngine`의 메인 루프가 `FPGameInstance::GetLevelSerial()`이 바뀐 것을 감지했을 때(레벨 전환, Device Restore로 인한 레벨 재적재 등) ② `Renderer`가 자신의 리셋 루틴에서(평면 반사 Capture 캐시 등을 비울 때) | 외부 객체(Material 등)를 참조하는 목록은 `Invalidate(Cleanup)`로 그 참조부터 끊은 뒤, 모든 목록을 `Reset()`(저장 공간은 유지) — **메모리는 재사용 그대로 둔 채, 지난 레벨을 가리키는 포인터만 없앰** |
+| `ReleaseRenderLists()` | `Renderer::Finalize()`(엔진 종료)에서만 | 모든 `FPReusableRenderList` · Scratch `std::vector`의 저장 공간을 실제로 해제(`Release()` 또는 swap 기법). 평소에는 호출되지 않으므로, 일시적으로 커진 용량(예: 한 프레임에 메시가 아주 많았던 경우)도 그대로 남아 있음 |
+
+`Renderer::SetRenderListStatsLog(true)`를 켜면 약 60프레임(1초)마다 각 목록의 `GetValidCount()` / `GetAllocatedCount()` / `GetPeakValidCount()` / `GetCreatedCount()`(`FPRenderProxyPool`은 `GetReuseCount()`도)를 모아 `FPLogSystem`(`Log.txt`)에 남깁니다 — 재사용이 잘 되고 있는지(= `GetCreatedCount()`가 더 이상 늘지 않는지), 특정 목록만 비정상적으로 커지지 않는지 확인하는 용도입니다.
 
 ### 초기화 (`Renderer::InitializeRenderer`)
 
@@ -2170,7 +2230,7 @@ flowchart TD
 |---|---|
 | `FPEffectSystem` (`FPGameInstanceSubSystem` 상속, 추상) | `Initialize()`(최초 생성 시 1회, Material 등 리소스 준비) · `Update(DeltaTime)` = 0 · `CollectRenderData(FPEffectRenderList&)` = 0 · `Reset()` = 0(World 전환) · `Finalize()`(엔진 종료). **`Emit()`은 공용 가상 함수가 아닙니다** — 각 System이 자기 파라미터로 `Fire(...)` 같은 함수를 독립 구현 |
 | `FPEffectSystemManager` | `GetOrCreate<T>()`(권장, 반환 타입을 바로 사용) · `GetOrCreate(const std::string& ClassName)`(미등록이거나 생성 실패면 `nullptr`). 내부는 `unordered_map<type_index, unique_ptr<FPEffectSystem>>`라 같은 타입은 항상 하나. `Update` · `CollectRenderData` · `Reset` · `Finalize`는 전체 System에 순서대로 전달 |
-| `FPEffectRenderList` | `Submit(const FPEffectRenderData&)` · `GetRenderList()` · `Clear()`(`vector::clear`라 메모리는 재사용). 기존 `*RenderProxyList`(컴포넌트가 영구 등록)와 달리 **매 프레임 채우고 비우는** 목록 |
+| `FPEffectRenderList` | `Submit(const FPEffectRenderData&)` · `Acquire()`(슬롯을 직접 채울 때) · `GetRenderList()` · `Reset()`(유효 개수만 초기화, 메모리는 재사용) · `Invalidate()`(Material 참조까지 끊음). 내부는 `FPReusableRenderList<FPEffectRenderData>`([RenderList 재사용](#renderlist-재사용-zero-allocation-패턴)). 기존 `*RenderProxyList`(컴포넌트가 영구 등록)와 달리 **매 프레임 채우고 비우는** 목록 |
 | `FPGameProjectClassRegistry` | `RegisterEffectSystem<T>("이름")`(Instance는 만들지 않고 Factory만 등록, 중복 이름 · 중복 타입은 `assert` — **Debug 빌드에서만** 멈추고 Release에서는 나중 등록이 덮어씀) · `CreateEffectSystem(이름)` · `CreateEffectSystem<T>()`(타입 → 이름 역조회) · `HasEffectSystemFactory` · `GetEffectSystemClassType` |
 | `FPEffectRenderData` (`FPRenderingCommon.h`) | `Position`(`FPVector3`) · `Axis` · `Size` · `Color`(`FPVector4`) · `Material`(`FPMaterialInterface*`) — 아래 표 |
 | `RenderingData::MeshBatchingKey` / `MeshBatchingKeyHash` (`FPRenderingCommon.h`) | 한 Draw Call로 묶을 수 있는지 판정하는 Key. Material **포인터가 아니라 내용**을 비교합니다: `NodeName` · VS/PS 이름 · `BlendState` · `Detail` · `TwoSided` · `bIsSky` · `bUsePlanarForwardReflections` · 텍스처 목록(`Resources`) · `Samplers`. Hash는 앞의 문자열 4개만 섞고 나머지는 `operator==`로 가립니다 |
@@ -2205,8 +2265,8 @@ flowchart TD
 | 시점 | 호출 |
 |---|---|
 | 처음 `GetOrCreate` | Factory로 생성 → `Initialize()` (Material은 여기서 `MakeMaterial`로 System당 1회 생성) |
-| 매 프레임 | `FPGameInstance::Tick`: `World::Tick` → `Update(DeltaTime)` / 게임 루프: Render List 생성 뒤 `CollectRenderData` → Render Pass → `FPEffectRenderList::Clear()` |
-| `OpenLevel`(이미 World가 있을 때) | World를 해제하기 **전에** `FPEffectRenderList::Clear()` + `Reset()` (남은 Effect가 해제된 리소스를 참조하지 않게) |
+| 매 프레임 | `FPGameInstance::Tick`: `World::Tick` → `Update(DeltaTime)` / 게임 루프: Render List 생성 뒤 `CollectRenderData` → Render Pass → `FPEffectRenderList::Reset()` |
+| `OpenLevel`(이미 World가 있을 때) | World를 해제하기 **전에** `FPEffectRenderList::Invalidate()`(Material 참조를 끊고 유효 개수 초기화) + `EffectSystemManager->Reset()` (남은 Effect가 해제된 리소스를 참조하지 않게) |
 | 엔진 종료 | `FPGameInstance::Finalize`가 `Finalize()` 후 Instance 해제 |
 
 **사용 방법**
@@ -6189,8 +6249,8 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 |---|---|
 | 프로그램 종료 | SubSystem · GPU 리소스 미해제, D3D Device 계열 이중 Release |
 | 레벨 전환 (`OpenLevel` 재호출) | ~~이전 레벨의 액터가 모두 누수되고, 메시 · 텍스트 · 카메라가 렌더 목록에 남아 계속 사용됨~~ → **해결됨** (아래 참고) |
-| 런타임에 액터 `delete` (또는 `FPWorld::DestroyActor()`) | **`DestroyActor()`를 쓰면 안전합니다** — `GameActorList`에서 제거한 뒤 `delete`하며, `FPActor`/`FPSceneComponent` 소멸자가 RootComponent 이하 컴포넌트 트리를 재귀적으로 정리합니다. **RootComponent 트리 밖의 포인터**(입력 바인딩, UI 등 아래 3번 항목)는 여전히 정리되지 않습니다 |
-| 런타임에 컴포넌트 `delete` | `FPSceneComponent` 하위 트리는 소멸자가 재귀적으로 정리하지만, **자신을 부모의 `ChildComponent` 목록에서 빼는 것은 여전히 호출자의 책임**입니다(`delete` 전에 직접 `DetachFromComponent()` 호출 필요 — [`FPDecalComponent::RequestDestroy()`](#screen-space-decal)가 이 패턴의 예시) |
+| 런타임에 액터 `delete` (또는 `FPWorld::DestroyActor()`) | **`DestroyActor()`를 쓰면 안전합니다** — `GameActorList`에서 제거한 뒤 `delete`하며, `FPActor`/`FPSceneComponent` 소멸자가 RootComponent 이하 컴포넌트 트리를 재귀적으로 정리합니다. **`World->IsTicking()`(= Actor들의 `Tick()` 호출 도중)이면 `delete`를 그 프레임의 순회가 끝날 때까지 미룹니다**(`PendingDestroy` 목록, 자기 자신이든 다른 Actor든 안전) — Tick 도중 자기 자신을 지워도 더 이상 멤버에 접근하는 일이 없습니다. **RootComponent 트리 밖의 포인터**(입력 바인딩, UI 등 아래 3번 항목)는 여전히 정리되지 않습니다 |
+| 런타임에 컴포넌트 `delete` (또는 `FPSceneComponent::DestroyComponent()`) | **해결됨.** `FPSceneComponent`의 소멸자가 ① 부모가 있으면 **부모의 `ChildComponent`에서 자신을 빼고**, ② 남은 `ChildComponent`를 재귀적으로 `delete`하며, ③ 그 자식이 **다른 Actor의 RootComponent**였다면(예: 배에 붙은 모델) 그 Actor의 참조도 `ClearRootComponent`로 비웁니다. 컴포넌트 하나만 바로 지우고 싶다면 새로 추가된 **`DestroyComponent()`**(Root였다면 Owner의 RootComponent도 비우고 `delete this`)를 쓰면 됩니다 — `FPDecalComponent::RequestDestroy()`는 LifeTime·RenderList 해제까지 겸하는 자신만의 버전을 여전히 따로 둡니다 |
 
 ### 1. 소유한 객체를 해제하지 않는 곳
 
@@ -6221,7 +6281,7 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 | `RenderingDevice::DeviceFinalize()` | `RenderTargetView`, `SwapChain`, `DeviceContext`, `Device`는 `ComPtr`인데 `->Release()`로 직접 해제함. 종료 시 싱글톤이 소멸하면서 `ComPtr`이 한 번 더 Release → **이중 해제** |
 | ~~`FPWorld::UnLoadData()`~~ | ~~액터를 `delete`한 뒤 `GameActorList`를 비우지 않음~~ → **해결됨.** `delete` 반복문 다음에 `GameActorList.clear()`를 추가해, 다시 호출되거나 `Tick()`이 돌아도 해제된 포인터를 다시 건드리지 않습니다 |
 | ~~`FPGameInstance::UnLoadData()` + `Finalize()`~~ | ~~`Finalize()`가 내부에서 `UnLoadData()`를 다시 호출하므로 둘 다 호출하면 같은 액터를 두 번 `delete`~~ → **사실상 해결됨.** 위 `GameActorList.clear()` 덕분에 `UnLoadData()`를 두 번 불러도(또는 `Finalize()` 뒤에 다시 불러도) 두 번째 호출은 빈 목록을 순회할 뿐이라 이중 `delete`가 일어나지 않습니다 |
-| `FPActor::SetRootComponent()` | 기본 루트를 `delete`함. 이미 자식이 붙어 있거나 다른 컴포넌트에 Attach된 뒤라면 상대 쪽 포인터가 Dangling |
+| ~~`FPActor::SetRootComponent()`~~ | ~~기본 루트를 `delete`함. 이미 자식이 붙어 있거나 다른 컴포넌트에 Attach된 뒤라면 상대 쪽 포인터가 Dangling~~ → **해결됨.** `RootComponent == Component`(이미 같은 컴포넌트)면 바로 `return`하고, 새 Root가 **기존 기본 Root의 하위(자식)로 이미 Attach돼 있었다면** 지우기 전에 먼저 `DetachFromComponent()`로 떼어내 함께 `delete`되지 않게 합니다 |
 | `FPStaticMeshComponent::SetStaticMesh()` | 이전 `FPStaticMesh`를 해제하지 않음 (렌더 항목은 이제 `RegistMeshRenderList()`가 먼저 해제하므로 두 메시가 함께 그려지지는 않음) |
 
 ### 3. 소멸자를 구현하기 전에 먼저 고쳐야 하는 구조
@@ -6229,10 +6289,10 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 소멸자를 채우기만 해서는 해결되지 않는 부분입니다.
 
 **~~렌더 목록이 내준 포인터가 무효화됨~~ → 해결됨**
-모든 `FP…RenderProxyList`가 `std::vector<std::unique_ptr<…Proxy>>`로 바뀌어, 등록 · 해제로 벡터가 재할당되거나 당겨져도 컴포넌트가 받은 포인터는 그대로 유효합니다. 소멸자의 `UnregistRenderList`도 `unique_ptr::get()`과 주소를 비교하므로 다른 컴포넌트의 항목을 지우지 않습니다. 남은 문제는 아래 "렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함"(Proxy가 가리키는 대상의 수명)입니다.
+모든 `FP…RenderProxyList`가 `std::vector<std::unique_ptr<…Proxy>>`(지금은 `FPRenderProxyPool`로 한 번 더 감싸짐 — [RenderList 재사용](#renderlist-재사용-zero-allocation-패턴))로 바뀌어, 등록 · 해제로 벡터가 재할당되거나 당겨져도 컴포넌트가 받은 포인터는 그대로 유효합니다. 소멸자의 `UnregistRenderList`도 `unique_ptr::get()`과 주소를 비교하므로 다른 컴포넌트의 항목을 지우지 않습니다. 남은 문제는 아래 "렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함"(Proxy가 가리키는 대상의 수명)입니다.
 
-**~~`FPSceneComponent`에 소멸자가 없음~~ → 절반만 해결됨**
-이제 소멸자가 있고, 자신의 `ChildComponent`에 남아 있는 하위 컴포넌트를 재귀적으로 `delete`합니다(상위에서 `delete this`로 트리 전체를 정리할 수 있음). 하지만 **부모의 `ChildComponent` 목록이나 자식의 `ParentComponent`에서 자기 자신을 빼는 코드는 여전히 없습니다** — 트리 중간의 컴포넌트 하나만 따로 `delete`하려면(부모 입장에서 Dangling 방지) 먼저 직접 `DetachFromComponent()`를 호출해야 하며, 이 패턴을 지키는 곳은 지금은 `FPDecalComponent::RequestDestroy()`뿐입니다. 다른 액터에 Attach된 경우(예: `WindmillWing` → `Windmill`)는 여전히 삭제 순서에 따라 Dangling 포인터가 남을 수 있습니다.
+**~~`FPSceneComponent`에 소멸자가 없음~~ → 해결됨**
+소멸자가 ① `ParentComponent`가 있으면 그 `ChildComponent` 목록에서 **자기 자신을 먼저 뺀 뒤**(Transform은 다시 계산하지 않음 — `DetachFromComponent()`와 다름), ② 남은 `ChildComponent`를 (순회 중 목록이 바뀌지 않도록 통째로 `swap`해 복사본으로 꺼낸 뒤) 재귀적으로 `delete`하고, ③ 그 자식이 **다른 Actor의 RootComponent**(예: 배에 붙은 모델처럼 Attach된 쪽과 소유자가 다른 경우)였다면 `ChildOwner->ClearRootComponent(Child)`로 그 Actor의 참조도 비웁니다. 트리 중간의 컴포넌트 하나만 바로 지우고 싶으면 이제 **`DestroyComponent()`**(Owner가 있으면 `ClearRootComponent` 호출 후 `delete this` — 부모 목록 정리와 하위 트리 정리는 소멸자가 그대로 맡음)를 쓰면 됩니다.
 
 **렌더 항목이 컴포넌트 · 액터 멤버의 주소를 참조함**
 `RenderProxy`, `CameraProxy`, `UIContextProxy`은 값이 아니라 주소를 담습니다.
@@ -6246,8 +6306,9 @@ Tri_World처럼 *레벨 하나를 열어 종료할 때까지 유지*하는 흐�
 
 | 규칙 | 이유 |
 |---|---|
-| 액터를 런타임에 직접 `delete`하지 않고 **`FPWorld::DestroyActor(Actor)`를 쓴다**(신규). 컴포넌트는 여전히 직접 `delete`하지 않는 편이 안전하고, 숨길 때는 `SetActive(false)` | `DestroyActor`는 `GameActorList` 제거 + `delete`를 한 번에 안전하게 처리함(1번 항목 참고). 컴포넌트를 따로 지우려면 `FPDecalComponent::RequestDestroy()`처럼 먼저 `DetachFromComponent()`를 직접 호출해야 함(3번) |
-| 레벨은 `OpenLevel`로 다시 열어도 된다(신규 — 이전엔 누수 때문에 한 번만 열도록 권고했음) | `OpenLevel`이 이제 `World.reset()` 전에 `UnLoadData()`를 호출해 이전 레벨 액터를 정리함 |
+| 액터를 런타임에 직접 `delete`하지 않고 **`FPWorld::DestroyActor(Actor)`를 쓴다**. 숨길 때는 `SetActive(false)` | `DestroyActor`는 `GameActorList` 제거 + `delete`를 한 번에 안전하게 처리하며, `Tick()` 도중이면 그 프레임이 끝날 때까지 `delete`를 미룸(1번 항목 참고) |
+| 트리 중간의 컴포넌트 하나만 지울 때는 **`FPSceneComponent::DestroyComponent()`를 쓴다**(신규). 그냥 `delete`해도 이제 소멸자가 부모 목록 정리·하위 트리 정리를 다 하므로 더 이상 위험하지는 않지만, `DestroyComponent()`가 Owner의 RootComponent 참조도 함께 비워 줌 | `FPDecalComponent::RequestDestroy()`처럼 LifeTime · RenderList 해제까지 겸해야 하면 자신만의 버전을 만들어도 됨(3번) |
+| 레벨은 `OpenLevel`로 다시 열어도 된다(이전엔 누수 때문에 한 번만 열도록 권고했음) | `OpenLevel`이 이제 `World.reset()` 전에 `UnLoadData()`를 호출해 이전 레벨 액터를 정리함 |
 | `FPGameInstance::UnLoadData()`를 직접 호출해도 이제 안전하다(참고) | `GameActorList.clear()`가 추가돼 `Finalize()`와 함께 호출해도 이중 `delete`가 일어나지 않음(2번 항목 참고). 다만 꼭 직접 호출해야 할 상황이 아니면 피하는 편이 명확함 |
 | `GetActorOfClass` 계열은 `BeginPlay()`에서 한 번 호출해 멤버에 보관하는 편이 좋다 | 호출마다 월드의 액터 목록 전체를 순회합니다 (임시 인스턴스를 만들지 않으므로 이전의 누수는 없어졌습니다) |
 | `SetRootComponent()`는 `Initialize()`에서 다른 컴포넌트를 붙이기 전에 가장 먼저 호출한다 | 기본 루트가 `delete`됨 |

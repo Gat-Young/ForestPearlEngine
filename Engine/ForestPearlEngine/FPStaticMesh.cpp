@@ -6,7 +6,11 @@
 
 FPStaticMesh::FPStaticMesh(std::string StaticMeshPath, std::string InNodeName) : MeshPath(StaticMeshPath), NodeName(InNodeName)
 {
-	if (Material == nullptr) { Material = new FPMaterial(); }
+}
+
+FPStaticMesh::~FPStaticMesh()
+{
+	delete Material;
 }
 
 void FPStaticMesh::AddSocketData(const std::string& SocketName, FTransform SocketTransform)

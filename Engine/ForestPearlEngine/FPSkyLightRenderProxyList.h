@@ -2,11 +2,12 @@
 #include <memory>
 #include "Renderers/FPRenderingCommon.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 
 class FPSkyLightRenderProxyList : public FPGameInstanceSubSystem
 {
 private:
-	std::vector<std::unique_ptr<FPSkyLightRenderProxy>> RenderList;
+	FPRenderProxyPool<FPSkyLightRenderProxy> RenderList;
 
 public:
 
@@ -16,7 +17,7 @@ public:
 	FPSkyLightRenderProxy* RegistRenderList();
 	void UnregistRenderList(FPSkyLightRenderProxy* RenderItem);
 
-	std::vector<std::unique_ptr<FPSkyLightRenderProxy>>& GetRenderList()
+	const FPRenderProxyPool<FPSkyLightRenderProxy>& GetRenderList() const
 	{
 		return RenderList;
 	}

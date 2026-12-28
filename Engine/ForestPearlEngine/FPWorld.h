@@ -71,6 +71,9 @@ class FPWorld : public FPObject
 		//(Tick 도중 호출되어도 안전: 다른 Actor 를 제거해도 delete 는 Tick 순회가 끝난 뒤에 하고, 제거된 Actor 의 Tick 은 건너뜀)
 		void DestroyActor(FPActor* Actor);
 
+		//GameMode · Actor Tick 도중인지 여부
+		bool IsTicking() const { return bTicking; }
+
 		//가장 최신의 World Bounds 정보를 가져옴 (즉시 재계산)
 		FPBoxSphereBounds GetBounds();
 

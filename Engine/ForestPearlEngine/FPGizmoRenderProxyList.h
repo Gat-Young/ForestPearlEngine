@@ -2,11 +2,12 @@
 #include <memory>
 #include "Renderers/FPRenderingCommon.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 
 class FPGizmoRenderProxyList : public FPGameInstanceSubSystem
 {
 private:
-	std::vector<std::unique_ptr<GizmoRenderProxy>> RenderList;
+	FPRenderProxyPool<GizmoRenderProxy> RenderList;
 
 public:
 
@@ -16,7 +17,7 @@ public:
 	GizmoRenderProxy* RegistRenderList();
 	void UnregistRenderList(GizmoRenderProxy* RenderItem);
 
-	std::vector<std::unique_ptr<GizmoRenderProxy>>& GetRenderList()
+	const FPRenderProxyPool<GizmoRenderProxy>& GetRenderList() const
 	{
 		return RenderList;
 	}

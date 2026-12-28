@@ -19,6 +19,9 @@ class ShaderFactory
 
 		ShaderFactory() = default;
 
+		//Vertex Shader · Bytecode · InputLayout 을 모두 만든 경우에만 돌려줌
+		HRESULT LoadVertexShader(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout, HRESULT (ShaderFactory::*MakeLayout)(void*, void**));
+
 	public:
 		static ShaderFactory& GetShaderFactory();
 

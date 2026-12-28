@@ -2,11 +2,12 @@
 #include <memory>
 #include "Renderers/FPRenderingCommon.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 
 class FPOceanRenderProxyList : public FPGameInstanceSubSystem
 {
 	private:
-		std::vector<std::unique_ptr<OceanRenderProxy>> RenderList;
+		FPRenderProxyPool<OceanRenderProxy> RenderList;
 
 	public:
 
@@ -20,7 +21,7 @@ class FPOceanRenderProxyList : public FPGameInstanceSubSystem
 		//Actor Tick 순서와 무관하게 플레이어 이동이 끝난 위치를 기준으로 Tile 을 재배치하기 위함 (Renderer 는 Tile 을 변경하지 않음)
 		void UpdateTilePools();
 
-		std::vector<std::unique_ptr<OceanRenderProxy>>& GetRenderList()
+		const FPRenderProxyPool<OceanRenderProxy>& GetRenderList() const
 		{
 			return RenderList;
 		}

@@ -1,23 +1,12 @@
 #include "FPGizmoRenderProxyList.h"
-#include <algorithm>
 
 GizmoRenderProxy* FPGizmoRenderProxyList::RegistRenderList()
 {
-	RenderList.push_back(std::make_unique<GizmoRenderProxy>());
-
-	return RenderList.back().get();
+	return RenderList.Regist();
 }
 
 void FPGizmoRenderProxyList::UnregistRenderList(GizmoRenderProxy* Renderitem)
 {
-	auto it = std::find_if(RenderList.begin(), RenderList.end(),
-		[Renderitem](const std::unique_ptr<GizmoRenderProxy>& item)
-		{
-			return item.get() == Renderitem;
-		});
-
-	if (it != RenderList.end())
-	{
-		RenderList.erase(it);
-	}
+	//그리는 순서가 결과에 영향을 주지 않으므로 마지막 유효 슬롯과 교환
+	RenderList.Unregist(Renderitem, false);
 }

@@ -3,11 +3,11 @@
 #define NOMINMAX
 #endif
 #include "FPAssetLoadingSystem.h"
+#include "Renderers/RenderingDevice.h"
 #include "FPGameInstance.h"
 #include "FPAssetManager.h"
 #include "FPAssetLoader.h"
 #include "Utility/FPSystemTimer.h"
-#include "Utility/FPLogSystem.h"
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -38,7 +38,6 @@ namespace
 	void WriteLogLine(const std::string& Text)
 	{
 		std::cout << Text << std::endl;
-		FPLogSystem::Get().WriteLog(Text);
 	}
 }
 
@@ -234,6 +233,9 @@ void FPAssetLoadingSystem::Finalize()
 	{
 		StopWorkers(IsLoading());
 	}
+
+	//Queue 를 비우기 전에 Worker 가 만든 GPU 객체부터 해제 (Worker 는 위에서 모두 종료되었으므로 이후 등록은 없음)
+	if (FPGameInstance::Get().GetAssetManager() != nullptr) DiscardWorkerGpuResults();
 
 	{
 		std::lock_guard<std::mutex> Lock(QueueMutex);
@@ -729,7 +731,14 @@ void FPAssetLoadingSystem::RunCreateJobs(std::chrono::steady_clock::time_point D
 
 		if (!AssetManager->ExecuteAssetCreateJob(Job))
 		{
-			ReportError(std::string("Asset 설명 데이터가 없거나 GPU Resource 생성에 실패했습니다 : ") + FPAssetManager::GetAssetCreateKindName(Job.Kind) + " " + Job.Name);
+			//Device 소실 중의 실패는 Asset 오류가 아니므로 Cursor 를 넘기지 않고 복구 뒤에 같은 작업부터 다시 시도
+			if (!RenderingDevice::GetRenderingDevice().CanUseDevice()) return;
+
+			//설명 데이터가 없는 경우와 Font 는 기존처럼 오류. 그 밖의 GPU 생성 실패는 StrictAssetCheck 일 때만 오류 (등록하지 않고 계속)
+			if (!AssetManager->IsAssetCreateFailed(Job) || Job.Kind == FPAssetCreateKind::Font || Settings.bStrictAssetCheck)
+			{
+				ReportError(std::string("Asset 설명 데이터가 없거나 GPU Resource 생성에 실패했습니다 : ") + FPAssetManager::GetAssetCreateKindName(Job.Kind) + " " + Job.Name);
+			}
 		}
 
 		if (Job.Kind == FPAssetCreateKind::Texture && TextureJobsPending > 0) --TextureJobsPending;
@@ -781,7 +790,6 @@ void FPAssetLoadingSystem::ReportError(const std::string& Message)
 
 	++FailedTaskCount;
 	std::cerr << "[FPAssetLoadingSystem] 오류 : " << Message << "\n";
-	FPLogSystem::Get().WriteLog("[FPAssetLoadingSystem] 오류 : " + Message);
 }
 
 void FPAssetLoadingSystem::Tick(float DeltaTime)

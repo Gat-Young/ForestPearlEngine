@@ -56,13 +56,15 @@ void FPCameraComponent::RegistCamera()
 
 void FPCameraComponent::Tick()
 {
-	__super::Tick();
+	//View 행렬이 이번 프레임의 Transform 을 쓰도록 먼저 갱신
+	CalculateTransformBranch();
 
 	//ViewMatrix = MatrixLookAtLH(WorldTransform.Location, LookAt, Up);
 
 	ViewMatrix = MatrtixTranslation(-WorldTransform.Location) * Transpose(WorldTransform.RotationMatrix);
 	RecalculateProjectionMatrix();
-	
+
+	__super::Tick();
 }
 
 void FPCameraComponent::BloomON()

@@ -4,12 +4,13 @@
 #include <memory>
 #include "Define/FPMath.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 #include "Renderers/FPRenderingCommon.h"
 
 class FPTextRenderProxyList : public FPGameInstanceSubSystem
 {
 	private:
-		std::vector<std::unique_ptr<UIContextProxy>> RenderList;
+		FPRenderProxyPool<UIContextProxy> RenderList;
 
 	public:
 
@@ -19,7 +20,7 @@ class FPTextRenderProxyList : public FPGameInstanceSubSystem
 		UIContextProxy* RegistRenderList();
 		void UnregistRenderList(UIContextProxy* RenderItem);
 
-		std::vector<std::unique_ptr<UIContextProxy>>& GetRenderList()
+		const FPRenderProxyPool<UIContextProxy>& GetRenderList() const
 		{
 			return RenderList;
 		}

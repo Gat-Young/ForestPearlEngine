@@ -32,9 +32,14 @@ class FPStaticMesh : public FPStreamableRenderAsset
 
 	public:
 		FPStaticMesh(std::string StaticMeshPath, std::string NodeName);
+		~FPStaticMesh();
+
+		//Material 을 소유하므로 복사하지 않음 (복사하면 같은 Material 을 두 번 해제)
+		FPStaticMesh(const FPStaticMesh&) = delete;
+		FPStaticMesh& operator=(const FPStaticMesh&) = delete;
 
 		void AddSocketData(const std::string& SocketName, FTransform SocketTransform);
-		void SetMaterial(FPMaterialInterface* Material);
+		void SetMaterial(FPMaterialInterface* Material);	//넘겨받은 Material 은 이 객체가 소유. 비어 있을 때만 호출 (이전 것은 해제하지 않음)
 		FPMaterialInterface** GetStaticMeshMaterial();
 
 		void SetStencilRefValue(int StencilRefValue);

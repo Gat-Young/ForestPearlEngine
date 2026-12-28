@@ -62,6 +62,9 @@ class FPAudioSystem : public FPGameInstanceSubSystem
 		void PauseSound(FPAudioComponent* Component);
 		void ResumeSound(FPAudioComponent* Component);
 
+		//Master Channel Group 일괄 정지 / 재개 : 개별 Channel 의 일시 정지 상태는 그대로 유지됨
+		void SetAllPaused(bool bPaused);
+
 		//재생 중 속성(Loop/Volume/Pitch/AudioRadius/Attenuation/Spatial)이 바뀌면 Channel에 반영
 		void UpdateSoundProperties(FPAudioComponent* Component);
 

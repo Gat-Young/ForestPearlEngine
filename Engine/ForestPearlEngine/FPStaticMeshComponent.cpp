@@ -14,14 +14,14 @@ FPStaticMeshComponent::FPStaticMeshComponent(FPActor* Owner, std::string StaticM
 	StencilRefValue = StaticMesh->GetStencilRefValue();
 	bCustomDepthStencil = StaticMesh->GetCustomDepthStencil();
 
-	GizmoNormalLine = new FPGizmoNormalLineComponent(this->GetOwner(), *(StaticMesh->GetNodeName()));
+	//has-a 부품이므로 트리에 붙이지 않음 : 삭제는 이 Component 의 소멸자가 함
+	GizmoNormalLine = new FPGizmoNormalLineComponent(this->GetOwner(), *(StaticMesh->GetNodeName()), WorldTransform);
 
-	GizmoNormalLine->SetupAttachment(this);
 
-	FPMaterialInterface* StaticMeshMaterial = *(StaticMesh->GetStaticMeshMaterial());
-	Material = StaticMeshMaterial;
-	if (StaticMeshMaterial == nullptr) { Material = new FPMaterial(); }
-	
+	//기본 Material 은 StaticMesh 가 소유하고 이 Component 는 빌려 씀. 만들지 못했으면 빈 Material 을 StaticMesh 에 맡김
+	if (*(StaticMesh->GetStaticMeshMaterial()) == nullptr) { StaticMesh->SetMaterial(new FPMaterial()); }
+	Material = *(StaticMesh->GetStaticMeshMaterial());
+
 	RegistMeshRenderList();
 }
 
@@ -97,6 +97,12 @@ FTransform FPStaticMeshComponent::GetSocketTransform(const std::string& SocketNa
 
 FPStaticMeshComponent::~FPStaticMeshComponent()
 {
+	delete GizmoNormalLine;
+	GizmoNormalLine = nullptr;
+
+	//RenderItem 이 StaticMesh 의 이름 · Material 을 가리키지만, 이어지는 FPMeshComponent 소멸자가 읽지 않고 해제함
+	delete StaticMesh;
+	StaticMesh = nullptr;
 }
 
 void FPStaticMeshComponent::SetActive(bool Active)
@@ -109,11 +115,22 @@ void FPStaticMeshComponent::SetStaticMesh(std::string StaticMeshName)
 {
 	//AssetManager로 부터 MeshPath의 StaticMesh_Json 파일을 읽고 Static_Mesh 객체를 반환 받아 저장.
 	FPAssetManager* AssetManager = static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager());
+	FPStaticMesh* PreviousMesh = StaticMesh;
 	StaticMesh = AssetManager->GetStaticMesh(StaticMeshName);
+
+	//Mesh 를 바꿔도 Component 의 Material 은 유지됨 : 이전 StaticMesh 의 기본 Material 을 쓰는 중이면 새 StaticMesh 로 소유권을 옮김
+	if (Material == *(PreviousMesh->GetStaticMeshMaterial()))
+	{
+		std::swap(*(StaticMesh->GetStaticMeshMaterial()), *(PreviousMesh->GetStaticMeshMaterial()));
+	}
+
 	StencilRefValue = StaticMesh->GetStencilRefValue();
 	bCustomDepthStencil = StaticMesh->GetCustomDepthStencil();
 	GizmoNormalLine->SetMeshPath(*(StaticMesh->GetNodeName()));
 	RegistMeshRenderList();
+
+	//RenderItem 을 새 StaticMesh 로 다시 등록한 뒤에 해제
+	delete PreviousMesh;
 }
 
 void FPStaticMeshComponent::SetStencilRefValue(int InStencilRefValue)

@@ -3,12 +3,13 @@
 #include <memory>
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 #include "../ForestPearlEngine/Renderers/FPRenderingCommon.h"
 
 class FPSceneCaptureRenderProxyList : public FPGameInstanceSubSystem
 {
 private:
-	std::vector<std::unique_ptr<SceneCaptureProxy>> SceneCaputreList;
+	FPRenderProxyPool<SceneCaptureProxy> SceneCaputreList;
 
 public:
 
@@ -18,7 +19,7 @@ public:
 	SceneCaptureProxy* RegistRenderList();
 	void UnregistRenderList(SceneCaptureProxy* RenderItem);
 
-	std::vector<std::unique_ptr<SceneCaptureProxy>>& GetRenderList()
+	const FPRenderProxyPool<SceneCaptureProxy>& GetRenderList() const
 	{
 		return SceneCaputreList;
 	}

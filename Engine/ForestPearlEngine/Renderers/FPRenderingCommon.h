@@ -35,6 +35,10 @@ struct FPGameSettingData
 	// Input
 	// 창 클라이언트 영역 위에서 마우스 커서를 보여줄지 여부 (JSON에 항목이 없으면 true)
 	bool bShowCursor = true;
+
+	// Device Lost 복구 (GameSetting 의 "DeviceRecovery" 항목, 없으면 기본값)
+	int DeviceRecoveryMaxRetry = 5;					//연속 복구 시도 최대 횟수
+	float DeviceRecoveryRetryInterval = 1.0f;		//재시도 간격 (초)
 };
 
 enum AssetOwner

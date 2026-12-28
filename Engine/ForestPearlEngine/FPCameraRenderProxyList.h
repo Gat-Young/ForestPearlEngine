@@ -3,12 +3,13 @@
 #include <memory>
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 #include "../ForestPearlEngine/Renderers/FPRenderingCommon.h"
 
 class FPCameraRenderProxyList : public FPGameInstanceSubSystem
 {
 	private:
-		std::vector<std::unique_ptr<CameraProxy>> CamList;
+		FPRenderProxyPool<CameraProxy> CamList;
 
 	public:
 
@@ -18,7 +19,7 @@ class FPCameraRenderProxyList : public FPGameInstanceSubSystem
 		CameraProxy* RegistRenderList();
 		void UnregistRenderList(CameraProxy* RenderItem);
 
-		std::vector<std::unique_ptr<CameraProxy>>& GetRenderList()
+		const FPRenderProxyPool<CameraProxy>& GetRenderList() const
 		{
 			return CamList;
 		}

@@ -3,12 +3,13 @@
 #include <memory>
 #include "../ForestPearlEngine/Define/FPMath.h"
 #include "FPGameInstanceSubSystem.h"
+#include "FPRenderProxyPool.h"
 #include "../ForestPearlEngine/Renderers/FPRenderingCommon.h"
 
 class FPPlanarReflectionRenderProxyList : public FPGameInstanceSubSystem
 {
 private:
-	std::vector<std::unique_ptr<PlanarReflectionProxy>> PlanarReflectionRenderList;
+	FPRenderProxyPool<PlanarReflectionProxy> PlanarReflectionRenderList;
 
 public:
 
@@ -18,7 +19,7 @@ public:
 	PlanarReflectionProxy* RegistRenderList();
 	void UnregistRenderList(PlanarReflectionProxy* RenderItem);
 
-	std::vector<std::unique_ptr<PlanarReflectionProxy>>& GetRenderList()
+	const FPRenderProxyPool<PlanarReflectionProxy>& GetRenderList() const
 	{
 		return PlanarReflectionRenderList;
 	}

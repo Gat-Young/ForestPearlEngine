@@ -57,6 +57,7 @@ class KMGameMode : public GameMode
 	void RefreshEnemies();				//레벨의 적 배 목록 다시 모음
 	void RegisterEnemySpawns();
 	void RespawnEnemies();				//삭제된 (침몰한) 적을 처음 자리에 다시 만듦 (로비로 갈 때)
+	void UpdateMatch();				//페이즈 · 승패 진행 (일시정지 등으로 중간에 return 함)
 
 public:
 	virtual void Tick() override;

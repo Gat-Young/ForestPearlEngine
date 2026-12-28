@@ -12,86 +12,77 @@ ShaderFactory& ShaderFactory::GetShaderFactory()
 	return ShaderFactorySingleton;
 }
 
-HRESULT ShaderFactory::VertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout)
+namespace
 {
-	ID3DBlob* pCode = nullptr;
-	
+	//컴파일된 Shader 파일 읽기 : 파일 오류는 Device 소실과 무관
+	HRESULT ReadShaderFile(const TCHAR* Objectname, Microsoft::WRL::ComPtr<ID3DBlob>& OutCode)
+	{
+		const HRESULT hr = D3DReadFileToBlob(Objectname, OutCode.GetAddressOf());
+		if (FAILED(hr)) std::wcout << L"셰이더 파일 로딩 실패 : " << Objectname << L"\n";
+		return hr;
+	}
+}
+
+HRESULT ShaderFactory::LoadVertexShader(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout, HRESULT (ShaderFactory::*MakeLayout)(void*, void**))
+{
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
+
 	//정점 셰이더 파일 로드
-	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "정점 셰이더 로딩 실패");
+	Microsoft::WRL::ComPtr<ID3DBlob> pCode;
+	HRESULT hr = ReadShaderFile(Objectname, pCode);
+	if (FAILED(hr)) return hr;
+	if (!Device.CanUseDevice()) return E_ABORT;
 
 	//정점 셰이더 객체 생성
-	ID3D11VertexShader* pVS = nullptr;
-	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "정점 셰이더 객체 생성 실패");
+	Microsoft::WRL::ComPtr<ID3D11VertexShader> pVS;
+	hr = Device.CheckDeviceResult(Device.GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, pVS.GetAddressOf()), "CreateVertexShader");
+	if (FAILED(hr)) return hr;
+
+	void* Layout = nullptr;
+	hr = (this->*MakeLayout)(pCode.Get(), &Layout);
+	if (FAILED(hr)) return hr;
 
 	//완료후 외부 리턴
-	*ppVS = pVS;
-	*ppCode = pCode;
-
-	CreateInputLayout(pCode, ppVBLayout);
+	*ppVS = pVS.Detach();
+	*ppCode = pCode.Detach();
+	*ppVBLayout = Layout;
 	return hr;
+}
+
+HRESULT ShaderFactory::VertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout)
+{
+	return LoadVertexShader(Objectname, ppVS, ppCode, ppVBLayout, &ShaderFactory::CreateInputLayout);
 }
 
 HRESULT ShaderFactory::NormalVertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout)
 {
-	ID3DBlob* pCode = nullptr;
-
-	//정점 셰이더 파일 로드
-	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "정점 셰이더 로딩 실패");
-
-	//정점 셰이더 객체 생성
-	ID3D11VertexShader* pVS = nullptr;
-	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "정점 셰이더 객체 생성 실패");
-
-	//완료후 외부 리턴
-	*ppVS = pVS;
-	*ppCode = pCode;
-
-	CreateNormalInputLayout(pCode, ppVBLayout);
-	return hr;
+	return LoadVertexShader(Objectname, ppVS, ppCode, ppVBLayout, &ShaderFactory::CreateNormalInputLayout);
 }
 
 //Shadow 전용 정점 셰이더 로드 (Cascade Shadow Map Layered Rendering 전용. Position Vertex Buffer만 사용하는 InputLayout 생성)
 HRESULT ShaderFactory::ShadowVertexShaderLoad(const TCHAR* Objectname, void** ppVS, void** ppCode, void** ppVBLayout)
 {
-	ID3DBlob* pCode = nullptr;
-
-	//정점 셰이더 파일 로드
-	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "Shadow 정점 셰이더 로딩 실패");
-
-	//정점 셰이더 객체 생성
-	ID3D11VertexShader* pVS = nullptr;
-	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "Shadow 정점 셰이더 객체 생성 실패");
-
-	//완료후 외부 리턴
-	*ppVS = pVS;
-	*ppCode = pCode;
-
-	CreateShadowInputLayout(pCode, ppVBLayout);
-	return hr;
+	return LoadVertexShader(Objectname, ppVS, ppCode, ppVBLayout, &ShaderFactory::CreateShadowInputLayout);
 }
 
 HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* Objectname, void** ppPS, void** ppCode)
 {
-	ID3DBlob* pCode = nullptr;
+	RenderingDevice& Device = RenderingDevice::GetRenderingDevice();
 
 	//픽셀 셰이더 파일 로드
-	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "픽셀 셰이더 로딩 실패");
+	Microsoft::WRL::ComPtr<ID3DBlob> pCode;
+	HRESULT hr = ReadShaderFile(Objectname, pCode);
+	if (FAILED(hr)) return hr;
+	if (!Device.CanUseDevice()) return E_ABORT;
 
 	//픽셀 셰이더 객체 생성
-	ID3D11PixelShader* pPS = nullptr;
-	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreatePixelShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pPS);
-	assert(SUCCEEDED(hr) && "픽셀 셰이더 객체 생성 실패");
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> pPS;
+	hr = Device.CheckDeviceResult(Device.GetDXDevice()->CreatePixelShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, pPS.GetAddressOf()), "CreatePixelShader");
+	if (FAILED(hr)) return hr;
 
 	//완료후 외부 리턴
-	*ppPS = pPS;
-	*ppCode = pCode;
+	*ppPS = pPS.Detach();
+	*ppCode = pCode.Detach();
 
 	return hr;
 }
@@ -99,20 +90,19 @@ HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* Objectname, void** ppPS, voi
 //지오메트리 셰이더 로드 (Cascade Shadow Map Layered Rendering 전용. Cascade Count별 Variant는 Visual Studio에서 미리 컴파일된 목적 파일로 각각 존재)
 HRESULT ShaderFactory::GeometryShaderLoad(const TCHAR* Objectname, void** ppGS, void** ppCode)
 {
-	ID3DBlob* pCode = nullptr;
-
 	//지오메트리 셰이더 파일 로드
-	HRESULT hr = D3DReadFileToBlob(Objectname, &pCode);
-	assert(SUCCEEDED(hr) && "지오메트리 셰이더 로딩 실패");
+	Microsoft::WRL::ComPtr<ID3DBlob> pCode;
+	HRESULT hr = ReadShaderFile(Objectname, pCode);
+	if (FAILED(hr)) return hr;
 
 	//지오메트리 셰이더 객체 생성
-	ID3D11GeometryShader* pGS = nullptr;
-	hr = RenderingDevice::GetRenderingDevice().CreateGeometryShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), reinterpret_cast<void**>(&pGS));
-	assert(SUCCEEDED(hr) && "지오메트리 셰이더 객체 생성 실패");
+	void* pGS = nullptr;
+	hr = RenderingDevice::GetRenderingDevice().CreateGeometryShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), &pGS);
+	if (FAILED(hr)) return hr;
 
 	//완료후 외부 리턴
 	*ppGS = pGS;
-	*ppCode = pCode;
+	*ppCode = pCode.Detach();
 
 	return hr;
 }
@@ -134,18 +124,18 @@ HRESULT ShaderFactory::VertexShaderLoad(const TCHAR* filename, const CHAR* entry
 	//셰이더 컴파일
 	ID3DBlob* pCode = nullptr;
 	hr = ShaderCompile(filename, entry, target, &pCode);
-	assert(SUCCEEDED(hr) && "정점 셰이더 컴파일 실패");
+	if (FAILED(hr)) return hr;
 
 	//정점 셰이더 객체 생성
 	ID3D11VertexShader* pVS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreateVertexShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pVS);
-	assert(SUCCEEDED(hr) && "정점 셰이더 객체 생성 실패");
+	if (FAILED(RenderingDevice::GetRenderingDevice().CheckDeviceResult(hr, "CreateVertexShader"))) { pCode->Release(); return hr; }
 
 	//완료후 외부 리턴
 	*ppVS = pVS;
 	*ppCode = pCode;
 
-	CreateInputLayout(pVS, ppVBLayout);
+	hr = CreateInputLayout(pCode, ppVBLayout);
 	return hr;
 }
 
@@ -167,12 +157,12 @@ HRESULT ShaderFactory::PixelShaderLoad(const TCHAR* filename, const CHAR* entry,
 	//셰이더 컴파일
 	ID3DBlob* pCode = nullptr;
 	hr = ShaderCompile(filename, entry, target, &pCode);
-	assert(SUCCEEDED(hr) && "픽셀 셰이더 컴파일 실패");
+	if (FAILED(hr)) return hr;
 
 	//픽셀 셰이더 객체 생성
 	ID3D11PixelShader* pPS = nullptr;
 	hr = RenderingDevice::GetRenderingDevice().GetDXDevice()->CreatePixelShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), nullptr, &pPS);
-	assert(SUCCEEDED(hr) && "픽셀 셰이더 객체 생성 실패");
+	if (FAILED(RenderingDevice::GetRenderingDevice().CheckDeviceResult(hr, "CreatePixelShader"))) { pCode->Release(); return hr; }
 
 	//완료후 외부 리턴
 	*ppPS = pPS;

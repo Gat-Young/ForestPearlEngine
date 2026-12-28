@@ -37,8 +37,6 @@ void ACannon::BeginPlay()
 
 void ACannon::Tick()
 {
-	__super::Tick();
-
 	float DeltaTime = GetWorld()->GetGameTimer()->DeltaTime();
 	float CurrentX = GetActorLocation().x;
 
@@ -69,6 +67,8 @@ void ACannon::Tick()
 		bWhooshActive ? _T("   (Whoosh Flying)") : _T("")
 	);
 	PositionText->SetTextData(&bAlwaysShowText, 10, 10, FPVector4{ 1.0f, 1.0f, 1.0f, 1.0f }, Text);
+
+	__super::Tick();
 }
 
 void ACannon::Move(float Axis)

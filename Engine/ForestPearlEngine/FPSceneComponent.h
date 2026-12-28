@@ -53,6 +53,10 @@ class FPSceneComponent : public FPActorComponent
 		void SetupAttachment(FPSceneComponent* Parent, std::string SocketName = "");
 		void DetachFromComponent();
 
+		//하위 Component 와 함께 즉시 delete. Root 였다면 Owner 의 RootComponent 도 비움
+		//자신의 Tick 중에 호출했다면 이후 멤버에 접근하지 말고 __super::Tick() 없이 바로 return 해야 함
+		void DestroyComponent();
+
 		//이동 시키기
 		void SetRelativeLocation(FPVector3 Location);
 		void SetRelativeRotation(FPVector3 Rotation);

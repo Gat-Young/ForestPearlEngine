@@ -19,6 +19,7 @@ public:
 	void Reset(); // Call before message loop.
 	void Start(); // Call when unpaused.
 	void Stop();  // Call when paused.
+	bool IsStopped() const { return mStopped; }
 	void Tick();  // Call every frame.
 
 private:

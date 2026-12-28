@@ -105,10 +105,13 @@ void FPSceneCaptureComponent2D::CaptureScene()
 
 void FPSceneCaptureComponent2D::Tick()
 {
-	__super::Tick();
+	//View 행렬이 이번 프레임의 Transform 을 쓰도록 먼저 갱신
+	CalculateTransformBranch();
 
 	ViewMatrix = MatrtixTranslation(-WorldTransform.Location) * Transpose(WorldTransform.RotationMatrix);
 	RecalculateProjectionMatrix();
+
+	__super::Tick();
 }
 
 //HiddenActors 운용 함수

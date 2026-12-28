@@ -2757,7 +2757,9 @@ void Renderer::EffectRenderPass(const RenderingData::CameraItem& CamItem, FPAsse
 	if (EffectList.IsEmpty()) return;
 
 	//Effect Billboard는 모두 같은 Quad Mesh(Plane_StaticMesh)를 공유한다 (판의 Vertex 위치는 Shader에서 재구성)
-	FPStaticMesh* QuadMesh = AssetManager->GetStaticMesh(FPDefaultAssetName::StaticMesh_Plane);
+	//AssetManager 가 Loading 때 미리 만들어 둔 것을 가져다 씀 (여기서 만들거나 해제하지 않음)
+	FPStaticMesh* QuadMesh = AssetManager->GetRendererSharedStaticMesh(FPDefaultAssetName::StaticMesh_Plane);
+	if (QuadMesh == nullptr) return;
 	const std::string& QuadNodeName = *(QuadMesh->GetNodeName());
 	const std::string& QuadMeshPath = *(QuadMesh->GetMeshPath());
 

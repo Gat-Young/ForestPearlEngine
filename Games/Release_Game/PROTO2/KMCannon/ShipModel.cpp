@@ -378,6 +378,7 @@ FPBoxSphereBounds ShipModel::GetHullBounds() const
 		B.Origin = B.Origin + Type.Offset;	//메쉬 컴포넌트도 Offset 만큼 옮겨져 있음
 		Out = bFirst ? B : CombineBounds(Out, B);
 		bFirst = false;
+		delete Mesh;	//Bounds 만 읽고 해제 (GetStaticMesh 는 부를 때마다 새로 만듦)
 	}
 	return Out;
 }

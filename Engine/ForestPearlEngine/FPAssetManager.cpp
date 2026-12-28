@@ -2155,6 +2155,46 @@ FPStaticMesh* FPAssetManager::GetStaticMesh(const std::string& StaticMeshName)
 	return StaticMesh;
 }
 
+bool FPAssetManager::MakeRendererSharedStaticMesh()
+{
+	//Renderer 가 공용으로 쓰는 StaticMesh 목록 (새로 필요하면 여기에 추가)
+	const std::string SharedNames[] =
+	{
+		FPDefaultAssetName::StaticMesh_Plane,	//EffectRenderPass 의 Billboard Quad
+	};
+
+	bool bAllReady = true;
+	for (const std::string& Name : SharedNames)
+	{
+		if (RendererSharedStaticMesh.count(Name) > 0) continue;
+
+		//GetStaticMesh 는 데이터가 없으면 빈 항목을 만들어 버리므로 먼저 확인
+		if (!HasStaticMeshData(Name) || !HasMeshData(GetStaticMeshData(Name).NodeName))
+		{
+			std::cout << "[FPAssetManager] Renderer 공용 StaticMesh 를 만들 데이터가 없습니다 : " << Name << "\n";
+			bAllReady = false;
+			continue;
+		}
+
+		RendererSharedStaticMesh[Name] = GetStaticMesh(Name);
+	}
+
+	return bAllReady;
+}
+
+FPStaticMesh* FPAssetManager::GetRendererSharedStaticMesh(const std::string& StaticMeshName) const
+{
+	auto Iter = RendererSharedStaticMesh.find(StaticMeshName);
+	return Iter != RendererSharedStaticMesh.end() ? Iter->second : nullptr;
+}
+
+void FPAssetManager::ReleaseRendererSharedStaticMesh()
+{
+	for (auto& Pair : RendererSharedStaticMesh) delete Pair.second;
+
+	RendererSharedStaticMesh.clear();
+}
+
 FPStaticMeshData& FPAssetManager::GetStaticMeshData(const std::string& StaticMeshName)
 {
 	auto Iter = LoadedStaticMeshData.find(StaticMeshName);

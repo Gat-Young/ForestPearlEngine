@@ -325,7 +325,7 @@ void ShipWakeFX::UpdateBow(Bow& B, float dt)
 	FPVector3 MeshX(MeshZ.z, 0.0f, -MeshZ.x);
 
 	//배 크기 (월드) : 메쉬 상자 × 모델 크기
-	FPBoxSphereBounds Hull = B.Model->GetHullBounds();
+	const FPBoxSphereBounds& Hull = B.Model->GetHitBox();	//Setup 에서 GetHullBounds 로 한 번 채워 둔 값을 씀 (매 프레임 메쉬 상자를 다시 합치지 않게)
 	float Length = Hull.BoxExtent.z * 2.0f * T.Scale.z;
 	float Width = Hull.BoxExtent.x * 2.0f * T.Scale.x;
 	FPVector3 Center = Pos + MeshZ * (Hull.Origin.z * T.Scale.z) + MeshX * (Hull.Origin.x * T.Scale.x);

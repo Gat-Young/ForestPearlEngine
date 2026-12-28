@@ -310,6 +310,10 @@ bool ForestPearlEngine::AssetLoadingLoop()
     Render->BakeBRDFLUT();
     FPSystemTimer::Get().EndProfileTimer("[ForestPearlEngine] BakeBRDFLUT() : ", ProfileID);
 
+    //Renderer 가 공용으로 쓰는 StaticMesh 를 미리 만들어 둠 : StaticMesh · Mesh · Material 이 모두 등록 · 생성된 뒤여야 함
+    //만들지 못하면 로그를 남기고, 해당 StaticMesh 를 쓰는 Pass 는 그리기를 건너뜀
+    static_cast<FPAssetManager*>(FPGameInstance::Get().GetAssetManager())->MakeRendererSharedStaticMesh();
+
     bAssetLoadingFinished = true;
 
     const double LoopMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - LoopStart).count();

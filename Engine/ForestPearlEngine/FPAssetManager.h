@@ -176,11 +176,15 @@ private:
 	//새로 등록된 StaticMesh 이름 (FPAssetLoadingSystem 이 FBX Task 를 만들 때 가져가며 비움)
 	std::vector<std::string> PendingStaticMeshNames;
 
+	//Renderer 가 공용으로 쓰는 StaticMesh (Key = StaticMesh 이름). Loading 이 끝난 뒤 한 번만 만들고, 소유권은 이 클래스에만 있음
+	//GPU Resource 는 갖지 않고 Mesh Buffer 를 이름으로 참조하므로 Device 소실 복구 때 다시 만들지 않음
+	std::unordered_map<std::string, FPStaticMesh*> RendererSharedStaticMesh;
+
 	static std::string MakeAssetCreateKey(FPAssetCreateKind Kind, const std::string& Name);
 
 public:
 	FPAssetManager() = default;
-	~FPAssetManager() { ReleaseAllFontData(); }	//SpriteFont 는 이 클래스가 소유하므로 종료할 때 소멸
+	~FPAssetManager() { ReleaseRendererSharedStaticMesh(); ReleaseAllFontData(); }	//공용 StaticMesh 와 SpriteFont 는 이 클래스가 소유하므로 종료할 때 소멸
 
 	//Asset 설명 데이터로 GPU Resource 를 생성할 작업 목록을 만듦 (등록된 Loaded* 를 AllAssetDataCreate 의 기존 생성 순서대로 순회)
 	//  Filter : All = 전부, NotCreated = 아직 만들지 않은 것만 (PreLoad 에서 이미 만든 Asset 중복 생성 방지), CreatedOnly = 이미 만든 것만 (비동기 Loading 중 Device 복구)
@@ -401,10 +405,17 @@ public:
 	FPVertexBufferData GetTangentVertexBuffer(const std::string& MeshPath);
 
 	//StaticMesh
-	FPStaticMesh* GetStaticMesh(const std::string& StaticMeshName);
+	FPStaticMesh* GetStaticMesh(const std::string& StaticMeshName);	//호출할 때마다 새로 만듦 : 소유권은 호출한 쪽에 있으며 다 쓰면 delete
 	FPStaticMeshData& GetStaticMeshData(const std::string& StaticMeshName);
 	void AddStaticMeshData(const std::string& StaticMeshName, FPStaticMeshData* StaticMeshData);
 	bool HasStaticMeshData(const std::string& StaticMeshName);
+
+	//Renderer 공용 StaticMesh
+	//  Make : 모든 Asset Loading 이 끝난 뒤 호출 (StaticMesh 설명 데이터 · Mesh 데이터 · Material 이 필요). 이미 만든 것은 건너뛰고, 하나라도 만들지 못하면 false
+	//  Get : 만들어 둔 것을 반환 (없으면 nullptr). 반환한 객체는 AssetManager 소유이므로 delete 하지 않음
+	bool MakeRendererSharedStaticMesh();
+	FPStaticMesh* GetRendererSharedStaticMesh(const std::string& StaticMeshName) const;
+	void ReleaseRendererSharedStaticMesh();
 
 	//Texture
 	FPTextureData& GetTextureData(const std::string& TextureName);
